@@ -165,13 +165,13 @@ assert(sw.includes("rizora-brand-system.css") && sw.includes("rizora-icon-32.png
 assert(sw.includes("rizora_verified_early.svg") && sw.includes("rizora_verified_premium.svg") && sw.includes("rizora_verified_premium_plus.svg"),"Service worker does not cache tier badges.");
 assert(monochrome.includes("--rz-action-bg") && monochrome.includes("data-rizora-theme=\"light\"") && monochrome.includes(".rz-ai-workspace::before"),"Shared black-and-white styling for RIZORA and NOIR is missing.");
 assert(monochrome.includes("--rz-purple: var(--text)") && monochrome.includes(".rz-ai-media-lab") && monochrome.includes(".rzs-feature-promo") && monochrome.includes(".rz-public-copy h1 em"),"Public, NOIR and Studio surfaces must follow the black and white theme.");
-assert(index.includes("rizora-v2-monochrome.css") && index.includes("rz-boot-ring") && index.includes("src=\"/rizora-cover.png\""),"RIZORA monochrome styling or the main-logo loading animation is missing.");
+assert(index.includes("rizora-v2-monochrome.css") && index.includes("rizora-theme.css") && index.includes("rizora-theme.js") && index.includes("rz-boot-ring") && index.includes("src=\"/rizora-cover.png\""),"RIZORA monochrome styling, saved theme assets, or the main-logo loading animation is missing.");
 assert(index.includes("data-rizora-wallpaper") && !index.includes("#c7a65a") && !index.includes("199,166,90"),"The page shell must honor saved black/white wallpapers without gold inline styling.");
 assert(!core.includes('removeAttribute("data-rizora-theme")') && core.includes("RIZORA PLAY") && core.includes("Feel the vibe. Own the sound."),"Public routing must preserve the selected theme and use RIZORA PLAY branding.");
 assert(communityFixes.includes("rizora_app_wallpaper") && communityFixes.includes("Soft texture"),"Global monochrome wallpaper controls are missing.");
 assert(music.includes('path==="/api/music/audius/search"') && music.includes("https://api.audius.co/v1/tracks/search"),"Read-only Audius search is not wired through the backend.");
 assert(player.includes("/api/music/audius/search") && !/spotify/i.test(source+music+player),"Music player must use Audius instead of Spotify.");
-assert(sw.includes("v74-noir-attachments") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png"),"Service worker cache version or RIZORA logo assets are stale.");
+assert(sw.includes("v75-rizora-theme") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
 for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3","rizora-ad-3-orekelewa.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
 assert(player.includes("startsSinceAd>=2") && player.includes("userGetsAdFree") && player.includes("playAd()"),"Non-subscriber audio ad scheduling is missing.");
 assert(player.includes("control.disabled=player.isAd") && core.includes("window.RIZORA_PLAYER.isAd"),"A listener can skip or close the player before a required audio ad finishes.");
