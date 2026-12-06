@@ -21,6 +21,7 @@ function integrationsConfig() {
   const cloudinaryApiSecret = envValue("CLOUDINARY_API_SECRET");
   const turnstileSiteKey = envValue("TURNSTILE_SITE_KEY", "CLOUDFLARE_TURNSTILE_SITE_KEY");
   const turnstileSecretKey = envValue("TURNSTILE_SECRET_KEY", "CLOUDFLARE_TURNSTILE_SECRET_KEY");
+  const supabaseAuthCaptchaEnabled = ["1", "true", "yes", "on"].includes(envValue("SUPABASE_AUTH_CAPTCHA_ENABLED").toLowerCase());
   return {
     supabaseUrl,
     supabaseAnonKey,
@@ -30,7 +31,8 @@ function integrationsConfig() {
     cloudinaryApiKey,
     cloudinaryApiSecret,
     turnstileSiteKey,
-    turnstileSecretKey
+    turnstileSecretKey,
+    supabaseAuthCaptchaEnabled
   };
 }
 
@@ -41,9 +43,19 @@ function integrationStatus() {
     passwordMigration: Boolean(config.supabaseUrl && config.supabaseServiceKey),
     privateStorage: Boolean(config.supabaseUrl && config.supabaseServiceKey),
     publicStorage: Boolean(config.cloudinaryCloudName && config.cloudinaryApiKey && config.cloudinaryApiSecret),
-    challenge: Boolean(config.turnstileSiteKey && config.turnstileSecretKey),
+    challenge: Boolean(config.turnstileSiteKey && (config.turnstileSecretKey || config.supabaseAuthCaptchaEnabled)),
     turnstileSiteKey: config.turnstileSiteKey || ""
   };
+}
+
+function supabaseAuthCaptchaEnabled() {
+  return integrationsConfig().supabaseAuthCaptchaEnabled;
+}
+
+function addSupabaseCaptcha(body, captchaToken) {
+  const token = String(captchaToken || "").trim();
+  if (supabaseAuthCaptchaEnabled() && token) body.gotrue_meta_security = { captcha_token: token };
+  return body;
 }
 
 function integrationError(message, status = 503, code = "INTEGRATION_NOT_CONFIGURED") {
@@ -125,25 +137,25 @@ async function sendAuthOtp({ email, phone, createUser, metadata, captchaToken })
   if (email) body.email = email;
   if (phone) body.phone = phone;
   if (metadata && typeof metadata === "object") body.data = metadata;
-  return supabaseAuthRequest("/otp", body);
+  return supabaseAuthRequest("/otp", addSupabaseCaptcha(body, captchaToken));
 }
 
-async function verifyAuthOtp({ email, phone, token, type, captchaToken }) {
+async function verifyAuthOtp({ email, phone, token, type }) {
   const body = { token: String(token || ""), type: String(type || "") };
   if (email) body.email = email;
   if (phone) body.phone = phone;
   return supabaseAuthRequest("/verify", body);
 }
 
-async function signInWithPassword(identity, password) {
+async function signInWithPassword(identity, password, captchaToken) {
   const body = typeof identity === "string" ? { email: identity, password } : Object.assign({}, identity || {}, { password });
-  return supabaseAuthRequest("/token?grant_type=password", body);
+  return supabaseAuthRequest("/token?grant_type=password", addSupabaseCaptcha(body, captchaToken));
 }
 
-async function signInWithIdToken(provider, idToken, nonce) {
+async function signInWithIdToken(provider, idToken, nonce, captchaToken) {
   const body = { provider: String(provider || ""), id_token: String(idToken || "") };
   if (nonce) body.nonce = String(nonce);
-  return supabaseAuthRequest("/token?grant_type=id_token", body);
+  return supabaseAuthRequest("/token?grant_type=id_token", addSupabaseCaptcha(body, captchaToken));
 }
 
 async function createLegacySupabaseUser({ email, phone, password, metadata }) {
@@ -156,8 +168,7 @@ async function createLegacySupabaseUser({ email, phone, password, metadata }) {
 async function requestPasswordRecovery(email, captchaToken, redirectTo) {
   const params = redirectTo ? "?redirect_to=" + encodeURIComponent(redirectTo) : "";
   const body = { email };
-  if (captchaToken) body.gotrue_meta_security = { captcha_token: captchaToken };
-  return supabaseAuthRequest("/recover" + params, body);
+  return supabaseAuthRequest("/recover" + params, addSupabaseCaptcha(body, captchaToken));
 }
 
 async function updateSupabasePassword(accessToken, password) {
@@ -168,24 +179,60 @@ async function verifyTurnstile(token, remoteIp) {
   const config = integrationsConfig();
   if (!config.turnstileSecretKey) {
     if (process.env.NODE_ENV === "production") {
-      throw integrationError("Cloudflare verification is not configured on RIZORA yet.");
+      throw integrationError("Cloudflare Turnstile server verification is not configured. Check the Render TURNSTILE_SECRET_KEY setting.", 503, "TURNSTILE_NOT_CONFIGURED");
     }
     return { success: true, skipped: true };
   }
-  if (!String(token || "").trim()) {
-    throw integrationError("Complete the security check and try again.", 400, "TURNSTILE_REQUIRED");
+  const responseToken = String(token || "").trim();
+  if (!responseToken) {
+    throw integrationError("Complete the Cloudflare security check before continuing.", 400, "TURNSTILE_REQUIRED");
   }
-  const body = new URLSearchParams({ secret: config.turnstileSecretKey, response: String(token).trim() });
+  if (responseToken.length > 2048) {
+    throw integrationError("The Cloudflare security response is invalid. Refresh the page and try again.", 400, "TURNSTILE_INVALID_TOKEN");
+  }
+  const body = new URLSearchParams({ secret: config.turnstileSecretKey, response: responseToken });
   if (remoteIp) body.set("remoteip", String(remoteIp));
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-    signal: AbortSignal.timeout(10000)
-  });
-  const result = await responseJson(response);
+  let response;
+  try {
+    response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      body: body.toString(),
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch (error) {
+    console.error("[RIZORA Turnstile] Siteverify request failed:", String(error && (error.name || error.code) || "network_error").slice(0, 80));
+    throw integrationError("RIZORA could not reach Cloudflare to verify the security check. Please retry.", 502, "TURNSTILE_UNAVAILABLE");
+  }
+  let result = {};
+  try {
+    result = await response.json();
+  } catch (_) {
+    console.error("[RIZORA Turnstile] Siteverify returned an unreadable response:", response.status);
+    throw integrationError("Cloudflare returned an unreadable security response. Please retry.", 502, "TURNSTILE_BAD_RESPONSE");
+  }
+  if (!response.ok) {
+    const providerCodes = Array.isArray(result["error-codes"]) ? result["error-codes"].map(code => String(code).slice(0, 80)) : [];
+    console.error("[RIZORA Turnstile] Siteverify HTTP failure:", JSON.stringify({ status: response.status, errorCodes: providerCodes }));
+    throw integrationError("Cloudflare could not complete the security check. Please retry.", 502, "TURNSTILE_HTTP_ERROR");
+  }
   if (result.success !== true) {
-    throw integrationError("The security check expired. Please try again.", 403, "TURNSTILE_REJECTED");
+    const errorCodes = Array.isArray(result["error-codes"]) ? result["error-codes"].map(code => String(code).slice(0, 80)) : [];
+    const hostname = String(result.hostname || "").slice(0, 253);
+    console.warn("[RIZORA Turnstile] Token rejected:", JSON.stringify({ errorCodes, hostname }));
+    if (errorCodes.includes("invalid-input-secret") || errorCodes.includes("missing-input-secret")) {
+      throw integrationError("RIZORA's Cloudflare Turnstile secret is invalid or missing. Check that the Render secret matches this widget's Cloudflare secret.", 503, "TURNSTILE_SECRET_INVALID");
+    }
+    if (errorCodes.includes("timeout-or-duplicate")) {
+      throw integrationError("This Cloudflare security response has expired or was already used. Refresh the page and complete the check again.", 403, "TURNSTILE_DUPLICATE_OR_EXPIRED");
+    }
+    if (errorCodes.includes("invalid-input-response") || errorCodes.includes("missing-input-response")) {
+      throw integrationError("Cloudflare could not validate the security response. Complete the check again.", 403, "TURNSTILE_INVALID_RESPONSE");
+    }
+    if (errorCodes.includes("internal-error")) {
+      throw integrationError("Cloudflare is temporarily unable to verify this request. Please retry.", 502, "TURNSTILE_PROVIDER_ERROR");
+    }
+    throw integrationError("Cloudflare rejected the security response. Refresh the page and try again.", 403, "TURNSTILE_REJECTED");
   }
   return result;
 }
@@ -297,6 +344,7 @@ async function deleteCloudinaryObject({ publicId, resourceType }) {
 module.exports = {
   integrationStatus,
   integrationsConfig,
+  supabaseAuthCaptchaEnabled,
   integrationError,
   sendAuthOtp,
   verifyAuthOtp,
