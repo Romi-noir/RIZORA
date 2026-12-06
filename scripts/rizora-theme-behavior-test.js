@@ -2,7 +2,8 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const source=fs.readFileSync(require('node:path').join(__dirname,'../rizora-theme.js'),'utf8').split('/* Scroll-in')[0];
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../rizora-theme.js'),'utf8').split('/* Scroll-in')[0];
 let landing=true,saved='light';
 const attributes={};const classes=new Set();
 const root={getAttribute:k=>attributes[k],setAttribute:(k,v)=>attributes[k]=v,classList:{toggle:(k,on)=>on?classes.add(k):classes.delete(k)},style:{}};
@@ -15,4 +16,35 @@ landing=false;context.window.RIZORA_SYNC_THEME();
 assert.equal(attributes['data-rizora-theme'],'light','auth restores the saved light preference');
 assert.equal(classes.has('dark'),false);
 saved='dark';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['body:data-rizora-theme'],'dark');
+
+// Confirm that the theme stylesheet defines every token used by the updated surfaces.
+const themeCss=fs.readFileSync(path.join(__dirname,'../rizora-theme.css'),'utf8');
+for(const token of ['--rzt-bg-rgb','--rzt-fg-rgb','--rzt-muted','--rzt-border','--rzt-card']){
+  assert.ok(themeCss.includes(token),'theme token '+token+' must be defined');
+}
+
+// These overlays and panels must inherit the active theme rather than force dark-only colours.
+const themeSurfaceChecks=[
+  ['rizora-v2-business.css','.rz-business-overlay','--rzt-bg-rgb'],
+  ['rizora-v2-comments.css','.rz-comment-overlay','--rzt-bg-rgb'],
+  ['rizora-v2-events.css','.rz-event-backdrop','--rzt-bg-rgb'],
+  ['rizora-v2-global.css','.rz-global-backdrop','--rzt-bg-rgb'],
+  ['rizora-v2-growth.css','.rz-growth-overlay','--rzt-bg-rgb'],
+  ['rizora-v2-labs.css','.rz-labs-overlay','--rzt-bg-rgb'],
+  ['rizora-v2-modern.css','.rz-modern-overlay','--rzt-bg-rgb'],
+  ['rizora-v2-series.css','.rz-series-backdrop','--rzt-bg-rgb'],
+  ['rizora-v2-next.css','.rz-next-overlay','--rzt-bg-rgb'],
+  ['rizora-v2-suite.css','.rz-suite-overlay','--rzt-bg-rgb'],
+  ['rizora-v2-upgrades.css','.rz-upgrade-overlay','--rzt-bg-rgb'],
+  ['rizora-v2-media.css','.rz-media-file','--rzt-fg-rgb'],
+  ['rizora-v2-enterprise.css','.rz-enterprise-tools .rz-btn','--rzt-fg-rgb']
+];
+for(const [file,selector,token] of themeSurfaceChecks){
+  const css=fs.readFileSync(path.join(__dirname,'../'+file),'utf8');
+  const start=css.indexOf(selector+'{');
+  assert.notEqual(start,-1,file+' must define '+selector);
+  const end=css.indexOf('}',start);
+  assert.ok(end>start,file+' must have a complete '+selector+' rule');
+  assert.ok(css.slice(start,end).includes('var('+token+')'),file+' '+selector+' must use '+token);
+}
 console.log('RIZORA theme behavior: PASS');
