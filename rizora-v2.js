@@ -278,7 +278,13 @@ function auth(){
       "110100":"Cloudflare rejected the Turnstile site key. Check the site key in your Cloudflare dashboard.",
       "110110":"Cloudflare could not find this Turnstile site key. Check the configured site key.",
       "110200":"Cloudflare does not allow this website hostname. Add rizora.com.ng and www.rizora.com.ng to the Turnstile widget's allowed hostnames.",
+      "110600":"The Cloudflare challenge timed out. Check that your device clock is correct, then retry the security check.",
+      "110620":"The Cloudflare security check timed out before it was completed. Complete the widget again.",
+      "200100":"Cloudflare detected a clock or cached-challenge problem. Check your device time and reload RIZORA.",
       "200500":"The Cloudflare challenge could not load. Check your connection or browser extensions that may block challenges.cloudflare.com.",
+      "400020":"Cloudflare rejected this Turnstile site key. Check that it is active and copied correctly.",
+      "400021":"The Cloudflare site key is configured for a different region or domain. Check the Turnstile widget configuration.",
+      "400070":"This Cloudflare Turnstile site key is disabled. Enable it in the Cloudflare dashboard.",
       "missing_site_key":"The Cloudflare Turnstile site key is missing from the RIZORA Render service.",
       "missing_secret_key":"The Cloudflare Turnstile secret key is missing from the RIZORA Render service.",
       "missing_both":"Cloudflare Turnstile is not fully configured on the RIZORA Render service.",
@@ -334,7 +340,16 @@ function auth(){
               turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";
               setChallengeStatus("The Cloudflare check expired. Complete it again.");
             },
-            "error-callback":function(errorCode){challengeFailure(errorCode||"widget_error");}
+            "timeout-callback":function(){challengeFailure("110600");},
+            "error-callback":function(errorCode){
+              var code=String(errorCode||"widget_error");
+              if(/^(300|600)/.test(code)){
+                challengeFailure("challenge_failed");
+              }else{
+                challengeFailure(code);
+              }
+              return true;
+            }
           });
           setChallengeStatus("Complete the Cloudflare security check to continue.");
         }catch(_){challengeFailure("widget_render");}
