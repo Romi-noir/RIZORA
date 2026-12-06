@@ -106,7 +106,8 @@ assert(monochrome.includes('Auth pages scroll as one document') && monochrome.in
 assert(source.includes('data-rz-settings-theme="dark"') && source.includes('data-rz-settings-theme="light"') && source.includes('data-rz-settings-wallpaper="plain"') && source.includes('data-rz-settings-wallpaper="soft"'),"Settings must expose black and white themes plus the plain and soft wallpaper choices.");
 assert(index.includes('name="color-scheme" content="dark light"'),"Browser theme metadata must support both black and white modes.");
 assert(renderConfig.includes("SUPABASE_PRIVATE_MEDIA_BUCKET") && renderConfig.includes("value: rizora-private-media"),"Render must target the private RIZORA Supabase media bucket.");
-assert(integrations.includes("turnstile/v0/siteverify") && integrations.includes("function verifyTurnstile"),"Server-side Cloudflare Turnstile verification is missing.");
+assert(integrations.includes("turnstile/v0/siteverify") && integrations.includes("function verifyTurnstile") && integrations.includes("timeout-or-duplicate") && integrations.includes("supabaseAuthCaptchaEnabled"),"Cloudflare Turnstile verification, diagnostics or Supabase CAPTCHA mode is missing.");
+assert(envExample.includes("SUPABASE_AUTH_CAPTCHA_ENABLED=false"),"Supabase CAPTCHA mode default is missing from .env.example.");
 assert(integrations.includes("function cloudinarySignature") && integrations.includes("overwrite: false"),"Signed Cloudinary uploads must prevent overwriting an existing asset.");
 assert(mediaBackend.includes("createPrivateUploadIntent") && mediaBackend.includes("storedBytes===Number(intent.size)"),"Private Supabase uploads must be signed and checked against stored size.");
 assert(!/- key:\s*RIZORA_MEDIA_ROOT\b/.test(renderConfig),"Production media must not rely on an unmounted Render filesystem.");
