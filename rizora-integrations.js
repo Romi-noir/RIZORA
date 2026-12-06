@@ -19,8 +19,6 @@ function integrationsConfig() {
   const cloudinaryCloudName = envValue("CLOUDINARY_CLOUD_NAME");
   const cloudinaryApiKey = envValue("CLOUDINARY_API_KEY");
   const cloudinaryApiSecret = envValue("CLOUDINARY_API_SECRET");
-  const turnstileSiteKey = envValue("TURNSTILE_SITE_KEY", "CLOUDFLARE_TURNSTILE_SITE_KEY");
-  const turnstileSecretKey = envValue("TURNSTILE_SECRET_KEY", "CLOUDFLARE_TURNSTILE_SECRET_KEY");
   return {
     supabaseUrl,
     supabaseAnonKey,
@@ -29,8 +27,6 @@ function integrationsConfig() {
     cloudinaryCloudName,
     cloudinaryApiKey,
     cloudinaryApiSecret,
-    turnstileSiteKey,
-    turnstileSecretKey
   };
 }
 
@@ -41,8 +37,6 @@ function integrationStatus() {
     passwordMigration: Boolean(config.supabaseUrl && config.supabaseServiceKey),
     privateStorage: Boolean(config.supabaseUrl && config.supabaseServiceKey),
     publicStorage: Boolean(config.cloudinaryCloudName && config.cloudinaryApiKey && config.cloudinaryApiSecret),
-    challenge: Boolean(config.turnstileSiteKey && config.turnstileSecretKey),
-    turnstileSiteKey: config.turnstileSiteKey || ""
   };
 }
 
@@ -120,7 +114,7 @@ async function supabaseAuthRequest(pathname, body, options = {}) {
   });
 }
 
-async function sendAuthOtp({ email, phone, createUser, metadata, captchaToken }) {
+async function sendAuthOtp({ email, phone, createUser, metadata }) {
   const body = { create_user: createUser === true };
   if (email) body.email = email;
   if (phone) body.phone = phone;
@@ -128,7 +122,7 @@ async function sendAuthOtp({ email, phone, createUser, metadata, captchaToken })
   return supabaseAuthRequest("/otp", body);
 }
 
-async function verifyAuthOtp({ email, phone, token, type, captchaToken }) {
+async function verifyAuthOtp({ email, phone, token, type }) {
   const body = { token: String(token || ""), type: String(type || "") };
   if (email) body.email = email;
   if (phone) body.phone = phone;
@@ -153,41 +147,14 @@ async function createLegacySupabaseUser({ email, phone, password, metadata }) {
   return supabaseAuthRequest("/admin/users", body, { admin: true });
 }
 
-async function requestPasswordRecovery(email, captchaToken, redirectTo) {
+async function requestPasswordRecovery(email, redirectTo) {
   const params = redirectTo ? "?redirect_to=" + encodeURIComponent(redirectTo) : "";
   const body = { email };
-  if (captchaToken) body.gotrue_meta_security = { captcha_token: captchaToken };
   return supabaseAuthRequest("/recover" + params, body);
 }
 
 async function updateSupabasePassword(accessToken, password) {
   return supabaseAuthRequest("/user", { password }, { method: "PUT", accessToken });
-}
-
-async function verifyTurnstile(token, remoteIp) {
-  const config = integrationsConfig();
-  if (!config.turnstileSecretKey) {
-    if (process.env.NODE_ENV === "production") {
-      throw integrationError("Cloudflare verification is not configured on RIZORA yet.");
-    }
-    return { success: true, skipped: true };
-  }
-  if (!String(token || "").trim()) {
-    throw integrationError("Complete the security check and try again.", 400, "TURNSTILE_REQUIRED");
-  }
-  const body = new URLSearchParams({ secret: config.turnstileSecretKey, response: String(token).trim() });
-  if (remoteIp) body.set("remoteip", String(remoteIp));
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-    signal: AbortSignal.timeout(10000)
-  });
-  const result = await responseJson(response);
-  if (result.success !== true) {
-    throw integrationError("The security check expired. Please try again.", 403, "TURNSTILE_REJECTED");
-  }
-  return result;
 }
 
 function cloudinarySignature(params, secret) {
@@ -305,7 +272,6 @@ module.exports = {
   createLegacySupabaseUser,
   requestPasswordRecovery,
   updateSupabasePassword,
-  verifyTurnstile,
   cloudinarySignature,
   createCloudinaryUploadIntent,
   verifyCloudinaryUpload,
