@@ -13,8 +13,6 @@ const ENV_KEYS = [
   "CLOUDINARY_CLOUD_NAME",
   "CLOUDINARY_API_KEY",
   "CLOUDINARY_API_SECRET",
-  "TURNSTILE_SITE_KEY",
-  "TURNSTILE_SECRET_KEY"
 ];
 const previousEnv = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
 const previousFetch = global.fetch;
@@ -28,8 +26,6 @@ function setEnv() {
   process.env.CLOUDINARY_CLOUD_NAME = "rizora-test";
   process.env.CLOUDINARY_API_KEY = "test-cloudinary-key";
   process.env.CLOUDINARY_API_SECRET = "test-cloudinary-secret";
-  process.env.TURNSTILE_SITE_KEY = "test-turnstile-site-key";
-  process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
 }
 
 function jsonResponse(body, status = 200) {
@@ -54,7 +50,7 @@ async function main() {
   assert.equal(status.auth, true);
   assert.equal(status.privateStorage, true);
   assert.equal(status.publicStorage, true);
-  assert.equal(status.challenge, true);
+  assert.equal("challenge" in status, false);
 
   const upload = integrations.createCloudinaryUploadIntent({
     id: "media-test-1",
@@ -96,19 +92,6 @@ async function main() {
   assert.equal(supabaseRequest.options.headers.apikey, process.env.SUPABASE_SERVICE_ROLE_KEY);
   assert.equal(supabaseRequest.options.headers["x-upsert"], "false");
 
-  let turnstileRequest;
-  global.fetch = async (url, options) => {
-    turnstileRequest = { url: String(url), options };
-    return jsonResponse({ success: true });
-  };
-  const turnstile = await integrations.verifyTurnstile("single-use-test-token", "192.0.2.1");
-  const turnstileBody = new URLSearchParams(turnstileRequest.options.body);
-  assert.equal(turnstile.success, true);
-  assert.equal(turnstileRequest.url, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
-  assert.equal(turnstileBody.get("secret"), "test-turnstile-secret");
-  assert.equal(turnstileBody.get("response"), "single-use-test-token");
-  assert.equal(turnstileBody.get("remoteip"), "192.0.2.1");
-
   let authRequest;
   global.fetch = async (url, options) => {
     authRequest = { url: String(url), options };
@@ -131,6 +114,23 @@ async function main() {
     provider: "google",
     id_token: "google-id-token"
   });
+
+  global.fetch = async (url, options) => {
+    authRequest = { url: String(url), options };
+    return jsonResponse({ user: { id: "otp-user" }, access_token: "otp-access-token" });
+  };
+  const otpSession = await integrations.verifyAuthOtp({ email: "creator@example.test", token: "123456", type: "email" });
+  assert.equal(otpSession.user.id, "otp-user");
+  assert.equal(authRequest.url, process.env.SUPABASE_URL + "/auth/v1/verify");
+  assert.deepEqual(JSON.parse(authRequest.options.body), { token: "123456", type: "email", email: "creator@example.test" });
+
+  global.fetch = async (url, options) => {
+    authRequest = { url: String(url), options };
+    return jsonResponse({});
+  };
+  await integrations.requestPasswordRecovery("creator@example.test", "https://rizora.com.ng/login");
+  assert.equal(authRequest.url, process.env.SUPABASE_URL + "/auth/v1/recover?redirect_to=" + encodeURIComponent("https://rizora.com.ng/login"));
+  assert.deepEqual(JSON.parse(authRequest.options.body), { email: "creator@example.test" });
 
   console.log("RIZORA provider integration tests: PASS");
 }
