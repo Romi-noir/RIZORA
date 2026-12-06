@@ -29,7 +29,6 @@ const {
   integrationStatus,
   sendAuthOtp,
   verifyAuthOtp,
-  verifyTurnstile,
   updateSupabasePassword,
   signInWithPassword,
   signInWithIdToken,
@@ -2898,8 +2897,7 @@ function applySecurityHeaders(res){
   const connectSources = [
     "'self'",
     "https://rizora-guse.onrender.com",
-    "https://api.cloudinary.com",
-    "https://challenges.cloudflare.com"
+    "https://api.cloudinary.com"
   ];
   try {
     const supabaseOrigin = new URL(process.env.SUPABASE_URL || "").origin;
@@ -2908,7 +2906,7 @@ function applySecurityHeaders(res){
 
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src " + connectSources.join(" ") + "; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com"
+    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src " + connectSources.join(" ") + "; frame-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://accounts.google.com"
   );
 
   if(
@@ -4292,13 +4290,11 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
       };
     }
     try {
-      await verifyTurnstile(body.turnstileToken, getRequestIP(req));
       await sendAuthOtp({
         email: email || undefined,
         phone: phone || undefined,
         createUser: intent === "signup" || Boolean(localUser && !localUser.supabaseId),
         metadata,
-        captchaToken: body.turnstileToken
       });
       sendJSON(res, 200, {
         success: true,
@@ -4360,7 +4356,6 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
         phone: phone || undefined,
         token: code,
         type: phone ? "sms" : "email",
-        captchaToken: body.turnstileToken
       });
       const identity = syncSupabaseIdentity(db, verified.user, body, intent);
       if ((intent === "signup" || intent === "password_reset") && body.password) {
@@ -4566,7 +4561,6 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
 
     if (integrationStatus().auth) {
       try {
-        await verifyTurnstile(body.turnstileToken,getRequestIP(req));
         const providerSession=await signInWithIdToken("google",credential);
         const providerUser=providerSession.user||{};
         if(!providerUser.id){sendError(res,502,"Supabase did not return a Google account.");return;}
@@ -5383,7 +5377,6 @@ if(
     const providerAuthEnabled = integrationStatus().auth;
     if (providerAuthEnabled) {
       try {
-        await verifyTurnstile(body.turnstileToken, getRequestIP(req));
       } catch (error) {
         sendError(res, error.status || 503, error.message || "Complete the security check and try again.");
         return;
@@ -5639,8 +5632,7 @@ if (
       return sendError(res,429,"Too many reset requests. Wait a little and try again.");
     }
     try {
-      await verifyTurnstile(body.turnstileToken,getRequestIP(req));
-      await requestPasswordRecovery(email,"",getPublicBaseURL(req)+"/login");
+      await requestPasswordRecovery(email,getPublicBaseURL(req)+"/login");
     } catch(error) {
       return sendError(res,error.status||502,error.message||"The reset email could not be sent. Try again shortly.");
     }
