@@ -27,6 +27,7 @@ const { handleRizoraMessaging } = require("./rizora-v2-messaging");
 const { buildCreatorSitemap, creatorPublicSlug, renderCreatorProfilePage } = require("./rizora-seo");
 const {
   integrationStatus,
+  supabaseAuthCaptchaEnabled,
   sendAuthOtp,
   verifyAuthOtp,
   verifyTurnstile,
@@ -4292,13 +4293,14 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
       };
     }
     try {
-      await verifyTurnstile(body.turnstileToken, getRequestIP(req));
+      const useSupabaseCaptcha = supabaseAuthCaptchaEnabled();
+      if (!useSupabaseCaptcha) await verifyTurnstile(body.turnstileToken, getRequestIP(req));
       await sendAuthOtp({
         email: email || undefined,
         phone: phone || undefined,
         createUser: intent === "signup" || Boolean(localUser && !localUser.supabaseId),
         metadata,
-        captchaToken: body.turnstileToken
+        captchaToken: useSupabaseCaptcha ? body.turnstileToken : ""
       });
       sendJSON(res, 200, {
         success: true,
@@ -4359,8 +4361,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
         email: email || undefined,
         phone: phone || undefined,
         token: code,
-        type: phone ? "sms" : "email",
-        captchaToken: body.turnstileToken
+        type: phone ? "sms" : "email"
       });
       const identity = syncSupabaseIdentity(db, verified.user, body, intent);
       if ((intent === "signup" || intent === "password_reset") && body.password) {
@@ -4566,8 +4567,9 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
 
     if (integrationStatus().auth) {
       try {
-        await verifyTurnstile(body.turnstileToken,getRequestIP(req));
-        const providerSession=await signInWithIdToken("google",credential);
+        const useSupabaseCaptcha = supabaseAuthCaptchaEnabled();
+        if (!useSupabaseCaptcha) await verifyTurnstile(body.turnstileToken,getRequestIP(req));
+        const providerSession=await signInWithIdToken("google",credential,undefined,useSupabaseCaptcha?body.turnstileToken:"");
         const providerUser=providerSession.user||{};
         if(!providerUser.id){sendError(res,502,"Supabase did not return a Google account.");return;}
         providerUser.email_confirmed_at=providerUser.email_confirmed_at||new Date().toISOString();
@@ -5382,13 +5384,16 @@ if(
     let validPassword = false;
     const providerAuthEnabled = integrationStatus().auth;
     if (providerAuthEnabled) {
-      try {
-        await verifyTurnstile(body.turnstileToken, getRequestIP(req));
-      } catch (error) {
-        sendError(res, error.status || 503, error.message || "Complete the security check and try again.");
-        return;
-      }
       if (user.supabaseId) {
+        const useSupabaseCaptcha = supabaseAuthCaptchaEnabled();
+        if (!useSupabaseCaptcha) {
+          try {
+            await verifyTurnstile(body.turnstileToken, getRequestIP(req));
+          } catch (error) {
+            sendError(res, error.status || 503, error.message || "Complete the Cloudflare security check and try again.");
+            return;
+          }
+        }
         try {
           const storedPhone = String(user.phoneNormalized || user.phone || "").trim();
           const storedEmail = normalizeEmail(user.email);
@@ -5401,7 +5406,7 @@ if(
             sendError(res, 409, "Add an email address or phone number before using password sign-in.");
             return;
           }
-          const providerSession = await signInWithPassword(providerIdentity, password);
+          const providerSession = await signInWithPassword(providerIdentity, password, useSupabaseCaptcha ? body.turnstileToken : "");
           const providerUser = providerSession.user || providerSession;
           if (providerUser.id === user.supabaseId) validPassword = true;
         } catch (error) {
@@ -5411,6 +5416,12 @@ if(
           }
         }
       } else {
+        try {
+          await verifyTurnstile(body.turnstileToken, getRequestIP(req));
+        } catch (error) {
+          sendError(res, error.status || 503, error.message || "Complete the Cloudflare security check and try again.");
+          return;
+        }
         validPassword = await verifyPassword(password, user.passwordHash);
         if (validPassword) {
           if (user.email && user.emailVerified === false) {
@@ -5639,8 +5650,9 @@ if (
       return sendError(res,429,"Too many reset requests. Wait a little and try again.");
     }
     try {
-      await verifyTurnstile(body.turnstileToken,getRequestIP(req));
-      await requestPasswordRecovery(email,"",getPublicBaseURL(req)+"/login");
+      const useSupabaseCaptcha = supabaseAuthCaptchaEnabled();
+      if (!useSupabaseCaptcha) await verifyTurnstile(body.turnstileToken,getRequestIP(req));
+      await requestPasswordRecovery(email,useSupabaseCaptcha?body.turnstileToken:"",getPublicBaseURL(req)+"/login");
     } catch(error) {
       return sendError(res,error.status||502,error.message||"The reset email could not be sent. Try again shortly.");
     }

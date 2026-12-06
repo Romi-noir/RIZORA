@@ -271,7 +271,54 @@ function auth(){
     $("loginChannel").onchange();
   }
   function resetChallenge(){turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";if(turnstileWidget!==null&&window.turnstile&&window.turnstile.reset){try{window.turnstile.reset(turnstileWidget);}catch(_){}}}
-  function loadChallenge(){api("/api/auth/provider-config").then(function(response){var providers=response.providers||{};if(!providers.challenge||!providers.turnstileSiteKey)return;var script=document.querySelector('script[src^="https://challenges.cloudflare.com/turnstile/"]');function renderWidget(){if(!window.turnstile||turnstileWidget!==null)return;try{turnstileWidget=window.turnstile.render($("turnstileWidget"),{sitekey:providers.turnstileSiteKey,theme:"auto",callback:function(token){turnstileToken=token;window.RIZORA_TURNSTILE_TOKEN=token;},"expired-callback":function(){turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";},"error-callback":function(){turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";}});}catch(_){}}if(window.turnstile){renderWidget();return;}if(!script){script=document.createElement("script");script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";script.async=true;script.defer=true;document.head.appendChild(script);}script.addEventListener("load",renderWidget,{once:true});}).catch(function(){});}
+  function loadChallenge(){
+    function showChallengeError(message){
+      turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";
+      if($("authStatus"))$("authStatus").textContent=message;
+      if($("authError"))$("authError").textContent=message;
+    }
+    if($("authStatus"))$("authStatus").textContent="Loading Cloudflare security check…";
+    api("/api/auth/provider-config").then(function(response){
+      var providers=response.providers||{};
+      if(!providers.challenge||!providers.turnstileSiteKey){
+        showChallengeError("Cloudflare security check is not configured. Please contact RIZORA support.");
+        return;
+      }
+      var script=document.querySelector('script[src^="https://challenges.cloudflare.com/turnstile/"]');
+      function renderWidget(){
+        if(!window.turnstile||turnstileWidget!==null)return;
+        try{
+          turnstileWidget=window.turnstile.render($("turnstileWidget"),{
+            sitekey:providers.turnstileSiteKey,
+            theme:"auto",
+            callback:function(token){
+              turnstileToken=String(token||"");window.RIZORA_TURNSTILE_TOKEN=turnstileToken;
+              if($("authStatus"))$("authStatus").textContent="Cloudflare security check complete.";
+              if($("authError"))$("authError").textContent="";
+            },
+            "expired-callback":function(){showChallengeError("Your Cloudflare security check expired. Complete it again.");},
+            "error-callback":function(){showChallengeError("Cloudflare could not load or verify this security check. Refresh the page and try again.");}
+          });
+        }catch(_){showChallengeError("Cloudflare security check could not be displayed. Refresh the page and try again.");}
+      }
+      function scriptLoaded(){
+        if(!window.turnstile)showChallengeError("Cloudflare loaded without its verification API. Allow challenges.cloudflare.com and refresh.");
+        else renderWidget();
+      }
+      if(window.turnstile){renderWidget();return;}
+      if(!script){
+        script=document.createElement("script");
+        script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async=true;script.defer=true;
+        script.addEventListener("load",scriptLoaded,{once:true});
+        script.addEventListener("error",function(){showChallengeError("Your browser or network blocked Cloudflare. Allow challenges.cloudflare.com and refresh the page.");},{once:true});
+        document.head.appendChild(script);
+      }else{
+        script.addEventListener("load",scriptLoaded,{once:true});
+        script.addEventListener("error",function(){showChallengeError("Your browser or network blocked Cloudflare. Allow challenges.cloudflare.com and refresh the page.");},{once:true});
+      }
+    }).catch(function(){showChallengeError("RIZORA could not load the Cloudflare security configuration. Check your connection and refresh.");});
+  }
   loadChallenge();
   function currentContact(){var channel=mode==="signup"?$("signupChannel").value:$("loginChannel").value;var value=mode==="signup"?($("signupChannel").value==="sms"?$("phone").value:$("email").value):$("identifier").value;return{channel:channel,username:mode!=="signup"&&channel==="username"?String(value||"").trim().replace(/^@/,"").toLowerCase():"",phone:channel==="sms"?String(value||"").trim():"",email:channel==="email"?String(value||"").trim().toLowerCase():""};}
   async function requestCode(intent){
