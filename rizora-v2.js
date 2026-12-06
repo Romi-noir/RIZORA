@@ -288,7 +288,8 @@ function auth(){
       "missing_site_key":"The Cloudflare Turnstile site key is missing from the RIZORA Render service.",
       "missing_secret_key":"The Cloudflare Turnstile secret key is missing from the RIZORA Render service.",
       "missing_both":"Cloudflare Turnstile is not fully configured on the RIZORA Render service.",
-      "provider_config":"RIZORA could not load the Cloudflare security settings. Refresh the page and try again."
+      "provider_config":"RIZORA could not load the Cloudflare security settings. Refresh the page and try again.",
+      "challenge_failed":"Cloudflare could not complete this security check on this attempt. Retry it, and try another network if it keeps failing."
     };
     var message=messages[value]||"Cloudflare security could not start"+(value?" ("+value+")":"")+". Reload the page or retry the check.";
     setChallengeStatus(message);
