@@ -350,8 +350,10 @@ function auth(){
       }else{
         script.addEventListener("load",renderWidget,{once:true});
         script.addEventListener("error",function(){script.remove();challengeFailure("200500");},{once:true});
-        if(!window.turnstile)setTimeout(function(){if(!window.turnstile&&!turnstileToken)challengeFailure("200500");},12000);
       }
+      setTimeout(function(){
+        if(!window.turnstile&&!turnstileToken)challengeFailure("200500");
+      },12000);
     }).catch(function(){challengeFailure("provider_config");});
   }
   $("turnstileRetry").onclick=function(){
