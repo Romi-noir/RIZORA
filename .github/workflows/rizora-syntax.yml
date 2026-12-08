@@ -55,6 +55,7 @@ jobs:
           node --check rizora-v2-modern.js
           node --check rizora-v2-upgrades.js
           node --check rizora-v2-upgrades-ui.js
+          node --check rizora-v2-community-fixes.js
           node --check rizora-v2-platform.js
           node --check rizora-v2-enterprise.js
           node --check rizora-v2-suite.js
