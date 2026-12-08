@@ -26,6 +26,8 @@ function request(method, pathname, cookie, header) {
 
 assert.equal(cookieValue("other=x; rizora_csrf=a%2Fb; rizora_session=abc", "rizora_csrf"), "a/b");
 assert.equal(cookieValue("rizora_session=abc", "rizora_csrf"), "");
+assert.equal(cookieValue("rizora_session=attacker; rizora_session=victim", "rizora_session"), "victim", "duplicate cookies must resolve like the server session parser");
+assert.equal(cookieValue("rizora_csrf="+token+"; rizora_csrf="+otherToken, "rizora_csrf"), otherToken, "the final CSRF cookie must win consistently");
 assert.equal(isValidCsrfToken(token), true);
 assert.equal(isValidCsrfToken("short"), false);
 assert.equal(isValidCsrfToken("g".repeat(64)), false);
