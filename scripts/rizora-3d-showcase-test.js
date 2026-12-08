@@ -9,6 +9,7 @@ const core = fs.readFileSync("rizora-v2.js", "utf8");
 const index = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("rizora-3d-showcase.css", "utf8");
 const showcase = fs.readFileSync("rizora-3d-showcase.js", "utf8");
+const serviceWorker = fs.readFileSync("service-worker.js", "utf8");
 
 function makeClassList() {
   const values = new Set();
@@ -238,6 +239,8 @@ function testResponsiveWiringAndContent() {
   assert.match(showcase, /removeEventListener\("scroll"/);
   assert.match(showcase, /removeEventListener\("pointermove"/);
   assert.match(showcase, /cancelAnimationFrame/);
+  assert.ok(!serviceWorker.includes("rizora-3d-showcase.js") && !serviceWorker.includes("rizora-3d-showcase.css"), "mobile service-worker install must not pre-cache PC-only showcase assets");
+  assert.ok(core.includes("data-rz-showcase-logo") && showcase.includes("/rizora-logo-mark.png"), "desktop stage must request the specified transparent RIZORA mark lazily");
 }
 
 testMobileDoesNotActivate();
