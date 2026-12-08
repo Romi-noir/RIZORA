@@ -186,6 +186,21 @@ async function main() {
 
   global.fetch = async (url, options) => {
     authRequest = { url: String(url), options };
+    return jsonResponse({ error_code: "captcha_failed" }, 400);
+  };
+  await assert.rejects(
+    () => integrations.signInWithPassword(
+      { email: "creator@example.test" },
+      "Passw0rd!",
+      "rejected-turnstile-token"
+    ),
+    error => error.status === 403 &&
+      error.providerCode === "captcha_failed" &&
+      /Cloudflare security token/i.test(error.message)
+  );
+
+  global.fetch = async (url, options) => {
+    authRequest = { url: String(url), options };
     return jsonResponse({ access_token: "google-access-token", user: { id: "google-user" } });
   };
   const googleSession = await integrations.signInWithIdToken("google", "google-id-token", undefined, "turnstile-google-token");
