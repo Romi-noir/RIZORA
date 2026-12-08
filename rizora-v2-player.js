@@ -159,7 +159,7 @@
     renderNow();
   }
   player.dispose=disposeLocalMedia;
-  window.addEventListener("pagehide",disposeLocalMedia);
+  if(typeof window.addEventListener==="function")window.addEventListener("pagehide",disposeLocalMedia);
   player.wire=bind;player.playTrack=playTrack;player.handleEnded=handleEnded;player.nextTrack=nextTrack;
   window.RIZORA_PLAYER=player;
 })();
