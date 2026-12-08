@@ -53,7 +53,7 @@ function updateStreak(db, a, b) {
 }
 
 async function handleRizoraMessaging(ctx) {
-  const { req, res, db, saveDB, getCurrentUser, sendJSON, sendError } = ctx;
+  const { req, res, db, saveDB, getCurrentUser, sendJSON, sendError, pushToUser } = ctx;
   const url = new URL(req.url, "http://localhost");
   const path = url.pathname;
   const method = String(req.method || "GET").toUpperCase();
@@ -98,6 +98,13 @@ async function handleRizoraMessaging(ctx) {
       updateStreak(db, user.id, to);
     }
     save(ctx);
+    if (typeof pushToUser === "function") {
+      var recipients = to ? [to] : ((db.rzV2.groups || []).find(function(group){return group.id===groupId;}) || (db.rzV2.conversations || []).find(function(conversation){return conversation.id===groupId;}));
+      recipients = Array.isArray(recipients) ? recipients : (recipients && Array.isArray(recipients.members) ? recipients.members : []);
+      recipients.filter(function(id){return id && id!==user.id;}).forEach(function(id){
+        pushToUser(id,{title:"New RIZORA message",body:text || (media ? "You received a media message." : "You received a new message."),url:"/messages",tag:"rizora-message-"+message.id,type:"message"}).catch(function(){});
+      });
+    }
     sendJSON(res, 201, { success: true, message });
     return true;
   }
