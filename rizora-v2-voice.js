@@ -149,7 +149,7 @@
         if(kind==="chat"){
           var target=form.getAttribute("data-chat-target");
           if(!target)throw new Error("Chat recipient could not be identified.");
-          await api("/api/v2/messages/"+encodeURIComponent(target),{method:"POST",body:JSON.stringify({mediaId:media.id,messageType:"voice"})});
+          await api("/api/v2/messages/"+encodeURIComponent(target),{method:"POST",body:JSON.stringify({mediaId:media.id,messageType:"voice",replyTo:form.getAttribute("data-rz-reply-to")||null})});
           setState(form,"Voice message sent.",false);
           if(window.RIZORA_OPEN_CHAT)window.RIZORA_OPEN_CHAT(target);
         }else{
