@@ -124,11 +124,18 @@ async function supabaseAuthRequest(pathname, body, options = {}) {
   });
 }
 
+function addSupabaseCaptcha(body, captchaToken) {
+  const token = String(captchaToken || "").trim();
+  if (token) body.gotrue_meta_security = { captcha_token: token };
+  return body;
+}
+
 async function sendAuthOtp({ email, phone, createUser, metadata, captchaToken }) {
   const body = { create_user: createUser === true };
   if (email) body.email = email;
   if (phone) body.phone = phone;
   if (metadata && typeof metadata === "object") body.data = metadata;
+  addSupabaseCaptcha(body, captchaToken);
   return supabaseAuthRequest("/otp", body);
 }
 
@@ -136,17 +143,20 @@ async function verifyAuthOtp({ email, phone, token, type, captchaToken }) {
   const body = { token: String(token || ""), type: String(type || "") };
   if (email) body.email = email;
   if (phone) body.phone = phone;
+  addSupabaseCaptcha(body, captchaToken);
   return supabaseAuthRequest("/verify", body);
 }
 
-async function signInWithPassword(identity, password) {
+async function signInWithPassword(identity, password, captchaToken) {
   const body = typeof identity === "string" ? { email: identity, password } : Object.assign({}, identity || {}, { password });
+  addSupabaseCaptcha(body, captchaToken);
   return supabaseAuthRequest("/token?grant_type=password", body);
 }
 
-async function signInWithIdToken(provider, idToken, nonce) {
+async function signInWithIdToken(provider, idToken, nonce, captchaToken) {
   const body = { provider: String(provider || ""), id_token: String(idToken || "") };
   if (nonce) body.nonce = String(nonce);
+  addSupabaseCaptcha(body, captchaToken);
   return supabaseAuthRequest("/token?grant_type=id_token", body);
 }
 
@@ -159,8 +169,7 @@ async function createLegacySupabaseUser({ email, phone, password, metadata }) {
 
 async function requestPasswordRecovery(email, captchaToken, redirectTo) {
   const params = redirectTo ? "?redirect_to=" + encodeURIComponent(redirectTo) : "";
-  const body = { email };
-  if (captchaToken) body.gotrue_meta_security = { captcha_token: captchaToken };
+  const body = addSupabaseCaptcha({ email }, captchaToken);
   return supabaseAuthRequest("/recover" + params, body);
 }
 
