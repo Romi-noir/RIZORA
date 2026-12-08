@@ -15,10 +15,15 @@
 
   async function request(path,opt){
     opt=opt||{};
-    const res=await fetch(API+path,Object.assign({
+    const options=Object.assign({
       credentials:"include",
       headers:window.RIZORA_AUTH_HEADERS?window.RIZORA_AUTH_HEADERS({"Content-Type":"application/json"}):{"Content-Type":"application/json"}
-    },opt));
+    },opt);
+    const method=String(options.method||"GET").toUpperCase();
+    if(["POST","PUT","PATCH","DELETE"].indexOf(method)>=0&&window.RIZORA_CSRF_HEADERS){
+      options.headers=await window.RIZORA_CSRF_HEADERS(Object.assign({},options.headers||{}));
+    }
+    const res=await fetch(API+path,options);
     const text=await res.text();
     let data={};
     try{data=text?JSON.parse(text):{};}catch(_){data={error:text};}
