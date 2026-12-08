@@ -821,18 +821,46 @@ function wireMessages(){
 async function openChat(target){
   try{
     var d=await api("/api/v2/messages/"+encodeURIComponent(target));
+    var messagesById=Object.create(null);
+    d.messages.forEach(function(message){messagesById[String(message.id)]=message;});
     var messageHtml=d.messages.map(function(m){
       var audio="";
       if(m.mediaUrl){
         audio='<audio controls preload="metadata" style="width:100%;margin-top:8px" data-rz-media-src="'+esc(m.mediaUrl)+'"></audio>';
       }
       var own=m.fromUserId===state.user.id,when=chatTime(m.createdAt,false),receipt=own?'<span class="rz-message-receipt" aria-label="'+(m.read?'Read':'Sent')+'">'+(m.read?'✓✓ Read':'✓ Sent')+'</span>':'';
-      return '<article class="rz-message-bubble '+(own?'rz-message-own':'rz-message-theirs')+'" aria-label="'+(own?'You':esc(d.user&&d.user.displayName||d.user&&d.user.username||"Creator"))+' at '+esc(when)+'">'+(m.messageType==="voice"?'<span class="rz-message-kind">Voice message</span>':"")+(m.text?'<div class="rz-message-text">'+esc(m.text)+'</div>':"")+audio+'<div class="rz-message-meta"><time>'+esc(when)+'</time>'+receipt+'</div></article>';
+      var quoted=m.replyTo?messagesById[String(m.replyTo)]:null;
+      var quotedText=quoted?(String(quoted.text||"").trim()||({image:"Photo",video:"Video",voice:"Voice message",file:"Attachment"}[quoted.messageType]||"Message")):"";
+      var quoteMarkup=quoted?'<div class="rz-chat-reply-quote"><strong>'+esc(quoted.fromUserId===state.user.id?"You":(d.user&&d.user.displayName||"Creator"))+'</strong><span>'+esc(quotedText.slice(0,140))+'</span></div>':"";
+      var replyButton='<button type="button" class="rz-chat-reply-btn" data-rz-chat-reply="'+esc(m.id)+'" aria-label="Reply to this message">Reply</button>';
+      return '<article class="rz-message-bubble '+(own?'rz-message-own':'rz-message-theirs')+'" aria-label="'+(own?'You':esc(d.user&&d.user.displayName||d.user&&d.user.username||"Creator"))+' at '+esc(when)+'">'+quoteMarkup+(m.messageType==="voice"?'<span class="rz-message-kind">Voice message</span>':"")+(m.text?'<div class="rz-message-text">'+esc(m.text)+'</div>':"")+audio+'<div class="rz-message-meta"><time>'+esc(when)+'</time>'+replyButton+receipt+'</div></article>';
     }).join("");
     var streakCount=Number(d.streak&&d.streak.count||0),streakMarkup=streakCount?'<span class="rz-chat-streak" title="Both of you exchanged messages on '+streakCount+' consecutive days">🔥 '+streakCount+' day'+(streakCount===1?'':'s')+'</span>':'';
-    $("chatBox").innerHTML='<section class="rz-card rz-chat-thread" aria-label="Chat with '+esc(d.user.displayName)+'"><header class="rz-chat-title">'+avatar(d.user)+'<div class="rz-chat-person"><h3>'+esc(d.user.displayName)+'</h3><div class="rz-mini">@'+esc(d.user.publicUsername||d.user.username)+'</div></div>'+streakMarkup+'</header><div class="rz-chat-history" role="log" aria-live="polite" aria-relevant="additions text">'+(messageHtml||'<div class="rz-chat-empty">Say hello and start your conversation.</div>')+'</div><form id="messageForm" data-chat-target="'+esc(target)+'" class="rz-chat-composer"><textarea id="messageText" class="rz-input" rows="1" maxlength="2000" placeholder="Write a message" aria-label="Write a message"></textarea><button type="submit" class="rz-btn primary">Send</button></form></section>';
-    var history=$("chatBox").querySelector(".rz-chat-history");if(history)history.scrollTop=history.scrollHeight;
-    $("messageForm").onsubmit=async function(e){e.preventDefault();var text=$("messageText").value.trim();if(!text)return;try{await api("/api/v2/messages/"+encodeURIComponent(target),{method:"POST",body:JSON.stringify({text:text})});openChat(target);}catch(err){toast(err.message);}};if(window.RIZORA_VOICE_WIRE)window.RIZORA_VOICE_WIRE();
+    $("chatBox").innerHTML='<section class="rz-card rz-chat-thread" aria-label="Chat with '+esc(d.user.displayName)+'"><header class="rz-chat-title">'+avatar(d.user)+'<div class="rz-chat-person"><h3>'+esc(d.user.displayName)+'</h3><div class="rz-mini">@'+esc(d.user.publicUsername||d.user.username)+'</div></div>'+streakMarkup+'</header><div class="rz-chat-history" role="log" aria-live="polite" aria-relevant="additions text">'+(messageHtml||'<div class="rz-chat-empty">Say hello and start your conversation.</div>')+'</div><form id="messageForm" data-chat-target="'+esc(target)+'" class="rz-chat-composer"><div id="rzChatReplyPreview" class="rz-chat-reply-preview" hidden><div class="rz-chat-reply-preview-copy"><strong id="rzChatReplyAuthor"></strong><span id="rzChatReplyText"></span></div><button type="button" id="rzChatReplyCancel" class="rz-chat-reply-cancel" aria-label="Cancel reply">×</button></div><textarea id="messageText" class="rz-input" rows="1" maxlength="2000" placeholder="Write a message" aria-label="Write a message"></textarea><button type="submit" class="rz-btn primary">Send</button></form></section>';
+    var history=$("chatBox").querySelector(".rz-chat-history"),messageForm=$("messageForm"),replyPreview=$("rzChatReplyPreview"),replyAuthor=$("rzChatReplyAuthor"),replyText=$("rzChatReplyText");
+    if(history)history.scrollTop=history.scrollHeight;
+    function clearReplyTarget(){
+      messageForm.removeAttribute("data-rz-reply-to");
+      if(replyPreview)replyPreview.hidden=true;
+      if(replyAuthor)replyAuthor.textContent="";
+      if(replyText)replyText.textContent="";
+    }
+    if(replyPreview){
+      $("rzChatReplyCancel").onclick=clearReplyTarget;
+      history.querySelectorAll("[data-rz-chat-reply]").forEach(function(button){
+        button.onclick=function(){
+          var selected=messagesById[String(button.getAttribute("data-rz-chat-reply")||"")];
+          if(!selected)return;
+          messageForm.setAttribute("data-rz-reply-to",String(selected.id));
+          if(replyAuthor)replyAuthor.textContent=selected.fromUserId===state.user.id?"Replying to you":"Replying to "+String(d.user&&d.user.displayName||"Creator");
+          var summary=String(selected.text||"").trim()||({image:"Photo",video:"Video",voice:"Voice message",file:"Attachment"}[selected.messageType]||"Message");
+          if(replyText)replyText.textContent=summary.slice(0,140);
+          replyPreview.hidden=false;
+          $("messageText").focus();
+        };
+      });
+    }
+    messageForm.onsubmit=async function(e){e.preventDefault();var text=$("messageText").value.trim();if(!text)return;try{await api("/api/v2/messages/"+encodeURIComponent(target),{method:"POST",body:JSON.stringify({text:text,replyTo:messageForm.getAttribute("data-rz-reply-to")||null})});openChat(target);}catch(err){toast(err.message);}};if(window.RIZORA_VOICE_WIRE)window.RIZORA_VOICE_WIRE();
   }catch(err){toast(err.message);}
 }
 window.RIZORA_OPEN_CHAT=openChat;
