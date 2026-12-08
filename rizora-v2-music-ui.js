@@ -8,7 +8,9 @@
     var headers=Object.assign({'Content-Type':'application/json'},opt.headers||{}),token='';
     try{token=String(localStorage.getItem('rizora_auth_token')||'').trim();}catch(_){ }
     if(token&&!headers.Authorization)headers.Authorization='Bearer '+token;
-    var response=await fetch(API+path,{method:opt.method||'GET',headers:headers,credentials:'include',body:opt.body});
+    var method=String(opt.method||'GET').toUpperCase();
+    if(['POST','PUT','PATCH','DELETE'].indexOf(method)>=0&&window.RIZORA_CSRF_HEADERS)headers=await window.RIZORA_CSRF_HEADERS(headers);
+    var response=await fetch(API+path,{method:method,headers:headers,credentials:'include',body:opt.body});
     var text=await response.text(),data={};try{data=text?JSON.parse(text):{};}catch(_){data={error:text};}
     if(!response.ok)throw new Error(data.message||data.error||'Request failed.');
     return data;

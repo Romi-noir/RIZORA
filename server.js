@@ -7,6 +7,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { createCsrfToken, csrfTokenForRequest, requiresCsrf, validateCsrfRequest } = require("./rizora-csrf");
 const { validatePaystackPayment, verifyPaystackSignature } = require("./rizora-paystack");
 const { authContactForUser } = require("./rizora-auth-identity");
 require("dotenv").config();
@@ -73,6 +74,7 @@ function setRizoraCorsHeaders(req, res) {
     res.setHeader("Access-Control-Allow-Credentials", "true");
   }
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-CSRF-Token");
+  res.setHeader("Access-Control-Expose-Headers", "X-RIZORA-CSRF-Token");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
   res.setHeader("Vary", "Origin");
 }
@@ -572,6 +574,7 @@ function json(res, statusCode, data, extraHeaders = {}) {
   const body = JSON.stringify(data);
   const origin = res.getHeader("Access-Control-Allow-Origin") || "https://rizora.com.ng";
 
+  const csrfResponseHeader = res.getHeader("X-RIZORA-CSRF-Token");
   res.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -579,7 +582,9 @@ function json(res, statusCode, data, extraHeaders = {}) {
     "Access-Control-Allow-Headers": "Content-Type, Authorization, X-CSRF-Token",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Expose-Headers": "X-RIZORA-CSRF-Token",
     "Vary": "Origin",
+    ...(csrfResponseHeader ? { "X-RIZORA-CSRF-Token": String(csrfResponseHeader) } : {}),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "geolocation=(), camera=(), microphone=(self)",
@@ -668,26 +673,26 @@ function clearSessionCookie(res) {
 }
 
 
-function setCSRFCookie(res){
-
-  const token =
-    createCSRFToken();
+function setCSRFCookie(res, suppliedToken) {
+  const token = /^[a-f0-9]{64}$/i.test(String(suppliedToken || ""))
+    ? String(suppliedToken)
+    : createCsrfToken();
 
   appendSetCookie(
     res,
     `rizora_csrf=${encodeURIComponent(token)}; Path=/; Max-Age=${SESSION_TTL_MS / 1000}; SameSite=None; Secure`
   );
-
+  res.setHeader("X-RIZORA-CSRF-Token", token);
+  return token;
 }
 
 
-function clearCSRFCookie(res){
-
-  res.setHeader(
-    "Set-Cookie",
+function clearCSRFCookie(res) {
+  appendSetCookie(
+    res,
     "rizora_csrf=; Path=/; Max-Age=0; SameSite=None; Secure"
   );
-
+  res.setHeader("X-RIZORA-CSRF-Token", "");
 }
 
 function safeUser(user) {
@@ -1833,31 +1838,6 @@ function clearFailedLogin(user){
   user.lockedUntil = null;
 
 }
-function createCSRFToken(){
-
-  return crypto
-    .randomBytes(32)
-    .toString("hex");
-
-}
-
-
-function validateCSRF(req){
-
-  const headerToken =
-    String(
-      req.headers["x-csrf-token"] || ""
-    ).trim();
-
-  const cookieToken =
-    parseCookies(req).rizora_csrf || "";
-
-  return Boolean(
-    headerToken &&
-    cookieToken &&
-    headerToken === cookieToken
-  );
-}
 
 function createSession(
   db,
@@ -2908,6 +2888,17 @@ async function handleRequest(
 ){
 
   applySecurityHeaders(res);
+  setRizoraCorsHeaders(req, res);
+
+  const earlyRequestPath = new URL(req.url, "http://rizora.local").pathname;
+  if (requiresCsrf(req, earlyRequestPath) && !validateCsrfRequest(req)) {
+    const csrf = csrfTokenForRequest(req);
+    setCSRFCookie(res, csrf.token);
+    return sendJSON(res, 403, {
+      error: "Your RIZORA security token was refreshed. Retry the request.",
+      code: "CSRF_TOKEN_INVALID"
+    });
+  }
     
     // ============================================================
 /* ============================================================
@@ -3522,6 +3513,13 @@ async function handleRequest(
     res.statusCode = 204;
     res.end();
     return;
+  }
+
+  if (method === "GET" && pathname === "/api/auth/csrf") {
+    const result = csrfTokenForRequest(req);
+    if (result.created) setCSRFCookie(res, result.token);
+    else res.setHeader("X-RIZORA-CSRF-Token", result.token);
+    return sendJSON(res, 200, { success: true, csrfToken: result.token });
   }
 
   const db = loadDB();

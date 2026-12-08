@@ -44,6 +44,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check server.js
+          node --check rizora-csrf.js
           node --check rizora-paystack.js
           node --check rizora-3d-showcase.js
           node --check rizora-v2-messaging.js

@@ -10,7 +10,21 @@ function sleep(ms) {
 }
 
 async function request(path, options) {
-  const res = await fetch(base + path, options || {});
+  const opts = Object.assign({}, options || {});
+  const headers = Object.assign({}, opts.headers || {});
+  const cookieHeader = String(headers.Cookie || headers.cookie || "");
+  const hasSessionCookie = cookieHeader.split(";").some(part => part.trim().startsWith("rizora_session="));
+  const hasCsrfHeader = Object.keys(headers).some(key => key.toLowerCase() === "x-csrf-token");
+  if (hasSessionCookie && !hasCsrfHeader && /^\/(?:api)\//.test(String(path || ""))) {
+    const csrfCookie = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith("rizora_csrf="));
+    if (csrfCookie) {
+      const rawToken = csrfCookie.slice("rizora_csrf=".length);
+      try { headers["X-CSRF-Token"] = decodeURIComponent(rawToken); }
+      catch (_) { headers["X-CSRF-Token"] = rawToken; }
+    }
+  }
+  opts.headers = headers;
+  const res = await fetch(base + path, opts);
   const text = await res.text();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { raw: text }; }
@@ -24,10 +38,12 @@ function assert(condition, message) {
 function cookieFrom(response) {
   const getter = response.headers.getSetCookie;
   const values = typeof getter === "function" ? getter.call(response.headers) : [];
-  const joined = values.join("; ");
-  if (joined) return joined.split(";")[0];
+  const pairs = values.map(value => String(value).split(";")[0].trim()).filter(Boolean);
+  if (pairs.length) return pairs.join("; ");
   const raw = response.headers.get("set-cookie") || "";
-  return raw.split(";")[0];
+  // RIZORA cookies use Max-Age, not Expires, so the combined fallback header
+  // can be split at cookie separators without splitting an Expires date.
+  return raw.split(/,(?=\s*[^;,=\s]+=[^;,]*)/).map(value => value.trim().split(";")[0]).filter(Boolean).join("; ");
 }
 
 async function main() {
@@ -68,6 +84,7 @@ async function main() {
   const backendFiles = [
     "server.js",
     "rizora-paystack.js",
+    "rizora-csrf.js",
     "rizora-seo.js",
     "rizora-v2-backend.js",
     "rizora-v2-enterprise.js",
@@ -92,9 +109,19 @@ async function main() {
   const coreUiSource = require("fs").readFileSync("rizora-v2.js", "utf8");
   const themeUiSource = require("fs").readFileSync("rizora-v2-modern-ui.js", "utf8");
   const monochromeUiSource = require("fs").readFileSync("rizora-v2-monochrome.css", "utf8");
+  const csrfBackendSource = require("fs").readFileSync("rizora-csrf.js", "utf8");
+  const serverSource = require("fs").readFileSync("server.js", "utf8");
+  const mediaModuleSource = require("fs").readFileSync("rizora-v2-media.js", "utf8");
+  const voiceModuleSource = require("fs").readFileSync("rizora-v2-voice.js", "utf8");
+  const studioModuleSource = require("fs").readFileSync("rizora-v2-studio-page.js", "utf8");
+  const musicModuleSource = require("fs").readFileSync("rizora-v2-music-ui.js", "utf8");
   const showcaseCssSource = require("fs").readFileSync("rizora-3d-showcase.css", "utf8");
   const showcaseJsSource = require("fs").readFileSync("rizora-3d-showcase.js", "utf8");
 
+  assert(csrfBackendSource.includes("function requiresCsrf") && csrfBackendSource.includes("crypto.timingSafeEqual"), "CSRF helper must enforce cookie-bound tokens with constant-time comparison");
+  assert(serverSource.includes("requiresCsrf(req, earlyRequestPath)") && serverSource.includes('pathname === "/api/auth/csrf"') && serverSource.includes("Access-Control-Expose-Headers"), "Backend must gate API mutations before all route handlers and expose the CSRF bootstrap token");
+  assert(coreUiSource.includes("ensureRizoraCsrfToken") && coreUiSource.includes('"X-CSRF-Token"'), "Frontend API helper must send CSRF tokens on mutating API requests");
+  assert(mediaModuleSource.includes("window.RIZORA_CSRF_HEADERS") && voiceModuleSource.includes("window.RIZORA_CSRF_HEADERS") && studioModuleSource.includes("window.RIZORA_CSRF_HEADERS") && musicModuleSource.includes("window.RIZORA_CSRF_HEADERS"), "Direct media, voice, Studio and music fallback API calls must carry CSRF tokens");
   assert(indexSource.includes("rizora-3d-showcase.css") && indexSource.includes("pointer: fine"), "PC-only showcase stylesheet must be media-gated in index.html");
   assert(coreUiSource.includes("loadDesktopShowcase") && coreUiSource.includes("rzShowcase") && coreUiSource.includes("maxTouchPoints"), "Landing page showcase must be hidden by default and loaded only for desktop non-touch hardware");
   assert(showcaseCssSource.includes("#rzShowcase") && showcaseCssSource.includes("display: none !important") && showcaseCssSource.includes("(min-width: 981px)") && showcaseCssSource.includes("(hover: hover)") && showcaseCssSource.includes("(pointer: fine)"), "3D showcase CSS must be hidden by default and PC-only");

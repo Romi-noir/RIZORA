@@ -73,6 +73,7 @@ const growthBackend=read("rizora-v2-growth.js");
 const email=read("rizora-email.js");
 const enterprise=read("rizora-v2-enterprise.js");
 const paystack=read("rizora-paystack.js");
+const csrf=read("rizora-csrf.js");
 const sw=read("service-worker.js");
 const authLayoutCss=read("rizora-theme.css");
 const showcaseCss=read("rizora-3d-showcase.css");
@@ -88,6 +89,11 @@ assert(paystack.includes("function validatePaystackPayment") && paystack.include
 assert(server.includes('require("./rizora-paystack")') && server.includes("item.reference === reference && item.userId === user.id") && server.includes("delegateEnterpriseWebhook"),"Paystack routes must bind legacy verification to the order owner and forward enterprise webhooks.");
 assert(server.includes("validatePaystackPayment(data.data, payment)") && server.includes("verifyPaystackSignature(rawBody, signature, PAYSTACK_SECRET_KEY)"),"Legacy Paystack verification and webhooks must validate order details and use constant-time signatures.");
 assert(enterprise.includes('require("./rizora-paystack")') && enterprise.includes("validatePaystackPayment(data, sub)") && enterprise.includes("validatePaystackPayment(data, record)") && enterprise.includes("validatePaystackPayment(data, chargeOrder)"),"Enterprise Paystack verification and webhooks must validate Premium and checkout orders.");
+assert(csrf.includes("function requiresCsrf") && csrf.includes("crypto.timingSafeEqual") && csrf.includes("function validateCsrfRequest"),"CSRF helper must enforce safe methods, session cookies and constant-time token comparison.");
+assert(server.includes('require("./rizora-csrf")') && server.includes("requiresCsrf(req, earlyRequestPath)") && server.includes('pathname === "/api/auth/csrf"'),"Server must apply CSRF validation before route handlers and provide a token bootstrap endpoint.");
+assert(core.includes("ensureRizoraCsrfToken") && core.includes('"X-CSRF-Token"') && core.includes("X-RIZORA-CSRF-Token"),"Frontend API helper must fetch and send CSRF tokens on mutation requests.");
+assert(media.includes("window.RIZORA_CSRF_HEADERS") && voice.includes("window.RIZORA_CSRF_HEADERS") && studioPage.includes("window.RIZORA_CSRF_HEADERS"),"Media, voice and Studio direct API mutation fallbacks must send CSRF tokens.");
+assert(musicUi.includes("window.RIZORA_CSRF_HEADERS"),"Music API fallback must send CSRF tokens.");
 assert(read(".vercelignore").split(/\r?\n/).includes("rizora-paystack.js"),"Server-only Paystack helper must not be deployed as a static Vercel asset.");
 assert(!/remita/i.test(source),"Deferred Remita UI must not expose unfinished frontend routes.");
 for (const key of ["GROQ_API_KEY","ELEVENLABS_API_KEY"]) {
@@ -187,7 +193,7 @@ assert(!core.includes('removeAttribute("data-rizora-theme")') && core.includes("
 assert(communityFixes.includes("rizora_app_wallpaper") && communityFixes.includes("Soft texture"),"Global monochrome wallpaper controls are missing.");
 assert(music.includes('path==="/api/music/audius/search"') && music.includes("https://api.audius.co/v1/tracks/search"),"Read-only Audius search is not wired through the backend.");
 assert(player.includes("/api/music/audius/search") && !/spotify/i.test(source+music+player),"Music player must use Audius instead of Spotify.");
-assert(sw.includes("v76-auth-layout") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
+assert(sw.includes("v77-csrf-protection") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
 for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3","rizora-ad-3-orekelewa.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
 assert(player.includes("startsSinceAd>=2") && player.includes("userGetsAdFree") && player.includes("playAd()"),"Non-subscriber audio ad scheduling is missing.");
 assert(player.includes("control.disabled=player.isAd") && core.includes("window.RIZORA_PLAYER.isAd"),"A listener can skip or close the player before a required audio ad finishes.");
@@ -202,6 +208,7 @@ assert(vercel.rewrites.some(rule=>rule && rule.source==="/creator/:path*" && rul
 const vercelIgnore=read(".vercelignore").split(/\r?\n/);
 assert(vercelIgnore.includes("sitemap.xml"),"Static sitemap must be excluded so the dynamic sitemap rewrite can run.");
 assert(vercelIgnore.includes("rizora-seo.js"),"Server-only SEO helper must not be deployed as a static frontend asset.");
+assert(vercelIgnore.includes("rizora-csrf.js"),"Server-only CSRF helper must not be deployed as a static frontend asset.");
 const render=read("render.yaml");
 assert(envExample.includes("DATABASE_URL="),"DATABASE_URL is missing from .env.example.");
 assert(/- key:\s*DATABASE_URL\s+sync:\s*false/.test(render),"Render must receive the external PostgreSQL URL through a private environment variable.");
