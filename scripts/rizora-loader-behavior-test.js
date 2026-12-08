@@ -20,7 +20,7 @@ assert.ok(html.includes('id="rizoraBoot" class="rz-boot" data-phase="splash"'));
 assert.ok(html.includes('src="/rizora-cover.png" alt="RIZORA logo"'));
 assert.ok(!html.includes("/rizora-logo.png"), "The splash must use the checked-in logo asset.");
 assert.ok(
-  /<\/div><script src="\/rizora-loader\.js\?v=20261208"><\/script><div id="toast"/.test(html),
+  /<\/div><script src="\/rizora-loader\.js\?v=20261208" defer><\/script><div id="toast"/.test(html),
   "The loader controller must be placed immediately after the splash element."
 );
 assert.ok(!html.includes("rzBootRetry"), "The obsolete refresh timeout fallback must be removed.");
