@@ -254,6 +254,7 @@ window.RIZORA_GET_AUTH_TOKEN=getRizoraAuthToken;
 window.RIZORA_SET_AUTH_TOKEN=setRizoraAuthToken;
 window.RIZORA_CLEAR_AUTH_TOKEN=function(){setRizoraAuthToken("");};
 window.RIZORA_AUTH_HEADERS=function(extra){var h=Object.assign({},extra||{}),token=getRizoraAuthToken();if(token&&!h.Authorization)h.Authorization="Bearer "+token;return h;};
+window.RIZORA_CSRF_HEADERS=async function(extra){var h=Object.assign({},extra||{});if(!h["X-CSRF-Token"])h["X-CSRF-Token"]=await ensureRizoraCsrfToken();return h;};
 window.RIZORA_GOTO=function(view){state.view=String(view||"home");if(state.view==="flow")state.view="discover";shell();load();};
 
 function landing(){
