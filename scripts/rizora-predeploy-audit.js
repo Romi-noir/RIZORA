@@ -46,7 +46,7 @@ const definedExports=new Set();
 for(const m of source.matchAll(/window\.([A-Z][A-Z0-9_]+)\s*=/g)) definedExports.add(m[1]);
 const refs=new Set();
 for(const m of source.matchAll(/window\.([A-Z][A-Z0-9_]+)\b/g)) refs.add(m[1]);
-const ignore=new Set(["RIZORA_API_BASE","RIZORA_CURRENT_USER","RIZORA_SUITE_PROMPT","RIZORA_ADS_OBSERVER","RIZORA_UPGRADES"]);
+const ignore=new Set(["RIZORA_API_BASE","RIZORA_CURRENT_USER","RIZORA_SUITE_PROMPT","RIZORA_ADS_OBSERVER","RIZORA_UPGRADES","RIZORA_3D_SHOWCASE_INIT","RIZORA_3D_SHOWCASE_DESTROY"]);
 for(const x of [...refs].filter(x=>x.startsWith("RIZORA_")&&!ignore.has(x))) {
   assert(definedExports.has(x),"Undefined cross-module RIZORA export: window."+x);
 }
@@ -75,9 +75,15 @@ const enterprise=read("rizora-v2-enterprise.js");
 const paystack=read("rizora-paystack.js");
 const sw=read("service-worker.js");
 const authLayoutCss=read("rizora-theme.css");
+const showcaseCss=read("rizora-3d-showcase.css");
+const showcaseJs=read("rizora-3d-showcase.js");
 
 assert(authLayoutCss.includes("Authentication layout: centered card") && authLayoutCss.includes("min-height: 100dvh !important") && authLayoutCss.includes("overflow-y: auto !important"),"Responsive authentication layout or natural page scrolling is missing.");
 assert(authLayoutCss.includes("width: min(440px, 100%) !important") && authLayoutCss.includes(".rz-auth > .rz-site-footer"),"Authentication card sizing or centered footer layout is missing.");
+assert(showcaseCss.includes("#rzShowcase") && showcaseCss.includes("(min-width: 981px)") && showcaseCss.includes("(hover: hover)") && showcaseCss.includes("(pointer: fine)"),"PC-only showcase CSS must remain hidden by default and guarded to fine-pointer desktops.");
+assert(showcaseJs.includes("maxTouchPoints") && showcaseJs.includes('removeEventListener("scroll"') && showcaseJs.includes('removeEventListener("pointermove"') && showcaseJs.includes("cancelAnimationFrame"),"Desktop showcase must reject touch hardware and clean up desktop-only listeners and animation frames.");
+assert(!sw.includes("rizora-3d-showcase.js") && !sw.includes("rizora-3d-showcase.css"),"PC-only showcase assets must not be pre-cached for mobile PWA installs.");
+assert(core.includes("loadDesktopShowcase") && core.includes('style="display:none!important"') && core.includes("rz3dRig"),"The first-visit landing page must include the hidden-by-default PC showcase and guarded loader.");
 assert(paystack.includes("function validatePaystackPayment") && paystack.includes("function verifyPaystackSignature"),"Shared Paystack order/signature validation helpers are missing.");
 assert(server.includes('require("./rizora-paystack")') && server.includes("item.reference === reference && item.userId === user.id") && server.includes("delegateEnterpriseWebhook"),"Paystack routes must bind legacy verification to the order owner and forward enterprise webhooks.");
 assert(server.includes("validatePaystackPayment(data.data, payment)") && server.includes("verifyPaystackSignature(rawBody, signature, PAYSTACK_SECRET_KEY)"),"Legacy Paystack verification and webhooks must validate order details and use constant-time signatures.");
