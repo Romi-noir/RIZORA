@@ -1,0 +1,17 @@
+.rzo{position:fixed;inset:0;z-index:9000;display:grid;place-items:end center;padding:16px;background:rgb(0 0 0 / .45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:rzoFade .25s ease both}
+.rzo.is-leaving{animation:rzoFade .25s ease reverse both}
+.rzo-card{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom));border-radius:24px;background:var(--rzt-card,var(--rzt-bg));color:var(--rzt-text);border:1px solid var(--rzt-glass-line);box-shadow:0 24px 60px rgb(0 0 0 / .35);text-align:center}
+.rzo-card.rzo-in{animation:rzoUp .34s cubic-bezier(.2,.8,.2,1) both}
+.rzo-card h2{margin:12px 0 6px;font-size:22px;letter-spacing:-.01em;color:var(--rzt-text)}
+.rzo-card p{margin:0 0 18px;font-size:14px;line-height:1.5;color:var(--rzt-muted)}
+.rzo-dots{display:flex;justify-content:center;gap:6px}.rzo-dots i{width:6px;height:6px;border-radius:6px;background:var(--rzt-glass-line);transition:width .25s}.rzo-dots i.on{width:20px;background:var(--rzt-text)}
+.rzo-logo{width:72px;height:72px;margin:16px auto 0;display:block;object-fit:contain}
+.rzo-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 4px}
+.rzo-chip{padding:9px 14px;border-radius:999px;font:inherit;font-size:13px;color:var(--rzt-text);background:var(--rzt-glass);border:1px solid var(--rzt-glass-line);cursor:pointer;transition:transform .15s,background .15s}
+.rzo-chip:active{transform:scale(.96)}.rzo-chip.on{background:var(--rzt-text);color:var(--rzt-bg);border-color:var(--rzt-text)}
+.rzo-actions{display:flex;gap:10px}.rzo-actions button{flex:1;min-height:46px;border-radius:14px;font:inherit;font-weight:600;cursor:pointer}
+.rzo-skip{background:transparent;color:var(--rzt-muted);border:1px solid var(--rzt-glass-line)}
+.rzo-next{background:var(--rzt-text);color:var(--rzt-bg);border:0}.rzo-next:disabled{opacity:.4;cursor:not-allowed}
+@media(min-width:700px){.rzo{place-items:center}}
+@keyframes rzoFade{from{opacity:0}to{opacity:1}}@keyframes rzoUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.rzo,.rzo-card.rzo-in,.rzo.is-leaving{animation:none!important}.rzo-dots i{transition:none}}
