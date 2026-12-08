@@ -244,11 +244,11 @@ function landing(){
   document.querySelectorAll('[data-public-action]').forEach(function(button){button.onclick=function(){var action=button.getAttribute('data-public-action');if(action==='music'){openGuestMusic();return;}if(action==='ai'){openAuth('login');return;}if(action==='grow'||action==='community'){openAuth('signup');}};});
 }
 function auth(){
-  var mode=state.authMode==="signup"?"signup":"login",otpMode=false,pending=null,countdown=0,countdownTimer=null,turnstileToken="",turnstileWidget=null;
+  var mode=state.authMode==="signup"?"signup":"login",otpMode=false,pending=null,countdown=0,countdownTimer=null,turnstileToken="",turnstileWidget=null,challengeRequired=true;
   document.body.classList.add("rz-auth-page");
   window.RIZORA_TURNSTILE_TOKEN="";
   var recoveryParams=new URLSearchParams(String(location.hash||"").replace(/^#/,"")),recoveryToken=recoveryParams.get("access_token"),isRecovery=recoveryParams.get("type")==="recovery"&&!!recoveryToken;
-  document.body.innerHTML='<div class="rz-auth"><div class="rz-auth-card"><a id="backLanding" class="rz-auth-link" href="/">Back to RIZORA</a><div class="rz-brand"><img src="/rizora-cover.png" alt="RIZORA"><div>RIZORA<small>CREATOR OS</small></div></div><h1 id="authHeading">'+(isRecovery?'Choose a new password':'Everything for creators.')+'</h1><p id="authIntro" class="rz-muted">'+(isRecovery?'Secure your RIZORA account.':'Social. Growth. AI. Community.')+'</p><div id="authTabs" class="rz-auth-switch">'+(mode==="login"?'Don’t have an account? <a id="tabSignup" class="rz-auth-link" href="#signup">Sign up</a>':'Already have an account? <a id="tabLogin" class="rz-auth-link" href="#login">Log in</a>')+'</div><form id="authForm"><div id="loginBox"><div class="rz-field"><label class="rz-label" for="loginChannel">Continue with</label><select id="loginChannel" class="rz-input"><option value="email">Email</option><option value="sms">Phone number</option></select></div><div class="rz-field"><label id="loginIdentifierLabel" class="rz-label" for="identifier">Email address</label><input id="identifier" class="rz-input" type="text" autocomplete="username" placeholder="Your username, email or phone number" required></div><div id="passwordGroup" class="rz-field"><label class="rz-label" for="password">Password</label><div style="display:flex;gap:8px;align-items:center"><input id="password" class="rz-input" type="password" autocomplete="current-password" required style="flex:1"><button type="button" class="rz-btn" data-rz-password-toggle="password" data-rz-password-label="password" aria-label="Show password">Show password</button></div></div><div id="loginLinks" class="rz-auth-links"><a id="loginCode" class="rz-auth-link" href="#code">Use a sign-in code</a><a id="forgotPassword" class="rz-auth-link" href="#forgot-password">Forgot password?</a></div></div><div id="signupBox" hidden></div><section id="forgotPasswordBox" class="rz-forgot-box" hidden><h2>Forgot password?</h2><p class="rz-muted">Enter the email address on your RIZORA account and we’ll send a reset link.</p><div class="rz-field"><label class="rz-label" for="resetEmail">Email address</label><input id="resetEmail" class="rz-input" type="email" autocomplete="email" placeholder="name@example.com" required></div><button id="sendResetLink" type="button" class="rz-btn primary" style="width:100%">Send Reset Link</button><a id="backToLogin" class="rz-auth-link" href="#login">Back to Login</a></section><section id="otpBox" class="rz-otp-box" hidden><p id="otpDestination" class="rz-muted" role="status" aria-live="polite"></p><div class="rz-otp-grid" aria-label="Enter the verification code">'+[0,1,2,3,4,5].map(function(i){return '<input class="rz-input" data-otp-index="'+i+'" inputmode="numeric" maxlength="1" autocomplete="'+(i===0?'one-time-code':'off')+'" aria-label="Verification digit '+(i+1)+'">';}).join("")+'</div><div id="resetPasswordFields" hidden><div class="rz-field"><label class="rz-label" for="resetPassword">New password</label><input id="resetPassword" class="rz-input" type="password" autocomplete="new-password"></div><div class="rz-field"><label class="rz-label" for="resetPasswordConfirm">Confirm new password</label><input id="resetPasswordConfirm" class="rz-input" type="password" autocomplete="new-password"></div></div><button id="verifyOtp" type="button" class="rz-btn primary" style="width:100%">Verify code</button><div class="rz-auth-links"><span class="rz-muted">Didn’t get code?</span> <a id="resendOtp" class="rz-auth-link is-disabled" href="#resend" aria-disabled="true" tabindex="-1">Resend code in 00:30</a> · <a id="changeContact" class="rz-auth-link" href="#change-details">Change details</a></div></section><div id="turnstileWidget" class="rz-turnstile" aria-label="Cloudflare security check"></div><button id="authSubmit" class="rz-btn primary" style="width:100%">Log in</button><div id="authDivider" class="rz-divider">OR</div><div id="socialAuthButtons"><div id="googleButton"></div></div><div id="authStatus" class="rz-mini" role="status" aria-live="polite"></div><div id="authError" class="rz-error" role="alert"></div></form></div><footer class="rz-site-footer rz-auth-footer"><strong class="rz-auth-footer-heading">New features are coming</strong><span class="rz-auth-footer-copy">© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</span><nav class="rz-auth-footer-links" aria-label="Legal information"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/copyright">Copyright</a></nav></footer></div>';
+  document.body.innerHTML='<div class="rz-auth"><div class="rz-auth-card"><a id="backLanding" class="rz-auth-link" href="/">Back to RIZORA</a><div class="rz-brand"><img src="/rizora-cover.png" alt="RIZORA"><div>RIZORA<small>CREATOR OS</small></div></div><h1 id="authHeading">'+(isRecovery?'Choose a new password':'Everything for creators.')+'</h1><p id="authIntro" class="rz-muted">'+(isRecovery?'Secure your RIZORA account.':'Social. Growth. AI. Community.')+'</p><div id="authTabs" class="rz-auth-switch">'+(mode==="login"?'Don’t have an account? <a id="tabSignup" class="rz-auth-link" href="#signup">Sign up</a>':'Already have an account? <a id="tabLogin" class="rz-auth-link" href="#login">Log in</a>')+'</div><form id="authForm"><div id="loginBox"><div class="rz-field"><label class="rz-label" for="loginChannel">Continue with</label><select id="loginChannel" class="rz-input"><option value="email">Email</option><option value="sms">Phone number</option></select></div><div class="rz-field"><label id="loginIdentifierLabel" class="rz-label" for="identifier">Email address</label><input id="identifier" class="rz-input" type="text" autocomplete="username" placeholder="Your username, email or phone number" required></div><div id="passwordGroup" class="rz-field"><label class="rz-label" for="password">Password</label><div style="display:flex;gap:8px;align-items:center"><input id="password" class="rz-input" type="password" autocomplete="current-password" required style="flex:1"><button type="button" class="rz-btn" data-rz-password-toggle="password" data-rz-password-label="password" aria-label="Show password">Show password</button></div></div><div id="loginLinks" class="rz-auth-links"><a id="loginCode" class="rz-auth-link" href="#code">Use a sign-in code</a><a id="forgotPassword" class="rz-auth-link" href="#forgot-password">Forgot password?</a></div></div><div id="signupBox" hidden></div><section id="forgotPasswordBox" class="rz-forgot-box" hidden><h2>Forgot password?</h2><p class="rz-muted">Enter the email address on your RIZORA account and we’ll send a reset link.</p><div class="rz-field"><label class="rz-label" for="resetEmail">Email address</label><input id="resetEmail" class="rz-input" type="email" autocomplete="email" placeholder="name@example.com" required></div><button id="sendResetLink" type="button" class="rz-btn primary" style="width:100%">Send Reset Link</button><a id="backToLogin" class="rz-auth-link" href="#login">Back to Login</a></section><section id="otpBox" class="rz-otp-box" hidden><p id="otpDestination" class="rz-muted" role="status" aria-live="polite"></p><div class="rz-otp-grid" aria-label="Enter the verification code">'+[0,1,2,3,4,5].map(function(i){return '<input class="rz-input" data-otp-index="'+i+'" inputmode="numeric" maxlength="1" autocomplete="'+(i===0?'one-time-code':'off')+'" aria-label="Verification digit '+(i+1)+'">';}).join("")+'</div><div id="resetPasswordFields" hidden><div class="rz-field"><label class="rz-label" for="resetPassword">New password</label><input id="resetPassword" class="rz-input" type="password" autocomplete="new-password"></div><div class="rz-field"><label class="rz-label" for="resetPasswordConfirm">Confirm new password</label><input id="resetPasswordConfirm" class="rz-input" type="password" autocomplete="new-password"></div></div><button id="verifyOtp" type="button" class="rz-btn primary" style="width:100%">Verify code</button><div class="rz-auth-links"><span class="rz-muted">Didn’t get code?</span> <a id="resendOtp" class="rz-auth-link is-disabled" href="#resend" aria-disabled="true" tabindex="-1">Resend code in 00:30</a> · <a id="changeContact" class="rz-auth-link" href="#change-details">Change details</a></div></section><div id="turnstileWidget" class="rz-turnstile" aria-label="Cloudflare security check"></div><div id="turnstileStatus" class="rz-mini" role="status" aria-live="polite">Loading Cloudflare security check…</div><button id="turnstileRetry" type="button" class="rz-auth-link" hidden>Retry Cloudflare check</button><button id="authSubmit" class="rz-btn primary" style="width:100%">Log in</button><div id="authDivider" class="rz-divider">OR</div><div id="socialAuthButtons"><div id="googleButton"></div></div><div id="authStatus" class="rz-mini" role="status" aria-live="polite"></div><div id="authError" class="rz-error" role="alert"></div></form></div><footer class="rz-site-footer rz-auth-footer"><strong class="rz-auth-footer-heading">New features are coming</strong><span class="rz-auth-footer-copy">© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</span><nav class="rz-auth-footer-links" aria-label="Legal information"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/copyright">Copyright</a></nav></footer></div>';
   bindPasswordToggles(document.getElementById("authForm"));
   $("backLanding").onclick=function(event){event.preventDefault();landing();};
   if($("tabLogin"))$("tabLogin").onclick=function(event){event.preventDefault();state.authMode="login";auth();};
@@ -270,12 +270,119 @@ function auth(){
     var usernameOption=document.createElement("option");usernameOption.value="username";usernameOption.textContent="Username";$("loginChannel").insertBefore(usernameOption,$("loginChannel").firstChild);$("loginChannel").value="username";$("loginChannel").onchange=function(){var phone=this.value==="sms",username=this.value==="username";$("identifier").type=phone?"tel":username?"text":"email";$("identifier").inputMode=phone?"tel":username?"text":"email";$("identifier").placeholder=phone?"+2348012345678":username?"Your RIZORA username":"name@example.com";$("loginIdentifierLabel").textContent=phone?"Phone number (include country code)":username?"Username":"Email address";};
     $("loginChannel").onchange();
   }
-  function resetChallenge(){turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";if(turnstileWidget!==null&&window.turnstile&&window.turnstile.reset){try{window.turnstile.reset(turnstileWidget);}catch(_){}}}
-  function loadChallenge(){api("/api/auth/provider-config").then(function(response){var providers=response.providers||{};if(!providers.challenge||!providers.turnstileSiteKey)return;var script=document.querySelector('script[src^="https://challenges.cloudflare.com/turnstile/"]');function renderWidget(){if(!window.turnstile||turnstileWidget!==null)return;try{turnstileWidget=window.turnstile.render($("turnstileWidget"),{sitekey:providers.turnstileSiteKey,theme:"auto",callback:function(token){turnstileToken=token;window.RIZORA_TURNSTILE_TOKEN=token;},"expired-callback":function(){turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";},"error-callback":function(){turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";}});}catch(_){}}if(window.turnstile){renderWidget();return;}if(!script){script=document.createElement("script");script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";script.async=true;script.defer=true;document.head.appendChild(script);}script.addEventListener("load",renderWidget,{once:true});}).catch(function(){});}
+  function setChallengeStatus(message){var node=$("turnstileStatus");if(node)node.textContent=message||"";}
+  function challengeFailure(code){
+    turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";
+    var value=String(code||"");
+    var messages={
+      "110100":"Cloudflare rejected the Turnstile site key. Check the site key in your Cloudflare dashboard.",
+      "110110":"Cloudflare could not find this Turnstile site key. Check the configured site key.",
+      "110200":"Cloudflare does not allow this website hostname. Add rizora.com.ng and www.rizora.com.ng to the Turnstile widget's allowed hostnames.",
+      "110600":"The Cloudflare challenge timed out. Check that your device clock is correct, then retry the security check.",
+      "110620":"The Cloudflare security check timed out before it was completed. Complete the widget again.",
+      "200100":"Cloudflare detected a clock or cached-challenge problem. Check your device time and reload RIZORA.",
+      "200500":"The Cloudflare challenge could not load. Check your connection or browser extensions that may block challenges.cloudflare.com.",
+      "400020":"Cloudflare rejected this Turnstile site key. Check that it is active and copied correctly.",
+      "400021":"The Cloudflare site key is configured for a different region or domain. Check the Turnstile widget configuration.",
+      "400070":"This Cloudflare Turnstile site key is disabled. Enable it in the Cloudflare dashboard.",
+      "missing_site_key":"The Cloudflare Turnstile site key is missing from the RIZORA Render service.",
+      "missing_secret_key":"The Cloudflare Turnstile secret key is missing from the RIZORA Render service.",
+      "missing_both":"Cloudflare Turnstile is not fully configured on the RIZORA Render service.",
+      "provider_config":"RIZORA could not load the Cloudflare security settings. Refresh the page and try again.",
+      "challenge_failed":"Cloudflare could not complete this security check on this attempt. Retry it, and try another network if it keeps failing."
+    };
+    var message=messages[value]||"Cloudflare security could not start"+(value?" ("+value+")":"")+". Reload the page or retry the check.";
+    setChallengeStatus(message);
+    var retry=$("turnstileRetry");if(retry)retry.hidden=false;
+    if($("authError"))$("authError").textContent=message;
+  }
+  function ensureChallenge(){
+    if(!challengeRequired||turnstileToken)return true;
+    var status=$("turnstileStatus"),message=status&&status.textContent||"";
+    if(!message||/loading/i.test(message))message="Complete the Cloudflare security check before continuing.";
+    $("authError").textContent=message;
+    return false;
+  }
+  function resetChallenge(){
+    turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";
+    if(turnstileWidget!==null&&window.turnstile&&window.turnstile.reset){
+      try{window.turnstile.reset(turnstileWidget);setChallengeStatus("Complete the Cloudflare security check again to continue.");}
+      catch(_){challengeFailure("widget_reset");}
+    }
+  }
+  function loadChallenge(){
+    setChallengeStatus("Loading Cloudflare security check…");
+    var retry=$("turnstileRetry");if(retry)retry.hidden=true;
+    api("/api/auth/provider-config").then(function(response){
+      var providers=response.providers||{};
+      challengeRequired=providers.challengeRequired!==false;
+      if(!providers.challenge){
+        if(!challengeRequired){setChallengeStatus("");return;}
+        challengeFailure(providers.challengeConfigState||"missing_both");
+        return;
+      }
+      if(!providers.turnstileSiteKey){challengeFailure("missing_site_key");return;}
+      var script=document.querySelector('script[src^="https://challenges.cloudflare.com/turnstile/"]');
+      function renderWidget(){
+        if(!window.turnstile){challengeFailure("200500");return;}
+        if(turnstileWidget!==null)return;
+        try{
+          turnstileWidget=window.turnstile.render($("turnstileWidget"),{
+            sitekey:providers.turnstileSiteKey,
+            theme:"auto",
+            callback:function(token){
+              turnstileToken=String(token||"");
+              window.RIZORA_TURNSTILE_TOKEN=turnstileToken;
+              setChallengeStatus("Cloudflare security check complete.");
+              if($("authError"))$("authError").textContent="";
+              if($("turnstileRetry"))$("turnstileRetry").hidden=true;
+            },
+            "expired-callback":function(){
+              turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";
+              setChallengeStatus("The Cloudflare check expired. Complete it again.");
+            },
+            "timeout-callback":function(){challengeFailure("110600");},
+            "error-callback":function(errorCode){
+              var code=String(errorCode||"widget_error");
+              if(/^(300|600)/.test(code)){
+                challengeFailure("challenge_failed");
+              }else{
+                challengeFailure(code);
+              }
+              return true;
+            }
+          });
+          setChallengeStatus("Complete the Cloudflare security check to continue.");
+        }catch(_){challengeFailure("widget_render");}
+      }
+      if(window.turnstile){renderWidget();return;}
+      if(!script){
+        script=document.createElement("script");
+        script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async=true;script.defer=true;
+        script.addEventListener("load",renderWidget,{once:true});
+        script.addEventListener("error",function(){script.remove();challengeFailure("200500");},{once:true});
+        document.head.appendChild(script);
+      }else{
+        script.addEventListener("load",renderWidget,{once:true});
+        script.addEventListener("error",function(){script.remove();challengeFailure("200500");},{once:true});
+      }
+      setTimeout(function(){
+        if(!window.turnstile&&!turnstileToken)challengeFailure("200500");
+      },12000);
+    }).catch(function(){challengeFailure("provider_config");});
+  }
+  $("turnstileRetry").onclick=function(){
+    turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";
+    if(turnstileWidget!==null&&window.turnstile&&window.turnstile.reset){
+      try{window.turnstile.reset(turnstileWidget);setChallengeStatus("Complete the Cloudflare security check to continue.");if($("turnstileRetry"))$("turnstileRetry").hidden=true;return;}catch(_){}
+    }
+    turnstileWidget=null;loadChallenge();
+  };
   loadChallenge();
   function currentContact(){var channel=mode==="signup"?$("signupChannel").value:$("loginChannel").value;var value=mode==="signup"?($("signupChannel").value==="sms"?$("phone").value:$("email").value):$("identifier").value;return{channel:channel,username:mode!=="signup"&&channel==="username"?String(value||"").trim().replace(/^@/,"").toLowerCase():"",phone:channel==="sms"?String(value||"").trim():"",email:channel==="email"?String(value||"").trim().toLowerCase():""};}
   async function requestCode(intent){
-    $("authError").textContent="";$("authStatus").textContent="";var contact=currentContact();
+    $("authError").textContent="";$("authStatus").textContent="";if(!ensureChallenge())return;var contact=currentContact();
     if(!contact.phone&&!contact.email&&!contact.username){$("authError").textContent=contact.channel==="username"?"Enter your username.":contact.channel==="sms"?"Enter your phone number.":"Enter your email address.";return;}
     var payload=Object.assign({intent:intent,channel:contact.channel,turnstileToken:turnstileToken},contact);
     if(intent==="signup"){payload.username=$("username").value;payload.displayName=$("displayName").value;payload.password=$("signupPassword").value;payload.confirmPassword=$("confirmPassword").value;}
@@ -291,8 +398,8 @@ function auth(){
   if(mode==="signup")$("authForm").onsubmit=function(event){event.preventDefault();requestCode("signup");};
   else{
     $("loginCode").onclick=function(event){event.preventDefault();otpMode=!otpMode;$("passwordGroup").hidden=otpMode;$("forgotPassword").hidden=otpMode;$("loginCode").textContent=otpMode?"Use password instead":"Use a sign-in code";$("authSubmit").textContent=otpMode?"Send sign-in code":"Log in";};
-    $("forgotPassword").onclick=function(event){event.preventDefault();$("authHeading").textContent="Reset your password";$("authIntro").textContent="We’ll send a secure password reset link to your email.";$("authTabs").hidden=true;$("loginBox").hidden=true;$("signupBox").hidden=true;$("forgotPasswordBox").hidden=false;$("authSubmit").hidden=true;$("authDivider").hidden=true;$("socialAuthButtons").hidden=true;$("authError").textContent="";$("authStatus").textContent="";$("resetEmail").value=currentContact().email||"";$("resetEmail").focus();$("resetEmail").onkeydown=function(key){if(key.key==="Enter"){key.preventDefault();$("sendResetLink").click();}};};$("backToLogin").onclick=function(event){event.preventDefault();$("forgotPasswordBox").hidden=true;$("authTabs").hidden=false;$("loginBox").hidden=false;$("authSubmit").hidden=false;$("authDivider").hidden=false;$("socialAuthButtons").hidden=false;$("authHeading").textContent="Everything for creators.";$("authIntro").textContent="Social. Growth. AI.";$("authError").textContent="";$("authStatus").textContent="";};$("sendResetLink").onclick=async function(){var email=String($("resetEmail").value||"").trim().toLowerCase();$("authError").textContent="";$("authStatus").textContent="";if(!email){$("authError").textContent="Enter the email address on your account.";$("resetEmail").focus();return;}try{await api("/api/auth/forgot-password",{method:"POST",body:JSON.stringify({email:email,turnstileToken:turnstileToken})});$("authStatus").textContent="Check your email for a secure password reset link. If the address matches an account, the message is on its way.";resetChallenge();}catch(error){$("authError").textContent=error.message||"The reset link could not be sent.";resetChallenge();}};
-    $("authForm").onsubmit=async function(event){event.preventDefault();if(otpMode){requestCode("login");return;}$("authError").textContent="";try{var contact=currentContact(),payload={identifier:contact.username||contact.phone||contact.email,password:$("password").value,turnstileToken:turnstileToken};var twoFactor=$("twoFactorCode");if(twoFactor)payload.twoFactorCode=twoFactor.value;var result=await api("/api/auth/login",{method:"POST",body:JSON.stringify(payload)});await finishAuth(result,"login");}catch(error){if(error.code==="TWO_FACTOR_REQUIRED"||error.code==="TWO_FACTOR_INVALID"){if(!$("twoFactorCode")){var wrap=document.createElement("div");wrap.className="rz-field";wrap.id="twoFactorWrap";wrap.innerHTML='<label class="rz-label">Authenticator code</label><input id="twoFactorCode" class="rz-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" required>';$("password").parentElement.after(wrap);}$("authError").textContent=error.code==="TWO_FACTOR_INVALID"?"That authenticator code is invalid. Try again.":"Enter the 6-digit authenticator code to continue.";$("twoFactorCode").focus();}else $("authError").textContent=error.message||"Sign-in failed. Try again.";resetChallenge();}};
+    $("forgotPassword").onclick=function(event){event.preventDefault();$("authHeading").textContent="Reset your password";$("authIntro").textContent="We’ll send a secure password reset link to your email.";$("authTabs").hidden=true;$("loginBox").hidden=true;$("signupBox").hidden=true;$("forgotPasswordBox").hidden=false;$("authSubmit").hidden=true;$("authDivider").hidden=true;$("socialAuthButtons").hidden=true;$("authError").textContent="";$("authStatus").textContent="";$("resetEmail").value=currentContact().email||"";$("resetEmail").focus();$("resetEmail").onkeydown=function(key){if(key.key==="Enter"){key.preventDefault();$("sendResetLink").click();}};};$("backToLogin").onclick=function(event){event.preventDefault();$("forgotPasswordBox").hidden=true;$("authTabs").hidden=false;$("loginBox").hidden=false;$("authSubmit").hidden=false;$("authDivider").hidden=false;$("socialAuthButtons").hidden=false;$("authHeading").textContent="Everything for creators.";$("authIntro").textContent="Social. Growth. AI.";$("authError").textContent="";$("authStatus").textContent="";};$("sendResetLink").onclick=async function(){var email=String($("resetEmail").value||"").trim().toLowerCase();$("authError").textContent="";$("authStatus").textContent="";if(!ensureChallenge())return;if(!email){$("authError").textContent="Enter the email address on your account.";$("resetEmail").focus();return;}try{await api("/api/auth/forgot-password",{method:"POST",body:JSON.stringify({email:email,turnstileToken:turnstileToken})});$("authStatus").textContent="Check your email for a secure password reset link. If the address matches an account, the message is on its way.";resetChallenge();}catch(error){$("authError").textContent=error.message||"The reset link could not be sent.";resetChallenge();}};
+    $("authForm").onsubmit=async function(event){event.preventDefault();if(otpMode){requestCode("login");return;}$("authError").textContent="";try{if(!ensureChallenge())return;var contact=currentContact(),payload={identifier:contact.username||contact.phone||contact.email,password:$("password").value,turnstileToken:turnstileToken};var twoFactor=$("twoFactorCode");if(twoFactor)payload.twoFactorCode=twoFactor.value;var result=await api("/api/auth/login",{method:"POST",body:JSON.stringify(payload)});await finishAuth(result,"login");}catch(error){if(error.code==="TWO_FACTOR_REQUIRED"||error.code==="TWO_FACTOR_INVALID"){if(!$("twoFactorCode")){var wrap=document.createElement("div");wrap.className="rz-field";wrap.id="twoFactorWrap";wrap.innerHTML='<label class="rz-label">Authenticator code</label><input id="twoFactorCode" class="rz-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" required>';$("password").parentElement.after(wrap);}$("authError").textContent=error.code==="TWO_FACTOR_INVALID"?"That authenticator code is invalid. Try again.":"Enter the 6-digit authenticator code to continue.";$("twoFactorCode").focus();}else $("authError").textContent=error.message||"Sign-in failed. Try again.";resetChallenge();}};
   }
   googleButton();
 }
@@ -308,6 +415,7 @@ function googleButton(){
       mount.innerHTML="";
       google.accounts.id.initialize({client_id:c.clientId,callback:function(r){
           if(!r||!r.credential){$("authError").textContent="Google did not return a sign-in credential. Try again.";return;}
+          if(!ensureChallenge())return;
           api("/api/auth/google",{method:"POST",body:JSON.stringify({credential:r.credential,turnstileToken:window.RIZORA_TURNSTILE_TOKEN||""})}).then(function(d){
             if(d.token)setRizoraAuthToken(d.token);
             state.user=d.user;

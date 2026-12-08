@@ -55,6 +55,8 @@ async function main() {
   assert.equal(status.privateStorage, true);
   assert.equal(status.publicStorage, true);
   assert.equal(status.challenge, true);
+  assert.equal(status.challengeRequired, true);
+  assert.equal(status.challengeConfigState, "ready");
 
   const upload = integrations.createCloudinaryUploadIntent({
     id: "media-test-1",
@@ -108,6 +110,25 @@ async function main() {
   assert.equal(turnstileBody.get("secret"), "test-turnstile-secret");
   assert.equal(turnstileBody.get("response"), "single-use-test-token");
   assert.equal(turnstileBody.get("remoteip"), "192.0.2.1");
+
+  global.fetch = async () => jsonResponse({ success: false, "error-codes": ["invalid-input-secret"] });
+  await assert.rejects(
+    () => integrations.verifyTurnstile("single-use-test-token"),
+    error => error.code === "TURNSTILE_SECRET_INVALID" && /secret key/i.test(error.message)
+  );
+  global.fetch = async () => jsonResponse({ success: false, "error-codes": ["timeout-or-duplicate"] });
+  await assert.rejects(
+    () => integrations.verifyTurnstile("expired-token"),
+    error => error.code === "TURNSTILE_TOKEN_EXPIRED" && /expired|already used/i.test(error.message)
+  );
+  const savedSiteKey = process.env.TURNSTILE_SITE_KEY;
+  delete process.env.TURNSTILE_SITE_KEY;
+  assert.equal(integrations.integrationStatus().challengeConfigState, "missing_site_key");
+  await assert.rejects(
+    () => integrations.verifyTurnstile("single-use-test-token"),
+    error => error.code === "TURNSTILE_CONFIG_INCOMPLETE" && /TURNSTILE_SITE_KEY/i.test(error.message)
+  );
+  process.env.TURNSTILE_SITE_KEY = savedSiteKey;
 
   let authRequest;
   global.fetch = async (url, options) => {
