@@ -71,11 +71,15 @@ const v2backend=read("rizora-v2-backend.js");
 const growthBackend=read("rizora-v2-growth.js");
 
 const email=read("rizora-email.js");
+const paystack=read("rizora-paystack.js");
 const sw=read("service-worker.js");
 const authLayoutCss=read("rizora-theme.css");
 
 assert(authLayoutCss.includes("Authentication layout: centered card") && authLayoutCss.includes("min-height: 100dvh !important") && authLayoutCss.includes("overflow-y: auto !important"),"Responsive authentication layout or natural page scrolling is missing.");
 assert(authLayoutCss.includes("width: min(440px, 100%) !important") && authLayoutCss.includes(".rz-auth > .rz-site-footer"),"Authentication card sizing or centered footer layout is missing.");
+assert(paystack.includes("function validatePaystackPayment") && paystack.includes("function verifyPaystackSignature"),"Shared Paystack order/signature validation helpers are missing.");
+assert(server.includes('require("./rizora-paystack")') && server.includes("item.reference === reference && item.userId === user.id") && server.includes("delegateEnterpriseWebhook"),"Paystack routes must bind legacy verification to the order owner and forward enterprise webhooks.");
+assert(server.includes("validatePaystackPayment(data.data, payment)") && server.includes("verifyPaystackSignature(rawBody, signature, PAYSTACK_SECRET_KEY)"),"Legacy Paystack verification and webhooks must validate order details and use constant-time signatures.");
 assert(!/remita/i.test(source),"Deferred Remita UI must not expose unfinished frontend routes.");
 for (const key of ["GROQ_API_KEY","ELEVENLABS_API_KEY"]) {
   assert(new RegExp("- key: " + key + "\\s+sync: false").test(renderConfig),key+" must be declared as a private Render environment variable.");
