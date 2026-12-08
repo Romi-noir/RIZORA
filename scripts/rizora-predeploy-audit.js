@@ -32,7 +32,7 @@ const requiredStyles=[
   "rizora-v2-growth.css","rizora-v2-modern.css","rizora-v2-upgrades.css","rizora-v2-global.css","rizora-v2-creator-os.css",
   "rizora-v2-media.css","rizora-v2-series.css","rizora-v2-events.css","rizora-v2-business.css",
   "rizora-v2-comments.css","rizora-v2-labs.css","rizora-v2-downloads.css","rizora-v2-experience.css",
-  "rizora-v2-monochrome.css"
+  "rizora-v2-monochrome.css","rizora-3d-showcase.css"
 ];
 for(const p of requiredScripts) assert(scripts.includes(p),"index.html does not load "+p);
 for(const p of requiredStyles) assert(styles.includes(p),"index.html does not load "+p);
@@ -71,11 +71,17 @@ const v2backend=read("rizora-v2-backend.js");
 const growthBackend=read("rizora-v2-growth.js");
 
 const email=read("rizora-email.js");
+const showcaseCss=read("rizora-3d-showcase.css");
+const showcaseJs=read("rizora-3d-showcase.js");
 const sw=read("service-worker.js");
 const authLayoutCss=read("rizora-theme.css");
 
 assert(authLayoutCss.includes("Authentication layout: centered card") && authLayoutCss.includes("min-height: 100dvh !important") && authLayoutCss.includes("overflow-y: auto !important"),"Responsive authentication layout or natural page scrolling is missing.");
 assert(authLayoutCss.includes("width: min(440px, 100%) !important") && authLayoutCss.includes(".rz-auth > .rz-site-footer"),"Authentication card sizing or centered footer layout is missing.");
+assert(showcaseCss.includes("#rzShowcase") && showcaseCss.includes("(min-width: 981px)") && showcaseCss.includes("(hover: hover)") && showcaseCss.includes("(pointer: fine)"),"PC-only showcase CSS must remain hidden by default and guarded to fine-pointer desktops.");
+assert(showcaseJs.includes("maxTouchPoints") && showcaseJs.includes('removeEventListener("scroll"') && showcaseJs.includes('removeEventListener("pointermove"') && showcaseJs.includes("cancelAnimationFrame"),"Desktop showcase must reject touch hardware and clean up desktop-only listeners and animation frames.");
+assert(core.includes("loadDesktopShowcase") && core.includes("style=\\"display:none!important\\"") && core.includes("rz3dRig"),"The first-visit landing page must include the hidden-by-default PC showcase and guarded loader.");
+
 assert(!/remita/i.test(source),"Deferred Remita UI must not expose unfinished frontend routes.");
 for (const key of ["GROQ_API_KEY","ELEVENLABS_API_KEY"]) {
   assert(new RegExp("- key: " + key + "\\s+sync: false").test(renderConfig),key+" must be declared as a private Render environment variable.");
