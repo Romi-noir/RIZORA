@@ -1,0 +1,28 @@
+/* Shared transparent glass controls. Theme colours are owned by rizora-theme.css. */
+html,body,button,a,[role=button],input,select,textarea{-webkit-tap-highlight-color:transparent}
+button,.rz-btn,[role=button],a.rz-btn{
+  -webkit-tap-highlight-color:transparent;
+}
+button:active,.rz-btn:active,[role=button]:active,a.rz-btn:active{
+  background:var(--rzt-glass,rgba(255,255,255,.08))!important;
+  color:var(--rzt-text,#fff)!important;
+  border-color:var(--rzt-glass-line,rgba(255,255,255,.18))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 2px 10px rgba(0,0,0,.12)!important;
+  transform:translateY(1px);
+}
+button:focus-visible,.rz-btn:focus-visible,[role=button]:focus-visible,a.rz-btn:focus-visible{
+  outline:2px solid var(--rzt-text,#fff)!important;
+  outline-offset:3px;
+  background:var(--rzt-glass,rgba(255,255,255,.08));
+  color:var(--rzt-text,#fff);
+}
+.rzt-glass-control{
+  color:var(--rzt-text);
+  background:var(--rzt-glass);
+  border:1px solid var(--rzt-glass-line);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+}
+@media(prefers-reduced-motion:reduce){
+  button:active,.rz-btn:active,[role=button]:active,a.rz-btn:active{transform:none;transition:none!important}
+}
