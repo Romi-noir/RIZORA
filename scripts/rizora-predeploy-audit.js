@@ -73,6 +73,7 @@ const growthBackend=read("rizora-v2-growth.js");
 const email=read("rizora-email.js");
 const enterprise=read("rizora-v2-enterprise.js");
 const paystack=read("rizora-paystack.js");
+const enterprise=read("rizora-v2-enterprise.js");
 const sw=read("service-worker.js");
 const authLayoutCss=read("rizora-theme.css");
 
@@ -82,7 +83,7 @@ assert(paystack.includes("function validatePaystackPayment") && paystack.include
 assert(server.includes('require("./rizora-paystack")') && server.includes("item.reference === reference && item.userId === user.id") && server.includes("delegateEnterpriseWebhook"),"Paystack routes must bind legacy verification to the order owner and forward enterprise webhooks.");
 assert(server.includes("validatePaystackPayment(data.data, payment)") && server.includes("verifyPaystackSignature(rawBody, signature, PAYSTACK_SECRET_KEY)"),"Legacy Paystack verification and webhooks must validate order details and use constant-time signatures.");
 assert(enterprise.includes('require("./rizora-paystack")') && enterprise.includes("validatePaystackPayment(data, sub)") && enterprise.includes("validatePaystackPayment(data, record)") && enterprise.includes("validatePaystackPayment(data, chargeOrder)"),"Enterprise Paystack verification and webhooks must validate Premium and checkout orders.");
-assert(vercelIgnore.includes("rizora-paystack.js"),"Server-only Paystack helper must not be deployed as a static Vercel asset.");
+assert(read(".vercelignore").split(/\r?\n/).includes("rizora-paystack.js"),"Server-only Paystack helper must not be deployed as a static Vercel asset.");
 assert(!/remita/i.test(source),"Deferred Remita UI must not expose unfinished frontend routes.");
 for (const key of ["GROQ_API_KEY","ELEVENLABS_API_KEY"]) {
   assert(new RegExp("- key: " + key + "\\s+sync: false").test(renderConfig),key+" must be declared as a private Render environment variable.");
