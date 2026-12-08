@@ -96,15 +96,36 @@
     var attach=document.createElement("button");attach.type="button";attach.className="rz-btn rz-chat-attach";attach.textContent="+";attach.setAttribute("aria-label","Choose an attachment");attach.setAttribute("aria-expanded","false");
     var menu=document.createElement("div");menu.className="rz-chat-attachment-menu";menu.hidden=true;menu.innerHTML='<button type="button" data-chat-attach="image/*">Photo / Gallery</button><button type="button" data-chat-attach="image/*" data-chat-camera="1">Camera</button><button type="button" data-chat-attach="video/*">Video</button><button type="button" data-chat-attach="audio/*">Audio</button><button type="button" data-chat-attach="application/pdf">Document (PDF)</button><button type="button" data-chat-location>Location</button><button type="button" data-chat-contact>Contact</button>';
     var status=document.createElement("span");status.className="rz-chat-upload-status rz-mini";status.setAttribute("role","status");
+    var onceLabel=document.createElement("label");onceLabel.className="rz-chat-view-once-toggle";
+    var onceToggle=document.createElement("input");onceToggle.type="checkbox";onceToggle.setAttribute("aria-label","Send this photo or video as view once");
+    var onceText=document.createElement("span");onceText.textContent="View once photo / video";
+    onceLabel.appendChild(onceToggle);onceLabel.appendChild(onceText);
     form.insertBefore(attach,form.querySelector("button"));form.insertBefore(menu,form.querySelector("button"));form.insertBefore(input,form.querySelector("button"));form.insertBefore(status,form.querySelector("button"));
+    var messageInput=form.querySelector("#messageText");if(messageInput)form.insertBefore(onceLabel,messageInput);else form.appendChild(onceLabel);
     attach.onclick=function(){menu.hidden=!menu.hidden;attach.setAttribute("aria-expanded",menu.hidden?"false":"true");};
     menu.querySelectorAll("[data-chat-attach]").forEach(function(option){option.onclick=function(){input.accept=option.getAttribute("data-chat-attach");if(option.hasAttribute("data-chat-camera"))input.setAttribute("capture","environment");else input.removeAttribute("capture");menu.hidden=true;attach.setAttribute("aria-expanded","false");input.click();};});
     var media=null;
     async function sendInfo(text){try{await call("/api/v2/messages/"+encodeURIComponent(form.getAttribute("data-chat-target")),{method:"POST",body:JSON.stringify({text:text})});if(window.openChat)window.openChat(form.getAttribute("data-chat-target"));}catch(error){status.textContent=error.message||"Message could not be sent.";}}
     menu.querySelector("[data-chat-location]").onclick=function(){menu.hidden=true;attach.setAttribute("aria-expanded","false");if(!navigator.geolocation){status.textContent="Location sharing is not available in this browser.";return;}status.textContent="Getting your location…";navigator.geolocation.getCurrentPosition(function(position){var lat=position.coords.latitude.toFixed(5),lon=position.coords.longitude.toFixed(5);sendInfo("Location: https://maps.google.com/?q="+lat+","+lon);},function(){status.textContent="Location permission was not granted.";},{timeout:10000,maximumAge:60000});};
     menu.querySelector("[data-chat-contact]").onclick=function(){menu.hidden=true;attach.setAttribute("aria-expanded","false");var name=window.prompt("Contact name");if(name===null)return;var phone=window.prompt("Phone number");if(phone===null)return;name=String(name).trim();phone=String(phone).trim();if(!name||!phone){status.textContent="Enter a name and phone number to share a contact.";return;}sendInfo("Contact: "+name+" · "+phone);};
-    input.addEventListener("change",async function(){var file=input.files&&input.files[0];if(!file)return;try{status.textContent="Preparing audio…";if(/^audio\//i.test(file.type||"")&&!/^audio\/(x-)?wav$/i.test(file.type||"")){if(!window.RIZORA_AUDIO_TO_WAV)throw new Error("WAV converter is still loading. Try again.");var wav=await window.RIZORA_AUDIO_TO_WAV(file);file=new File([wav],file.name.replace(/\.[^.]+$/,"")+".wav",{type:"audio/wav"});}status.textContent="Uploading…";media=await window.RIZORA_UPLOAD_FILE(file,status);status.textContent="Attached: "+file.name;}catch(e){media=null;status.textContent=e.message||"Upload failed.";}});
-    form.onsubmit=async function(e){e.preventDefault();var text=(form.querySelector("#messageText")||{}).value||"",target=form.getAttribute("data-chat-target");text=String(text).trim();if(!text&&!media){status.textContent="Write a message or attach media.";return;}var button=form.querySelector("button[type=submit],button:not([type])");if(button)button.disabled=true;try{await call("/api/v2/messages/"+encodeURIComponent(target),{method:"POST",body:JSON.stringify({text:text,mediaId:media&&media.id||"",replyTo:form.getAttribute("data-rz-reply-to")||null})});if(window.openChat)window.openChat(target);}catch(err){status.textContent=err.message||"Message could not be sent.";}finally{if(button)button.disabled=false;}};
+    input.addEventListener("change",async function(){
+      var file=input.files&&input.files[0];if(!file)return;
+      try{
+        var viewOnce=onceToggle.checked;
+        if(viewOnce&&!/^(image|video)\//i.test(file.type||""))throw new Error("View once is available only for photos and videos.");
+        status.textContent="Preparing audio…";
+        if(/^audio\//i.test(file.type||"")&&!/^audio\/(x-)?wav$/i.test(file.type||"")){
+          if(!window.RIZORA_AUDIO_TO_WAV)throw new Error("WAV converter is still loading. Try again.");
+          var wav=await window.RIZORA_AUDIO_TO_WAV(file);
+          file=new File([wav],file.name.replace(/\.[^.]+$/,"")+".wav",{type:"audio/wav"});
+        }
+        status.textContent="Uploading to private storage…";
+        media=await window.RIZORA_UPLOAD_FILE(file,status,{purpose:"private"});
+        media.isViewOnce=viewOnce;
+        status.textContent=(viewOnce?"View-once snap ready: ":"Attached: ")+file.name;
+      }catch(e){media=null;status.textContent=e.message||"Upload failed.";}
+    });
+    form.onsubmit=async function(e){e.preventDefault();var text=(form.querySelector("#messageText")||{}).value||"",target=form.getAttribute("data-chat-target");text=String(text).trim();if(!text&&!media){status.textContent="Write a message or attach media.";return;}var button=form.querySelector("button[type=submit],button:not([type])");if(button)button.disabled=true;try{await call("/api/v2/messages/"+encodeURIComponent(target),{method:"POST",body:JSON.stringify({text:text,mediaId:media&&media.id||"",replyTo:form.getAttribute("data-rz-reply-to")||null,isViewOnce:!!(media&&media.isViewOnce)})});if(window.openChat)window.openChat(target);}catch(err){status.textContent=err.message||"Message could not be sent.";}finally{if(button)button.disabled=false;}};
   }
   function patchOpenChat(){
     if(typeof window.openChat!=="function"||window.openChat.__rzCommunity)return;
