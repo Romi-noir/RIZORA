@@ -222,7 +222,8 @@ async function api(path,opt){
   timeoutMs=Math.min(timeoutMs,119000);
   var request=function(h){var controller=typeof AbortController!=="undefined"?new AbortController():null;var timer=controller?setTimeout(function(){controller.abort();},timeoutMs):null;return fetch(API+path,{credentials:"include",mode:"cors",method:method,headers:h,body:opt.body,signal:opt.signal||controller&&controller.signal}).then(function(response){var nextCsrf=response.headers&&response.headers.get("X-RIZORA-CSRF-Token");if(nextCsrf&&/^[a-f0-9]{64}$/i.test(nextCsrf)){rizoraCsrfToken=nextCsrf;window.RIZORA_CSRF_TOKEN=nextCsrf;}return response;}).finally(function(){if(timer)clearTimeout(timer);});};
   var r;
-  try{r=await request(headers);}catch(fetchError){
+  var activeHeaders=headers;
+  try{r=await request(activeHeaders);}catch(fetchError){
     var networkMessage=fetchError&&fetchError.name==="AbortError"
       ?"RIZORA took too long to respond. Check your connection and try again."
       :"RIZORA could not connect to its service. Check your connection and try again.";
@@ -232,9 +233,17 @@ async function api(path,opt){
   // Retry once without it before surfacing an auth error, so opening a feature cannot
   // log the creator out just because an older token is still in local storage.
   if(r.status===401&&token&&!opt._withoutBearer){
-    var cookieHeaders=Object.assign({},headers);
-    delete cookieHeaders.Authorization;
-    try{r=await request(cookieHeaders);}catch(fetchError){var retryError=new Error(fetchError&&fetchError.name==="AbortError"?"RIZORA took too long to respond. Check your connection and try again.":"RIZORA could not connect to its service. Check your connection and try again.");retryError.code=fetchError&&fetchError.name==="AbortError"?"RIZORA_REQUEST_TIMEOUT":"RIZORA_NETWORK_ERROR";retryError.cause=fetchError;throw retryError;}
+    activeHeaders=Object.assign({},headers);
+    delete activeHeaders.Authorization;
+    try{r=await request(activeHeaders);}catch(fetchError){var retryError=new Error(fetchError&&fetchError.name==="AbortError"?"RIZORA took too long to respond. Check your connection and try again.":"RIZORA could not connect to its service. Check your connection and try again.");retryError.code=fetchError&&fetchError.name==="AbortError"?"RIZORA_REQUEST_TIMEOUT":"RIZORA_NETWORK_ERROR";retryError.cause=fetchError;throw retryError;}
+  }
+  // If a session outlived or lost its readable CSRF cookie, the server rejects
+  // the request before executing the route, refreshes the token and returns it
+  // in this header. Retry exactly once with that fresh token.
+  var csrfRefresh=r.headers&&r.headers.get("X-RIZORA-CSRF-Token");
+  if(r.status===403&&csrfRefresh&&/^[a-f0-9]{64}$/i.test(csrfRefresh)){
+    activeHeaders=Object.assign({},activeHeaders,{"X-CSRF-Token":csrfRefresh});
+    try{r=await request(activeHeaders);}catch(fetchError){var csrfRetryError=new Error(fetchError&&fetchError.name==="AbortError"?"RIZORA took too long to respond. Check your connection and try again.":"RIZORA could not connect to its service. Check your connection and try again.");csrfRetryError.code=fetchError&&fetchError.name==="AbortError"?"RIZORA_REQUEST_TIMEOUT":"RIZORA_NETWORK_ERROR";csrfRetryError.cause=fetchError;throw csrfRetryError;}
   }
   var x=await r.text(),d={};
   try{d=x?JSON.parse(x):{};}catch(e){d={error:x};}
