@@ -98,6 +98,7 @@ async function main() {
   assert(coreUiSource.includes("loadDesktopShowcase") && coreUiSource.includes("rzShowcase") && coreUiSource.includes("maxTouchPoints"), "Landing page showcase must be hidden by default and loaded only for desktop non-touch hardware");
   assert(showcaseCssSource.includes("#rzShowcase") && showcaseCssSource.includes("display: none !important") && showcaseCssSource.includes("(min-width: 981px)") && showcaseCssSource.includes("(hover: hover)") && showcaseCssSource.includes("(pointer: fine)"), "3D showcase CSS must be hidden by default and PC-only");
   assert(showcaseJsSource.includes('removeEventListener("scroll"') && showcaseJsSource.includes('removeEventListener("pointermove"') && showcaseJsSource.includes("cancelAnimationFrame"), "3D showcase must detach listeners and cancel pending animation frames");
+  assert(!serviceWorkerSource.includes("rizora-3d-showcase.js") && !serviceWorkerSource.includes("rizora-3d-showcase.css"), "PWA install must not pre-cache desktop-only showcase assets on mobile devices");
   assert(!indexSource.includes("/rizora-v2-growth.js"), "frontend must not load the backend-only rizora-v2-growth.js module");
   assert(suiteSource.includes("function modal("), "Creator Suite modal constructor is missing");
   assert(suiteSource.includes("function toast("), "Creator Suite toast helper is missing");
