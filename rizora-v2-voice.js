@@ -5,11 +5,15 @@
   var MAX_RECORDING_SECONDS=90;
   var MAX_AI_AUDIO_BYTES=5.5*1024*1024;
 
-  function api(path,opt){
+  async function api(path,opt){
     if(window.RIZORA_API_CALL)return window.RIZORA_API_CALL(path,opt||{});
-    var o=opt||{};
+    var o=Object.assign({},opt||{});
     o.credentials="include";
-    o.headers=Object.assign({"Content-Type":"application/json"},window.RIZORA_AUTH_HEADERS?window.RIZORA_AUTH_HEADERS({}):{});
+    o.headers=Object.assign({"Content-Type":"application/json"},window.RIZORA_AUTH_HEADERS?window.RIZORA_AUTH_HEADERS({}):{},o.headers||{});
+    var method=String(o.method||"GET").toUpperCase();
+    if(["POST","PUT","PATCH","DELETE"].indexOf(method)>=0&&window.RIZORA_CSRF_HEADERS){
+      o.headers=await window.RIZORA_CSRF_HEADERS(o.headers);
+    }
     return fetch(API+path,o).then(function(r){
       return r.text().then(function(t){
         var d={};try{d=t?JSON.parse(t):{};}catch(_){d={};}
