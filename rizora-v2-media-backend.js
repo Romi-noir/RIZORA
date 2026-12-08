@@ -159,7 +159,7 @@ function viewOnceMessageForMedia(db,record){
 function validateViewOnceMediaToken(db,user,record,token,now){
   if(!db||!user||!record||!token)return false;
   var message=viewOnceMessageForMedia(db,record);
-  if(!message||message.viewOnceTokenKey!==String(token)||message.viewOnceClosedAt||!message.viewOnceOpenedAt)return false;
+  if(!message||message.fromUserId!==record.ownerId||message.toUserId!==user.id||record.provider!=="supabase"||!record.objectPath||message.viewOnceTokenKey!==String(token)||message.viewOnceClosedAt||!message.viewOnceOpenedAt)return false;
   var state=db.rzV2&&db.rzV2.viewOnceTokens&&db.rzV2.viewOnceTokens[String(token)];
   if(!state||state.messageId!==message.id||state.mediaId!==record.id||state.viewerId!==user.id||state.closedAt||state.openedAt!==message.viewOnceOpenedAt)return false;
   var expiry=Date.parse(String(state.expiresAt||""));
