@@ -574,6 +574,7 @@ function json(res, statusCode, data, extraHeaders = {}) {
   const body = JSON.stringify(data);
   const origin = res.getHeader("Access-Control-Allow-Origin") || "https://rizora.com.ng";
 
+  const csrfResponseHeader = res.getHeader("X-RIZORA-CSRF-Token");
   res.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -581,7 +582,9 @@ function json(res, statusCode, data, extraHeaders = {}) {
     "Access-Control-Allow-Headers": "Content-Type, Authorization, X-CSRF-Token",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Expose-Headers": "X-RIZORA-CSRF-Token",
     "Vary": "Origin",
+    ...(csrfResponseHeader ? { "X-RIZORA-CSRF-Token": String(csrfResponseHeader) } : {}),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "geolocation=(), camera=(), microphone=(self)",
@@ -2885,6 +2888,11 @@ async function handleRequest(
 ){
 
   applySecurityHeaders(res);
+
+  const earlyRequestPath = new URL(req.url, "http://rizora.local").pathname;
+  if (requiresCsrf(req, earlyRequestPath) && !validateCsrfRequest(req)) {
+    return sendError(res, 403, "Your RIZORA security token is missing or expired. Refresh the page and try again.");
+  }
     
     // ============================================================
 /* ============================================================
@@ -3511,10 +3519,6 @@ async function handleRequest(
   const db = loadDB();
 
   cleanupSessions(db);
-
-  if (requiresCsrf(req, pathname) && !validateCsrfRequest(req)) {
-    return sendError(res, 403, "Your RIZORA security token is missing or expired. Refresh the page and try again.");
-  }
 
   
     
