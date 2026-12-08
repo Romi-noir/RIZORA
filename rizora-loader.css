@@ -23,7 +23,7 @@
   pointer-events: auto;
   transition:
     opacity 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 360ms linear;
+    visibility 0s linear 360ms;
 }
 
 #rizoraBoot.rz-boot[data-phase="leaving"] {
