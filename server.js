@@ -4292,7 +4292,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
       };
     }
     try {
-      await verifyTurnstile(body.turnstileToken, getRequestIP(req));
+      // Supabase Auth must redeem this one-time Turnstile token itself.
       await sendAuthOtp({
         email: email || undefined,
         phone: phone || undefined,
@@ -4566,8 +4566,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
 
     if (integrationStatus().auth) {
       try {
-        await verifyTurnstile(body.turnstileToken,getRequestIP(req));
-        const providerSession=await signInWithIdToken("google",credential);
+        const providerSession=await signInWithIdToken("google",credential,undefined,body.turnstileToken);
         const providerUser=providerSession.user||{};
         if(!providerUser.id){sendError(res,502,"Supabase did not return a Google account.");return;}
         providerUser.email_confirmed_at=providerUser.email_confirmed_at||new Date().toISOString();
@@ -4588,6 +4587,14 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
       } catch(error) {
         sendError(res,error.status||502,error.message||"Supabase Google sign-in is unavailable. Try an email or phone code.");
       }
+      return;
+    }
+
+    // Local Google fallback has no Supabase Auth CAPTCHA check; validate Turnstile here.
+    try {
+      await verifyTurnstile(body.turnstileToken,getRequestIP(req));
+    } catch(error) {
+      sendError(res,error.status||503,error.message||"Complete the Cloudflare security check and try again.");
       return;
     }
 
@@ -5382,12 +5389,6 @@ if(
     let validPassword = false;
     const providerAuthEnabled = integrationStatus().auth;
     if (providerAuthEnabled) {
-      try {
-        await verifyTurnstile(body.turnstileToken, getRequestIP(req));
-      } catch (error) {
-        sendError(res, error.status || 503, error.message || "Complete the security check and try again.");
-        return;
-      }
       if (user.supabaseId) {
         try {
           const storedPhone = String(user.phoneNormalized || user.phone || "").trim();
@@ -5401,7 +5402,7 @@ if(
             sendError(res, 409, "Add an email address or phone number before using password sign-in.");
             return;
           }
-          const providerSession = await signInWithPassword(providerIdentity, password);
+          const providerSession = await signInWithPassword(providerIdentity, password, body.turnstileToken);
           const providerUser = providerSession.user || providerSession;
           if (providerUser.id === user.supabaseId) validPassword = true;
         } catch (error) {
@@ -5411,6 +5412,12 @@ if(
           }
         }
       } else {
+        try {
+          await verifyTurnstile(body.turnstileToken,getRequestIP(req));
+        } catch(error) {
+          sendError(res,error.status||503,error.message||"Complete the Cloudflare security check and try again.");
+          return;
+        }
         validPassword = await verifyPassword(password, user.passwordHash);
         if (validPassword) {
           if (user.email && user.emailVerified === false) {
@@ -5442,6 +5449,12 @@ if(
         }
       }
     } else {
+      try {
+        await verifyTurnstile(body.turnstileToken,getRequestIP(req));
+      } catch(error) {
+        sendError(res,error.status||503,error.message||"Complete the Cloudflare security check and try again.");
+        return;
+      }
       validPassword = await verifyPassword(password, user.passwordHash);
     }
 
@@ -5639,12 +5652,17 @@ if (
       return sendError(res,429,"Too many reset requests. Wait a little and try again.");
     }
     try {
-      await verifyTurnstile(body.turnstileToken,getRequestIP(req));
-      await requestPasswordRecovery(email,"",getPublicBaseURL(req)+"/login");
+      await requestPasswordRecovery(email,body.turnstileToken,getPublicBaseURL(req)+"/login");
     } catch(error) {
       return sendError(res,error.status||502,error.message||"The reset email could not be sent. Try again shortly.");
     }
     return sendJSON(res,200,{success:true,message:"If that email matches a RIZORA account, a password reset link has been sent."});
+  }
+
+  try {
+    await verifyTurnstile(body.turnstileToken,getRequestIP(req));
+  } catch(error) {
+    return sendError(res,error.status||503,error.message||"Complete the Cloudflare security check and try again.");
   }
 
   if (email) {
