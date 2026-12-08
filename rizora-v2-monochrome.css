@@ -930,3 +930,14 @@ body:has(#seoLanding) #seoLanding { background: #090909 !important; color: #f5f5
   .rz-feature-showcase-rail { grid-template-columns: minmax(0, 1fr) !important; }
   .rz-social-main { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
 }
+
+.rz-chat-view-once-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.rz-chat-view-once-toggle input { accent-color: var(--accent, #a855f7); }
+.rz-view-once-card { display: grid; gap: 8px; min-width: 0; margin: 8px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft, rgb(255 255 255 / 4%)); }
+.rz-view-once-card > strong { font-size: 13px; }
+.rz-view-once-card > span, .rz-view-once-card > small { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.rz-view-once-card .rz-view-once-open { justify-self: start; min-height: 38px; }
+.rz-view-once-media { display: block; width: 100%; max-width: min(100%, 520px); max-height: min(62vh, 620px); margin: 0 auto; border-radius: 10px; object-fit: contain; background: #000; }
+.rz-view-once-close { justify-self: end; min-height: 36px; }
+.rz-view-once-ended { opacity: .72; }
+.rz-view-once-sent { border-style: dashed; }
