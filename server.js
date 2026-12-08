@@ -2888,6 +2888,7 @@ async function handleRequest(
 ){
 
   applySecurityHeaders(res);
+  setRizoraCorsHeaders(req, res);
 
   const earlyRequestPath = new URL(req.url, "http://rizora.local").pathname;
   if (requiresCsrf(req, earlyRequestPath) && !validateCsrfRequest(req)) {
