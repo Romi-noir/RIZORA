@@ -2892,7 +2892,12 @@ async function handleRequest(
 
   const earlyRequestPath = new URL(req.url, "http://rizora.local").pathname;
   if (requiresCsrf(req, earlyRequestPath) && !validateCsrfRequest(req)) {
-    return sendError(res, 403, "Your RIZORA security token is missing or expired. Refresh the page and try again.");
+    const csrf = csrfTokenForRequest(req);
+    setCSRFCookie(res, csrf.token);
+    return sendJSON(res, 403, {
+      error: "Your RIZORA security token was refreshed. Retry the request.",
+      code: "CSRF_TOKEN_INVALID"
+    });
   }
     
     // ============================================================
