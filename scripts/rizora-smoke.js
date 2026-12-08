@@ -10,7 +10,21 @@ function sleep(ms) {
 }
 
 async function request(path, options) {
-  const res = await fetch(base + path, options || {});
+  const opts = Object.assign({}, options || {});
+  const headers = Object.assign({}, opts.headers || {});
+  const cookieHeader = String(headers.Cookie || headers.cookie || "");
+  const hasSessionCookie = cookieHeader.split(";").some(part => part.trim().startsWith("rizora_session="));
+  const hasCsrfHeader = Object.keys(headers).some(key => key.toLowerCase() === "x-csrf-token");
+  if (hasSessionCookie && !hasCsrfHeader && /^\/(?:api)\//.test(String(path || ""))) {
+    const csrfCookie = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith("rizora_csrf="));
+    if (csrfCookie) {
+      const rawToken = csrfCookie.slice("rizora_csrf=".length);
+      try { headers["X-CSRF-Token"] = decodeURIComponent(rawToken); }
+      catch (_) { headers["X-CSRF-Token"] = rawToken; }
+    }
+  }
+  opts.headers = headers;
+  const res = await fetch(base + path, opts);
   const text = await res.text();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { raw: text }; }
@@ -24,10 +38,12 @@ function assert(condition, message) {
 function cookieFrom(response) {
   const getter = response.headers.getSetCookie;
   const values = typeof getter === "function" ? getter.call(response.headers) : [];
-  const joined = values.join("; ");
-  if (joined) return joined.split(";")[0];
+  const pairs = values.map(value => String(value).split(";")[0].trim()).filter(Boolean);
+  if (pairs.length) return pairs.join("; ");
   const raw = response.headers.get("set-cookie") || "";
-  return raw.split(";")[0];
+  // RIZORA cookies use Max-Age, not Expires, so the combined fallback header
+  // can be split at cookie separators without splitting an Expires date.
+  return raw.split(/,(?=\s*[^;,=\s]+=[^;,]*)/).map(value => value.trim().split(";")[0]).filter(Boolean).join("; ");
 }
 
 async function main() {
