@@ -7425,9 +7425,29 @@ if (method === "POST" && pathname === "/api/paystack/webhook") {
     return sendError(res, 401, "Invalid signature.");
   }
 
+  const delegateEnterpriseWebhook = async function() {
+    // The legacy server route is reached before the enterprise module. Replay
+    // the already-verified raw body so newer Paystack order types still reach
+    // their owner-specific webhook handler without reading the socket twice.
+    const replayReq = {
+      method: req.method,
+      url: req.url,
+      headers: req.headers,
+      socket: req.socket,
+      async *[Symbol.asyncIterator]() {
+        yield Buffer.from(rawBody, "utf8");
+      }
+    };
+    return handleRizoraEnterprise({
+      req: replayReq, res, db, saveDB, getCurrentUser, isSuperAdmin,
+      sendJSON, sendError, cleanString, uid, audit
+    });
+  };
+
   if (body.event === "charge.success") {
     const reference = String(body.data && body.data.reference || "").trim();
     const payment = (db.payments || []).find(item => item.reference === reference);
+
     if (payment) {
       if (!validatePaystackPayment(body.data, payment)) {
         return sendError(res, 400, "Paystack transaction does not match the RIZORA order.");
@@ -7452,7 +7472,13 @@ if (method === "POST" && pathname === "/api/paystack/webhook") {
       paymentOwner.planExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
       createRizoraSubscription(db, paymentOwner, payment);
       saveDB(db);
+    } else {
+      const handled = await delegateEnterpriseWebhook();
+      if (handled) return;
     }
+  } else {
+    const handled = await delegateEnterpriseWebhook();
+    if (handled) return;
   }
 
   return sendJSON(res, 200, { received: true });
