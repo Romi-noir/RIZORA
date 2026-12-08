@@ -24,6 +24,7 @@ const { handleRizoraLive } = require("./rizora-v2-live");
 const { handleRizoraMusic } = require("./rizora-v2-music");
 const { handleRizoraMedia, storeGeneratedAudio } = require("./rizora-v2-media-backend");
 const { handleRizoraMessaging } = require("./rizora-v2-messaging");
+const creatorFeatures = require("./rizora-creator-features");
 const { buildCreatorSitemap, creatorPublicSlug, renderCreatorProfilePage } = require("./rizora-seo");
 const {
   integrationStatus,
@@ -3545,6 +3546,12 @@ async function handleRequest(
   }
 
   const db = loadDB();
+  if (await creatorFeatures.handleRizoraCreatorFeatures({
+    req, res, db, saveDB, getCurrentUser, sendJSON, sendError, uid,
+    isSuperAdmin, readBody, groqCompletion: rizoraGroqCompletion
+  })) return;
+
+
 
   cleanupSessions(db);
 
@@ -3942,7 +3949,7 @@ if (
   });
 }
 
-if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, sendJSON, sendError, cleanString, uid, audit })) return;
+if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, sendJSON, sendError, cleanString, uid, audit, pushToUsers: creatorFeatures.sendRizoraPushToUsers })) return;
     if (await handleRizoraGlobal({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;
     if (await handleRizoraEnterprise({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, sendJSON, sendError, cleanString, uid, audit })) return;
     if (await handleRizoraLive({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, hasPremium })) return;
@@ -4090,7 +4097,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
     });
   } })) return;
     if (await handleRizoraMedia({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError })) return;
-    if (await handleRizoraMessaging({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError })) return;
+    if (await handleRizoraMessaging({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, pushToUser: creatorFeatures.sendRizoraPushToUser })) return;
     if (await handleRizoraLabs({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;
     if (await handleRizoraSeries({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;
     if (await handleRizoraEvents({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;
@@ -6717,6 +6724,13 @@ const completion = {
   );
 
   saveDB(db);
+  creatorFeatures.sendRizoraPushToUser(user.id, {
+    title: "Mission completed",
+    body: "You completed " + String(task.title || task.id) + " and earned " + reward + " points.",
+    url: "/",
+    tag: "rizora-mission-" + task.id,
+    type: "mission"
+  }).catch(function() {});
 
   sendJSON(
     res,
