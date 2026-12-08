@@ -67,6 +67,7 @@ async function main() {
   const backendFiles = [
     "server.js",
     "rizora-paystack.js",
+    "rizora-csrf.js",
     "rizora-seo.js",
     "rizora-v2-backend.js",
     "rizora-v2-enterprise.js",
@@ -91,7 +92,12 @@ async function main() {
   const coreUiSource = require("fs").readFileSync("rizora-v2.js", "utf8");
   const themeUiSource = require("fs").readFileSync("rizora-v2-modern-ui.js", "utf8");
   const monochromeUiSource = require("fs").readFileSync("rizora-v2-monochrome.css", "utf8");
+  const csrfBackendSource = require("fs").readFileSync("rizora-csrf.js", "utf8");
+  const serverSource = require("fs").readFileSync("server.js", "utf8");
 
+  assert(csrfBackendSource.includes("function requiresCsrf") && csrfBackendSource.includes("crypto.timingSafeEqual"), "CSRF helper must enforce cookie-bound tokens with constant-time comparison");
+  assert(serverSource.includes("requiresCsrf(req, earlyRequestPath)") && serverSource.includes('pathname === "/api/auth/csrf"') && serverSource.includes("Access-Control-Expose-Headers"), "Backend must gate API mutations before all route handlers and expose the CSRF bootstrap token");
+  assert(coreUiSource.includes("ensureRizoraCsrfToken") && coreUiSource.includes('"X-CSRF-Token"'), "Frontend API helper must send CSRF tokens on mutating API requests");
   assert(!indexSource.includes("/rizora-v2-growth.js"), "frontend must not load the backend-only rizora-v2-growth.js module");
   assert(suiteSource.includes("function modal("), "Creator Suite modal constructor is missing");
   assert(suiteSource.includes("function toast("), "Creator Suite toast helper is missing");
