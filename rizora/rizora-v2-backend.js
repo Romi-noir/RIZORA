@@ -162,7 +162,12 @@ async function handleRizoraV2(ctx){
     var update={id:ctx.uid("update_"),title:title,message:message,mediaId:media&&media.id||"",mediaUrl:media&&media.url||"",mimeType:media&&media.mimeType||"",createdBy:user.id,createdAt:new Date().toISOString(),status:"published"};
     db.rzV2.updates.unshift(update);db.rzV2.updates=db.rzV2.updates.slice(0,200);
     (db.users||[]).filter(function(recipient){return recipient.status==="active"&&recipient.id!==user.id;}).slice(0,2000).forEach(function(recipient){notify(db,recipient.id,"RIZORA update: "+title,message||"A new image or video update is available on RIZORA.","platform_update");});
-    ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,update:update});return true;
+    ctx.saveDB(db);
+    if (typeof ctx.pushToUsers === "function") {
+      var recipients=(db.users||[]).filter(function(recipient){return recipient.status==="active"&&recipient.id!==user.id;}).map(function(recipient){return recipient.id;});
+      ctx.pushToUsers(recipients,{title:"RIZORA update: "+title,body:message||"A new image or video update is available on RIZORA.",url:"/",tag:"rizora-platform-update-"+update.id,type:"announcement"}).catch(function(){});
+    }
+    ctx.sendJSON(res,201,{success:true,update:update});return true;
   }
 
   if(method==="GET"&&path==="/api/v2/profile/posts"){
