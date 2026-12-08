@@ -12850,7 +12850,7 @@ async function rizoraGroqCompletion(options) {
           temperature: 0.7,
           reasoning_effort: "low",
           include_reasoning: false,
-          max_completion_tokens: 1200
+          max_completion_tokens: Math.max(256, Math.min(6000, Number(options.maxCompletionTokens) || 1200))
         })
       }
     );
