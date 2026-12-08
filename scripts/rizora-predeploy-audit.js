@@ -73,7 +73,6 @@ const growthBackend=read("rizora-v2-growth.js");
 const email=read("rizora-email.js");
 const enterprise=read("rizora-v2-enterprise.js");
 const paystack=read("rizora-paystack.js");
-const enterprise=read("rizora-v2-enterprise.js");
 const sw=read("service-worker.js");
 const authLayoutCss=read("rizora-theme.css");
 
