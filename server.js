@@ -7,6 +7,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { createCsrfToken, csrfTokenForRequest, requiresCsrf, validateCsrfRequest } = require("./rizora-csrf");
 const { validatePaystackPayment, verifyPaystackSignature } = require("./rizora-paystack");
 const { authContactForUser } = require("./rizora-auth-identity");
 require("dotenv").config();
@@ -73,6 +74,7 @@ function setRizoraCorsHeaders(req, res) {
     res.setHeader("Access-Control-Allow-Credentials", "true");
   }
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-CSRF-Token");
+  res.setHeader("Access-Control-Expose-Headers", "X-RIZORA-CSRF-Token");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
   res.setHeader("Vary", "Origin");
 }
@@ -668,26 +670,26 @@ function clearSessionCookie(res) {
 }
 
 
-function setCSRFCookie(res){
-
-  const token =
-    createCSRFToken();
+function setCSRFCookie(res, suppliedToken) {
+  const token = /^[a-f0-9]{64}$/i.test(String(suppliedToken || ""))
+    ? String(suppliedToken)
+    : createCsrfToken();
 
   appendSetCookie(
     res,
     `rizora_csrf=${encodeURIComponent(token)}; Path=/; Max-Age=${SESSION_TTL_MS / 1000}; SameSite=None; Secure`
   );
-
+  res.setHeader("X-RIZORA-CSRF-Token", token);
+  return token;
 }
 
 
-function clearCSRFCookie(res){
-
-  res.setHeader(
-    "Set-Cookie",
+function clearCSRFCookie(res) {
+  appendSetCookie(
+    res,
     "rizora_csrf=; Path=/; Max-Age=0; SameSite=None; Secure"
   );
-
+  res.setHeader("X-RIZORA-CSRF-Token", "");
 }
 
 function safeUser(user) {
@@ -1832,31 +1834,6 @@ function clearFailedLogin(user){
   user.failedLoginAttempts = 0;
   user.lockedUntil = null;
 
-}
-function createCSRFToken(){
-
-  return crypto
-    .randomBytes(32)
-    .toString("hex");
-
-}
-
-
-function validateCSRF(req){
-
-  const headerToken =
-    String(
-      req.headers["x-csrf-token"] || ""
-    ).trim();
-
-  const cookieToken =
-    parseCookies(req).rizora_csrf || "";
-
-  return Boolean(
-    headerToken &&
-    cookieToken &&
-    headerToken === cookieToken
-  );
 }
 
 function createSession(
@@ -3524,9 +3501,20 @@ async function handleRequest(
     return;
   }
 
+  if (method === "GET" && pathname === "/api/auth/csrf") {
+    const result = csrfTokenForRequest(req);
+    if (result.created) setCSRFCookie(res, result.token);
+    else res.setHeader("X-RIZORA-CSRF-Token", result.token);
+    return sendJSON(res, 200, { success: true, csrfToken: result.token });
+  }
+
   const db = loadDB();
 
   cleanupSessions(db);
+
+  if (requiresCsrf(req, pathname) && !validateCsrfRequest(req)) {
+    return sendError(res, 403, "Your RIZORA security token is missing or expired. Refresh the page and try again.");
+  }
 
   
     
