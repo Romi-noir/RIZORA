@@ -5406,6 +5406,10 @@ if(
           const providerUser = providerSession.user || providerSession;
           if (providerUser.id === user.supabaseId) validPassword = true;
         } catch (error) {
+          if (/captcha|turnstile/i.test(String(error.providerCode || ""))) {
+            sendError(res, 403, error.message || "Supabase rejected the Cloudflare security token. Reload and complete the security check again.");
+            return;
+          }
           if (!error.providerStatus || ![400, 401, 422].includes(error.providerStatus)) {
             sendError(res, error.status || 502, "Supabase sign-in is temporarily unavailable. Try a verification code instead.");
             return;
