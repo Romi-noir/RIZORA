@@ -108,6 +108,16 @@
     async function sendInfo(text){try{await call("/api/v2/messages/"+encodeURIComponent(form.getAttribute("data-chat-target")),{method:"POST",body:JSON.stringify({text:text})});if(window.openChat)window.openChat(form.getAttribute("data-chat-target"));}catch(error){status.textContent=error.message||"Message could not be sent.";}}
     menu.querySelector("[data-chat-location]").onclick=function(){menu.hidden=true;attach.setAttribute("aria-expanded","false");if(!navigator.geolocation){status.textContent="Location sharing is not available in this browser.";return;}status.textContent="Getting your location…";navigator.geolocation.getCurrentPosition(function(position){var lat=position.coords.latitude.toFixed(5),lon=position.coords.longitude.toFixed(5);sendInfo("Location: https://maps.google.com/?q="+lat+","+lon);},function(){status.textContent="Location permission was not granted.";},{timeout:10000,maximumAge:60000});};
     menu.querySelector("[data-chat-contact]").onclick=function(){menu.hidden=true;attach.setAttribute("aria-expanded","false");var name=window.prompt("Contact name");if(name===null)return;var phone=window.prompt("Phone number");if(phone===null)return;name=String(name).trim();phone=String(phone).trim();if(!name||!phone){status.textContent="Enter a name and phone number to share a contact.";return;}sendInfo("Contact: "+name+" · "+phone);};
+    onceToggle.addEventListener("change",function(){
+      if(!media)return;
+      if(onceToggle.checked&&!/^(image|video)\\//i.test(media.mimeType||"")){
+        onceToggle.checked=false;
+        status.textContent="View once is available only for photos and videos.";
+        return;
+      }
+      media.isViewOnce=onceToggle.checked;
+      status.textContent=media.isViewOnce?"View-once snap ready: "+String(media.filename||"photo/video"):"Attachment ready: "+String(media.filename||"media");
+    });
     input.addEventListener("change",async function(){
       var file=input.files&&input.files[0];if(!file)return;
       try{
