@@ -901,6 +901,15 @@ body:has(#seoLanding) #seoLanding { background: #090909 !important; color: #f5f5
 .rz-chat-attachment-menu > button:hover, .rz-chat-attachment-menu > button:focus-visible { outline: 2px solid var(--line); background: var(--bg); }
 .rz-chat-upload-status { order: 3; flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; }
 .rz-chat-document { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-soft); color: var(--text); text-decoration: none; }
+.rz-chat-reply-quote { display: grid; gap: 3px; margin: 0 0 8px; padding: 7px 10px; border-left: 3px solid var(--accent, #a855f7); border-radius: 7px; background: var(--panel-soft, rgb(255 255 255 / 5%)); }
+.rz-chat-reply-quote strong, .rz-chat-reply-preview-copy strong { font-size: 11px; color: var(--accent, #a855f7); }
+.rz-chat-reply-quote span, .rz-chat-reply-preview-copy span { min-width: 0; overflow-wrap: anywhere; font-size: 12px; color: var(--muted, #888); }
+.rz-chat-reply-btn, .rz-chat-reply-cancel { border: 0; background: transparent; color: var(--muted, #888); cursor: pointer; font: inherit; font-size: 12px; padding: 2px 6px; }
+.rz-chat-reply-btn:hover, .rz-chat-reply-btn:focus-visible, .rz-chat-reply-cancel:hover, .rz-chat-reply-cancel:focus-visible { color: var(--accent, #a855f7); outline-color: var(--accent, #a855f7); }
+.rz-chat-reply-preview { order: 1; flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 8px 10px; border-left: 3px solid var(--accent, #a855f7); border-radius: 8px; background: var(--panel-soft, rgb(255 255 255 / 5%)); }
+.rz-chat-reply-preview[hidden] { display: none !important; }
+.rz-chat-reply-preview-copy { display: grid; gap: 3px; min-width: 0; }
+.rz-chat-reply-cancel { flex: 0 0 auto; font-size: 20px; line-height: 1; }
 .rz-ai-workspace .rz-ai-composer { display: grid !important; grid-template-columns: 44px minmax(0, 1fr); align-items: end; gap: 9px; }
 .rz-ai-composer > .rz-ai-attach-wrap { position: relative; grid-column: 1; grid-row: 1; align-self: end; }
 .rz-ai-attach { display: inline-grid !important; place-items: center; width: 44px; min-width: 44px; height: 44px; padding: 0 !important; border: 1px solid var(--line) !important; border-radius: 50% !important; background: var(--panel-soft) !important; color: var(--text) !important; font-size: 26px !important; font-weight: 400 !important; line-height: 1; }
