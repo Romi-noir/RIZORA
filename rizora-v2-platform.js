@@ -214,6 +214,7 @@ async function handleRizoraPlatform(ctx){
         safe.mediaId="";
         delete safe.viewOnceTokenKey;
         safe.viewOnceAvailable=message.toUserId===user.id&&!message.viewOnceOpenedAt&&!message.viewOnceClosedAt;
+        safe.viewOnceSent=message.fromUserId===user.id;
         safe.viewOnceOpened=!!message.viewOnceOpenedAt;
         safe.viewOnceClosed=!!message.viewOnceClosedAt;
       }
