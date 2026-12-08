@@ -32,8 +32,10 @@ function isConversationMember(db, conversationId, userId) {
 }
 function canAccessMessage(db, message, userId) {
   if (!message) return false;
-  if (message.from === userId || message.to === userId) return true;
-  return message.groupId ? isConversationMember(db, message.groupId, userId) : false;
+  if (message.groupId) {
+    return isConversationMember(db, message.groupId, userId);
+  }
+  return message.from === userId || message.to === userId;
 }
 function updateStreak(db, a, b) {
   const key = [a, b].sort().join(":");
@@ -165,7 +167,17 @@ async function handleRizoraMessaging(ctx) {
     const conversationId = decodeURIComponent(path.slice("/api/messaging/conversation/".length));
     if (!isConversationMember(db, conversationId, user.id)) { sendError(res, 404, "Conversation not found."); return true; }
     const conversation = db.rzV2.conversations.find(item => item.id === conversationId);
-    const messages = db.rzV2.messages.filter(item => item.from === user.id || item.to === user.id || item.groupId === conversationId).slice(-200);
+    const members = Array.isArray(conversation.members) ? conversation.members : [];
+    const isGroupConversation = Boolean(conversation.groupId) ||
+      db.rzV2.groups.some(item => item.id === conversationId);
+    const memberSet = new Set(members);
+    const messages = db.rzV2.messages.filter(item => {
+      if (isGroupConversation) return item.groupId === conversationId;
+      return members.length === 2 &&
+        !item.groupId &&
+        memberSet.has(item.from) &&
+        memberSet.has(item.to);
+    }).slice(-200);
     sendJSON(res, 200, { success: true, conversation, messages });
     return true;
   }
