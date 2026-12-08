@@ -80,6 +80,7 @@ assert(authLayoutCss.includes("Authentication layout: centered card") && authLay
 assert(authLayoutCss.includes("width: min(440px, 100%) !important") && authLayoutCss.includes(".rz-auth > .rz-site-footer"),"Authentication card sizing or centered footer layout is missing.");
 assert(showcaseCss.includes("#rzShowcase") && showcaseCss.includes("(min-width: 981px)") && showcaseCss.includes("(hover: hover)") && showcaseCss.includes("(pointer: fine)"),"PC-only showcase CSS must remain hidden by default and guarded to fine-pointer desktops.");
 assert(showcaseJs.includes("maxTouchPoints") && showcaseJs.includes('removeEventListener("scroll"') && showcaseJs.includes('removeEventListener("pointermove"') && showcaseJs.includes("cancelAnimationFrame"),"Desktop showcase must reject touch hardware and clean up desktop-only listeners and animation frames.");
+assert(!sw.includes("rizora-3d-showcase.js") && !sw.includes("rizora-3d-showcase.css"),"PC-only showcase assets must not be pre-cached for mobile PWA installs.");
 assert(core.includes("loadDesktopShowcase") && core.includes('style="display:none!important"') && core.includes("rz3dRig"),"The first-visit landing page must include the hidden-by-default PC showcase and guarded loader.");
 
 assert(!/remita/i.test(source),"Deferred Remita UI must not expose unfinished frontend routes.");
