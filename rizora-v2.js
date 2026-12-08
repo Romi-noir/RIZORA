@@ -165,16 +165,62 @@ window.RIZORA_TOAST=toast;
 function textPreview(v){var s=String(v||"").trim().replace(/\s+/g," ");return s.slice(0,70)||"Untitled draft";}
 function bindPasswordToggles(root){(root||document).querySelectorAll("[data-rz-password-toggle]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-rz-password-toggle"),i=document.getElementById(id);if(!i)return;var show=i.type==="password",label=b.getAttribute("data-rz-password-label")||"password";i.type=show?"text":"password";b.textContent=show?"Hide "+label:"Show "+label;b.setAttribute("aria-label",show?"Hide "+label:"Show "+label);};});}
 function getRizoraAuthToken(){return String(window.RIZORA_AUTH_TOKEN||"").trim();}
+var rizoraCsrfToken="";
+function readRizoraCsrfCookie(){
+  try{
+    var parts=String(document.cookie||"").split(";");
+    for(var i=0;i<parts.length;i++){
+      var entry=parts[i].trim();
+      if(entry.indexOf("rizora_csrf=")===0){
+        var value=entry.slice("rizora_csrf=".length);
+        try{return decodeURIComponent(value);}catch(_){return value;}
+      }
+    }
+  }catch(_){}
+  return "";
+}
+async function ensureRizoraCsrfToken(){
+  var token=String(window.RIZORA_CSRF_TOKEN||rizoraCsrfToken||readRizoraCsrfCookie()||"").trim();
+  if(/^[a-f0-9]{64}$/i.test(token)){
+    rizoraCsrfToken=token;
+    window.RIZORA_CSRF_TOKEN=token;
+    return token;
+  }
+  var response;
+  try{
+    response=await fetch(API+"/api/auth/csrf",{
+      method:"GET",
+      credentials:"include",
+      mode:"cors",
+      headers:{"Accept":"application/json"}
+    });
+  }catch(error){
+    throw new Error("RIZORA could not prepare a secure session. Refresh the page and try again.");
+  }
+  var body={};
+  try{body=await response.json();}catch(_){}
+  token=String(body.csrfToken||response.headers.get("X-RIZORA-CSRF-Token")||"").trim();
+  if(!response.ok||!/^[a-f0-9]{64}$/i.test(token)){
+    throw new Error("RIZORA could not verify this session. Refresh the page and try again.");
+  }
+  rizoraCsrfToken=token;
+  window.RIZORA_CSRF_TOKEN=token;
+  return token;
+}
 function setRizoraAuthToken(token){var t=String(token||"").trim();window.RIZORA_AUTH_TOKEN=t;try{localStorage.removeItem("rizora_auth_token");}catch(e){}}
 async function api(path,opt){
   opt=opt||{};
+  var method=String(opt.method||"GET").toUpperCase();
   var headers=Object.assign({"Accept":"application/json","Content-Type":"application/json"},opt.headers||{});
+  if(/^\/api\//.test(String(path||""))&&["POST","PUT","PATCH","DELETE"].indexOf(method)>=0){
+    if(!headers["X-CSRF-Token"])headers["X-CSRF-Token"]=await ensureRizoraCsrfToken();
+  }
   var token=getRizoraAuthToken();
   if(token&&!headers.Authorization)headers.Authorization="Bearer "+token;
   var timeoutMs=Number(opt.timeoutMs);
   if(!Number.isFinite(timeoutMs)||timeoutMs<=0)timeoutMs=25000;
   timeoutMs=Math.min(timeoutMs,119000);
-  var request=function(h){var controller=typeof AbortController!=="undefined"?new AbortController():null;var timer=controller?setTimeout(function(){controller.abort();},timeoutMs):null;return fetch(API+path,{credentials:"include",mode:"cors",method:opt.method||"GET",headers:h,body:opt.body,signal:opt.signal||controller&&controller.signal}).finally(function(){if(timer)clearTimeout(timer);});};
+  var request=function(h){var controller=typeof AbortController!=="undefined"?new AbortController():null;var timer=controller?setTimeout(function(){controller.abort();},timeoutMs):null;return fetch(API+path,{credentials:"include",mode:"cors",method:method,headers:h,body:opt.body,signal:opt.signal||controller&&controller.signal}).then(function(response){var nextCsrf=response.headers&&response.headers.get("X-RIZORA-CSRF-Token");if(nextCsrf&&/^[a-f0-9]{64}$/i.test(nextCsrf)){rizoraCsrfToken=nextCsrf;window.RIZORA_CSRF_TOKEN=nextCsrf;}return response;}).finally(function(){if(timer)clearTimeout(timer);});};
   var r;
   try{r=await request(headers);}catch(fetchError){
     var networkMessage=fetchError&&fetchError.name==="AbortError"
