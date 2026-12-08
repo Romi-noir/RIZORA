@@ -72,6 +72,7 @@ jobs:
           node --check rizora-v2-business-ui.js
           node --check rizora-v2-ads-ui.js
           node --check rizora-v2.js
+          node --check rizora-loader.js
           node --check rizora-v2-player.js
           node --check rizora-email.js
           node --check rizora-v2-downloads.js
