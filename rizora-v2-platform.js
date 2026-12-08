@@ -173,8 +173,18 @@ async function handleRizoraPlatform(ctx){
     if(mediaId){attachedMedia=(db.rzV2.media||[]).find(function(m){return m.id===mediaId&&m.ownerId===user.id;})||null;if(!attachedMedia){ctx.sendError(res,404,"Message media not found.");return true;}}
     if(!mt&&!attachedMedia){ctx.sendError(res,400,"Message required.");return true;}
     if(mt&&explicitPlatformText(mt)){ctx.sendError(res,422,"Adult or sexually explicit content is not allowed.");return true;}
+    var replyTo=String(mb.replyTo||"").trim().slice(0,120),replyMessage=null;
+    if(replyTo){
+      replyMessage=db.rzV2.messages.find(function(existing){
+        return existing.id===replyTo&&(
+          (existing.fromUserId===user.id&&existing.toUserId===recipient.id)||
+          (existing.fromUserId===recipient.id&&existing.toUserId===user.id)
+        );
+      })||null;
+      if(!replyMessage){ctx.sendError(res,404,"Reply target not found in this conversation.");return true;}
+    }
     var messageType=attachedMedia?(String(attachedMedia.mimeType||"").indexOf("audio/")===0?"voice":String(attachedMedia.mimeType||"").indexOf("image/")===0?"image":String(attachedMedia.mimeType||"").indexOf("video/")===0?"video":"file"):"text";
-    db.rzV2.messages.push({id:"msg_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fromUserId:user.id,toUserId:recipient.id,text:mt,mediaUrl:attachedMedia?attachedMedia.url:"",mediaId:attachedMedia?attachedMedia.id:"",mimeType:attachedMedia?attachedMedia.mimeType:"",messageType:messageType,read:false,createdAt:new Date().toISOString()});
+    db.rzV2.messages.push({id:"msg_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fromUserId:user.id,toUserId:recipient.id,text:mt,mediaUrl:attachedMedia?attachedMedia.url:"",mediaId:attachedMedia?attachedMedia.id:"",mimeType:attachedMedia?attachedMedia.mimeType:"",messageType:messageType,replyTo:replyMessage?replyMessage.id:null,read:false,createdAt:new Date().toISOString()});
     var streak=recordChatStreak(db,user.id,recipient.id);
     notifyPlatform(db,recipient.id,"New message","@"+user.username+" sent you a message.");ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,streak:streak});return true;
   }
