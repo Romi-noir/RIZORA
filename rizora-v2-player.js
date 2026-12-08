@@ -147,6 +147,19 @@
     audio.onplay=renderNow;audio.onpause=renderNow;audio.onended=handleEnded;audio.onerror=function(){setStatus(player.isAd?"The sponsored message could not play. Tap Play to retry.":"This audio preview could not be played.",true);renderNow();};audio.volume=volume?Number(volume.value):.75;
     renderNow();loadCatalog();
   }
+  function disposeLocalMedia(){
+    var localIds=new Set(player.catalog.filter(function(track){return String(track.id||"").indexOf("local_")===0;}).map(function(track){return track.id;}));
+    try{audio.pause();}catch(_){}
+    player.catalog=player.catalog.filter(function(track){return !localIds.has(track.id);});
+    player.queue=player.queue.filter(function(track){return !localIds.has(track.id);});
+    if(player.current&&localIds.has(player.current.id)){player.current=null;player.isAd=false;player.pendingTrack=null;}
+    var source=String(audio.src||"");
+    if(source.indexOf("blob:")===0){audio.removeAttribute("src");audio.load();}
+    player.localUrls.splice(0).forEach(function(url){try{URL.revokeObjectURL(url);}catch(_){}});
+    renderNow();
+  }
+  player.dispose=disposeLocalMedia;
+  if(typeof window.addEventListener==="function")window.addEventListener("pagehide",disposeLocalMedia);
   player.wire=bind;player.playTrack=playTrack;player.handleEnded=handleEnded;player.nextTrack=nextTrack;
   window.RIZORA_PLAYER=player;
 })();

@@ -882,7 +882,7 @@ async function openChat(target){
     d.messages.forEach(function(message){messagesById[String(message.id)]=message;});
     var messageHtml=d.messages.map(function(m){
       var audio="";
-      if(m.mediaUrl){
+      if(m.mediaUrl&&!m.isViewOnce){
         audio='<audio controls preload="metadata" style="width:100%;margin-top:8px" data-rz-media-src="'+esc(m.mediaUrl)+'"></audio>';
       }
       var own=m.fromUserId===state.user.id,when=chatTime(m.createdAt,false),receipt=own?'<span class="rz-message-receipt" aria-label="'+(m.read?'Read':'Sent')+'">'+(m.read?'✓✓ Read':'✓ Sent')+'</span>':'';
@@ -890,7 +890,19 @@ async function openChat(target){
       var quotedText=quoted?(String(quoted.text||"").trim()||({image:"Photo",video:"Video",voice:"Voice message",file:"Attachment"}[quoted.messageType]||"Message")):"";
       var quoteMarkup=quoted?'<div class="rz-chat-reply-quote"><strong>'+esc(quoted.fromUserId===state.user.id?"You":(d.user&&d.user.displayName||"Creator"))+'</strong><span>'+esc(quotedText.slice(0,140))+'</span></div>':"";
       var replyButton='<button type="button" class="rz-chat-reply-btn" data-rz-chat-reply="'+esc(m.id)+'" aria-label="Reply to this message">Reply</button>';
-      return '<article class="rz-message-bubble '+(own?'rz-message-own':'rz-message-theirs')+'" aria-label="'+(own?'You':esc(d.user&&d.user.displayName||d.user&&d.user.username||"Creator"))+' at '+esc(when)+'">'+quoteMarkup+(m.messageType==="voice"?'<span class="rz-message-kind">Voice message</span>':"")+(m.text?'<div class="rz-message-text">'+esc(m.text)+'</div>':"")+audio+'<div class="rz-message-meta"><time>'+esc(when)+'</time>'+replyButton+receipt+'</div></article>';
+      var viewOnceMarkup="";
+      if(m.isViewOnce===true){
+        if(m.viewOnceAvailable===true){
+          viewOnceMarkup='<div class="rz-view-once-card"><strong>Photo / video snap · View once</strong><button type="button" class="rz-btn primary rz-view-once-open" data-rz-view-once-open="'+esc(m.id)+'">Open snap</button><small>Only the recipient can open this snap. Screen capture may still be possible.</small></div>';
+        }else if(m.viewOnceOpened||m.viewOnceClosed){
+          viewOnceMarkup='<div class="rz-view-once-card rz-view-once-ended"><strong>Opened snap</strong><span>This snap can no longer be opened.</span></div>';
+        }else if(m.viewOnceSent){
+          viewOnceMarkup='<div class="rz-view-once-card rz-view-once-sent"><strong>Snap sent · View once</strong><span>It is available to the recipient until opened or it expires.</span></div>';
+        }else{
+          viewOnceMarkup='<div class="rz-view-once-card rz-view-once-ended"><strong>Snap unavailable</strong></div>';
+        }
+      }
+      return '<article class="rz-message-bubble '+(own?'rz-message-own':'rz-message-theirs')+'" aria-label="'+(own?'You':esc(d.user&&d.user.displayName||d.user&&d.user.username||"Creator"))+' at '+esc(when)+'">'+quoteMarkup+viewOnceMarkup+(m.messageType==="voice"?'<span class="rz-message-kind">Voice message</span>':"")+(m.text?'<div class="rz-message-text">'+esc(m.text)+'</div>':"")+audio+'<div class="rz-message-meta"><time>'+esc(when)+'</time>'+replyButton+receipt+'</div></article>';
     }).join("");
     var streakCount=Number(d.streak&&d.streak.count||0),streakMarkup=streakCount?'<span class="rz-chat-streak" title="Both of you exchanged messages on '+streakCount+' consecutive days">🔥 '+streakCount+' day'+(streakCount===1?'':'s')+'</span>':'';
     $("chatBox").innerHTML='<section class="rz-card rz-chat-thread" aria-label="Chat with '+esc(d.user.displayName)+'"><header class="rz-chat-title">'+avatar(d.user)+'<div class="rz-chat-person"><h3>'+esc(d.user.displayName)+'</h3><div class="rz-mini">@'+esc(d.user.publicUsername||d.user.username)+'</div></div>'+streakMarkup+'</header><div class="rz-chat-history" role="log" aria-live="polite" aria-relevant="additions text">'+(messageHtml||'<div class="rz-chat-empty">Say hello and start your conversation.</div>')+'</div><form id="messageForm" data-chat-target="'+esc(target)+'" class="rz-chat-composer"><div id="rzChatReplyPreview" class="rz-chat-reply-preview" hidden><div class="rz-chat-reply-preview-copy"><strong id="rzChatReplyAuthor"></strong><span id="rzChatReplyText"></span></div><button type="button" id="rzChatReplyCancel" class="rz-chat-reply-cancel" aria-label="Cancel reply">×</button></div><textarea id="messageText" class="rz-input" rows="1" maxlength="2000" placeholder="Write a message" aria-label="Write a message"></textarea><button type="submit" class="rz-btn primary">Send</button></form></section>';
@@ -917,6 +929,48 @@ async function openChat(target){
         };
       });
     }
+    history.querySelectorAll("[data-rz-view-once-open]").forEach(function(button){
+      button.onclick=async function(){
+        if(button.disabled)return;
+        button.disabled=true;
+        var messageId=String(button.getAttribute("data-rz-view-once-open")||"");
+        var card=button.closest(".rz-view-once-card");
+        try{
+          var opened=await api("/api/v2/messages/"+encodeURIComponent(target)+"/"+encodeURIComponent(messageId)+"/open",{method:"POST",body:JSON.stringify({})});
+          var parsed=new URL(String(opened.url||""),location.origin);
+          if(parsed.origin!==location.origin||parsed.pathname.indexOf("/api/v2/media/")!==0)throw new Error("The secure snap URL was invalid.");
+          var media=document.createElement(opened.messageType==="image"?"img":"video");
+          media.className="rz-view-once-media";
+          media.src=parsed.pathname+parsed.search;
+          media.alt=opened.messageType==="image"?"View-once photo":"";
+          if(opened.messageType==="video"){media.controls=true;media.playsInline=true;media.preload="auto";}
+          var close=document.createElement("button");
+          close.type="button";close.className="rz-btn rz-view-once-close";close.textContent="Close snap";
+          var status=document.createElement("small");status.className="rz-view-once-countdown";status.textContent="This snap closes automatically after a short viewing window.";
+          if(card){card.replaceChildren(media,status,close);}
+          var closed=false,timer=null;
+          function closeSnap(){
+            if(closed)return;closed=true;
+            if(timer)clearTimeout(timer);
+            document.removeEventListener("visibilitychange",onVisibility);
+            window.removeEventListener("pagehide",closeSnap);
+            try{if(media.tagName==="VIDEO")media.pause();media.removeAttribute("src");if(media.tagName==="VIDEO")media.load();}catch(_){}
+            if(card){card.textContent="Opened snap · viewing session closed.";card.classList.add("rz-view-once-ended");}
+            api("/api/v2/messages/"+encodeURIComponent(target)+"/"+encodeURIComponent(messageId)+"/close",{method:"POST",body:JSON.stringify({})}).catch(function(){});
+          }
+          function onVisibility(){if(document.visibilityState==="hidden")closeSnap();}
+          close.onclick=closeSnap;
+          document.addEventListener("visibilitychange",onVisibility);
+          window.addEventListener("pagehide",closeSnap);
+          timer=setTimeout(closeSnap,65000);
+          if(media.tagName==="VIDEO"){media.onended=closeSnap;media.play().catch(function(){});}
+        }catch(error){
+          button.disabled=false;
+          if(window.RIZORA_TOAST)window.RIZORA_TOAST(error.message||"This snap could not be opened.");
+          else toast(error.message||"This snap could not be opened.");
+        }
+      };
+    });
     messageForm.onsubmit=async function(e){e.preventDefault();var text=$("messageText").value.trim();if(!text)return;try{await api("/api/v2/messages/"+encodeURIComponent(target),{method:"POST",body:JSON.stringify({text:text,replyTo:messageForm.getAttribute("data-rz-reply-to")||null})});openChat(target);}catch(err){toast(err.message);}};if(window.RIZORA_VOICE_WIRE)window.RIZORA_VOICE_WIRE();
   }catch(err){toast(err.message);}
 }
