@@ -7,6 +7,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { validatePaystackPayment, verifyPaystackSignature } = require("./rizora-paystack");
 const { authContactForUser } = require("./rizora-auth-identity");
 require("dotenv").config();
 const { Pool } = require("pg");
@@ -84,27 +85,3611 @@ const PAYSTACK_PUBLIC_KEY =
   String(process.env.PAYSTACK_PUBLIC_KEY || "").trim();
 
 
-function validatePaystackPayment(data,payment){
+const GOOGLE_CLIENT_ID =
+  String(
+    process.env.GOOGLE_CLIENT_ID ||
+    process.env.GOOGLE_WEB_CLIENT_ID ||
+    ""
+  ).trim();
 
-  if(!data || !payment){
-    return false;
+const googleOAuthClient =
+  GOOGLE_CLIENT_ID
+    ? new OAuth2Client(
+        GOOGLE_CLIENT_ID
+      )
+    : null;
+
+const ROOT = __dirname;
+const DB_DIR = path.join(ROOT, "database");
+const DB_FILE = path.join(DB_DIR, "db.json");
+const DATABASE_URL = String(process.env.DATABASE_URL || "").trim();
+let postgresPool = null;
+let dbCache = null;
+let dbPersistenceReady = false;
+let dbWriteQueue = Promise.resolve();
+
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_BODY_SIZE =
+  Number(process.env.MAX_BODY_SIZE || 1024 * 1024);
+
+const REFERRAL_SIGNUP_REWARD = 100;
+
+const RIZORA_PLANS = {
+  premium:{
+    name:"Premium",
+    amount:5000,
+    currency:"NGN"
+  },
+  premium_plus:{
+    name:"Premium+",
+    amount:14000,
+    currency:"NGN"
+  }
+};
+const REFERRAL_MILESTONE_REWARD = 250;
+
+const SUPER_ADMINS = new Set(
+  String(process.env.SUPER_ADMINS || "romi,israel")
+    .split(",")
+    .map((v) => v.trim().toLowerCase())
+    .filter(Boolean)
+);
+
+const loginAttempts = new Map();
+const signupAttempts = new Map();
+const aiRateLimits = new Map();
+const musicAudioRateLimits = new Map();
+const musicVoiceRateLimits = new Map();
+let cachedMusicVoiceOptions = {expiresAt:0, voices:[]};
+
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_ATTEMPTS = 10;
+
+const SIGNUP_WINDOW_MS = 60 * 60 * 1000;
+const SIGNUP_MAX_ATTEMPTS = 10;
+
+
+// ============================================================
+// DATABASE
+// ============================================================
+
+function ensureDatabase() {
+  if (!fs.existsSync(DB_DIR)) {
+    fs.mkdirSync(DB_DIR, { recursive: true });
   }
 
-  const amount =
-    Number(data.amount || 0);
+  if (!fs.existsSync(DB_FILE)) {
+    const initialDB = {
+      users: [],
+      tasks: [],
+      taskCompletions: [],
+      auditLogs: [],
+      referrals: [],
+      sessions: []
+    };
 
-  const expected =
-    Number(payment.amount || 0) * 100;
+    fs.writeFileSync(
+      DB_FILE,
+      JSON.stringify(initialDB, null, 2),
+      "utf8"
+    );
+  }
+}
 
-  const currency =
-    String(data.currency || "").toUpperCase();
+function normalizeDB(db) {
+  const normalized = db && typeof db === "object" ? db : {};
+  normalized.users ||= [];
+  normalized.tasks ||= [];
+  normalized.taskCompletions ||= [];
+  normalized.taskAttempts ||= [];
+  normalized.auditLogs ||= [];
+  normalized.referrals ||= [];
+  normalized.sessions ||= [];
+  normalized.pointsLedger ||= [];
+  normalized.creatorProfiles ||= {};
+  normalized.analytics ||= {};
+  normalized.communityPosts ||= [];
+  normalized.experiments ||= [];
+  normalized.userSettings ||= {};
+  normalized.supportTickets ||= [];
+  normalized.emailEvents ||= [];
+  normalized.payments ||= [];
+  normalized.subscriptions ||= [];
+  normalized.paymentEvents ||= [];
+ normalized.liveSessions ||= [];
+ normalized.creatorCoins ||= [];
+ normalized.walletTransactions ||= [];
+ normalized.gifts ||= [];
+ return normalized;
+}
+
+function loadLocalDB() {
+  ensureDatabase();
+
+  try {
+    return normalizeDB(
+      JSON.parse(
+        fs.readFileSync(DB_FILE, "utf8")
+      )
+    );
+  } catch (error) {
+    console.error("Database load error:", error);
+    return normalizeDB({});
+  }
+}
+
+function saveLocalDB(db) {
+  ensureDatabase();
+
+  const tempFile = `${DB_FILE}.tmp`;
+
+  fs.writeFileSync(
+    tempFile,
+    JSON.stringify(db, null, 2),
+    "utf8"
+  );
+
+  fs.renameSync(tempFile, DB_FILE);
+}
+
+function loadDB() {
+  if (dbCache) return dbCache;
+  dbCache = loadLocalDB();
+  return dbCache;
+}
+
+function queuePostgresSave() {
+  if (!postgresPool || !dbCache) return;
+
+  const snapshot = JSON.stringify(dbCache);
+
+  dbWriteQueue = dbWriteQueue
+    .then(function() {
+      return postgresPool.query(
+        `INSERT INTO rizora_state (id, data, updated_at)
+         VALUES (1, $1::jsonb, NOW())
+         ON CONFLICT (id)
+         DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+        [snapshot]
+      );
+    })
+    .catch(function(error) {
+      console.error(
+        "RIZORA PostgreSQL persistence error:",
+        error && error.message ? error.message : error
+      );
+    });
+}
+
+function saveDB(db) {
+  dbCache = normalizeDB(db);
+  saveLocalDB(dbCache);
+  if (dbPersistenceReady) {
+    queuePostgresSave();
+  }
+}
+
+async function initializePersistentDatabase() {
+  if (!DATABASE_URL) {
+    dbCache = loadLocalDB();
+    dbPersistenceReady = true;
+    console.warn(
+      "RIZORA persistence: DATABASE_URL is not configured; using local JSON storage."
+    );
+    return;
+  }
+
+  postgresPool = new Pool({
+    connectionString: DATABASE_URL,
+    max: 4,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000
+  });
+
+  try {
+    await postgresPool.query(
+      `CREATE TABLE IF NOT EXISTS rizora_state (
+        id SMALLINT PRIMARY KEY,
+        data JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`
+    );
+
+    const result = await postgresPool.query(
+      "SELECT data FROM rizora_state WHERE id = 1"
+    );
+
+    if (result.rows.length && result.rows[0].data) {
+      dbCache = normalizeDB(result.rows[0].data);
+      saveLocalDB(dbCache);
+      console.log("RIZORA persistence: PostgreSQL state loaded.");
+    } else {
+      dbCache = loadLocalDB();
+
+      await postgresPool.query(
+        `INSERT INTO rizora_state (id, data, updated_at)
+         VALUES (1, $1::jsonb, NOW())
+         ON CONFLICT (id) DO NOTHING`,
+        [JSON.stringify(dbCache)]
+      );
+
+      console.log("RIZORA persistence: PostgreSQL initialized from local state.");
+    }
+
+    dbPersistenceReady = true;
+  } catch (error) {
+    // A suspended or stale Render database must not take the whole auth service
+    // offline. Keep the API available with local storage until DATABASE_URL is
+    // repaired; writes can be migrated back when PostgreSQL is healthy again.
+    console.error("RIZORA PostgreSQL unavailable; using local JSON storage:", error && error.message ? error.message : error);
+    try { await postgresPool.end(); } catch (_) {}
+    postgresPool = null;
+    dbCache = loadLocalDB();
+    dbPersistenceReady = false;
+  }
+}
+
+async function flushDBPersistence() {
+  if (!postgresPool || !dbCache) return;
+  queuePostgresSave();
+  await dbWriteQueue;
+}
+
+
+
+// ============================================================
+// HELPERS
+// ============================================================
+
+function now() {
+  return Date.now();
+}
+
+function uid(prefix = "") {
+  return (
+    prefix +
+    crypto.randomBytes(12).toString("hex") +
+    Date.now().toString(36)
+  );
+}
+
+function uniqueGoogleUsername(
+  db,
+  displayName,
+  email
+) {
+  const rawBase =
+    String(
+      displayName ||
+      String(email || "")
+        .split("@")[0] ||
+      "creator"
+    )
+      .toLowerCase()
+      .replace(/[^a-z0-9_.-]/g, "")
+      .slice(0, 24);
+
+  let base =
+    rawBase.length >= 3
+      ? rawBase
+      : "creator";
+
+  let username = base;
+
+  while(
+    db.users.some(
+      (user) =>
+        normalizeUsername(
+          user.username
+        ) === username
+    )
+  ){
+    username =
+      `${base}${crypto
+        .randomBytes(3)
+        .toString("hex")}`;
+
+    username =
+      username.slice(
+        0,
+        30
+      );
+  }
+
+  return username;
+}
+function normalizeUsername(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function normalizeEmail(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function cleanString(value, max = 500) {
+  return String(value || "").trim().slice(0, max);
+}
+
+function refreshPlanStatus(user) {
+  if (!user) return user;
+
+  if (
+    user.planExpiry &&
+    new Date(user.planExpiry).getTime() <= Date.now()
+  ) {
+    user.plan = "free";
+    user.planExpiry = null;
+    user.verificationBoost = 0;
+  }
+
+  return user;
+}
+
+function createRizoraSubscription(db,user,payment){
+  db.subscriptions ||= [];
+
+  const existing =
+    db.subscriptions.find(
+      item =>
+        item.reference === payment.reference &&
+        item.userId === user.id
+    );
+
+  if(existing){
+    existing.status = "active";
+    existing.plan = payment.plan || existing.plan;
+    existing.expiresAt = user.planExpiry;
+    return existing;
+  }
+
+  const subscription = {
+    id: uid("sub_"),
+    userId: user.id,
+    plan: payment.plan || "premium",
+    provider: "paystack",
+    reference: payment.reference,
+    status: "active",
+    autoRenew: false,
+    startedAt: new Date().toISOString(),
+    expiresAt: user.planExpiry,
+    createdAt: new Date().toISOString()
+  };
+
+  db.subscriptions.unshift(subscription);
+
+  if(db.subscriptions.length > 5000){
+    db.subscriptions =
+      db.subscriptions.slice(0,5000);
+  }
+
+  return subscription;
+}
+
+function recordPaymentEvent(db,event){
+  db.paymentEvents ||= [];
+
+  db.paymentEvents.unshift({
+    id: uid("payment_event_"),
+    ...event,
+    createdAt: new Date().toISOString()
+  });
+
+  if(db.paymentEvents.length > 10000){
+    db.paymentEvents =
+      db.paymentEvents.slice(0,10000);
+  }
+}
+
+function getActiveSubscription(db,userId){
+  db.subscriptions ||= [];
+
+  return db.subscriptions.find(
+    item =>
+      item.userId === userId &&
+      item.status === "active"
+  ) || null;
+}
+
+
+function cancelRizoraSubscription(db,userId){
+  db.subscriptions ||= [];
+
+  const subscription =
+    db.subscriptions.find(
+      item =>
+        item.userId === userId &&
+        item.status === "active"
+    );
+
+  if(!subscription){
+    return null;
+  }
+
+  subscription.autoRenew = false;
+  subscription.status = "cancelled_pending_expiry";
+  subscription.cancelledAt =
+    new Date().toISOString();
+
+  return subscription;
+}
+
+
+function getUserSubscriptionHistory(db,userId){
+  db.subscriptions ||= [];
+
+  return db.subscriptions.filter(
+    item => item.userId === userId
+  );
+}
+
+
+function getUserPlan(user) {
+  if (!user) return "free";
+
+  refreshPlanStatus(user);
+
+  return String(user.plan || "free").toLowerCase();
+}
+
+function isOwnerAccount(user) {
+  return !!(
+    user &&
+    isConfiguredSuperAdminUsername(user.username)
+  );
+}
+
+function hasPremium(user) {
+  if (isOwnerAccount(user)) {
+    return true;
+  }
+
+  const plan = getUserPlan(user);
 
   return (
-    amount === expected &&
-    currency === "NGN"
+    plan === "premium" ||
+    plan === "premium_plus"
+  );
+}
+
+function hasPremiumPlus(user) {
+  if (isOwnerAccount(user)) {
+    return true;
+  }
+
+  return (
+    getUserPlan(user) === "premium_plus"
+  );
+}
+
+function requirePremium(user) {
+  return hasPremium(user);
+}
+
+function requirePremiumPlus(user) {
+  return hasPremiumPlus(user);
+}
+function json(res, statusCode, data, extraHeaders = {}) {
+  const body = JSON.stringify(data);
+  const origin = res.getHeader("Access-Control-Allow-Origin") || "https://rizora.com.ng";
+
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-CSRF-Token",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Credentials": "true",
+    "Vary": "Origin",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "geolocation=(), camera=(), microphone=(self)",
+    ...extraHeaders
+  });
+
+  res.end(body);
+  return true;
+}
+
+function sendJSON(res, statusCode, data) {
+  return json(res, statusCode, data);
+}
+
+function sendError(res, statusCode, message) {
+  return json(res, statusCode, {
+    error: message
+  });
+}
+
+function parseCookies(req) {
+  const header = req.headers.cookie || "";
+  const cookies = {};
+
+  header.split(";").forEach((part) => {
+    const index = part.indexOf("=");
+
+    if (index === -1) return;
+
+    const key = part.slice(0, index).trim();
+    const value = part.slice(index + 1).trim();
+
+    try {
+      cookies[key] = decodeURIComponent(value);
+    } catch {
+      cookies[key] = value;
+    }
+  });
+
+  return cookies;
+}
+
+function getBearerToken(req) {
+  const auth = req.headers.authorization || "";
+
+  if (!auth.toLowerCase().startsWith("bearer ")) {
+    return "";
+  }
+
+  return auth.slice(7).trim();
+}
+
+function getSessionToken(req) {
+  const bearer = getBearerToken(req);
+
+  if (bearer) {
+    return bearer;
+  }
+
+  const cookies = parseCookies(req);
+
+  return cookies.rizora_session || "";
+}
+
+function appendSetCookie(res, value) {
+  const current = res.getHeader("Set-Cookie");
+  if (current === undefined) {
+    res.setHeader("Set-Cookie", value);
+    return;
+  }
+  res.setHeader("Set-Cookie", Array.isArray(current) ? current.concat(value) : [current, value]);
+}
+
+function setSessionCookie(res, token) {
+  appendSetCookie(
+    res,
+    `rizora_session=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=${SESSION_TTL_MS / 1000}; SameSite=None; Secure; Priority=High`
+  );
+}
+
+function clearSessionCookie(res) {
+  appendSetCookie(
+    res,
+    "rizora_session=; HttpOnly; Path=/; Max-Age=0; SameSite=None; Secure"
+  );
+}
+
+
+function setCSRFCookie(res){
+
+  const token =
+    createCSRFToken();
+
+  appendSetCookie(
+    res,
+    `rizora_csrf=${encodeURIComponent(token)}; Path=/; Max-Age=${SESSION_TTL_MS / 1000}; SameSite=None; Secure`
   );
 
 }
+
+
+function clearCSRFCookie(res){
+
+  res.setHeader(
+    "Set-Cookie",
+    "rizora_csrf=; Path=/; Max-Age=0; SameSite=None; Secure"
+  );
+
+}
+
+function safeUser(user) {
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    username: user.username,
+    displayName: user.displayName || user.username,
+    email: user.email || "",
+    phoneVerified: user.phoneVerified === true,
+    authProvider: user.authProvider || "legacy",
+    role: user.role || "user",
+    status: user.status || "active",
+    plan: isOwnerAccount(user) ? "premium_plus" : String(user.plan || "free").toLowerCase(),
+    premiumPlus: hasPremiumPlus(user),
+    ownerAccount: isOwnerAccount(user),
+    points: Number(user.points || 0),
+    referralCode: user.referralCode || "",
+    socialHandle: user.socialHandle || "",
+    referredBy: user.referredBy || null,
+    referralCount: Number(user.referralCount || 0),
+    createdAt: user.createdAt || null,
+    lastLoginAt: user.lastLoginAt || null,
+
+    avatarUrl: user.avatarUrl || "",
+
+    verified:
+      user.verified === true ||
+      user.verificationStatus === "verified",
+
+    verificationStatus:
+      user.verificationStatus || "unverified",
+
+    verificationType:
+      user.verificationType || null,
+
+    verificationBadgeType:
+      user.verificationBadgeType || null,
+
+    official:
+      user.official === true,
+
+    accountType:
+      user.accountType || null,
+
+    twoFactorEnabled:
+      user.twoFactorEnabled === true
+  };
+}
+
+function syncSupabaseIdentity(db, providerUser, body, intent) {
+  const providerId = String(providerUser && providerUser.id || "").trim();
+  if (!providerId) {
+    const error = new Error("Supabase did not return a verified account.");
+    error.status = 502;
+    throw error;
+  }
+  const metadata = providerUser.user_metadata || providerUser.raw_user_meta_data || {};
+  const email = normalizeEmail(providerUser.email || body.email || "");
+  const phone = String(providerUser.phone || body.phone || "").trim();
+  const verifiedEmail = Boolean(providerUser.email_confirmed_at || providerUser.confirmed_at || providerUser.email_verified === true);
+  const verifiedPhone = Boolean(providerUser.phone_confirmed_at || providerUser.confirmed_at || providerUser.phone_verified === true);
+  let user = (db.users || []).find(item => item.supabaseId === providerId);
+  if (!user) {
+    user = (db.users || []).find(item => email && normalizeEmail(item.email) === email && verifiedEmail);
+  }
+  if (!user) {
+    user = (db.users || []).find(item => phone && (String(item.phone || "").trim() === phone || String(item.phoneNormalized || "").trim() === phone) && verifiedPhone);
+  }
+  if (user && user.supabaseId && user.supabaseId !== providerId) {
+    const error = new Error("This contact is linked to a different sign-in. Use the sign-in method already connected to the account.");
+    error.status = 409;
+    throw error;
+  }
+  let created = false;
+  if (!user) {
+    if (intent !== "signup") {
+      const error = new Error("No RIZORA account is linked to that contact yet. Create an account first.");
+      error.status = 404;
+      throw error;
+    }
+    const username = normalizeUsername(body.username || metadata.username || metadata.user_name || "");
+    if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(username)) {
+      const error = new Error("Choose a username with 3–30 letters, numbers, dots, underscores or hyphens.");
+      error.status = 400;
+      throw error;
+    }
+    if ((db.users || []).some(item => normalizeUsername(item.username) === username)) {
+      const error = new Error("That username is already taken. Choose another one.");
+      error.status = 409;
+      throw error;
+    }
+    if (email && (db.users || []).some(item => normalizeEmail(item.email) === email)) {
+      const error = new Error("That email already has a RIZORA account. Log in with a code instead.");
+      error.status = 409;
+      throw error;
+    }
+    if (phone && (db.users || []).some(item => String(item.phoneNormalized || item.phone || "").trim() === phone)) {
+      const error = new Error("That number already has a RIZORA account. Log in with a code instead.");
+      error.status = 409;
+      throw error;
+    }
+    const protectedAccount = isConfiguredSuperAdminUsername(username);
+    user = {
+      id: uid("user_"),
+      username,
+      displayName: cleanString(body.displayName || metadata.display_name || metadata.full_name || username, 80),
+      email: email || "",
+      emailVerified: verifiedEmail,
+      phone: phone || "",
+      phoneNormalized: phone || "",
+      phoneVerified: verifiedPhone,
+      authProvider: "supabase",
+      supabaseId: providerId,
+      role: protectedAccount ? "super_admin" : "user",
+      status: "active",
+      points: 0,
+      referralCode: randomReferralCode(username),
+      referredBy: null,
+      referralCount: 0,
+      createdAt: new Date().toISOString(),
+      lastLoginAt: null
+    };
+    db.users.push(user);
+    applyReferral(db, user, cleanString(body.referralCode || metadata.referral_code || "", 100));
+    db.notifications ||= [];
+    db.notifications.unshift({
+      id: uid("notif_"),
+      userId: user.id,
+      title: "Welcome to RIZORA",
+      message: "Your creator account is ready. Explore your profile, music, messages and creator tools.",
+      type: "system",
+      read: false,
+      createdAt: new Date().toISOString()
+    });
+    created = true;
+  } else {
+    user.supabaseId = providerId;
+    user.authProvider = "supabase";
+    if (email && verifiedEmail) {
+      user.email = email;
+      user.emailVerified = true;
+    }
+    if (phone && verifiedPhone) {
+      user.phone = phone;
+      user.phoneNormalized = phone;
+      user.phoneVerified = true;
+    }
+    if (body.displayName && !user.displayName) user.displayName = cleanString(body.displayName, 80);
+  }
+  if (user.status && user.status !== "active") {
+    const error = new Error("This account is not active.");
+    error.status = 403;
+    throw error;
+  }
+  return { user, created, verifiedEmail, verifiedPhone };
+}
+function isConfiguredSuperAdminUsername(username) {
+  const normalized = normalizeUsername(username);
+  return SUPER_ADMINS.has(normalized) && Boolean(configuredPasswordForUser(normalized));
+}
+
+function isSuperAdmin(user) {
+  return !!(
+    user &&
+    user.status === "active" &&
+    (
+      user.role === "super_admin" ||
+      isConfiguredSuperAdminUsername(user.username)
+    )
+  );
+}
+
+function isAdmin(user) {
+  return (
+    user &&
+    user.status === "active" &&
+    (
+      ["admin", "super_admin"].includes(user.role) ||
+      isConfiguredSuperAdminUsername(user.username)
+    )
+  );
+}
+
+function randomReferralCode(username) {
+  const base = normalizeUsername(username)
+    .replace(/[^a-z0-9]/g, "")
+    .slice(0, 8);
+
+  return `${base || "user"}${crypto
+    .randomBytes(4)
+    .toString("hex")
+    .toUpperCase()}`;
+}
+
+function createEmailVerificationToken(db,user){
+
+  db.emailVerificationTokens ||= [];
+
+  const rawToken =
+    crypto.randomBytes(32).toString("hex");
+
+  const tokenHash =
+    crypto
+      .createHash("sha256")
+      .update(rawToken)
+      .digest("hex");
+
+  db.emailVerificationTokens =
+    db.emailVerificationTokens.filter(
+      item => item.userId !== user.id
+    );
+
+  db.emailVerificationTokens.push({
+    id: uid("evt_"),
+    userId:user.id,
+    tokenHash,
+    expiresAt:
+      new Date(
+        Date.now() + 24 * 60 * 60 * 1000
+      ).toISOString(),
+    createdAt:
+      new Date().toISOString()
+  });
+
+  return rawToken;
+}
+
+
+async function sendEmailVerificationEmail(db,user,req){
+
+  const token =
+    createEmailVerificationToken(
+      db,
+      user
+    );
+
+  const url =
+    getPublicBaseURL(req) +
+    "/verify-email?token=" +
+    token;
+
+  try{
+
+    await sendRizoraEmail({
+      to:user.email,
+      subject:"Verify your RIZORA email",
+      text:
+        "Verify your RIZORA email:\n\n" +
+        url,
+      html:
+        "<h2>Verify your RIZORA email</h2>" +
+        "<p><a href=\"" +
+        url +
+        "\">Verify Email</a></p>"
+    });
+
+  }catch(error){
+
+    console.error(
+      "RIZORA email verification failed:",
+      error.message
+    );
+
+  }
+
+}
+
+function queueRizoraWelcomeEmail(db,user,req){
+  db.emailEvents ||= [];
+  const event={
+    id:uid("email_"),
+    type:"welcome",
+    userId:user.id,
+    to:normalizeEmail(user.email),
+    status:"queued",
+    attempts:0,
+    lastAttemptAt:null,
+    createdAt:new Date().toISOString()
+  };
+  db.emailEvents.unshift(event);
+  if(db.emailEvents.length>2000)db.emailEvents=db.emailEvents.slice(0,2000);
+
+  try{
+    saveDB(db);
+  }catch(_){}
+
+  if(!rizoraEmailConfigured()){
+    event.status="skipped";
+    event.reason="EMAIL_PROVIDER_NOT_CONFIGURED";
+    return {configured:false,queued:false,status:event.status};
+  }
+
+  Promise.resolve().then(function(){
+    return sendRizoraWelcomeEmail({
+      to:user.email,
+      username:user.username,
+      displayName:user.displayName,
+      referralCode:user.referralCode,
+      publicUrl:getPublicBaseURL(req)
+    });
+  }).then(function(result){
+    event.status="sent";
+    event.provider=result && result.provider || "resend";
+    event.providerId=result && result.id || "";
+    event.sentAt=new Date().toISOString();
+    saveDB(db);
+  }).catch(function(error){
+    event.status="failed";
+    event.reason=String(error && error.message || "Email delivery failed").slice(0,300);
+    event.failedAt=new Date().toISOString();
+    console.error("RIZORA welcome email failed:",event.reason);
+    try{saveDB(db);}catch(_){}
+  });
+
+  return {configured:true,queued:true,status:event.status};
+}
+
+function queueRizoraVerificationEmail(db,user,action,reason,req){
+  db.emailEvents ||= [];
+  const normalizedAction=String(action||"").toLowerCase();
+  const event={id:uid("email_"),type:"verification_"+normalizedAction,userId:user.id,to:normalizeEmail(user.email),status:"queued",attempts:0,lastAttemptAt:null,createdAt:new Date().toISOString()};
+  db.emailEvents.unshift(event);
+  if(db.emailEvents.length>2000)db.emailEvents=db.emailEvents.slice(0,2000);
+
+  try{
+    saveDB(db);
+  }catch(_){}
+
+  if(!rizoraEmailConfigured()){event.status="skipped";event.reason="EMAIL_PROVIDER_NOT_CONFIGURED";return {configured:false,queued:false,status:event.status};}
+  const name=String(user.displayName||user.username||"Creator").trim().slice(0,120);
+  const username=String(user.publicUsername||user.username||"creator").replace(/^@/,"").trim().slice(0,80);
+  const why=String(reason||"").trim().slice(0,500);
+  const isVerified=normalizedAction==="approve"||normalizedAction==="verify";
+  const statusLabel=isVerified?"verified":normalizedAction;
+  const safe=function(v){return String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");};
+  const base=getPublicBaseURL(req);
+  const subject=isVerified?"Your RIZORA verification is approved":"RIZORA verification update";
+  const text=["Hi "+name+",","",isVerified?"Your RIZORA creator account @"+username+" is now verified.":"Your RIZORA verification request for @"+username+" is now "+statusLabel+".",why?"Review note: "+why:"","Open RIZORA: "+base,"","RIZORA · CREATE. GROW ONLY."].filter(Boolean).join("\n");
+  const html='<div style="margin:0;background:#090909;color:#f7f7f5;font-family:Arial,Helvetica,sans-serif;padding:32px 16px"><div style="max-width:620px;margin:0 auto;background:#141414;border:1px solid #393833;border-radius:22px;padding:30px"><div style="font-size:12px;letter-spacing:4px;color:#e2c982;font-weight:800">RIZORA</div><h1 style="margin:12px 0 8px;font-size:30px">'+(isVerified?"Verification approved":"Verification update")+'</h1><p style="color:#aaa9a4;line-height:1.7">Hi '+safe(name)+', your account @'+safe(username)+' has a verification status update: <b>'+safe(statusLabel)+'</b>.</p>'+(why?'<div style="margin:18px 0;padding:14px;border-radius:14px;background:#141414;border:1px solid #393833;color:#d0cfc9">Review note: '+safe(why)+'</div>':"")+'<a href="'+safe(base)+'" style="display:inline-block;padding:13px 19px;background:#c7a65a;color:#fff;text-decoration:none;border-radius:12px;font-weight:800">Open RIZORA</a></div></div>';
+  event.payload = {
+    subject: String(subject || "").slice(0,200),
+    text: String(text || "").slice(0,3000),
+    html: String(html || "").slice(0,8000)
+  };
+
+  try{
+    saveDB(db);
+  }catch(_){}
+
+  Promise.resolve().then(function(){return sendRizoraEmail({to:user.email,subject:subject,text:text,html:html});}).then(function(result){event.status="sent";event.provider=result&&result.provider||"resend";event.providerId=result&&result.id||"";event.sentAt=new Date().toISOString();saveDB(db);}).catch(function(error){event.status="failed";event.reason=String(error&&error.message||"Email delivery failed").slice(0,300);event.failedAt=new Date().toISOString();console.error("RIZORA verification email failed:",event.reason);try{saveDB(db);}catch(_){}});
+  return {configured:true,queued:true,status:event.status};
+}
+
+async function retryRizoraEmailEvent(db,event){
+
+  if(!event || !event.userId){
+    throw new Error("Invalid email event.");
+  }
+
+  if(event.status === "sent"){
+    throw new Error("Email already sent.");
+  }
+
+  if(Number(event.attempts || 0) >= 5){
+    throw new Error("Maximum email retry attempts reached.");
+  }
+
+  const user =
+    db.users.find(
+      u => u.id === event.userId
+    );
+
+  if(!user || !user.email){
+    throw new Error("User email not found.");
+  }
+
+  event.status="retrying";
+  saveDB(db);
+
+  event.attempts =
+    Number(event.attempts || 0) + 1;
+
+  event.lastAttemptAt =
+    new Date().toISOString();
+
+  if(event.type === "welcome"){
+
+    return sendRizoraWelcomeEmail({
+      to:user.email,
+      username:user.username,
+      displayName:user.displayName,
+      referralCode:user.referralCode,
+      publicUrl:"https://rizora.com.ng"
+    });
+
+  }
+
+  if(String(event.type).startsWith("verification_")){
+
+    const payload = event.payload || {};
+
+    return sendRizoraEmail({
+      to:user.email,
+      subject:payload.subject || "RIZORA verification update",
+      text:payload.text || "Your RIZORA verification status has been updated.",
+      html:payload.html || "<p>Your RIZORA verification status has been updated.</p>"
+    });
+
+  }
+
+  throw new Error("Unsupported email event type.");
+}
+function getPublicBaseURL(req) {
+  const configured =
+    String(process.env.RIZORA_PUBLIC_URL || "").trim().replace(/\/+$/,"");
+  if (configured) return configured;
+
+  const forwardedHost =
+    String(req.headers["x-forwarded-host"] || "").split(",")[0].trim();
+  const host = forwardedHost || String(req.headers.host || "").trim();
+
+  if (host && /(^|\.)rizora\.com\.ng$/i.test(host)) {
+    return "https://" + host.replace(/\/+$/,"");
+  }
+
+  return "https://rizora.com.ng";
+}
+
+
+// ============================================================
+// PASSWORD HASHING
+// ============================================================
+
+
+function hashPasswordSync(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.pbkdf2Sync(
+    String(password),
+    salt,
+    120000,
+    64,
+    "sha512"
+  );
+  return salt + ":" + derived.toString("hex");
+}
+
+function ensureOfficialPlatformAccount(db) {
+  let account = db.users.find(function(user) {
+    return normalizeUsername(user.username) === "rizora";
+  });
+
+  const configuredPassword = String(
+    process.env.RIZORA_OFFICIAL_PASSWORD || ""
+  ).trim();
+  const configuredEmail = normalizeEmail(
+    process.env.RIZORA_OFFICIAL_EMAIL ||
+    "official@rizora.com.ng"
+  );
+
+  if (!account) {
+    account = {
+      id: "usr_rizora",
+      username: "rizora",
+      publicUsername: "rizora",
+      displayName: "RIZORA",
+      email: configuredEmail,
+      passwordHash: configuredPassword
+        ? hashPasswordSync(configuredPassword)
+        : "",
+      passwordSetupRequired: !configuredPassword,
+      role: "official_platform",
+      status: "active",
+      points: 0,
+      referralCode: randomReferralCode("rizora"),
+      referredBy: null,
+      referralCount: 0,
+      verified: true,
+      verificationStatus: "verified",
+      verificationType: "official_platform",
+      official: true,
+      accountType: "platform",
+      createdAt: new Date().toISOString(),
+      lastLoginAt: null,
+      avatarUrl: "/rizora-cover.png"
+    };
+
+    db.users.push(account);
+  } else {
+    account.publicUsername = "rizora";
+    account.displayName = "RIZORA";
+    account.email = account.email || configuredEmail;
+    account.role = "official_platform";
+    account.status = "active";
+    account.verified = true;
+    account.verificationStatus = "verified";
+    account.verificationType = "official_platform";
+    account.official = true;
+    account.accountType = "platform";
+    account.avatarUrl = account.avatarUrl || "/rizora-cover.png";
+
+    if (configuredPassword) {
+      account.passwordHash = hashPasswordSync(configuredPassword);
+      account.passwordSetupRequired = false;
+    }
+  }
+
+  return account;
+}
+
+function configuredPasswordForUser(username) {
+  const normalized = normalizeUsername(username);
+
+  if (normalized === "romi" || normalized === "romi.noir") {
+    return String(
+      process.env.RIZORA_ROMI_PASSWORD ||
+      process.env.RIZORA_SUPER_ADMIN_PASSWORD ||
+      ""
+    ).trim();
+  }
+
+  if (normalized === "israel" || normalized === "superadmin2") {
+    return String(
+      process.env.RIZORA_SUPERADMIN2_PASSWORD ||
+      process.env.RIZORA_ISRAEL_ADMIN_PASSWORD ||
+      process.env.RIZORA_SUPER_ADMIN_PASSWORD ||
+      ""
+    ).trim();
+  }
+
+  return "";
+}
+
+function hasConfiguredSuperAdminPassword() {
+  return Boolean(
+    configuredPasswordForUser("romi") ||
+    configuredPasswordForUser("israel")
+  );
+}
+
+function ensureConfiguredSuperAdminAccounts(db) {
+  if (!hasConfiguredSuperAdminPassword()) return false;
+
+  const configured = [
+    {
+      username: "romi",
+      publicUsername: "romi.noir",
+      socialHandle: "romi.noir",
+      email: normalizeEmail(
+        process.env.RIZORA_SUPER_ADMIN_EMAIL ||
+        "romi@rizora.com.ng"
+      ),
+      displayName: "RoMi"
+    },
+    {
+      username: "israel",
+      publicUsername: "israel",
+      socialHandle: "",
+      email: normalizeEmail(
+        process.env.RIZORA_ISRAEL_ADMIN_EMAIL ||
+        "israel@rizora.com.ng"
+      ),
+      displayName: "Israel"
+    }
+  ];
+
+  let changed = false;
+
+  for (const item of configured) {
+    const password = configuredPasswordForUser(item.username);
+
+    if (!password) {
+      continue;
+    }
+
+    let user = db.users.find(
+      (entry) =>
+        normalizeUsername(entry.username) === item.username
+    );
+
+    if (!user) {
+      user = {
+        id: uid("usr_"),
+        username: item.username,
+        publicUsername: item.publicUsername,
+        displayName: item.displayName,
+        email: item.email,
+        socialHandle: item.socialHandle,
+        passwordHash: hashPasswordSync(password),
+        passwordSetupRequired: false,
+        role: "super_admin",
+        status: "active",
+        points: 0,
+        referralCode: randomReferralCode(item.username),
+        referredBy: null,
+        referralCount: 0,
+        verified: true,
+        verificationStatus: "verified",
+        verificationType:
+          item.username === "romi"
+            ? "official_creator"
+            : "super_admin",
+        official: true,
+        accountType:
+          item.username === "romi"
+            ? "creator"
+            : "super_admin",
+        createdAt: new Date().toISOString(),
+        lastLoginAt: null,
+        avatarUrl: "/rizora-cover.png"
+      };
+      db.users.push(user);
+      changed = true;
+      continue;
+    }
+
+    if (user.publicUsername !== item.publicUsername) {
+      user.publicUsername = item.publicUsername;
+      changed = true;
+    }
+
+    if (
+      item.socialHandle &&
+      user.socialHandle !== item.socialHandle
+    ) {
+      user.socialHandle = item.socialHandle;
+      changed = true;
+    }
+
+    if (user.role !== "super_admin") {
+      user.role = "super_admin";
+      changed = true;
+    }
+
+    if (user.status !== "active") {
+      user.status = "active";
+      changed = true;
+    }
+
+    if (user.plan !== "premium_plus") {
+      user.plan = "premium_plus";
+      changed = true;
+    }
+
+    if (
+      user.verified !== true ||
+      user.verificationStatus !== "verified"
+    ) {
+      user.verified = true;
+      user.verificationStatus = "verified";
+      changed = true;
+    }
+
+    if (
+      user.official !== true ||
+      user.accountType !== (
+        item.username === "romi"
+          ? "creator"
+          : "super_admin"
+      ) ||
+      user.verificationType !== (
+        item.username === "romi"
+          ? "official_creator"
+          : "super_admin"
+      )
+    ) {
+      user.official = true;
+      user.accountType =
+        item.username === "romi"
+          ? "creator"
+          : "super_admin";
+
+      user.verificationType =
+        item.username === "romi"
+          ? "official_creator"
+          : "super_admin";
+
+      changed = true;
+    }
+
+    if (!user.referralCode) {
+      user.referralCode = randomReferralCode(user.username);
+      changed = true;
+    }
+
+    if (
+      item.username === "romi" &&
+      (
+        user.verificationStatus !== "verified" ||
+        user.verified !== true ||
+        user.verificationType !== "official_creator" ||
+        user.official !== true ||
+        user.accountType !== "creator"
+      )
+    ) {
+      user.verified = true;
+      user.verificationStatus = "verified";
+      user.verificationType = "official_creator";
+      user.official = true;
+      user.accountType = "creator";
+      changed = true;
+    }
+
+    user.passwordHash = hashPasswordSync(password);
+    user.passwordSetupRequired = false;
+    changed = true;
+  }
+
+  return changed;
+}
+
+
+function hashPassword(password) {
+  return new Promise((resolve, reject) => {
+    const salt = crypto.randomBytes(16).toString("hex");
+
+    crypto.pbkdf2(
+      password,
+      salt,
+      120000,
+      64,
+      "sha512",
+      (error, derivedKey) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve(
+          `${salt}:${derivedKey.toString("hex")}`
+        );
+      }
+    );
+  });
+}
+
+function verifyPassword(password, storedHash) {
+  return new Promise((resolve, reject) => {
+    if (
+      !storedHash ||
+      !storedHash.includes(":")
+    ) {
+      resolve(false);
+      return;
+    }
+
+    const [salt, originalHash] =
+      storedHash.split(":");
+
+    crypto.pbkdf2(
+      password,
+      salt,
+      120000,
+      64,
+      "sha512",
+      (error, derivedKey) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        const derivedHash =
+          derivedKey.toString("hex");
+
+        const a =
+          Buffer.from(
+            originalHash,
+            "hex"
+          );
+
+        const b =
+          Buffer.from(
+            derivedHash,
+            "hex"
+          );
+
+        if (a.length !== b.length) {
+          resolve(false);
+          return;
+        }
+
+        resolve(
+          crypto.timingSafeEqual(a, b)
+        );
+      }
+    );
+  });
+}
+
+
+
+function base32Decode(input) {
+  const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const clean=String(input||"").replace(/=+$/,"").toUpperCase().replace(/[^A-Z2-7]/g,"");
+  let bits=0,value=0,bytes=[];
+  for(const ch of clean){
+    const idx=alphabet.indexOf(ch); if(idx<0) continue;
+    value=(value<<5)|idx; bits+=5;
+    if(bits>=8){bytes.push((value>>>(bits-8))&255);bits-=8;}
+  }
+  return Buffer.from(bytes);
+}
+function totpCodeForServer(secret, timestampMs) {
+  const key=base32Decode(secret);
+  const counter=Math.floor((Number(timestampMs||Date.now())/1000)/30);
+  const buf=Buffer.alloc(8);
+  buf.writeUInt32BE(Math.floor(counter/0x100000000),0);
+  buf.writeUInt32BE(counter>>>0,4);
+  const digest=crypto.createHmac("sha1",key).update(buf).digest();
+  const offset=digest[digest.length-1]&15;
+  const num=((digest[offset]&127)<<24)|(digest[offset+1]<<16)|(digest[offset+2]<<8)|digest[offset+3];
+  return String(num%1000000).padStart(6,"0");
+}
+function verifyTotpCode(secret, code) {
+  const normalized=String(code||"").replace(/\s/g,"");
+  if(!/^\d{6}$/.test(normalized)) return false;
+  for(const drift of [-1,0,1]) if(totpCodeForServer(secret,Date.now()+drift*30000)===normalized) return true;
+  return false;
+}
+
+// ============================================================
+// REQUEST BODY
+// ============================================================
+
+async function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    let settled = false;
+
+    req.setEncoding("utf8");
+
+    req.on("data", chunk => {
+      if (settled) return;
+      raw += chunk;
+      if (Buffer.byteLength(raw, "utf8") > MAX_BODY_SIZE) {
+        settled = true;
+        reject(new Error("Request body too large."));
+        try { req.destroy(); } catch (_) {}
+      }
+    });
+
+    req.on("end", () => {
+      if (settled) return;
+      settled = true;
+      const body = raw.trim();
+      if (!body) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(body));
+      } catch (error) {
+        reject(new Error("Invalid JSON body."));
+      }
+    });
+
+    req.on("error", error => {
+      if (!settled) {
+        settled = true;
+        reject(error);
+      }
+    });
+  });
+}
+
+
+async function readRawBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    let settled = false;
+
+    req.setEncoding("utf8");
+
+    req.on("data", chunk => {
+      if (settled) return;
+      raw += chunk;
+
+      if (Buffer.byteLength(raw, "utf8") > MAX_BODY_SIZE) {
+        settled = true;
+        reject(new Error("Request body too large."));
+        try { req.destroy(); } catch (_) {}
+      }
+    });
+
+    req.on("end", () => {
+      if (settled) return;
+      settled = true;
+      resolve(raw);
+    });
+
+    req.on("error", error => {
+      if (!settled) {
+        settled = true;
+        reject(error);
+      }
+    });
+  });
+}
+
+
+async function readLargeJSONBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    let settled = false;
+    req.setEncoding("utf8");
+    req.on("data", chunk => {
+      if (settled) return;
+      raw += chunk;
+      if (Buffer.byteLength(raw, "utf8") > limit) {
+        settled = true;
+        reject(new Error("Request body too large."));
+        try { req.destroy(); } catch (_) {}
+      }
+    });
+    req.on("end", () => {
+      if (settled) return;
+      settled = true;
+      const body = raw.trim();
+      if (!body) return resolve({});
+      try { resolve(JSON.parse(body)); } catch (_) { reject(new Error("Invalid JSON body.")); }
+    });
+    req.on("error", error => { if (!settled) { settled = true; reject(error); } });
+  });
+}
+
+// ============================================================
+// RATE LIMITING
+// ============================================================
+
+function checkRateLimit(
+  map,
+  key,
+  windowMs,
+  maxAttempts
+) {
+  const current = now();
+
+  const existing = map.get(key);
+
+  if (
+    !existing ||
+    current - existing.startedAt > windowMs
+  ) {
+    map.set(key, {
+      startedAt: current,
+      count: 1
+    });
+
+    return true;
+  }
+
+  existing.count += 1;
+
+  if (existing.count > maxAttempts) {
+    return false;
+  }
+
+  return true;
+}
+
+
+// ============================================================
+// AUDIT
+// ============================================================
+
+function audit(
+  db,
+  action,
+  actor,
+  details = {}
+) {
+  db.auditLogs.unshift({
+    id: uid("audit_"),
+
+    action,
+
+    actor: actor
+      ? {
+          id: actor.id,
+          username: actor.username,
+          role: actor.role
+        }
+      : null,
+
+    details,
+
+    createdAt:
+      new Date().toISOString()
+  });
+
+  if (db.auditLogs.length > 2000) {
+    db.auditLogs.length = 2000;
+  }
+}
+
+
+// ============================================================
+// AUTH / SESSIONS
+// ============================================================
+
+function cleanupSessions(db) {
+  const current = now();
+
+  if (!db.sessions) {
+    db.sessions = [];
+    return;
+  }
+
+  if (!Array.isArray(db.sessions)) {
+    const sessions = [];
+
+    for (
+      const [key, session] of
+      Object.entries(db.sessions)
+    ) {
+      if (
+        !session ||
+        typeof session !== "object"
+      ) {
+        continue;
+      }
+
+      if (
+        session.expiresAt &&
+        new Date(session.expiresAt)
+          .getTime() > current
+      ) {
+        if (!session.token) {
+          session.token = key;
+        }
+
+        sessions.push(session);
+      }
+    }
+
+    db.sessions = sessions;
+    return;
+  }
+
+  db.sessions = db.sessions.filter(
+    (session) => {
+      if (
+        !session ||
+        typeof session !== "object"
+      ) {
+        return false;
+      }
+
+      if (!session.expiresAt) {
+        return false;
+      }
+
+      return (
+        new Date(
+          session.expiresAt
+        ).getTime() > current
+      );
+    }
+  );
+}
+
+// ============================================================
+// AUTH RATE LIMIT + SECURITY HELPERS
+// ============================================================
+
+const AUTH_RATE_LIMIT_WINDOW_MS =
+  15 * 60 * 1000;
+
+const AUTH_RATE_LIMIT_MAX_ATTEMPTS =
+  10;
+
+function getRequestIP(req){
+  return String(
+    req?.headers?.["x-forwarded-for"] ||
+    req?.socket?.remoteAddress ||
+    ""
+  )
+  .split(",")[0]
+  .trim();
+}
+
+function checkAuthRateLimit(db, req, action){
+
+  db.authRateLimits ||= [];
+
+  const nowTime = Date.now();
+
+  db.authRateLimits =
+    db.authRateLimits.filter(
+      item =>
+        nowTime - item.createdAt <
+        AUTH_RATE_LIMIT_WINDOW_MS
+    );
+
+  const key =
+    action + ":" + getRequestIP(req);
+
+  const attempts =
+    db.authRateLimits.filter(
+      item => item.key === key
+    ).length;
+
+  if(
+    attempts >= AUTH_RATE_LIMIT_MAX_ATTEMPTS
+  ){
+    return false;
+  }
+
+  db.authRateLimits.push({
+    key,
+    action,
+    createdAt: nowTime
+  });
+
+  return true;
+}
+
+
+function recordFailedLogin(db,user){
+
+  if(!user){
+    return;
+  }
+
+  user.failedLoginAttempts =
+    Number(user.failedLoginAttempts || 0) + 1;
+
+  if(
+    user.failedLoginAttempts >= 5
+  ){
+    user.lockedUntil =
+      new Date(
+        Date.now() + 15 * 60 * 1000
+      ).toISOString();
+  }
+}
+
+
+function clearFailedLogin(user){
+
+  user.failedLoginAttempts = 0;
+  user.lockedUntil = null;
+
+}
+function createCSRFToken(){
+
+  return crypto
+    .randomBytes(32)
+    .toString("hex");
+
+}
+
+
+function validateCSRF(req){
+
+  const headerToken =
+    String(
+      req.headers["x-csrf-token"] || ""
+    ).trim();
+
+  const cookieToken =
+    parseCookies(req).rizora_csrf || "";
+
+  return Boolean(
+    headerToken &&
+    cookieToken &&
+    headerToken === cookieToken
+  );
+}
+
+function createSession(
+  db,
+  userId,
+  req
+) {
+  cleanupSessions(db);
+
+  const token =
+    crypto.randomBytes(48).toString("hex");
+
+  const session = {
+    id: uid("session_"),
+    token,
+    userId,
+    ip:
+      req?.socket?.remoteAddress || "",
+    userAgent:
+      String(req?.headers?.["user-agent"] || "").slice(0,300),
+    createdAt:
+      new Date().toISOString(),
+    lastActiveAt:
+      new Date().toISOString(),
+    expiresAt:
+      new Date(
+        now() + SESSION_TTL_MS
+      ).toISOString()
+  };
+
+  db.sessions.push(session);
+
+  return token;
+}
+
+function getCurrentUser(
+  db,
+  req
+) {
+  cleanupSessions(db);
+
+  const bearerToken =
+    getBearerToken(req);
+
+  const cookieToken =
+    parseCookies(req).rizora_session || "";
+
+  const tokens = [];
+
+  if (bearerToken) {
+    tokens.push(bearerToken);
+  }
+
+  if (
+    cookieToken &&
+    cookieToken !== bearerToken
+  ) {
+    tokens.push(cookieToken);
+  }
+
+  for (const token of tokens) {
+    const session =
+      db.sessions.find(
+        (item) =>
+          item.token === token &&
+          new Date(item.expiresAt).getTime() > now()
+      );
+
+    if (!session) {
+      continue;
+    }
+
+    const user =
+      db.users.find(
+        (item) =>
+          item.id === session.userId
+      );
+
+    if (user) {
+
+      session.lastActiveAt =
+        new Date().toISOString();
+
+      return user;
+    }
+  }
+
+  return null;
+}
+
+// ============================================================
+// TASKS
+// ============================================================
+
+
+const TASK_COOLDOWN_MS = 7 * 60 * 1000;
+
+const RIZORA_FEATURE_LAYER_V1 = true;
+
+function rizoraTaskSeen(db, userId, taskId) {
+  db.taskSeen ||= {};
+  const state = db.taskSeen[userId];
+
+  if (Array.isArray(state)) {
+    return state.includes(taskId);
+  }
+
+  if (state && typeof state === "object") {
+    const completed = Array.isArray(state.completed) ? state.completed : [];
+    return completed.includes(taskId);
+  }
+
+  return false;
+}
+
+function rizoraMarkTaskSeen(db, userId, taskId) {
+  db.taskSeen ||= {};
+  const current = db.taskSeen[userId];
+
+  if (Array.isArray(current)) {
+    const completed = current.includes(taskId) ? current.slice() : current.concat(taskId);
+    db.taskSeen[userId] = completed.slice(-1000);
+    return;
+  }
+
+  const state =
+    current && typeof current === "object"
+      ? current
+      : {};
+
+  const completed = Array.isArray(state.completed)
+    ? state.completed.slice()
+    : [];
+
+  if (!completed.includes(taskId)) {
+    completed.push(taskId);
+  }
+
+  state.completed = completed.slice(-1000);
+
+  if (!state.generated || typeof state.generated !== "object") {
+    state.generated = {};
+  }
+
+  db.taskSeen[userId] = state;
+}
+
+
+
+/* ============================================================
+   RIZORA_FRESH_TASK_ENGINE
+   ============================================================ */
+
+const RIZORA_GENERATED_ACTIONS = [
+  { key: "post", name: "Create a new piece of creator content" },
+  { key: "profile", name: "Improve one part of your creator profile" },
+  { key: "engage", name: "Meaningfully engage with another creator" },
+  { key: "review", name: "Review one of your recent posts" },
+  { key: "audience", name: "Study your audience and choose one content idea" },
+  { key: "hook", name: "Create a stronger hook for your next post" },
+  { key: "caption", name: "Improve a caption for your next post" },
+  { key: "plan", name: "Plan your next three creator posts" }
+];
+
+const RIZORA_GENERATED_PLATFORMS = [
+  { key: "tiktok", name: "TikTok" },
+  { key: "instagram", name: "Instagram" },
+  { key: "youtube", name: "YouTube" },
+  { key: "x", name: "X" },
+  { key: "facebook", name: "Facebook" }
+];
+
+function rizoraTaskSeenState(db, userId) {
+  db.taskSeen ||= {};
+
+  const current = db.taskSeen[userId];
+
+  if (Array.isArray(current)) {
+    const state = {
+      completed: current.slice(-1000),
+      generated: {}
+    };
+    db.taskSeen[userId] = state;
+    return state;
+  }
+
+  if (!current || typeof current !== "object") {
+    db.taskSeen[userId] = {
+      completed: [],
+      generated: {}
+    };
+    return db.taskSeen[userId];
+  }
+
+  if (!Array.isArray(current.completed)) {
+    current.completed = [];
+  }
+
+  if (!current.generated || typeof current.generated !== "object" || Array.isArray(current.generated)) {
+    current.generated = {};
+  }
+
+  return current;
+}
+
+function rizoraGeneratedSeen(db, userId, key) {
+  const state = rizoraTaskSeenState(db, userId);
+  return !!state.generated[`generated:${key}`];
+}
+
+function rizoraMarkGeneratedSeen(db, userId, key) {
+  const state = rizoraTaskSeenState(db, userId);
+  state.generated[`generated:${key}`] = Date.now();
+
+  const generatedKeys = Object.keys(state.generated);
+  if (generatedKeys.length > 1000) {
+    generatedKeys
+      .sort((a, b) => Number(state.generated[a]) - Number(state.generated[b]))
+      .slice(0, generatedKeys.length - 1000)
+      .forEach((item) => delete state.generated[item]);
+  }
+}
+
+function rizoraGenerateFreshTasks(db, userId) {
+  const candidates = [];
+
+  for (const action of RIZORA_GENERATED_ACTIONS) {
+    for (const platform of RIZORA_GENERATED_PLATFORMS) {
+      const key = `${action.key}:${platform.key}`;
+
+      if (rizoraGeneratedSeen(db, userId, key)) continue;
+
+      candidates.push({
+        id: `generated_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+        type: "generated",
+        generated: true,
+        sourceKey: key,
+        title: `${action.name} on ${platform.name}`,
+        description:
+          `${action.name} on ${platform.name}. ` +
+          `Keep it authentic and focused on creator growth.`,
+        platform: platform.key,
+        points: 10,
+        reward: 10,
+        active: true,
+        creatorId: null,
+        creatorUsername: "RIZORA"
+      });
+    }
+  }
+
+  for (let i = candidates.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+  }
+
+  const fresh = candidates.slice(0, 4);
+
+  for (const task of fresh) {
+    rizoraMarkGeneratedSeen(db, userId, task.sourceKey);
+  }
+
+  return fresh;
+}
+
+const DEFAULT_TASKS = [
+  {
+    id: "rizora_tiktok",
+    title: "Follow @official_rizora.hq on TikTok",
+    description: "Follow the official RIZORA TikTok account.",
+    points: 100,
+    type: "social_follow",
+    platform: "tiktok",
+    url: "https://www.tiktok.com/@official_rizora.hq",
+    active: true
+  },
+  {
+    id: "rizora_instagram",
+    title: "Follow @rizora.hq on Instagram",
+    description: "Follow the official RIZORA Instagram account.",
+    points: 75,
+    type: "social_follow",
+    platform: "instagram",
+    url: "https://www.instagram.com/rizora.hq",
+    active: true
+  },
+  {
+    id: "rizora_x",
+    title: "Follow @Rizora_hq on X",
+    description: "Follow the official RIZORA X account.",
+    points: 75,
+    type: "social_follow",
+    platform: "x",
+    url: "https://x.com/Rizora_hq",
+    active: true
+  },
+  {
+    id: "romi_tiktok",
+    title: "Follow @romi.noir on TikTok",
+    description: "Follow RoMi on TikTok.",
+    points: 75,
+    type: "social_follow",
+    platform: "tiktok",
+    url: "https://www.tiktok.com/@romi.noir",
+    active: true
+  },
+  {
+    id: "rizora_explore",
+    title: "Explore RIZORA",
+    description: "Explore the RIZORA creator platform.",
+    points: 50,
+    type: "engagement",
+    url: "/",
+    active: true
+  },
+  {
+    id: "rizora_share",
+    title: "Share RIZORA",
+    description: "Share your referral link. Points unlock after a new creator signs up through it.",
+    points: 50,
+    type: "social_share",
+    url: "/",
+    active: true
+  },
+  {
+    id: "rizora_create",
+    title: "Create your first post",
+    description: "Create and publish content.",
+    points: 100,
+    type: "creator",
+    url: "/",
+    active: true
+  },
+  {
+    id: "rizora_profile",
+    title: "Complete your profile",
+    description: "Make your RIZORA profile ready.",
+    points: 75,
+    type: "profile",
+    url: "/",
+    active: true
+  },
+  {
+    id: "rizora_invite",
+    title: "Invite a creator",
+    description: "Invite another creator to RIZORA.",
+    points: 150,
+    type: "referral",
+    url: "/",
+    active: true
+  }
+];
+
+function seedTasks(db) {
+  const officialRewardIds = new Set([
+    "rizora_tiktok",
+    "rizora_instagram",
+    "rizora_x",
+    "romi_tiktok",
+    "rizora_explore",
+    "rizora_share",
+    "rizora_create",
+    "rizora_profile",
+    "rizora_invite"
+  ]);
+
+  for (const task of DEFAULT_TASKS) {
+    const existing = db.tasks.find(
+      x => x.id === task.id
+    );
+
+    if (!existing) {
+      db.tasks.push({
+        ...task,
+        createdAt: new Date().toISOString()
+      });
+      continue;
+    }
+
+    // Preserve admin/user task state, but repair missing defaults and
+    // keep the documented official reward values authoritative.
+    if (officialRewardIds.has(task.id)) {
+      Object.assign(existing, {
+        title: task.title,
+        description: task.description,
+        type: task.type,
+        platform: task.platform,
+        url: task.url,
+        active: true,
+        points: task.points,
+        reward: task.points
+      });
+    } else {
+      existing.title ||= task.title;
+      existing.description ||= task.description;
+      existing.type ||= task.type;
+      existing.platform ||= task.platform;
+      existing.url ||= task.url;
+      if (typeof existing.active !== "boolean") existing.active = task.active !== false;
+      if (!Number.isFinite(Number(existing.points))) existing.points = task.points;
+    }
+  }
+}
+
+function getCooldown(db, userId) {
+  db.taskCooldowns ||= {};
+
+  const state =
+    db.taskCooldowns[userId];
+
+  if (!state) {
+    return {
+      active: false,
+      remainingMs: 0,
+      nextAvailableAt: null
+    };
+  }
+
+  const next =
+    new Date(
+      state.nextAvailableAt
+    ).getTime();
+
+  const remaining =
+    Math.max(
+      0,
+      next - Date.now()
+    );
+
+  return {
+    active: remaining > 0,
+    remainingMs: remaining,
+    nextAvailableAt:
+      remaining > 0
+        ? state.nextAvailableAt
+        : null
+  };
+}
+
+function startCooldown(
+  db,
+  userId,
+  taskId
+) {
+  db.taskCooldowns ||= {};
+
+  const next =
+    new Date(
+      Date.now() + TASK_COOLDOWN_MS
+    ).toISOString();
+
+  db.taskCooldowns[userId] = {
+    lastTaskId: taskId,
+    nextAvailableAt: next
+  };
+
+  return next;
+}
+
+function addLedger(
+  db,
+  userId,
+  type,
+  amount,
+  details
+) {
+  db.pointsLedger ||= [];
+
+  db.pointsLedger.push({
+    id:
+      "ledger_" +
+      Date.now().toString(36) +
+      Math.random().toString(36).slice(2),
+    userId,
+    type,
+    amount,
+    details: details || {},
+    createdAt:
+      new Date().toISOString()
+  });
+}
+
+function validURL(value) {
+  try {
+    const u =
+      new URL(
+        String(value || "").trim()
+      );
+
+    if (
+      u.protocol !== "http:" &&
+      u.protocol !== "https:"
+    ) {
+      return "";
+    }
+
+    return u.toString();
+
+  } catch {
+    return "";
+  }
+}
+// REFERRALS
+// ============================================================
+
+function applyReferral(
+  db,
+  newUser,
+  referralCode
+) {
+  db.referrals ||= [];
+
+  const existingReferral = db.referrals.find(
+    referral => referral.referredUserId === newUser.id
+  );
+
+  if (existingReferral) {
+    newUser.referredBy ||= existingReferral.referrerId;
+    return existingReferral;
+  }
+
+  if (newUser.referredBy) {
+    return null;
+  }
+
+  const code =
+    cleanString(
+      referralCode,
+      100
+    );
+
+  if (!code) {
+    return null;
+  }
+
+  const inviter =
+    db.users.find(
+      (user) =>
+        user.referralCode &&
+        user.referralCode.toLowerCase() ===
+          code.toLowerCase()
+    );
+
+  if (!inviter) {
+    return null;
+  }
+
+  if (inviter.id === newUser.id) {
+    return null;
+  }
+
+  newUser.referredBy =
+    inviter.id;
+
+  inviter.referralCount =
+    Number(
+      inviter.referralCount || 0
+    ) + 1;
+
+  inviter.points =
+    Number(
+      inviter.points || 0
+    ) + REFERRAL_SIGNUP_REWARD;
+
+  newUser.points =
+    Number(
+      newUser.points || 0
+    ) + REFERRAL_MILESTONE_REWARD;
+
+  const referral = {
+    id: uid("ref_"),
+    referrerId: inviter.id,
+    referredUserId: newUser.id,
+    code: inviter.referralCode,
+    reward: REFERRAL_SIGNUP_REWARD,
+    createdAt:
+      new Date().toISOString(),
+    status: "completed"
+  };
+
+  db.referrals.push(
+    referral
+  );
+
+  return referral;
+}
+
+
+// ============================================================
+// GENERATORS
+// ============================================================
+
+const HOOKS = [
+  "POV: you finally stopped overthinking and posted it.",
+  "Nobody talks about this part of being a creator...",
+  "This is your sign to stop waiting.",
+  "I wish I knew this before I started creating.",
+  "You are probably doing this wrong.",
+  "Wait till you see the ending.",
+  "Here is what actually changed everything for me.",
+  "Small creators need to hear this."
+];
+
+const HASHTAGS = [
+  "#fyp",
+  "#viral",
+  "#creator",
+  "#contentcreator",
+  "#tiktok",
+  "#reels",
+  "#growth",
+  "#trending",
+  "#explore",
+  "#rizora"
+];
+
+const CAPTIONS = [
+  "Building quietly. The results will speak.",
+  "No pressure. Just progress.",
+  "One post at a time.",
+  "Still learning. Still creating.",
+  "The journey is just getting started.",
+  "Create it. Post it. Improve it.",
+  "Small steps. Big aura.",
+  "Consistency > motivation."
+];
+
+function randomItems(
+  array,
+  amount = 5
+) {
+  const copy = [...array];
+
+  for (
+    let i = copy.length - 1;
+    i > 0;
+    i--
+  ) {
+    const j =
+      Math.floor(
+        Math.random() * (i + 1)
+      );
+
+    [
+      copy[i],
+      copy[j]
+    ] = [
+      copy[j],
+      copy[i]
+    ];
+  }
+
+  return copy.slice(
+    0,
+    amount
+  );
+}
+
+
+// ============================================================
+// ADMIN HELPERS
+// ============================================================
+
+function requireAdmin(
+  res,
+  user
+) {
+  if (!user) {
+    sendError(
+      res,
+      401,
+      "Authentication required."
+    );
+
+    return false;
+  }
+
+  if (!isAdmin(user)) {
+    sendError(
+      res,
+      403,
+      "Admin access required."
+    );
+
+    return false;
+  }
+
+  return true;
+}
+
+function requireSuperAdmin(
+  res,
+  user
+) {
+  if (!user) {
+    sendError(
+      res,
+      401,
+      "Authentication required."
+    );
+
+    return false;
+  }
+
+  if (!isSuperAdmin(user)) {
+    sendError(
+      res,
+      403,
+      "Super admin access required."
+    );
+
+    return false;
+  }
+
+  return true;
+}
+
+
+// ============================================================
+// ADMIN STATS
+// ============================================================
+
+function getAdminStats(db) {
+  const totalUsers =
+    db.users.length;
+
+  const activeUsers =
+    db.users.filter(
+      (user) =>
+        user.status === "active"
+    ).length;
+
+  const blockedUsers =
+    db.users.filter(
+      (user) =>
+        user.status === "blocked"
+    ).length;
+
+  const admins =
+    db.users.filter(
+      (user) =>
+        user.role === "admin"
+    ).length;
+
+  const superAdmins =
+    db.users.filter(
+      (user) =>
+        user.role === "super_admin"
+    ).length;
+
+  const totalPoints =
+    db.users.reduce(
+      (sum, user) =>
+        sum +
+        Number(user.points || 0),
+      0
+    );
+
+  const totalTaskCompletions =
+    db.taskCompletions.length;
+
+  const totalReferrals =
+    db.referrals.length;
+
+  return {
+    totalUsers,
+    activeUsers,
+    blockedUsers,
+    admins,
+    superAdmins,
+    totalPoints,
+    totalTaskCompletions,
+    totalReferrals,
+
+    emails:{
+      total:
+        (db.emailEvents || []).length,
+
+      sent:
+        (db.emailEvents || []).filter(
+          e => e.status === "sent"
+        ).length,
+
+      failed:
+        (db.emailEvents || []).filter(
+          e => e.status === "failed"
+        ).length,
+
+      queued:
+        (db.emailEvents || []).filter(
+          e => e.status === "queued"
+        ).length
+    }
+  };
+}
+
+
+// ============================================================
+// STATIC FILES
+// ============================================================
+
+const MIME_TYPES = {
+  ".html":
+    "text/html; charset=utf-8",
+
+  ".js":
+    "application/javascript; charset=utf-8",
+
+  ".css":
+    "text/css; charset=utf-8",
+
+  ".json":
+    "application/json; charset=utf-8",
+
+  ".webmanifest":
+    "application/manifest+json",
+
+  ".png":
+    "image/png",
+
+  ".jpg":
+    "image/jpeg",
+
+  ".jpeg":
+    "image/jpeg",
+
+  ".gif":
+    "image/gif",
+
+  ".svg":
+    "image/svg+xml",
+
+  ".ico":
+    "image/x-icon",
+
+  ".webp":
+    "image/webp",
+
+  ".txt":
+    "text/plain; charset=utf-8"
+};
+
+const PUBLIC_ROOT_FILES = new Set([
+  "index.html", "verification.html", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-space.png",
+  "rizora-v2.css", "rizora-v2.js", "rizora-v2-ads-ui.js", "rizora-v2-business.css", "rizora-v2-business-ui.js",
+  "rizora-v2-comments.css", "rizora-v2-comments-ui.js", "rizora-v2-downloads.css", "rizora-v2-downloads.js",
+  "rizora-v2-enterprise.css", "rizora-v2-enterprise-ui.js", "rizora-v2-events.css", "rizora-v2-events-ui.js",
+  "rizora-v2-experience.css", "rizora-v2-creator-os.css", "rizora-v2-global.css", "rizora-v2-global-ui.js", "rizora-v2-growth.css",
+  "rizora-v2-growth-ui.js", "rizora-v2-hub.js", "rizora-v2-labs.css", "rizora-v2-labs-ui.js", "rizora-v2-live.js",
+  "rizora-v2-media.css", "rizora-v2-media.js", "rizora-v2-modern.css", "rizora-v2-modern-ui.js",
+  "rizora-v2-music-ui.js", "rizora-v2-next.css", "rizora-v2-next.js", "rizora-v2-series.css",
+  "rizora-v2-series-ui.js", "rizora-v2-suite.css", "rizora-v2-suite.js", "rizora-v2-upgrades.css",
+  "rizora-v2-upgrades-ui.js", "rizora-v2-voice.js"
+]);
+
+function isAllowedStaticPath(relativePath) {
+  const normalized = String(relativePath || "").replace(/\\/g, "/");
+  return PUBLIC_ROOT_FILES.has(normalized) || normalized.startsWith("assets/") || normalized.startsWith("creator/");
+}
+
+function serveStatic(
+  req,
+  res,
+  pathname
+) {
+  let requestedPath = pathname;
+
+  if (requestedPath === "/login" || requestedPath === "/signup" || requestedPath === "/join") requestedPath = "/index.html";
+  if (requestedPath === "/verification" || requestedPath === "/verification/") requestedPath = "/verification.html";
+
+  if (
+    requestedPath === "/" ||
+    requestedPath === ""
+  ) {
+    requestedPath = "/index.html";
+  }
+
+  // Decode URL safely.
+  try {
+    requestedPath = decodeURIComponent(requestedPath);
+  } catch {
+    sendError(res, 400, "Bad request.");
+    return;
+  }
+
+  // Normalize separators and block traversal.
+  requestedPath = requestedPath.replace(/\\/g, "/");
+
+  if (
+    requestedPath.includes("\0") ||
+    requestedPath.includes("..")
+  ) {
+    sendError(res, 403, "Forbidden.");
+    return;
+  }
+
+  const relativePath =
+    requestedPath.replace(/^\/+/, "");
+
+  if (!isAllowedStaticPath(relativePath)) {
+    sendError(res, 404, "File not found.");
+    return;
+  }
+
+  let filePath =
+    path.resolve(
+      ROOT,
+      relativePath
+    );
+
+  const rootPath =
+    path.resolve(ROOT);
+
+  if (
+    filePath !== rootPath &&
+    !filePath.startsWith(rootPath + path.sep)
+  ) {
+    sendError(res, 403, "Forbidden.");
+    return;
+  }
+
+  if (!fs.existsSync(filePath)) {
+    sendError(
+      res,
+      404,
+      "File not found."
+    );
+    return;
+  }
+
+  let stat = fs.statSync(filePath);
+
+  if (stat.isDirectory()) {
+    filePath = path.join(filePath, "index.html");
+    if (!filePath.startsWith(rootPath + path.sep) || !fs.existsSync(filePath)) {
+      sendError(res, 404, "File not found.");
+      return;
+    }
+    stat = fs.statSync(filePath);
+  }
+
+  if (!stat.isFile()) {
+    sendError(res, 404, "File not found.");
+    return;
+  }
+
+  const ext =
+    path.extname(filePath).toLowerCase();
+
+  const isHtml =
+    ext === ".html";
+
+  const isAsset =
+    requestedPath.startsWith("/assets/");
+
+  const cacheControl =
+    isHtml
+      ? "no-cache, no-store, must-revalidate"
+      : isAsset
+        ? "public, max-age=31536000, immutable"
+        : "public, max-age=3600";
+
+  res.writeHead(
+    200,
+    {
+      "Content-Type":
+        MIME_TYPES[ext] ||
+        "application/octet-stream",
+
+      "Cache-Control":
+        cacheControl,
+
+      "Access-Control-Allow-Origin":
+        "https://rizora.com.ng"
+    }
+  );
+
+  fs.createReadStream(
+    filePath
+  ).on("error", () => {
+    if (!res.headersSent) {
+      sendError(
+        res,
+        500,
+        "Unable to read file."
+      );
+    } else {
+      res.destroy();
+    }
+  }).pipe(res);
+}
+
+// ============================================================
+// REQUEST HANDLER
+// ============================================================
+
+function applySecurityHeaders(res){
+
+  res.setHeader(
+    "X-Content-Type-Options",
+    "nosniff"
+  );
+
+  res.setHeader(
+    "X-Frame-Options",
+    "SAMEORIGIN"
+  );
+
+  res.setHeader(
+    "Referrer-Policy",
+    "strict-origin-when-cross-origin"
+  );
+
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(self), geolocation=()"
+  );
+
+  const connectSources = [
+    "'self'",
+    "https://rizora-guse.onrender.com",
+    "https://api.cloudinary.com",
+    "https://challenges.cloudflare.com"
+  ];
+  try {
+    const supabaseOrigin = new URL(process.env.SUPABASE_URL || "").origin;
+    if (supabaseOrigin !== "null") connectSources.push(supabaseOrigin);
+  } catch (_) {}
+
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src " + connectSources.join(" ") + "; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com"
+  );
+
+  if(
+    process.env.NODE_ENV === "production"
+  ){
+    res.setHeader(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains"
+    );
+  }
+
+}
+
+async function handleRequest(
+  req,
+  res
+){
+
+  applySecurityHeaders(res);
+    
+    // ============================================================
+/* ============================================================
+     RIZORA_VERIFICATION_V2
+  ============================================================ */
+
+  const rzVerificationDb =
+    loadDB();
+
+  const rzVerificationMethod =
+    req.method;
+
+  const rzVerificationPath =
+    new URL(
+      req.url,
+      "http://rizora.local"
+    ).pathname;
+
+
+  if (
+    rzVerificationMethod === "GET" &&
+    rzVerificationPath === "/api/verification/me"
+  ) {
+
+    const user =
+      getCurrentUser(
+        rzVerificationDb,
+        req
+      );
+
+    if (!user) {
+
+      sendError(
+        res,
+        401,
+        "Authentication required."
+      );
+
+      return;
+    }
+
+    sendJSON(
+      res,
+      200,
+      {
+        success: true,
+
+        verification: {
+
+          status:
+            user.verificationStatus ||
+            "unverified",
+
+          verified:
+            user.verified === true ||
+            user.verificationStatus === "verified",
+
+          verifiedAt:
+            user.verifiedAt ||
+            null,
+
+          submittedAt:
+            user.verificationSubmittedAt ||
+            null
+        }
+      }
+    );
+
+    return;
+  }
+
+
+  if (
+    rzVerificationMethod === "POST" &&
+    rzVerificationPath === "/api/verification/request"
+  ) {
+
+    const user =
+      getCurrentUser(
+        rzVerificationDb,
+        req
+      );
+
+    if (!user) {
+
+      sendError(
+        res,
+        401,
+        "Authentication required."
+      );
+
+      return;
+    }
+
+    if (
+      user.verified === true ||
+      user.verificationStatus === "verified"
+    ) {
+
+      sendError(
+        res,
+        400,
+        "Your account is already verified."
+      );
+
+      return;
+    }
+
+    rzVerificationDb.verificationRequests ||=
+      [];
+
+    const alreadyPending =
+      rzVerificationDb.verificationRequests.some(
+        item =>
+          item.userId === user.id &&
+          item.status === "pending"
+      );
+
+    if (alreadyPending) {
+
+      sendError(
+        res,
+        400,
+        "Your verification request is already under review."
+      );
+
+      return;
+    }
+
+    let body = {};
+
+    try {
+
+      body =
+        await readBody(req);
+
+    } catch (error) {
+
+      sendError(
+        res,
+        400,
+        error.message
+      );
+
+      return;
+    }
+
+    user.verificationStatus =
+      "pending";
+
+    user.verificationSubmittedAt =
+      new Date().toISOString();
+
+    rzVerificationDb.verificationRequests.push({
+
+      id:
+        "verification_" +
+        Date.now().toString(36),
+
+      userId:
+        user.id,
+
+      status:
+        "pending",
+
+      note:
+        cleanString(
+          body.note,
+          1000
+        ),
+
+      createdAt:
+        new Date().toISOString()
+    });
+
+    saveDB(
+      rzVerificationDb
+    );
+
+    sendJSON(
+      res,
+      201,
+      {
+        success: true,
+        status: "pending"
+      }
+    );
+
+    return;
+  }
+
+
+  if (
+    rzVerificationMethod === "GET" &&
+    rzVerificationPath === "/api/superadmin/verification"
+  ) {
+
+    const admin =
+      getCurrentUser(
+        rzVerificationDb,
+        req
+      );
+
+    if (
+      !isSuperAdmin(admin)
+    ) {
+
+      sendError(
+        res,
+        403,
+        "Super admin access required."
+      );
+
+      return;
+    }
+
+    rzVerificationDb.verificationRequests ||=
+      [];
+
+    const requests =
+      rzVerificationDb.verificationRequests
+        .slice()
+        .reverse()
+        .slice(0, 200)
+        .map(
+          item => {
+
+            const target =
+              rzVerificationDb.users.find(
+                user =>
+                  user.id ===
+                  item.userId
+              );
+
+            return {
+              ...item,
+
+              user:
+                target
+                  ? safeUser(target)
+                  : null
+            };
+          }
+        );
+
+    sendJSON(
+      res,
+      200,
+      {
+        success: true,
+        requests
+      }
+    );
+
+    return;
+  }
+
+
+  if (
+    rzVerificationMethod === "POST" &&
+    rzVerificationPath === "/api/superadmin/verification/grant"
+  ) {
+
+    const admin =
+      getCurrentUser(
+        rzVerificationDb,
+        req
+      );
+
+    if (
+      !isSuperAdmin(admin)
+    ) {
+
+      sendError(
+        res,
+        403,
+        "Super admin access required."
+      );
+
+      return;
+    }
+
+    let body = {};
+
+    try {
+
+      body =
+        await readBody(req);
+
+    } catch (error) {
+
+      sendError(
+        res,
+        400,
+        error.message
+      );
+
+      return;
+    }
+
+    const userId =
+      String(
+        body.userId ||
+        ""
+      ).trim();
+
+    const username =
+      String(
+        body.username ||
+        ""
+      ).trim()
+      .toLowerCase();
+
+    const target =
+      rzVerificationDb.users.find(
+        user => {
+
+          const byId =
+            userId &&
+            user.id === userId;
+
+          const byUsername =
+            username &&
+            String(
+              user.username ||
+              ""
+            )
+            .toLowerCase() ===
+            username;
+
+          return !!(
+            byId ||
+            byUsername
+          );
+        }
+      );
+
+    if (!target) {
+
+      sendError(
+        res,
+        404,
+        "User not found."
+      );
+
+      return;
+    }
+
+    target.verified =
+      true;
+
+    target.verificationStatus =
+      "verified";
+
+    target.verificationType =
+      target.official === true
+        ? "official"
+        : "staff_granted";
+
+    target.verifiedAt =
+      new Date().toISOString();
+
+    rzVerificationDb.verificationRequests ||=
+      [];
+
+    for (
+      const request
+      of rzVerificationDb.verificationRequests
+    ) {
+
+      if (
+        request.userId === target.id &&
+        request.status === "pending"
+      ) {
+
+        request.status =
+          "verified";
+
+        request.reviewedAt =
+          new Date().toISOString();
+
+        request.reviewedBy =
+          admin.id;
+      }
+    }
+
+    rzVerificationDb.notifications ||=
+      [];
+
+    if (
+      target.official !== true
+    ) {
+
+      rzVerificationDb.notifications.push({
+
+        id:
+          "notif_" +
+          Date.now().toString(36),
+
+        userId:
+          target.id,
+
+        fromUserId:
+          admin.id,
+
+        type:
+          "verification",
+
+        text:
+          "Your account is now verified.",
+
+        read:
+          false,
+
+        createdAt:
+          new Date().toISOString()
+      });
+    }
+
+    audit(
+      rzVerificationDb,
+      "verification_granted",
+      admin,
+      {
+        targetUserId:
+          target.id
+      }
+    );
+
+    saveDB(
+      rzVerificationDb
+    );
+
+    sendJSON(
+      res,
+      200,
+      {
+        success: true,
+
+        user:
+          safeUser(
+            target
+          )
+      }
+    );
+
+    return;
+  }
+
+
+  if (
+    rzVerificationMethod === "POST" &&
+    rzVerificationPath === "/api/superadmin/verification/revoke"
+  ) {
+
+    const admin =
+      getCurrentUser(
+        rzVerificationDb,
+        req
+      );
+
+    if (
+      !isSuperAdmin(admin)
+    ) {
+
+      sendError(
+        res,
+        403,
+        "Super admin access required."
+      );
+
+      return;
+    }
+
+    let body = {};
+
+    try {
+
+      body =
+        await readBody(req);
+
+    } catch (error) {
+
+      sendError(
+        res,
+        400,
+        error.message
+      );
+
+      return;
+    }
+
+    const userId =
+      String(
+        body.userId ||
+        ""
+      ).trim();
+
+    const username =
+      String(
+        body.username ||
+        ""
+      ).trim()
+      .toLowerCase();
+
+    const target =
+      rzVerificationDb.users.find(
+        user => {
+
+          const byId =
+            userId &&
+            user.id === userId;
+
+          const byUsername =
+            username &&
+            String(
+              user.username ||
+              ""
+            )
+            .toLowerCase() ===
+            username;
+
+          return !!(
+            byId ||
+            byUsername
+          );
+        }
+      );
+
+    if (!target) {
+
+      sendError(
+        res,
+        404,
+        "User not found."
+      );
+
+      return;
+    }
+
+    if (
+      target.official === true
+    ) {
+
+      sendError(
+        res,
+        400,
+        "Official RIZORA verification cannot be revoked."
+      );
+
+      return;
+    }
+
+    target.verified =
+      false;
+
+    target.verificationStatus =
+      "unverified";
+
+    target.verificationType =
+      null;
+
+    target.verifiedAt =
+      null;
+
+    audit(
+      rzVerificationDb,
+      "verification_revoked",
+      admin,
+      {
+        targetUserId:
+          target.id
+      }
+    );
+
+    saveDB(
+      rzVerificationDb
+    );
+
+    sendJSON(
+      res,
+      200,
+      {
+        success: true,
+        verified: false
+      }
+    );
+
+    return;
+  }
+
+
+  const url =
+    new URL(
+      req.url,
+      `http://${req.headers.host || "localhost"}`
+    );
+
+  const pathname =
+    url.pathname;
+
+  const method =
+    String(req.method || "")
+      .toUpperCase();
+
+  // ----------------------------------------------------------
+  // CORS PREFLIGHT
+  // ----------------------------------------------------------
+
+  if (method === "OPTIONS") {
+    setRizoraCorsHeaders(req, res);
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+
+  const db = loadDB();
+
+  cleanupSessions(db);
+
+  
+    
+    
+
+    // PAYSTACK PAYMENT SYSTEM
+    // ============================================================
+
+    if (method === "POST" && pathname === "/api/paystack/initialize") {
+      const user = getCurrentUser(db, req);
+      if (!user) return sendError(res, 401, "Authentication required.");
+      if (!PAYSTACK_SECRET_KEY) return sendError(res, 500, "Paystack secret key missing.");
+
+      const body = await readBody(req);
+      const plan = String(body.plan || "").trim();
+      if (!RIZORA_PLANS[plan]) return sendError(res, 400, "Invalid plan.");
+
+      const selectedPlan = RIZORA_PLANS[plan];
+      const amount = selectedPlan.amount;
+      const email = String(user.email || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return sendError(res, 400, "Add a valid account email address before starting Paystack checkout.");
+      }
+
+      const reference = "RIZORA_" + Date.now() + "_" + crypto.randomBytes(4).toString("hex");
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      let response;
+      let data = {};
+
+      try {
+        response = await fetch("https://api.paystack.co/transaction/initialize", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + PAYSTACK_SECRET_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            email,
+            amount: amount * 100,
+            currency: "NGN",
+            reference,
+            callback_url: APP_URL + "/payment-success",
+            metadata: { userId: user.id, username: user.username, plan }
+          }),
+          signal: controller.signal
+        });
+        data = await response.json().catch(() => ({}));
+      } catch (error) {
+        return sendError(res, 502, error && error.name === "AbortError"
+          ? "Paystack initialization timed out. Try again."
+          : "Unable to reach Paystack. Try again.");
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      if (!response || !response.ok || !data.status || !data.data || !data.data.authorization_url) {
+        return sendError(res, 502, "Paystack initialization failed.");
+      }
+
+      db.payments.push({
+        id: uid(),
+        userId: user.id,
+        reference: String(data.data.reference || reference),
+        amount,
+        currency: "NGN",
+        plan,
+        status: "pending",
+        createdAt: new Date().toISOString()
+      });
+      saveDB(db);
+      return sendJSON(res, 200, {
+        success: true,
+        authorization_url: data.data.authorization_url,
+        reference: String(data.data.reference || reference)
+      });
+    }ZORA Backend — Version 8.1.0
+// Clean copy-paste version
+
+"use strict";
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const { validatePaystackPayment, verifyPaystackSignature } = require("./rizora-paystack");
+const { authContactForUser } = require("./rizora-auth-identity");
+require("dotenv").config();
+const { Pool } = require("pg");
+const { OAuth2Client } =
+  require("google-auth-library");
+const { configured: rizoraEmailConfigured, sendRizoraWelcomeEmail, sendRizoraEmail } = require("./rizora-email");
+const { handleRizoraV2 } = require("./rizora-v2-backend");
+const { publishDueSchedules } = require("./rizora-v2-growth");
+const { handleRizoraGlobal } = require("./rizora-v2-global");
+const { handleRizoraSeries } = require("./rizora-v2-series");
+const { handleRizoraEvents } = require("./rizora-v2-events");
+const { handleRizoraLabs } = require("./rizora-v2-labs");
+const { handleRizoraEnterprise } = require("./rizora-v2-enterprise");
+const { handleRizoraLive } = require("./rizora-v2-live");
+const { handleRizoraMusic } = require("./rizora-v2-music");
+const { handleRizoraMedia, storeGeneratedAudio } = require("./rizora-v2-media-backend");
+const { handleRizoraMessaging } = require("./rizora-v2-messaging");
+const { buildCreatorSitemap, creatorPublicSlug, renderCreatorProfilePage } = require("./rizora-seo");
+const {
+  integrationStatus,
+  sendAuthOtp,
+  verifyAuthOtp,
+  verifyTurnstile,
+  updateSupabasePassword,
+  signInWithPassword,
+  signInWithIdToken,
+  createLegacySupabaseUser,
+  requestPasswordRecovery
+} = require("./rizora-integrations");
+
+const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || "0.0.0.0";
+
+const APP_URL =
+  String(process.env.APP_URL || "https://rizora.com.ng").trim();
+
+const NODE_ENV =
+  String(process.env.NODE_ENV || "development").trim();
+
+const IS_PRODUCTION = NODE_ENV === "production";
+
+const RIZORA_CORS_ORIGINS = new Set([
+  "https://rizora.com.ng",
+  "https://www.rizora.com.ng",
+  "https://rizora.vercel.app",
+  "https://rizora-frontend-clean-drhvxsswx-royal-saents.vercel.app",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:5500",
+  "http://127.0.0.1:5500",
+  ...String(process.env.RIZORA_CORS_ORIGINS || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean)
+]);
+
+function setRizoraCorsHeaders(req, res) {
+  const origin = String(req.headers.origin || "");
+  if (origin && RIZORA_CORS_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+  }
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-CSRF-Token");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+  res.setHeader("Vary", "Origin");
+}
+
+
+const PAYSTACK_SECRET_KEY =
+  String(process.env.PAYSTACK_SECRET_KEY || "").trim();
+
+const PAYSTACK_PUBLIC_KEY =
+  String(process.env.PAYSTACK_PUBLIC_KEY || "").trim();
+
+
 const GOOGLE_CLIENT_ID =
   String(
     process.env.GOOGLE_CLIENT_ID ||
@@ -3765,181 +7350,112 @@ if(
 
 // PAYSTACK VERIFY PAYMENT
 // ============================================================
-
-if (
-  method === "GET" &&
-  pathname.startsWith("/api/paystack/verify/")
-) {
-
+if (method === "GET" && pathname.startsWith("/api/paystack/verify/")) {
   const user = getCurrentUser(db, req);
+  if (!user) return sendError(res, 401, "Authentication required.");
+  if (!PAYSTACK_SECRET_KEY) return sendError(res, 500, "Paystack secret key missing.");
 
-  if (!user) {
-    return sendError(res, 401, "Authentication required.");
-  }
+  const reference = String(pathname.split("/").pop() || "").trim();
+  if (!reference || reference.length > 120) return sendError(res, 400, "Invalid payment reference.");
 
-  if (!PAYSTACK_SECRET_KEY) {
-    return sendError(res, 500, "Paystack secret key missing.");
-  }
-
-  const reference =
-    String(pathname.split("/").pop() || "").trim();
-
-  if(!reference || reference.length > 120){
-    return sendError(res,400,"Invalid payment reference.");
-  }
-
-  const response = await fetch(
-    "https://api.paystack.co/transaction/verify/" + reference,
-    {
-      headers: {
-        Authorization: "Bearer " + PAYSTACK_SECRET_KEY
-      }
-    }
+  const payment = (db.payments || []).find(item =>
+    item.reference === reference && item.userId === user.id
   );
+  if (!payment) return sendError(res, 404, "Payment reference not found for this account.");
+  if (payment.status === "success") return sendJSON(res, 200, { received: true, duplicate: true });
 
-  const data = await response.json();
+  let response;
+  let data = {};
+  try {
+    response = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+      headers: { Authorization: "Bearer " + PAYSTACK_SECRET_KEY },
+      signal: AbortSignal.timeout(15000)
+    });
+    data = await response.json().catch(() => ({}));
+  } catch (_) {
+    return sendError(res, 502, "Unable to reach Paystack to verify this payment.");
+  }
+  if (!response || !response.ok || !data.status) {
+    return sendError(res, 502, "Paystack could not verify this payment.");
+  }
 
-  if (
-    data.status &&
-    data.data &&
-    data.data.status === "success"
-  ) {
-
-    const payment =
-      db.payments.find(
-        p => p.reference === reference
-      );
-
-    if (payment) {
-
-      if (payment.status === "success") {
-        return sendJSON(res, 200, {
-          received: true,
-          duplicate: true
-        });
-      }
-
-      payment.status = "success";
-      payment.paidAt =
-        new Date().toISOString();
-
-      recordPaymentEvent(db,{
-        type:"payment_success",
-        provider:"paystack",
-        reference:payment.reference,
-        userId:payment.userId,
-        plan:payment.plan
-      });
-
-      user.plan = payment.plan || "premium";
-        user.verificationBoost = payment.plan === "premium_plus" ? 20 : 10;
-      user.planExpiry =
-        new Date(
-          Date.now() + 30 * 24 * 60 * 60 * 1000
-        ).toISOString();
-
-      createRizoraSubscription(db,user,payment);
+  if (data.data && data.data.status === "success") {
+    if (!validatePaystackPayment(data.data, payment)) {
+      return sendError(res, 409, "The verified payment details do not match this RIZORA order.");
+    }
+    const paymentOwner = (db.users || []).find(item => item.id === payment.userId);
+    if (!paymentOwner || paymentOwner.id !== user.id) {
+      return sendError(res, 404, "Payment account not found.");
     }
 
+    payment.status = "success";
+    payment.paidAt = new Date().toISOString();
+    recordPaymentEvent(db, {
+      type: "payment_success",
+      provider: "paystack",
+      reference: payment.reference,
+      userId: payment.userId,
+      plan: payment.plan
+    });
+    paymentOwner.plan = payment.plan || "premium";
+    paymentOwner.verificationBoost = payment.plan === "premium_plus" ? 20 : 10;
+    paymentOwner.planExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    createRizoraSubscription(db, paymentOwner, payment);
     saveDB(db);
   }
-
   return sendJSON(res, 200, data);
 }
-// ============================================================
+
 // PAYSTACK WEBHOOK
 // ============================================================
-
-if (
-  method === "POST" &&
-  pathname === "/api/paystack/webhook"
-) {
-
-  if (!PAYSTACK_SECRET_KEY) {
-    return sendError(res, 500, "Paystack secret key missing.");
-  }
+if (method === "POST" && pathname === "/api/paystack/webhook") {
+  if (!PAYSTACK_SECRET_KEY) return sendError(res, 500, "Paystack secret key missing.");
 
   const rawBody = await readRawBody(req);
-
   let body = {};
-
   try {
     body = JSON.parse(rawBody || "{}");
   } catch (_) {
-    return sendError(res,400,"Invalid webhook payload.");
+    return sendError(res, 400, "Invalid webhook payload.");
   }
 
-  const signature =
-    req.headers["x-paystack-signature"];
-
-  if (!signature) {
-    return sendError(res, 401, "Missing signature.");
-  }
-
-  const hash =
-    crypto
-      .createHmac("sha512", PAYSTACK_SECRET_KEY)
-      .update(rawBody)
-      .digest("hex");
-
-  if (hash !== signature) {
+  const signature = req.headers["x-paystack-signature"];
+  if (!signature) return sendError(res, 401, "Missing signature.");
+  if (!verifyPaystackSignature(rawBody, signature, PAYSTACK_SECRET_KEY)) {
     return sendError(res, 401, "Invalid signature.");
   }
 
   if (body.event === "charge.success") {
-
-    const reference =
-      body.data.reference;
-
-    const payment =
-      db.payments.find(
-        p => p.reference === reference
-      );
-
+    const reference = String(body.data && body.data.reference || "").trim();
+    const payment = (db.payments || []).find(item => item.reference === reference);
     if (payment) {
-
-      if (payment.status === "success") {
-        return sendJSON(res, 200, {
-          received: true,
-          duplicate: true
-        });
+      if (!validatePaystackPayment(body.data, payment)) {
+        return sendError(res, 400, "Paystack transaction does not match the RIZORA order.");
       }
+      if (payment.status === "success") {
+        return sendJSON(res, 200, { received: true, duplicate: true });
+      }
+      const paymentOwner = (db.users || []).find(item => item.id === payment.userId);
+      if (!paymentOwner) return sendError(res, 404, "Payment account not found.");
 
       payment.status = "success";
-      payment.paidAt =
-        new Date().toISOString();
-
-      recordPaymentEvent(db,{
-        type:"payment_success",
-        provider:"paystack",
-        reference:payment.reference,
-        userId:payment.userId,
-        plan:payment.plan
+      payment.paidAt = new Date().toISOString();
+      recordPaymentEvent(db, {
+        type: "payment_success",
+        provider: "paystack",
+        reference: payment.reference,
+        userId: payment.userId,
+        plan: payment.plan
       });
-
-      const user =
-        db.users.find(
-          u => u.id === payment.userId
-        );
-
-      if (user) {
-        user.plan = payment.plan || "premium";
-        user.verificationBoost = payment.plan === "premium_plus" ? 20 : 10;
-        user.planExpiry =
-        new Date(
-          Date.now() + 30 * 24 * 60 * 60 * 1000
-        ).toISOString();
-
-      createRizoraSubscription(db,user,payment);
-      }
-
+      paymentOwner.plan = payment.plan || "premium";
+      paymentOwner.verificationBoost = payment.plan === "premium_plus" ? 20 : 10;
+      paymentOwner.planExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      createRizoraSubscription(db, paymentOwner, payment);
       saveDB(db);
     }
   }
 
-  return sendJSON(res, 200, {
-    received: true
-  });
+  return sendJSON(res, 200, { received: true });
 }
 
 if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, sendJSON, sendError, cleanString, uid, audit })) return;
