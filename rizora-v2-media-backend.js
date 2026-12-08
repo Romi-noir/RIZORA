@@ -101,7 +101,7 @@ function allowedMediaOrigin(origin){
   return allowedOrigins.has(origin);
 }
 
-async function serveRemoteMedia(req,res,record,publicAccess,sendError,url){
+async function serveRemoteMedia(req,res,record,publicAccess,sendError,url,oneTimeAccess){
   let remote;
   try{
     if(record.provider==="supabase") remote=await fetchPrivateObject(record.objectPath,req.headers.range||"");
@@ -116,10 +116,11 @@ async function serveRemoteMedia(req,res,record,publicAccess,sendError,url){
   const origin=String(req.headers.origin||"");
   const headers={
     "Content-Type":record.mimeType,
-    "Cache-Control":publicAccess?"public, max-age=3600":"private, max-age=60",
+    "Cache-Control":oneTimeAccess?"private, no-store, max-age=0":(publicAccess?"public, max-age=3600":"private, max-age=60"),
     "Access-Control-Expose-Headers":"Content-Length,Content-Type,Content-Disposition,Content-Range,Accept-Ranges",
     "Vary":"Origin"
   };
+  if(oneTimeAccess){headers.Pragma="no-cache";headers["Referrer-Policy"]="no-referrer";headers["X-Content-Type-Options"]="nosniff";}
   const contentLength=remote.headers.get("content-length");
   const contentRange=remote.headers.get("content-range");
   const acceptRanges=remote.headers.get("accept-ranges");
@@ -147,6 +148,23 @@ async function readBody(req){
   return raw ? JSON.parse(raw) : {};
 }
 
+function viewOnceMessageForMedia(db,record){
+  if(!record)return null;
+  var id=String(record.id||""),url=String(record.url||"");
+  return ((db.rzV2&&db.rzV2.messages)||[]).find(function(message){
+    return message.isViewOnce===true&&(String(message.mediaId||"")===id||String(message.mediaUrl||"")===url);
+  })||null;
+}
+
+function validateViewOnceMediaToken(db,user,record,token,now){
+  if(!db||!user||!record||!token)return false;
+  var message=viewOnceMessageForMedia(db,record);
+  if(!message||message.viewOnceTokenKey!==String(token)||message.viewOnceClosedAt||!message.viewOnceOpenedAt)return false;
+  var state=db.rzV2&&db.rzV2.viewOnceTokens&&db.rzV2.viewOnceTokens[String(token)];
+  if(!state||state.messageId!==message.id||state.mediaId!==record.id||state.viewerId!==user.id||state.closedAt||state.openedAt!==message.viewOnceOpenedAt)return false;
+  var expiry=Date.parse(String(state.expiresAt||""));
+  return Number.isFinite(expiry)&&Number(now||Date.now())<=expiry;
+}
 function mediaIsAccessible(db, user, record){
   if(!user||!record)return false;
   if(record.ownerId===user.id)return true;
@@ -196,7 +214,7 @@ function mediaIsAccessible(db, user, record){
 }
 
 function mediaIsPublic(db, record){
-  if(!record)return false;
+  if(!record||viewOnceMessageForMedia(db,record))return false;
   const url=String(record.url||"");
   const mediaKey=function(value){
     try{
@@ -631,8 +649,13 @@ async function handleRizoraMedia(ctx){
     const id = decodeURIComponent(fileMatch[1]);
     const record = db.rzV2.media.find(x => x.id === id);
     if(!record || (!record.provider && (!record.path || !fs.existsSync(record.path)))){ sendError(res,404,"Media not found."); return true; }
-    if(!mediaIsAccessible(db,user,record)){ sendError(res,403,"You do not have access to this media."); return true; }
-    if(record.provider) return serveRemoteMedia(req,res,record,mediaIsPublic(db,record),sendError,url);
+    const viewOnceMessage=viewOnceMessageForMedia(db,record);
+    const oneTimeAccess=!!viewOnceMessage;
+    if(oneTimeAccess){
+      const token=String(url.searchParams.get("viewOnceToken")||"");
+      if(!validateViewOnceMediaToken(db,user,record,token)){sendError(res,403,"This snap is unavailable or its viewing session has ended.");return true;}
+    }else if(!mediaIsAccessible(db,user,record)){sendError(res,403,"You do not have access to this media.");return true;}
+    if(record.provider) return serveRemoteMedia(req,res,record,mediaIsPublic(db,record),sendError,url,oneTimeAccess);
 
     const origin=String(req.headers.origin||"");
     const allowedOrigins=new Set(["https://rizora.com.ng","https://www.rizora.com.ng","https://rizora.vercel.app","https://rizora-frontend-clean-drhvxsswx-royal-saents.vercel.app","http://localhost:3000","http://127.0.0.1:3000",...String(process.env.RIZORA_CORS_ORIGINS||"").split(",").map(function(value){return value.trim();}).filter(Boolean)]);
@@ -640,13 +663,14 @@ async function handleRizoraMedia(ctx){
     const headers={
       "Content-Type":record.mimeType,
       "Content-Length":String(record.bytes),
-      "Cache-Control":"private, max-age=3600",
+      "Cache-Control":oneTimeAccess?"private, no-store, max-age=0":"private, max-age=3600",
       "Access-Control-Allow-Credentials":"true",
       "Access-Control-Expose-Headers":"Content-Length,Content-Type,Content-Disposition",
       "Vary":"Origin"
     };
     if(allowedOrigin)headers["Access-Control-Allow-Origin"]=origin;
-    if(url.searchParams.get("download")==="1")headers["Content-Disposition"]="attachment; filename=\""+safeName(record.filename)+"\"";
+    if(oneTimeAccess){headers.Pragma="no-cache";headers["Referrer-Policy"]="no-referrer";headers["X-Content-Type-Options"]="nosniff";}
+    if(url.searchParams.get("download")==="1"&&!oneTimeAccess)headers["Content-Disposition"]="attachment; filename=\""+safeName(record.filename)+"\"";
     res.writeHead(200,headers);
     fs.createReadStream(record.path).pipe(res);
     return true;
@@ -671,5 +695,5 @@ async function handleRizoraMedia(ctx){
   return false;
 }
 
-module.exports = { handleRizoraMedia, storeGeneratedAudio };
+module.exports = { handleRizoraMedia, storeGeneratedAudio, viewOnceMessageForMedia, validateViewOnceMediaToken, mediaIsPublic };
 
