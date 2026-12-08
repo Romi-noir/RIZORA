@@ -94,10 +94,15 @@ async function main() {
   const monochromeUiSource = require("fs").readFileSync("rizora-v2-monochrome.css", "utf8");
   const csrfBackendSource = require("fs").readFileSync("rizora-csrf.js", "utf8");
   const serverSource = require("fs").readFileSync("server.js", "utf8");
+  const mediaModuleSource = require("fs").readFileSync("rizora-v2-media.js", "utf8");
+  const voiceModuleSource = require("fs").readFileSync("rizora-v2-voice.js", "utf8");
+  const studioModuleSource = require("fs").readFileSync("rizora-v2-studio-page.js", "utf8");
+  const musicModuleSource = require("fs").readFileSync("rizora-v2-music-ui.js", "utf8");
 
   assert(csrfBackendSource.includes("function requiresCsrf") && csrfBackendSource.includes("crypto.timingSafeEqual"), "CSRF helper must enforce cookie-bound tokens with constant-time comparison");
   assert(serverSource.includes("requiresCsrf(req, earlyRequestPath)") && serverSource.includes('pathname === "/api/auth/csrf"') && serverSource.includes("Access-Control-Expose-Headers"), "Backend must gate API mutations before all route handlers and expose the CSRF bootstrap token");
   assert(coreUiSource.includes("ensureRizoraCsrfToken") && coreUiSource.includes('"X-CSRF-Token"'), "Frontend API helper must send CSRF tokens on mutating API requests");
+  assert(mediaModuleSource.includes("window.RIZORA_CSRF_HEADERS") && voiceModuleSource.includes("window.RIZORA_CSRF_HEADERS") && studioModuleSource.includes("window.RIZORA_CSRF_HEADERS") && musicModuleSource.includes("window.RIZORA_CSRF_HEADERS"), "Direct media, voice, Studio and music fallback API calls must carry CSRF tokens");
   assert(!indexSource.includes("/rizora-v2-growth.js"), "frontend must not load the backend-only rizora-v2-growth.js module");
   assert(suiteSource.includes("function modal("), "Creator Suite modal constructor is missing");
   assert(suiteSource.includes("function toast("), "Creator Suite toast helper is missing");
