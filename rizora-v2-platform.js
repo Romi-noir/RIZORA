@@ -1,4 +1,6 @@
 "use strict";
+const crypto = require("crypto");
+const VIEW_ONCE_TTL_MS = 90 * 1000;
 const { handleRizoraEnterprise } = require("./rizora-v2-enterprise");
 
 function ensurePlatform(db) {
@@ -9,6 +11,7 @@ function ensurePlatform(db) {
   db.rzV2.communityPosts = db.rzV2.communityPosts || [];
   db.rzV2.messages = db.rzV2.messages || [];
   db.rzV2.chatStreaks = db.rzV2.chatStreaks || {};
+  db.rzV2.viewOnceTokens = db.rzV2.viewOnceTokens || {};
   db.rzV2.opportunities = db.rzV2.opportunities || [];
   db.rzV2.opportunityApplications = db.rzV2.opportunityApplications || [];
   if (!db.rzV2.seededOpportunities) {
@@ -148,6 +151,51 @@ async function handleRizoraPlatform(ctx){
     ctx.sendJSON(res,200,{success:true,conversations:conversations});return true;
   }
 
+  var viewOnceRoute=path.match(/^\\/api\\/v2\\/messages\\/([^/]+)\\/([^/]+)\\/(open|close)$/);
+  if(viewOnceRoute&&method==="POST"){
+    if(!user||!activePlatformUser(user)){ctx.sendError(res,403,"Your account cannot open view-once media right now.");return true;}
+    var viewTarget,viewMessageId;
+    try{viewTarget=decodeURIComponent(viewOnceRoute[1]);viewMessageId=decodeURIComponent(viewOnceRoute[2]);}
+    catch(_){ctx.sendError(res,400,"Invalid view-once request.");return true;}
+    var viewPeer=db.users.find(function(candidate){
+      return candidate.id===viewTarget||
+        String(candidate.username||"").toLowerCase()===viewTarget.toLowerCase()||
+        String(candidate.publicUsername||"").toLowerCase()===viewTarget.toLowerCase();
+    });
+    if(!viewPeer){ctx.sendError(res,404,"Conversation not found.");return true;}
+    var viewMessage=db.rzV2.messages.find(function(message){
+      return message.id===viewMessageId&&message.fromUserId===viewPeer.id&&message.toUserId===user.id&&message.isViewOnce===true;
+    });
+    if(!viewMessage||!viewMessage.mediaId){ctx.sendError(res,404,"View-once snap not found.");return true;}
+    if(viewOnceRoute[3]==="open"){
+      if(viewMessage.viewOnceOpenedAt||viewMessage.viewOnceClosedAt){ctx.sendError(res,410,"This snap has already been opened.");return true;}
+      var viewMedia=(db.rzV2.media||[]).find(function(media){return media.id===viewMessage.mediaId&&media.ownerId===viewPeer.id;});
+      if(!viewMedia||viewMedia.provider!=="supabase"||!viewMedia.objectPath){ctx.sendError(res,410,"This snap is no longer available in private storage.");return true;}
+      if(viewMessage.messageType!=="image"&&viewMessage.messageType!=="video"){ctx.sendError(res,415,"Only photo and video snaps can be viewed once.");return true;}
+      var now=Date.now(),openedAt=new Date(now).toISOString(),expiresAt=new Date(now+VIEW_ONCE_TTL_MS).toISOString();
+      Object.keys(db.rzV2.viewOnceTokens).forEach(function(key){
+        var state=db.rzV2.viewOnceTokens[key],expiry=state&&Date.parse(state.expiresAt||"");
+        if(!state||!Number.isFinite(expiry)||expiry<=now||state.closedAt)delete db.rzV2.viewOnceTokens[key];
+      });
+      var accessToken=crypto.randomBytes(32).toString("hex");
+      viewMessage.viewOnceOpenedAt=openedAt;
+      viewMessage.viewOnceTokenKey=accessToken;
+      db.rzV2.viewOnceTokens[accessToken]={messageId:viewMessage.id,mediaId:viewMedia.id,viewerId:user.id,openedAt:openedAt,expiresAt:expiresAt,closedAt:null};
+      ctx.saveDB(db);
+      ctx.sendJSON(res,201,{success:true,url:viewMedia.url+"?viewOnceToken="+encodeURIComponent(accessToken),mimeType:viewMedia.mimeType,messageType:viewMessage.messageType,expiresAt:expiresAt});
+      return true;
+    }
+    var tokenKey=viewMessage.viewOnceTokenKey||"",tokenState=tokenKey?db.rzV2.viewOnceTokens[tokenKey]:null;
+    if(!tokenState||tokenState.viewerId!==user.id||tokenState.messageId!==viewMessage.id){ctx.sendError(res,410,"This snap viewing session has expired.");return true;}
+    if(!tokenState.closedAt){
+      tokenState.closedAt=new Date().toISOString();
+      viewMessage.viewOnceClosedAt=tokenState.closedAt;
+      ctx.saveDB(db);
+    }
+    ctx.sendJSON(res,200,{success:true,closed:true});
+    return true;
+  }
+
   var thread=path.match(/^\/api\/v2\/messages\/([^/]+)$/);
   if(thread&&method==="GET"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
@@ -184,7 +232,13 @@ async function handleRizoraPlatform(ctx){
       if(!replyMessage){ctx.sendError(res,404,"Reply target not found in this conversation.");return true;}
     }
     var messageType=attachedMedia?(String(attachedMedia.mimeType||"").indexOf("audio/")===0?"voice":String(attachedMedia.mimeType||"").indexOf("image/")===0?"image":String(attachedMedia.mimeType||"").indexOf("video/")===0?"video":"file"):"text";
-    db.rzV2.messages.push({id:"msg_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fromUserId:user.id,toUserId:recipient.id,text:mt,mediaUrl:attachedMedia?attachedMedia.url:"",mediaId:attachedMedia?attachedMedia.id:"",mimeType:attachedMedia?attachedMedia.mimeType:"",messageType:messageType,replyTo:replyMessage?replyMessage.id:null,read:false,createdAt:new Date().toISOString()});
+    var isViewOnce=mb.isViewOnce===true;
+    if(isViewOnce){
+      if(!attachedMedia||(messageType!=="image"&&messageType!=="video")){ctx.sendError(res,400,"View-once messages require an attached photo or video.");return true;}
+      if(attachedMedia.provider!=="supabase"||!attachedMedia.objectPath){ctx.sendError(res,422,"View-once media must be uploaded to private storage. Re-upload it and try again.");return true;}
+      if(db.rzV2.messages.some(function(existing){return String(existing.mediaId||"")===attachedMedia.id||String(existing.mediaUrl||"")===String(attachedMedia.url||"");})){ctx.sendError(res,409,"This media has already been shared. Upload a fresh copy for a view-once snap.");return true;}
+    }
+    db.rzV2.messages.push({id:"msg_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fromUserId:user.id,toUserId:recipient.id,text:mt,mediaUrl:attachedMedia?attachedMedia.url:"",mediaId:attachedMedia?attachedMedia.id:"",mimeType:attachedMedia?attachedMedia.mimeType:"",messageType:messageType,replyTo:replyMessage?replyMessage.id:null,isViewOnce:isViewOnce,viewOnceOpenedAt:null,viewOnceClosedAt:null,viewOnceTokenKey:null,read:false,createdAt:new Date().toISOString()});
     var streak=recordChatStreak(db,user.id,recipient.id);
     notifyPlatform(db,recipient.id,"New message","@"+user.username+" sent you a message.");ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,streak:streak});return true;
   }
