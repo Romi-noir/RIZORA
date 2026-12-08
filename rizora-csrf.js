@@ -11,13 +11,16 @@ function cookieValue(header, name) {
   const key = String(name || "").trim();
   if (!key) return "";
   const prefix = key + "=";
+  let value = "";
+  let found = false;
   for (const part of String(header || "").split(";")) {
     const item = part.trim();
     if (!item.startsWith(prefix)) continue;
     const raw = item.slice(prefix.length);
-    try { return decodeURIComponent(raw); } catch (_) { return raw; }
+    try { value = decodeURIComponent(raw); } catch (_) { value = raw; }
+    found = true;
   }
-  return "";
+  return found ? value : "";
 }
 
 function isValidCsrfToken(value) {
