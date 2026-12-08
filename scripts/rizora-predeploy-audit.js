@@ -86,6 +86,9 @@ assert(enterprise.includes('require("./rizora-paystack")') && enterprise.include
 assert(csrf.includes("function requiresCsrf") && csrf.includes("crypto.timingSafeEqual") && csrf.includes("function validateCsrfRequest"),"CSRF helper must enforce safe methods, session cookies and constant-time token comparison.");
 assert(server.includes('require("./rizora-csrf")') && server.includes("requiresCsrf(req, earlyRequestPath)") && server.includes('pathname === "/api/auth/csrf"'),"Server must apply CSRF validation before route handlers and provide a token bootstrap endpoint.");
 assert(core.includes("ensureRizoraCsrfToken") && core.includes('"X-CSRF-Token"') && core.includes("X-RIZORA-CSRF-Token"),"Frontend API helper must fetch and send CSRF tokens on mutation requests.");
+assert(media.includes("window.RIZORA_CSRF_HEADERS") && voice.includes("window.RIZORA_CSRF_HEADERS") && studioPage.includes("window.RIZORA_CSRF_HEADERS"),"Media, voice and Studio direct API mutation fallbacks must send CSRF tokens.");
+assert(musicUi.includes("window.RIZORA_CSRF_HEADERS"),"Music API fallback must send CSRF tokens.");
+
 
 assert(read(".vercelignore").split(/\r?\n/).includes("rizora-paystack.js"),"Server-only Paystack helper must not be deployed as a static Vercel asset.");
 assert(!/remita/i.test(source),"Deferred Remita UI must not expose unfinished frontend routes.");
