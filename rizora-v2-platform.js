@@ -151,7 +151,7 @@ async function handleRizoraPlatform(ctx){
     ctx.sendJSON(res,200,{success:true,conversations:conversations});return true;
   }
 
-  var viewOnceRoute=path.match(/^\\/api\\/v2\\/messages\\/([^/]+)\\/([^/]+)\\/(open|close)$/);
+  var viewOnceRoute=path.match(/^\/api\/v2\/messages\/([^/]+)\/([^/]+)\/(open|close)$/);
   if(viewOnceRoute&&method==="POST"){
     if(!user||!activePlatformUser(user)){ctx.sendError(res,403,"Your account cannot open view-once media right now.");return true;}
     var viewTarget,viewMessageId;
@@ -207,7 +207,19 @@ async function handleRizoraPlatform(ctx){
     if(!otherUser){ctx.sendError(res,404,"Creator not found.");return true;}
     db.rzV2.messages.forEach(function(m){if(m.fromUserId===otherUser.id&&m.toUserId===user.id)m.read=true;});ctx.saveDB(db);
     var conversationKey=chatStreakKey(user.id,otherUser.id),streak=chatStreakSnapshot(db.rzV2.chatStreaks[conversationKey]||{},new Date().toISOString().slice(0,10));
-    ctx.sendJSON(res,200,{success:true,user:currentProfile(db,otherUser),messages:db.rzV2.messages.filter(function(m){return (m.fromUserId===user.id&&m.toUserId===otherUser.id)||(m.fromUserId===otherUser.id&&m.toUserId===user.id);}).slice(-200),streak:streak});return true;
+    var threadMessages=db.rzV2.messages.filter(function(m){return (m.fromUserId===user.id&&m.toUserId===otherUser.id)||(m.fromUserId===otherUser.id&&m.toUserId===user.id);}).slice(-200).map(function(message){
+      var safe=Object.assign({},message);
+      if(message.isViewOnce===true){
+        safe.mediaUrl="";
+        safe.mediaId="";
+        delete safe.viewOnceTokenKey;
+        safe.viewOnceAvailable=message.toUserId===user.id&&!message.viewOnceOpenedAt&&!message.viewOnceClosedAt;
+        safe.viewOnceOpened=!!message.viewOnceOpenedAt;
+        safe.viewOnceClosed=!!message.viewOnceClosedAt;
+      }
+      return safe;
+    });
+    ctx.sendJSON(res,200,{success:true,user:currentProfile(db,otherUser),messages:threadMessages,streak:streak});return true;
   }
   if(thread&&method==="POST"){
     if(!user||!activePlatformUser(user)){ctx.sendError(res,403,"Your account cannot send messages right now.");return true;}
