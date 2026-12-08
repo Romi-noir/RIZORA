@@ -262,3 +262,86 @@ html[data-rizora-theme] body :is(.rzp-track-art,.rzp-now-art,.rzp-dock-art){back
 #rzPublicLanding .rz-stage-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 #rzPublicLanding .rz-public-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* Authentication layout: centered card, left-aligned content, natural page scrolling. */
+body:has(.rz-auth) {
+  height: auto !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+.rz-auth {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  height: auto !important;
+  overflow: visible !important;
+  padding: 32px 16px calc(32px + env(safe-area-inset-bottom)) !important;
+  box-sizing: border-box !important;
+  gap: 0 !important;
+}
+.rz-auth-card {
+  width: min(440px, 100%) !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  margin: 0 auto !important;
+  overflow: visible !important;
+  overscroll-behavior: auto !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+}
+.rz-auth .rz-brand {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  margin-bottom: 20px !important;
+  text-align: left !important;
+}
+.rz-auth h1,
+.rz-auth #authHeading,
+.rz-auth #authIntro {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  text-align: left !important;
+}
+.rz-auth .rz-field,
+.rz-auth .rz-field label,
+.rz-auth .rz-label {
+  text-align: left !important;
+}
+.rz-auth .rz-auth-links {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px 14px !important;
+}
+.rz-auth > .rz-site-footer,
+.rz-auth > .rz-auth-footer {
+  width: min(440px, 100%) !important;
+  margin: 20px auto 0 !important;
+  text-align: center !important;
+}
+@media (max-width: 560px) {
+  .rz-auth {
+    padding: 24px 14px calc(24px + env(safe-area-inset-bottom)) !important;
+  }
+  .rz-auth-card {
+    border-radius: 21px !important;
+  }
+}
+@media (max-height: 560px) {
+  .rz-auth {
+    justify-content: flex-start !important;
+    padding-top: 18px !important;
+    padding-bottom: 18px !important;
+  }
+}
