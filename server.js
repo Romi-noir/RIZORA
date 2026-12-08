@@ -3787,26 +3787,38 @@ if (method === "POST" && pathname === "/api/paystack/webhook") {
     });
   };
 
-  if (body.event === "charge.success") {
+  if (["charge.success", "charge.failed", "transaction.failed"].includes(body.event)) {
     const reference = String(body.data && body.data.reference || "").trim();
     const payment = (db.payments || []).find(item => item.reference === reference);
     if (payment) {
       if (!validatePaystackPayment(body.data, payment)) {
         return sendError(res, 400, "Paystack transaction does not match the RIZORA order.");
       }
-      if (payment.status === "success") return sendJSON(res, 200, { received: true, duplicate: true });
-      const paymentOwner = (db.users || []).find(item => item.id === payment.userId);
-      if (!paymentOwner) return sendError(res, 404, "Payment account not found.");
-      payment.status = "success";
-      payment.paidAt = new Date().toISOString();
-      recordPaymentEvent(db, {
-        type: "payment_success", provider: "paystack", reference: payment.reference,
-        userId: payment.userId, plan: payment.plan
-      });
-      paymentOwner.plan = payment.plan || "premium";
-      paymentOwner.verificationBoost = payment.plan === "premium_plus" ? 20 : 10;
-      paymentOwner.planExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-      createRizoraSubscription(db, paymentOwner, payment);
+      if (payment.status === "success") {
+        return sendJSON(res, 200, { received: true, duplicate: true });
+      }
+
+      if (body.event === "charge.success") {
+        const paymentOwner = (db.users || []).find(item => item.id === payment.userId);
+        if (!paymentOwner) return sendError(res, 404, "Payment account not found.");
+        payment.status = "success";
+        payment.paidAt = new Date().toISOString();
+        recordPaymentEvent(db, {
+          type: "payment_success", provider: "paystack", reference: payment.reference,
+          userId: payment.userId, plan: payment.plan
+        });
+        paymentOwner.plan = payment.plan || "premium";
+        paymentOwner.verificationBoost = payment.plan === "premium_plus" ? 20 : 10;
+        paymentOwner.planExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+        createRizoraSubscription(db, paymentOwner, payment);
+      } else {
+        payment.status = "failed";
+        payment.failedAt = new Date().toISOString();
+        recordPaymentEvent(db, {
+          type: "payment_failed", provider: "paystack", reference: payment.reference,
+          userId: payment.userId, plan: payment.plan
+        });
+      }
       saveDB(db);
     } else {
       const handled = await delegateEnterpriseWebhook();
@@ -3816,6 +3828,7 @@ if (method === "POST" && pathname === "/api/paystack/webhook") {
     const handled = await delegateEnterpriseWebhook();
     if (handled) return;
   }
+
   return sendJSON(res, 200, { received: true });
 }
 
