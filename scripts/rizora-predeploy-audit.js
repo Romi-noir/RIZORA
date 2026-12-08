@@ -54,6 +54,7 @@ for(const x of [...refs].filter(x=>x.startsWith("RIZORA_")&&!ignore.has(x))) {
 const core=read("rizora-v2.js");
 const voice=read("rizora-v2-voice.js");
 const communityFixes=read("rizora-v2-community-fixes.js");
+const platform=read("rizora-v2-platform.js");
 const media=read("rizora-v2-media.js");
 const server=read("server.js");
 const renderConfig=read("render.yaml");
@@ -146,6 +147,8 @@ assert(!server.includes("InferenceClient") && !renderConfig.includes("RIZORA_HF_
 assert(/id=[\'"]aiInput[\'"]/.test(core) && /id=[\'"]aiForm[\'"]/.test(core),"AI composer wiring is missing.");
 assert(/data-ai-speak=[\'"]/.test(core),"AI voice playback controls are missing.");
 assert(/data-chat-target=[\'"]/.test(core),"One-to-one chat voice target wiring is missing.");
+assert(platform.includes("Reply target not found in this conversation.") && platform.includes("(existing.fromUserId===user.id&&existing.toUserId===recipient.id)") && platform.includes("(existing.fromUserId===recipient.id&&existing.toUserId===user.id)"),"Message reply targets must belong to the exact direct conversation.");
+assert(core.includes("data-rz-chat-reply") && core.includes("data-rz-reply-to") && communityFixes.includes('replyTo:form.getAttribute("data-rz-reply-to")') && voice.includes('replyTo:form.getAttribute("data-rz-reply-to")'),"Text, media and voice replies must preserve their selected parent message.");
 assert(/data-post-id=[\'"]/.test(core),"Comment voice post wiring is missing.");
 assert(voice.includes("RIZORA_AI_SPEAK"),"AI voice playback helper is missing.");
 assert(voice.includes('/api/ai/transcribe'),"AI voice transcription wiring is missing.");
