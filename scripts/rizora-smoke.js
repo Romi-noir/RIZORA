@@ -66,6 +66,7 @@ async function main() {
   assert(/(^|\n)database\/(?:\r?\n|$)/.test(vercelIgnore), "Vercel ignore must block the backend database directory");
   const backendFiles = [
     "server.js",
+    "rizora-paystack.js",
     "rizora-seo.js",
     "rizora-v2-backend.js",
     "rizora-v2-enterprise.js",
