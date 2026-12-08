@@ -2,6 +2,8 @@
 
 const assert = require("node:assert/strict");
 const integrations = require("../rizora-integrations");
+const crypto = require("node:crypto");
+const { validatePaystackPayment, verifyPaystackSignature } = require("../rizora-paystack");
 const { authContactForUser } = require("../rizora-auth-identity");
 
 const ENV_KEYS = [
@@ -152,6 +154,42 @@ async function main() {
     provider: "google",
     id_token: "google-id-token"
   });
+
+  const paystackOrder = {
+    reference: "RZ-TEST-ORDER-1",
+    userId: "user-test-1",
+    amountNaira: 4000,
+    currency: "NGN",
+    plan: "premium"
+  };
+  const validPaystackCharge = {
+    reference: "RZ-TEST-ORDER-1",
+    amount: 400000,
+    currency: "NGN",
+    metadata: JSON.stringify({ userId: "user-test-1", plan: "premium" })
+  };
+  assert.equal(validatePaystackPayment(validPaystackCharge, paystackOrder), true);
+  assert.equal(validatePaystackPayment({ ...validPaystackCharge, reference: "OTHER-REFERENCE" }, paystackOrder), false);
+  assert.equal(validatePaystackPayment({ ...validPaystackCharge, amount: 399000 }, paystackOrder), false);
+  assert.equal(validatePaystackPayment({ ...validPaystackCharge, currency: "USD" }, paystackOrder), false);
+  assert.equal(validatePaystackPayment({
+    ...validPaystackCharge,
+    metadata: JSON.stringify({ userId: "another-user", plan: "premium" })
+  }, paystackOrder), false);
+  assert.equal(validatePaystackPayment({
+    ...validPaystackCharge,
+    metadata: JSON.stringify({ userId: "user-test-1", plan: "premium_plus" })
+  }, paystackOrder), false);
+  assert.equal(validatePaystackPayment({
+    ...validPaystackCharge,
+    metadata: "{not-json"
+  }, paystackOrder), true, "unparseable optional metadata should not invalidate exact order details");
+
+  const webhookBody = JSON.stringify({ event: "charge.success", data: validPaystackCharge });
+  const webhookSignature = crypto.createHmac("sha512", "paystack-test-secret").update(webhookBody).digest("hex");
+  assert.equal(verifyPaystackSignature(webhookBody, webhookSignature, "paystack-test-secret"), true);
+  assert.equal(verifyPaystackSignature(webhookBody + " ", webhookSignature, "paystack-test-secret"), false);
+  assert.equal(verifyPaystackSignature(webhookBody, "invalid-signature", "paystack-test-secret"), false);
 
   console.log("RIZORA provider integration tests: PASS");
 }

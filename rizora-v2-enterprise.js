@@ -1,6 +1,7 @@
 ﻿"use strict";
 
 const crypto = require("crypto");
+const { validatePaystackPayment } = require("./rizora-paystack");
 
 function premiumAmountKobo(value, fallbackKobo) {
   const raw = String(value == null ? "" : value).trim();
@@ -408,6 +409,10 @@ async function handleRizoraEnterprise(ctx) {
     const ps=await paystackRequest("/transaction/verify/"+encodeURIComponent(reference),{method:"GET"});
     if(!ps.response.ok||!ps.data.status){ctx.sendError(res,502,ps.data.message||"Unable to verify Premium payment.");return true;}
     const data=ps.data.data||{};
+    if (String(data.status || "").toLowerCase() === "success" && !validatePaystackPayment(data, sub)) {
+      ctx.sendError(res, 409, "Verified payment details do not match this Premium order.");
+      return true;
+    }
     const paymentStatus=String(data.status||"").toLowerCase();
     const paid=paymentStatus==="success";
     sub.status=paid?"active":paymentStatus==="failed"?"attention":"pending";
@@ -436,7 +441,7 @@ async function handleRizoraEnterprise(ctx) {
     if(!Number.isFinite(amountKobo)||amountKobo<=0){ctx.sendError(res,503,"Premium pricing is not configured correctly.");return true;}
     const email=safeString(user.email,180); if(!email||!email.includes("@")){ctx.sendError(res,400,"A valid account email is required.");return true;}
     const ref="RZP-"+requestedPlan.toUpperCase()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
-    const payload={email,amount:String(Math.round(amountKobo)),currency:String(process.env.RIZORA_CURRENCY||"NGN"),reference:ref,plan:planCode,callback_url:String(process.env.RIZORA_PAYMENT_CALLBACK||"https://rizora.com.ng/")};
+    const payload={email,amount:String(Math.round(amountKobo)),currency:String(process.env.RIZORA_CURRENCY||"NGN"),reference:ref,plan:planCode,metadata:{userId:user.id,username:user.username,plan:requestedPlan},callback_url:String(process.env.RIZORA_PAYMENT_CALLBACK||"https://rizora.com.ng/")};
     const ps=await paystackRequest("/transaction/initialize",{method:"POST",body:JSON.stringify(payload)});
     if(!ps.response.ok||!ps.data.status){ctx.sendError(res,502,ps.data.message||"Unable to initialize Premium payment.");return true;}
     const sub={id:"prem_"+Date.now().toString(36),userId:user.id,plan:requestedPlan,planCode,provider:"paystack",reference:ps.data.data.reference,status:"pending",amountNaira,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
@@ -994,6 +999,10 @@ async function handleRizoraEnterprise(ctx) {
     if (!ps.response.ok || !ps.data.status) { ctx.sendError(res, 502, ps.data.message || "Unable to verify payment."); return true; }
     const data = ps.data.data || {};
     const successful = String(data.status || "").toLowerCase() === "success";
+    if (successful && !validatePaystackPayment(data, record)) {
+      ctx.sendError(res, 409, "Verified payment details do not match this RIZORA transaction.");
+      return true;
+    }
     record.status = successful ? "success" : String(data.status || "pending");
     record.paystackId = data.id || null;
     record.verifiedAt = new Date().toISOString();
@@ -1023,6 +1032,19 @@ async function handleRizoraEnterprise(ctx) {
     const event = raw && raw.event ? raw.event : "";
     const data = raw && raw.data ? raw.data : {};
     const reference = data.reference || "";
+    if (event === "charge.success" && reference) {
+      const chargeOrder =
+        db.rzV2.transactions.find(t => t.reference === reference) ||
+        db.rzV2.premiumSubscriptions.find(t => t.reference === reference) ||
+        db.rzV2.productPurchases.find(t => t.reference === reference) ||
+        db.rzV2.tips.find(t => t.reference === reference) ||
+        db.rzV2.creatorMemberships.find(t => t.reference === reference) ||
+        db.rzV2.adCampaigns.find(t => t.reference === reference);
+      if (chargeOrder && !validatePaystackPayment(data, chargeOrder)) {
+        ctx.sendError(res, 400, "Paystack transaction does not match the RIZORA order.");
+        return true;
+      }
+    }
     db.rzV2.paymentEvents.push({ id:"pe_"+Date.now().toString(36), event, reference, receivedAt:new Date().toISOString() });
     const tx = db.rzV2.transactions.find(t => t.reference === reference);
     if (tx) {

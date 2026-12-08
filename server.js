@@ -7,6 +7,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { validatePaystackPayment, verifyPaystackSignature } = require("./rizora-paystack");
 const { authContactForUser } = require("./rizora-auth-identity");
 require("dotenv").config();
 const { Pool } = require("pg");
@@ -84,27 +85,6 @@ const PAYSTACK_PUBLIC_KEY =
   String(process.env.PAYSTACK_PUBLIC_KEY || "").trim();
 
 
-function validatePaystackPayment(data,payment){
-
-  if(!data || !payment){
-    return false;
-  }
-
-  const amount =
-    Number(data.amount || 0);
-
-  const expected =
-    Number(payment.amount || 0) * 100;
-
-  const currency =
-    String(data.currency || "").toUpperCase();
-
-  return (
-    amount === expected &&
-    currency === "NGN"
-  );
-
-}
 const GOOGLE_CLIENT_ID =
   String(
     process.env.GOOGLE_CLIENT_ID ||
@@ -3556,88 +3536,57 @@ async function handleRequest(
     // ============================================================
 
     if (method === "POST" && pathname === "/api/paystack/initialize") {
-
       const user = getCurrentUser(db, req);
-
-      if (!user) {
-        return sendError(res, 401, "Authentication required.");
-      }
-
-      if (!PAYSTACK_SECRET_KEY) {
-        return sendError(res, 500, "Paystack secret key missing.");
-      }
-
+      if (!user) return sendError(res, 401, "Authentication required.");
+      if (!PAYSTACK_SECRET_KEY) return sendError(res, 500, "Paystack secret key missing.");
       const body = await readBody(req);
-
       const plan = String(body.plan || "").trim();
-
-      if (!RIZORA_PLANS[plan]) {
-        return sendError(res, 400, "Invalid plan.");
+      if (!RIZORA_PLANS[plan]) return sendError(res, 400, "Invalid plan.");
+      const amount = RIZORA_PLANS[plan].amount;
+      const email = String(user.email || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return sendError(res, 400, "Add a valid account email address before starting Paystack checkout.");
       }
-
-      const selectedPlan = RIZORA_PLANS[plan];
-      const amount = selectedPlan.amount;
-
-      const reference =
-        "RIZORA_" +
-        Date.now() +
-        "_" +
-        crypto.randomBytes(4).toString("hex");
-
+      const reference = "RIZORA_" + Date.now() + "_" + crypto.randomBytes(4).toString("hex");
       const controller = new AbortController();
-
-      const timeout = setTimeout(
-        () => controller.abort(),
-        10000
-      );
-
-      const response = await fetch(
-        "https://api.paystack.co/transaction/initialize",
-        {
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      let response;
+      let data = {};
+      try {
+        response = await fetch("https://api.paystack.co/transaction/initialize", {
           method: "POST",
           headers: {
             Authorization: "Bearer " + PAYSTACK_SECRET_KEY,
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            email: user.email,
-            amount: amount * 100,
-            reference,
+            email, amount: amount * 100, currency: "NGN", reference,
             callback_url: APP_URL + "/payment-success",
-            metadata: {
-              userId: user.id,
-              username: user.username,
-              plan
-            }
-          })
-        }
-      );
-
-      const data = await response.json();
-
-      if (!data.status) {
-        return sendError(res, 400, "Paystack initialization failed.");
+            metadata: { userId: user.id, username: user.username, plan }
+          }),
+          signal: controller.signal
+        });
+        data = await response.json().catch(() => ({}));
+      } catch (error) {
+        return sendError(res, 502, error && error.name === "AbortError"
+          ? "Paystack initialization timed out. Try again."
+          : "Unable to reach Paystack. Try again.");
+      } finally {
+        clearTimeout(timeout);
       }
-
+      if (!response || !response.ok || !data.status || !data.data || !data.data.authorization_url) {
+        return sendError(res, 502, "Paystack initialization failed.");
+      }
+      const savedReference = String(data.data.reference || reference);
       db.payments.push({
-        id: uid(),
-        userId: user.id,
-        reference,
-        amount,
-        plan,
-        status: "pending",
-        createdAt: new Date().toISOString()
+        id: uid(), userId: user.id, reference: savedReference, amount,
+        currency: "NGN", plan, status: "pending", createdAt: new Date().toISOString()
       });
-
       saveDB(db);
-
       return sendJSON(res, 200, {
-        success: true,
-        authorization_url: data.data.authorization_url,
-        reference
+        success: true, authorization_url: data.data.authorization_url, reference: savedReference
       });
     }
-
 
 // ============================================================
 // ============================================================
@@ -3765,181 +3714,122 @@ if(
 
 // PAYSTACK VERIFY PAYMENT
 // ============================================================
-
-if (
-  method === "GET" &&
-  pathname.startsWith("/api/paystack/verify/")
-) {
-
+if (method === "GET" && pathname.startsWith("/api/paystack/verify/")) {
   const user = getCurrentUser(db, req);
+  if (!user) return sendError(res, 401, "Authentication required.");
+  if (!PAYSTACK_SECRET_KEY) return sendError(res, 500, "Paystack secret key missing.");
+  const reference = String(pathname.split("/").pop() || "").trim();
+  if (!reference || reference.length > 120) return sendError(res, 400, "Invalid payment reference.");
+  const payment = (db.payments || []).find(item => item.reference === reference && item.userId === user.id);
+  if (!payment) return sendError(res, 404, "Payment reference not found for this account.");
+  if (payment.status === "success") return sendJSON(res, 200, { received: true, duplicate: true });
 
-  if (!user) {
-    return sendError(res, 401, "Authentication required.");
+  let response;
+  let data = {};
+  try {
+    response = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+      headers: { Authorization: "Bearer " + PAYSTACK_SECRET_KEY },
+      signal: AbortSignal.timeout(15000)
+    });
+    data = await response.json().catch(() => ({}));
+  } catch (_) {
+    return sendError(res, 502, "Unable to reach Paystack to verify this payment.");
   }
+  if (!response || !response.ok || !data.status) return sendError(res, 502, "Paystack could not verify this payment.");
 
-  if (!PAYSTACK_SECRET_KEY) {
-    return sendError(res, 500, "Paystack secret key missing.");
-  }
-
-  const reference =
-    String(pathname.split("/").pop() || "").trim();
-
-  if(!reference || reference.length > 120){
-    return sendError(res,400,"Invalid payment reference.");
-  }
-
-  const response = await fetch(
-    "https://api.paystack.co/transaction/verify/" + reference,
-    {
-      headers: {
-        Authorization: "Bearer " + PAYSTACK_SECRET_KEY
-      }
+  if (data.data && data.data.status === "success") {
+    if (!validatePaystackPayment(data.data, payment)) {
+      return sendError(res, 409, "The verified payment details do not match this RIZORA order.");
     }
-  );
-
-  const data = await response.json();
-
-  if (
-    data.status &&
-    data.data &&
-    data.data.status === "success"
-  ) {
-
-    const payment =
-      db.payments.find(
-        p => p.reference === reference
-      );
-
-    if (payment) {
-
-      if (payment.status === "success") {
-        return sendJSON(res, 200, {
-          received: true,
-          duplicate: true
-        });
-      }
-
-      payment.status = "success";
-      payment.paidAt =
-        new Date().toISOString();
-
-      recordPaymentEvent(db,{
-        type:"payment_success",
-        provider:"paystack",
-        reference:payment.reference,
-        userId:payment.userId,
-        plan:payment.plan
-      });
-
-      user.plan = payment.plan || "premium";
-        user.verificationBoost = payment.plan === "premium_plus" ? 20 : 10;
-      user.planExpiry =
-        new Date(
-          Date.now() + 30 * 24 * 60 * 60 * 1000
-        ).toISOString();
-
-      createRizoraSubscription(db,user,payment);
-    }
-
+    const paymentOwner = (db.users || []).find(item => item.id === payment.userId);
+    if (!paymentOwner || paymentOwner.id !== user.id) return sendError(res, 404, "Payment account not found.");
+    payment.status = "success";
+    payment.paidAt = new Date().toISOString();
+    recordPaymentEvent(db, {
+      type: "payment_success", provider: "paystack", reference: payment.reference,
+      userId: payment.userId, plan: payment.plan
+    });
+    paymentOwner.plan = payment.plan || "premium";
+    paymentOwner.verificationBoost = payment.plan === "premium_plus" ? 20 : 10;
+    paymentOwner.planExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    createRizoraSubscription(db, paymentOwner, payment);
     saveDB(db);
   }
-
   return sendJSON(res, 200, data);
 }
-// ============================================================
+
 // PAYSTACK WEBHOOK
 // ============================================================
-
-if (
-  method === "POST" &&
-  pathname === "/api/paystack/webhook"
-) {
-
-  if (!PAYSTACK_SECRET_KEY) {
-    return sendError(res, 500, "Paystack secret key missing.");
-  }
-
+if (method === "POST" && pathname === "/api/paystack/webhook") {
+  if (!PAYSTACK_SECRET_KEY) return sendError(res, 500, "Paystack secret key missing.");
   const rawBody = await readRawBody(req);
-
   let body = {};
+  try { body = JSON.parse(rawBody || "{}"); }
+  catch (_) { return sendError(res, 400, "Invalid webhook payload."); }
 
-  try {
-    body = JSON.parse(rawBody || "{}");
-  } catch (_) {
-    return sendError(res,400,"Invalid webhook payload.");
-  }
-
-  const signature =
-    req.headers["x-paystack-signature"];
-
-  if (!signature) {
-    return sendError(res, 401, "Missing signature.");
-  }
-
-  const hash =
-    crypto
-      .createHmac("sha512", PAYSTACK_SECRET_KEY)
-      .update(rawBody)
-      .digest("hex");
-
-  if (hash !== signature) {
+  const signature = req.headers["x-paystack-signature"];
+  if (!signature) return sendError(res, 401, "Missing signature.");
+  if (!verifyPaystackSignature(rawBody, signature, PAYSTACK_SECRET_KEY)) {
     return sendError(res, 401, "Invalid signature.");
   }
 
-  if (body.event === "charge.success") {
+  const delegateEnterpriseWebhook = async function() {
+    const replayReq = {
+      method: req.method,
+      url: req.url,
+      headers: req.headers,
+      socket: req.socket,
+      async *[Symbol.asyncIterator]() { yield Buffer.from(rawBody, "utf8"); }
+    };
+    return handleRizoraEnterprise({
+      req: replayReq, res, db, saveDB, getCurrentUser, isSuperAdmin,
+      sendJSON, sendError, cleanString, uid, audit
+    });
+  };
 
-    const reference =
-      body.data.reference;
-
-    const payment =
-      db.payments.find(
-        p => p.reference === reference
-      );
-
+  if (["charge.success", "charge.failed", "transaction.failed"].includes(body.event)) {
+    const reference = String(body.data && body.data.reference || "").trim();
+    const payment = (db.payments || []).find(item => item.reference === reference);
     if (payment) {
-
+      if (!validatePaystackPayment(body.data, payment)) {
+        return sendError(res, 400, "Paystack transaction does not match the RIZORA order.");
+      }
       if (payment.status === "success") {
-        return sendJSON(res, 200, {
-          received: true,
-          duplicate: true
+        return sendJSON(res, 200, { received: true, duplicate: true });
+      }
+
+      if (body.event === "charge.success") {
+        const paymentOwner = (db.users || []).find(item => item.id === payment.userId);
+        if (!paymentOwner) return sendError(res, 404, "Payment account not found.");
+        payment.status = "success";
+        payment.paidAt = new Date().toISOString();
+        recordPaymentEvent(db, {
+          type: "payment_success", provider: "paystack", reference: payment.reference,
+          userId: payment.userId, plan: payment.plan
+        });
+        paymentOwner.plan = payment.plan || "premium";
+        paymentOwner.verificationBoost = payment.plan === "premium_plus" ? 20 : 10;
+        paymentOwner.planExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+        createRizoraSubscription(db, paymentOwner, payment);
+      } else {
+        payment.status = "failed";
+        payment.failedAt = new Date().toISOString();
+        recordPaymentEvent(db, {
+          type: "payment_failed", provider: "paystack", reference: payment.reference,
+          userId: payment.userId, plan: payment.plan
         });
       }
-
-      payment.status = "success";
-      payment.paidAt =
-        new Date().toISOString();
-
-      recordPaymentEvent(db,{
-        type:"payment_success",
-        provider:"paystack",
-        reference:payment.reference,
-        userId:payment.userId,
-        plan:payment.plan
-      });
-
-      const user =
-        db.users.find(
-          u => u.id === payment.userId
-        );
-
-      if (user) {
-        user.plan = payment.plan || "premium";
-        user.verificationBoost = payment.plan === "premium_plus" ? 20 : 10;
-        user.planExpiry =
-        new Date(
-          Date.now() + 30 * 24 * 60 * 60 * 1000
-        ).toISOString();
-
-      createRizoraSubscription(db,user,payment);
-      }
-
       saveDB(db);
+    } else {
+      const handled = await delegateEnterpriseWebhook();
+      if (handled) return;
     }
+  } else {
+    const handled = await delegateEnterpriseWebhook();
+    if (handled) return;
   }
 
-  return sendJSON(res, 200, {
-    received: true
-  });
+  return sendJSON(res, 200, { received: true });
 }
 
 if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, sendJSON, sendError, cleanString, uid, audit })) return;
