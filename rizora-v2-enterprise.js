@@ -441,7 +441,7 @@ async function handleRizoraEnterprise(ctx) {
     if(!Number.isFinite(amountKobo)||amountKobo<=0){ctx.sendError(res,503,"Premium pricing is not configured correctly.");return true;}
     const email=safeString(user.email,180); if(!email||!email.includes("@")){ctx.sendError(res,400,"A valid account email is required.");return true;}
     const ref="RZP-"+requestedPlan.toUpperCase()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
-    const payload={email,amount:String(Math.round(amountKobo)),currency:String(process.env.RIZORA_CURRENCY||"NGN"),reference:ref,plan:planCode,callback_url:String(process.env.RIZORA_PAYMENT_CALLBACK||"https://rizora.com.ng/")};
+    const payload={email,amount:String(Math.round(amountKobo)),currency:String(process.env.RIZORA_CURRENCY||"NGN"),reference:ref,plan:planCode,metadata:{userId:user.id,username:user.username,plan:requestedPlan},callback_url:String(process.env.RIZORA_PAYMENT_CALLBACK||"https://rizora.com.ng/")};
     const ps=await paystackRequest("/transaction/initialize",{method:"POST",body:JSON.stringify(payload)});
     if(!ps.response.ok||!ps.data.status){ctx.sendError(res,502,ps.data.message||"Unable to initialize Premium payment.");return true;}
     const sub={id:"prem_"+Date.now().toString(36),userId:user.id,plan:requestedPlan,planCode,provider:"paystack",reference:ps.data.data.reference,status:"pending",amountNaira,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
