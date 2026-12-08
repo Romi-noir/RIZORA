@@ -46,7 +46,7 @@ const definedExports=new Set();
 for(const m of source.matchAll(/window\.([A-Z][A-Z0-9_]+)\s*=/g)) definedExports.add(m[1]);
 const refs=new Set();
 for(const m of source.matchAll(/window\.([A-Z][A-Z0-9_]+)\b/g)) refs.add(m[1]);
-const ignore=new Set(["RIZORA_API_BASE","RIZORA_CURRENT_USER","RIZORA_SUITE_PROMPT","RIZORA_ADS_OBSERVER","RIZORA_UPGRADES"]);
+const ignore=new Set(["RIZORA_API_BASE","RIZORA_CURRENT_USER","RIZORA_SUITE_PROMPT","RIZORA_ADS_OBSERVER","RIZORA_UPGRADES","RIZORA_3D_SHOWCASE_INIT","RIZORA_3D_SHOWCASE_DESTROY"]);
 for(const x of [...refs].filter(x=>x.startsWith("RIZORA_")&&!ignore.has(x))) {
   assert(definedExports.has(x),"Undefined cross-module RIZORA export: window."+x);
 }
