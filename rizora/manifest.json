@@ -1,0 +1,37 @@
+{
+  "name": "RIZORA",
+  "short_name": "RIZORA",
+  "description": "Create, grow and share your work with RIZORA and NOIR ®.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090909",
+  "theme_color": "#090909",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "type": "image/png",
+      "sizes": "32x32",
+      "purpose": "any",
+      "src": "/rizora-icon-32.png"
+    },
+    {
+      "type": "image/png",
+      "sizes": "128x128",
+      "purpose": "any",
+      "src": "/rizora-icon-128.png"
+    },
+    {
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable",
+      "src": "/rizora-cover.png"
+    }
+  ],
+  "id": "/",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
+  "prefer_related_applications": false
+}

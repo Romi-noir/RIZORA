@@ -1,0 +1,27 @@
+{
+  "name": "rizora",
+  "version": "7.0.0",
+  "description": "RIZORA Creator Growth Platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "build": "node -e \"console.log('RIZORA static frontend: no compilation step required')\"",
+    "test": "node scripts/rizora-integrations-test.js && node scripts/rizora-theme-behavior-test.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "google-auth-library": "^11.1.0",
+    "pg": "8.23.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.5.1",
+    "@capacitor/cli": "^8.5.1",
+    "@capacitor/core": "^8.5.1"
+  },
+  "overrides": {
+    "sax": "^1.6.0",
+    "uuid": "^8.3.2",
+    "bplist-parser": "^0.3.2"
+  }
+}

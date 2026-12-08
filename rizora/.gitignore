@@ -1,0 +1,32 @@
+.env
+node_modules/
+.vercel
+.env*
+
+# RIZORA local backups / repair artifacts
+.rizora-*/
+*.before-*.js
+*.before-*.html
+*.before-*.json
+*.backup*
+rizora-v2-music.after-*.js
+index.before-*
+index.html.*
+server.before-*
+sw.before-*
+manifest.before-*
+www/*.before-*
+assets/*.backup.*
+database/db.before-*.json
+.env.local
+.vercel/
+RIZORA-QUARANTINE-*/
+RIZORA-*-BACKUP-*/
+.rizora-complete-backup-*/
+server.syntax-error-*.js
+# Unused local/OneDrive duplicate assets
+public/
+database/db.json
+
+uploads/
+backups/

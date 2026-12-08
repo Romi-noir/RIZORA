@@ -1,0 +1,69 @@
+{
+  "functions": {
+    "api/ai/chat.js": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://rizora-guse.onrender.com/sitemap.xml"
+    },
+    {
+      "source": "/creator/:path*",
+      "destination": "https://rizora-guse.onrender.com/creator/:path*"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://rizora-guse.onrender.com/api/:path*"
+    },
+    {
+      "source": "/join",
+      "destination": "/"
+    },
+    {
+      "source": "/signup",
+      "destination": "/"
+    },
+    {
+      "source": "/login",
+      "destination": "/"
+    },
+    {
+      "source": "/verification",
+      "destination": "/verification.html"
+    },
+    {
+      "source": "/verification/",
+      "destination": "/verification.html"
+    },
+    {
+      "source": "/studio",
+      "destination": "/"
+    },
+    {
+      "source": "/studio/",
+      "destination": "/"
+    },
+    {
+      "source": "/studio/:feature",
+      "destination": "/"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "microphone=(self)"
+        }
+      ]
+    }
+  ]
+}
+

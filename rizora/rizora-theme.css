@@ -1,0 +1,264 @@
+/*
+ * RIZORA theme tokens - loaded LAST so it has the final say.
+ * Light lives on :root, dark lives on .dark (class on <html>, kept in sync by rizora-theme.js).
+ * Every other stylesheet reads these variables; never hard-code page/text colours again.
+ * No fixed overlays: page colour comes from html/body only.
+ */
+html:root,
+html:root[data-rizora-theme] {
+  color-scheme: light;
+  --rzt-bg: #ffffff;
+  --rzt-bg-rgb: 255 255 255;
+  --rzt-text: #111111;
+  --rzt-fg-rgb: 17 17 17;
+  --rzt-card: #f5f5f5;
+  --rzt-card-2: #ececec;
+  --rzt-muted: #5c5c5c;
+  --rzt-border: #e5e5e5;
+  --rzt-inverse: #111111;
+  --rzt-on-inverse: #ffffff;
+  --rzt-shadow: 0 8px 24px rgba(0, 0, 0, .06);
+}
+
+html.dark:root,
+html.dark:root[data-rizora-theme] {
+  color-scheme: dark;
+  --rzt-bg: #0f0f0f;
+  --rzt-bg-rgb: 15 15 15;
+  --rzt-text: #ffffff;
+  --rzt-fg-rgb: 255 255 255;
+  --rzt-card: #1a1a1a;
+  --rzt-card-2: #242424;
+  --rzt-muted: #a8a8a8;
+  --rzt-border: #2a2a2a;
+  --rzt-inverse: #ffffff;
+  --rzt-on-inverse: #0f0f0f;
+  --rzt-shadow: 0 12px 32px rgba(0, 0, 0, .35);
+}
+
+/* Legacy variable names used across the older stylesheets now follow the tokens. */
+html:root,
+html:root[data-rizora-theme],
+html.dark:root,
+html.dark:root[data-rizora-theme] {
+  --bg: var(--rzt-bg);
+  --panel: var(--rzt-card);
+  --panel-soft: var(--rzt-card-2);
+  --panel2: var(--rzt-card-2);
+  --line: var(--rzt-border);
+  --text: var(--rzt-text);
+  --muted: var(--rzt-muted);
+  --rz-ink: var(--rzt-bg);
+  --rz-line: var(--rzt-border);
+  --rz-muted: var(--rzt-muted);
+  --rz-theme-page: var(--rzt-bg);
+  --rz-theme-surface: var(--rzt-card);
+  --rz-theme-panel: var(--rzt-card-2);
+  --rz-theme-text: var(--rzt-text);
+  --rz-theme-muted: var(--rzt-muted);
+  --rz-action-bg: var(--rzt-inverse);
+  --rz-action-text: var(--rzt-on-inverse);
+  --rz-studio-ink: var(--rzt-bg);
+  --rz-studio-card: var(--rzt-card);
+  --rz-studio-border: var(--rzt-border);
+  --rz-studio-text: var(--rzt-text);
+  --rz-studio-muted: var(--rzt-muted);
+  --shadow: var(--rzt-shadow);
+}
+
+/* Page colour: only html/body paint the page. */
+html[data-rizora-theme],
+html[data-rizora-theme] body {
+  background-color: var(--rzt-bg) !important;
+  color: var(--rzt-text) !important;
+}
+
+/* Main surfaces */
+html[data-rizora-theme] body :is(.rz-top, .rz-mobile-nav, .rz-sidebar, .rz-x-sidebar, .rz-content,
+  .rz-social-content, .rz-site-footer, .rz-public-shell, .rz-ai-workspace, .rz-ai-thread, .rz-ai-composer,
+  .rz-global-shell, .rzs-page, .rzda-studio) {
+  background-color: var(--rzt-bg) !important;
+  color: var(--rzt-text) !important;
+  border-color: var(--rzt-border) !important;
+}
+
+/* Cards */
+html[data-rizora-theme] body :is(.rz-card, .rz-command-card, .rz-command-hero, .rz-feature-showcase,
+  .rz-feature-showcase-slide, .rz-modal, .rz-profile-card, .rz-ai-message-user, .rz-ai-recents > button) {
+  background-color: var(--rzt-card) !important;
+  color: var(--rzt-text) !important;
+  border-color: var(--rzt-border) !important;
+}
+
+/* Text helpers stay readable on both backgrounds */
+html[data-rizora-theme] body :is(.rz-muted, .rz-mini, .rz-kicker, .rz-ai-footnote) {
+  color: var(--rzt-muted) !important;
+}
+
+/* Form fields */
+html[data-rizora-theme] body :is(.rz-input, .rz-textarea, select, textarea,
+  input:not([type="range"]):not([type="color"]):not([type="checkbox"]):not([type="radio"])) {
+  background-color: var(--rzt-card) !important;
+  color: var(--rzt-text) !important;
+  border-color: var(--rzt-border) !important;
+}
+html[data-rizora-theme] body :is(input, textarea)::placeholder { color: var(--rzt-muted) !important; }
+
+/* Boot splash follows the theme and never lingers as a cover. */
+.rz-boot { background: var(--rzt-bg) !important; color: var(--rzt-text) !important; }
+.rz-boot-sub { color: var(--rzt-muted) !important; }
+
+/* Phone layout fixes */
+@media (max-width: 640px){
+  html,body{overflow-x:hidden}
+  .rz-modern-float{bottom:calc(12px + env(safe-area-inset-bottom))!important;right:12px!important;padding:8px 12px!important;font-size:13px!important;z-index:40}
+  .rz-public-actions{display:grid!important;grid-template-columns:1fr!important;gap:10px!important;padding-bottom:56px}
+  .rz-public-actions .rz-btn{width:100%;justify-content:center;text-align:center}
+  .rz-public-nav{gap:8px;flex-wrap:nowrap}
+  .rz-public-brand{min-width:0;background:transparent!important}
+  .rz-public-brand span{min-width:0;overflow:hidden}
+  .rz-public-nav-actions{flex-shrink:0;gap:6px}
+  .rz-public-nav-actions .rz-btn{padding:8px 12px;font-size:13px;white-space:nowrap}
+  .rz-public-status{display:none!important}
+  .rz-public-slide-footer{flex-wrap:wrap;gap:10px}
+  .rz-public-proof{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}
+  .rz-public-feature-grid,.rz-public-trust,.rz-public-cta,.rz-public-section-heading{grid-template-columns:1fr!important}
+  .rz-public-footer{flex-direction:column;align-items:flex-start;gap:12px}
+  img,video,iframe{max-width:100%}
+}
+
+/* Phone safety net for signed-in screens (dashboard, NOIR, community, messages, profile, settings) */
+@media (max-width: 640px){
+  html, body { max-width: 100%; overflow-x: hidden; }
+  img, video, canvas, iframe, svg { max-width: 100%; height: auto; }
+  main, section, article, aside, form, .card, [class*="panel"], [class*="card"], [class*="modal"] { max-width: 100%; min-width: 0; box-sizing: border-box; }
+  p, h1, h2, h3, h4, li, td, th, span, a, label { overflow-wrap: anywhere; }
+  table { display: block; max-width: 100%; overflow-x: auto; }
+  input, select, textarea, button { max-width: 100%; font-size: 16px; }
+  .rz-profile-grid,.rz-settings-grid { grid-template-columns: 1fr !important; }
+  [class*="modal"], [role="dialog"] { width: calc(100vw - 24px) !important; max-height: calc(100dvh - 24px); overflow-y: auto; }
+  pre, code { white-space: pre-wrap; word-break: break-word; }
+}
+
+/* Logo without background + motion */
+img[src*="rizora-logo"]{background:transparent!important;border-radius:50%!important;object-fit:contain;padding:0!important;border:0!important;box-shadow:none!important;aspect-ratio:1}
+@keyframes rzFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes rzGlow{0%,100%{filter:drop-shadow(0 0 10px rgb(var(--rzt-fg-rgb) / .45))}50%{filter:drop-shadow(0 0 26px rgb(var(--rzt-fg-rgb) / .85))}}
+@keyframes rzRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes rzShine{from{background-position:200% 0}to{background-position:-200% 0}}
+.rz-boot-animation{animation:rzFloat 3.2s ease-in-out infinite,rzGlow 2.4s ease-in-out infinite}
+.rz-boot-title{animation:rzRise .7s ease-out both .15s}
+.rz-boot-sub{animation:rzRise .7s ease-out both .35s;letter-spacing:.12em}
+.rz-anim-in{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.rz-anim-in.rz-visible{opacity:1;transform:none}
+a,button,.card,[class*="card"]{transition:transform .2s ease,box-shadow .2s ease,background-color .25s ease,color .25s ease}
+button:not(:disabled):active{transform:scale(.97)}
+@media (hover:hover){.rz-public-feature:hover{transform:translateY(-2px)}}
+html,body{transition:background-color .3s ease,color .3s ease}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rz-anim-in{opacity:1;transform:none}}
+.rz-public-brand,.rz-brand{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+
+/* Sign-in / sign-up: plain round logo, no ring (ring is for loading only) */
+.rz-auth .rz-brand img{width:84px!important;height:84px!important;border-radius:50%!important;border:0!important;outline:0!important;box-shadow:none!important;animation:none!important}
+.rz-auth .rz-brand::before,.rz-auth .rz-brand::after,.rz-auth .rz-brand img::after{display:none!important}
+
+/* Password eye toggle */
+.rz-field{position:relative}
+.rz-eye{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;margin:0;border:0;border-radius:10px;background:transparent;color:var(--rzt-muted,#8a8a8a);cursor:pointer;transition:color .2s ease,background-color .2s ease}
+.rz-eye:hover{color:var(--rzt-text,#111)}
+.rz-eye:focus-visible{outline:2px solid var(--rzt-glass);outline-offset:2px}
+.rz-eye svg{transition:transform .2s ease}.rz-eye:active svg{transform:scale(.88)}
+
+/* ---- Motion system: header, bottom nav, notifications, avatars, toasts ---- */
+:root{--rz-ease:cubic-bezier(.2,.8,.2,1);--rz-purple:var(--rzt-glass)}
+@keyframes rzDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+@keyframes rzUp{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}
+@keyframes rzPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes rzPulse{0%,100%{box-shadow:0 0 0 0 rgb(var(--rzt-fg-rgb) / .55)}50%{box-shadow:0 0 0 6px rgb(var(--rzt-fg-rgb) / 0)}}
+@keyframes rzBell{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+@keyframes rzFadeIn{from{opacity:0}to{opacity:1}}
+
+.rz-top,.rz-public-nav,.lg-top{animation:rzDown .45s var(--rz-ease) both}
+.rz-mobile-nav{animation:rzUp .45s var(--rz-ease) both .1s;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.rz-mobile-nav a,.rz-mobile-nav button{position:relative;transition:color .2s ease,transform .2s var(--rz-ease)}
+.rz-mobile-nav a:active,.rz-mobile-nav button:active{transform:scale(.9)}
+.rz-mobile-nav [aria-current="page"]::after,.rz-mobile-nav .active::after,.rz-mobile-nav .is-active::after{content:"";position:absolute;left:50%;bottom:2px;width:18px;height:3px;margin-left:-9px;border-radius:3px;background:var(--rz-purple);animation:rzPop .3s var(--rz-ease) both}
+.rz-xnav-item,.rz-sidebar a{transition:background-color .2s ease,color .2s ease,transform .2s var(--rz-ease)}
+@media (hover:hover){.rz-xnav-item:hover,.rz-sidebar a:hover{transform:translateX(3px)}}
+.rz-notification-count,.rz-badge{animation:rzPop .35s var(--rz-ease) both}
+.rz-notification-count{animation:rzPop .35s var(--rz-ease) both,rzPulse 2.2s ease-in-out 1s 3}
+.rz-notification-trigger:hover svg,.rz-notification-trigger:focus-visible svg{animation:rzBell .7s ease}
+.rz-toast,.rz-toast *{animation:rzDown .3s var(--rz-ease) both}
+.rz-avatar,.rz-top-avatar,.rz-avatar-wrap img{transition:transform .25s var(--rz-ease),box-shadow .25s ease;animation:rzFadeIn .4s ease both}
+@media (hover:hover){.rz-avatar:hover,.rz-top-avatar:hover{transform:scale(1.06);box-shadow:0 0 0 2px var(--rz-purple)}}
+.rz-top-avatar:active{transform:scale(.94)}
+.rz-profile-top{animation:rzFadeIn .5s ease both}
+.rz-profile-tabs [aria-selected="true"],.rz-global-tabs [aria-selected="true"]{transition:color .2s ease,box-shadow .25s ease}
+@media (min-width:900px){.rz-mobile-nav{animation:none}}
+@media (prefers-reduced-motion:reduce){.rz-top,.rz-public-nav,.rz-mobile-nav,.rz-notification-count,.rz-badge,.rz-avatar,.rz-top-avatar,.rz-toast,.rz-toast *{animation:none!important}}
+
+/* Brand finishing: stable, legible controls, not animated decorative surfaces. */
+:root{--rzt-accent:var(--rzt-glass);--rzt-accent-soft:var(--rzt-glass);--rzt-error:#c02235;--rzt-logo-glow:0 0 18px color-mix(in srgb,var(--rzt-accent) 35%,transparent)}
+html.dark:root{--rzt-error:#ff929f}
+html[data-rizora-theme] .rz-auth :is(h1,h2,label,.rz-label,.rz-brand){color:var(--rzt-text)!important}
+html[data-rizora-theme] .rz-auth :is(.rz-auth-card,.rz-forgot-box,.rz-otp-box){background:var(--rzt-bg)!important;border-color:var(--rzt-border)!important;box-shadow:none!important}
+html[data-rizora-theme] .rz-auth :is(.rz-auth-link,.rz-auth-switch,.rz-brand small,.rz-auth-footer-copy){color:var(--rzt-muted)!important}
+html[data-rizora-theme] .rz-auth .rz-error{color:var(--rzt-error)!important}
+html[data-rizora-theme] .rz-auth .rz-btn.primary{background:var(--rzt-inverse)!important;color:var(--rzt-on-inverse)!important}
+.rz-auth-card{transform:none!important;animation:rzFadeIn .2s ease both}
+.rz-auth h1{font-size:30px!important;line-height:1.2!important;letter-spacing:0!important}
+.rz-auth input{min-width:0;box-sizing:border-box}
+.rz-auth .rz-eye{flex:0 0 44px;color:var(--rzt-muted);height:44px}
+.rz-eye:focus-visible{outline-color:var(--rzt-accent)}
+.rz-auth .rz-brand small{white-space:normal;letter-spacing:.08em!important;font-size:11px!important}
+.rz-public-brand small{white-space:normal;font-size:9px!important;letter-spacing:.03em!important;line-height:1.25!important}
+.rz-public-brand img{width:36px!important;height:36px!important;flex-shrink:0}
+.rz-public-brand span{overflow:visible!important}
+.rz-legal-links{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
+.rz-legal-links a{color:var(--rzt-muted);text-decoration:none}
+.rz-legal-links a:hover{color:var(--rzt-text);text-decoration:underline}
+.rz-boot-sub{max-width:260px;line-height:1.5;overflow-wrap:normal}
+html .rz-boot .rz-boot-animation{border-radius:50%!important;object-fit:contain!important}
+html .rz-loader-mark img{object-fit:contain!important;object-view-box:none;box-shadow:none}
+#authSubmit[aria-busy="true"]{display:flex;align-items:center;justify-content:center;gap:10px}
+#authSubmit .rz-loader-mark.is-sm{flex:0 0 28px;width:28px;height:28px}
+#authSubmit .rz-loader-mark.is-sm img{width:20px!important;height:20px!important}
+#authSubmit .rz-loader-mark::after{display:none}
+#authSubmit:disabled{cursor:wait;opacity:.85}
+@media(max-width:640px){.rz-public-nav{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important}.rz-public-brand{gap:6px!important;padding:0!important;text-align:left}.rz-public-brand strong{font-size:12px!important;letter-spacing:.08em!important}.rz-public-brand small{max-width:80px}.rz-auth{padding-bottom:env(safe-area-inset-bottom)}.rz-auth .rz-brand img{width:72px!important;height:72px!important}}
+
+html[data-rizora-theme] body .rz-public-brand,html[data-rizora-theme] body .rz-brand{background:transparent!important;border:0!important;box-shadow:none!important}
+
+/* Phone chrome stays clear of content and safe-area navigation. */
+.rz-top-brand img{width:36px!important;height:36px!important;object-fit:contain}
+.rz-top-brand{max-width:140px;min-width:0}
+.rz-top-brand small{font-size:9px!important;letter-spacing:.04em!important}
+.rz-top-avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0}
+.rz-mobile-nav{box-sizing:border-box;min-height:64px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;background:var(--rzt-bg)!important}
+.rz-mobile-nav :is(a,button){min-width:0;line-height:1.2;gap:5px}
+.rz-mobile-nav :is(a,button) small{font-size:10px!important}
+@media(max-width:640px){body:has(.rz-mobile-nav) .rz-modern-float{bottom:calc(82px + env(safe-area-inset-bottom))!important}.rz-content,.rz-social-content{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}.rz-mobile-nav{height:calc(68px + env(safe-area-inset-bottom))!important}.rz-top{gap:8px}}
+
+ /* Active bottom-nav item and card icons: always readable, brand purple tint. */
+html[data-rizora-theme] body .rz-mobile-nav button.active,
+html[data-rizora-theme] body .rz-mobile-nav [aria-current="page"]{background:color-mix(in srgb,var(--rzt-accent) 16%,transparent)!important;color:var(--rzt-text)!important}
+html[data-rizora-theme] body .rz-mobile-nav button.active *{color:var(--rzt-text)!important;stroke:currentColor}
+html[data-rizora-theme] body .rz-command-icon{background:color-mix(in srgb,var(--rzt-accent) 16%,transparent)!important;color:var(--rzt-accent-soft)!important}
+html[data-rizora-theme="light"] body .rz-command-icon{color:var(--rzt-accent)!important}
+
+/* Neutral glass accent system: replaces the old purple UI accents (logo keeps its own colours). */
+:root{--rzt-glass:rgb(var(--rzt-fg-rgb) / .10);--rzt-glass-strong:rgb(var(--rzt-fg-rgb) / .16);--rzt-glass-line:rgb(var(--rzt-fg-rgb) / .20);--rzt-accent:var(--rzt-text);--rzt-accent-soft:var(--rzt-text);--rz-purple:rgb(var(--rzt-fg-rgb) / .85);--rz-purple-2:rgb(var(--rzt-fg-rgb) / .5);--rz-purple-deep:rgb(var(--rzt-fg-rgb) / .2);--purple:var(--rzt-text);--purple2:var(--rzt-text);--accent:var(--rzt-text)}
+html[data-rizora-theme] body :is(.rz-btn.primary,.rz-btn-primary,.rzs-btn-primary,.rzp-play,#rzpPlayPause,.rzp-playlist-art,.rz-mobile-nav button.active,.rz-nav-item.active,.rz-music-actions .rz-btn.primary,.rz-public-feature b){background:var(--rzt-glass-strong)!important;color:var(--rzt-text)!important;border:1px solid var(--rzt-glass-line)!important;box-shadow:0 8px 24px rgb(0 0 0 / .18),inset 0 1px 0 rgb(var(--rzt-fg-rgb) / .12)!important;-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+html[data-rizora-theme] body :is(.rz-kicker,.rzp-brand,.rz-public-slide-eyebrow,.rz-public-feature-number,#rzPublicSlideSkip,.rzp-track-art,.rzp-now-art,.rzp-dock-art){color:var(--rzt-text)!important}
+html[data-rizora-theme] body :is(.rzp-track-art,.rzp-now-art,.rzp-dock-art){background:var(--rzt-glass)!important}
+.rz-eye:focus-visible{outline-color:var(--rzt-text)!important}
+/* Laptop/desktop (mouse) in a narrow window, e.g. the Lovable preview: keep the laptop landing design, not the phone one */
+@media (hover:hover) and (pointer:fine) and (min-width:561px) and (max-width:980px){
+#rzPublicLanding .rz-public-hero{padding:64px 32px 56px;gap:40px}
+#rzPublicLanding .rz-public-copy>h1,#rzPublicLanding .rz-public-copy h1{font-size:clamp(3.4rem,10.5vw,5.6rem);line-height:.95;letter-spacing:-.055em;overflow-wrap:normal;max-width:12ch}
+#rzPublicLanding .rz-public-copy>p{font-size:17px;max-width:46ch}
+#rzPublicLanding .rz-public-actions .rz-btn{white-space:nowrap}
+#rzPublicLanding .rz-public-section-heading h2{font-size:clamp(2rem,6vw,3rem);overflow-wrap:normal}
+#rzPublicLanding .rz-stage-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#rzPublicLanding .rz-public-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
