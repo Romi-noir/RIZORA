@@ -38,6 +38,7 @@ async function main() {
   const vercelIgnore = require("fs").readFileSync(".vercelignore", "utf8");
   const frontendModules = [
     "rizora-v2.js",
+    "rizora-3d-showcase.js",
     "rizora-v2-enterprise-ui.js",
     "rizora-v2-suite.js",
     "rizora-v2-next.js",
@@ -90,7 +91,13 @@ async function main() {
   const coreUiSource = require("fs").readFileSync("rizora-v2.js", "utf8");
   const themeUiSource = require("fs").readFileSync("rizora-v2-modern-ui.js", "utf8");
   const monochromeUiSource = require("fs").readFileSync("rizora-v2-monochrome.css", "utf8");
+  const showcaseCssSource = require("fs").readFileSync("rizora-3d-showcase.css", "utf8");
+  const showcaseJsSource = require("fs").readFileSync("rizora-3d-showcase.js", "utf8");
 
+  assert(indexSource.includes("rizora-3d-showcase.css") && indexSource.includes("pointer: fine"), "PC-only showcase stylesheet must be media-gated in index.html");
+  assert(coreUiSource.includes("loadDesktopShowcase") && coreUiSource.includes("rzShowcase") && coreUiSource.includes("maxTouchPoints"), "Landing page showcase must be hidden by default and loaded only for desktop non-touch hardware");
+  assert(showcaseCssSource.includes("#rzShowcase") && showcaseCssSource.includes("display: none !important") && showcaseCssSource.includes("(min-width: 981px)") && showcaseCssSource.includes("(hover: hover)") && showcaseCssSource.includes("(pointer: fine)"), "3D showcase CSS must be hidden by default and PC-only");
+  assert(showcaseJsSource.includes('removeEventListener("scroll"') && showcaseJsSource.includes('removeEventListener("pointermove"') && showcaseJsSource.includes("cancelAnimationFrame"), "3D showcase must detach listeners and cancel pending animation frames");
   assert(!indexSource.includes("/rizora-v2-growth.js"), "frontend must not load the backend-only rizora-v2-growth.js module");
   assert(suiteSource.includes("function modal("), "Creator Suite modal constructor is missing");
   assert(suiteSource.includes("function toast("), "Creator Suite toast helper is missing");
