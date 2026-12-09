@@ -345,3 +345,15 @@ body:has(.rz-auth) {
     padding-bottom: 18px !important;
   }
 }
+
+
+/* RIZORA violet brand accent inspired by the official R emblem. */
+html[data-rizora-theme]{--rzt-accent:#7c3aed;--rzt-accent-soft:#a78bfa;--rzt-glass:rgb(124 58 237 / .12);--rzt-glass-strong:rgb(124 58 237 / .22);--rzt-glass-line:rgb(168 85 247 / .34);--rz-purple:#8b5cf6;--rz-purple-2:#a78bfa;--rz-purple-deep:#3b0764;}
+html[data-rizora-theme="dark"]{--rzt-accent:#a78bfa;--rzt-accent-soft:#c4b5fd;--rzt-glass:rgb(139 92 246 / .16);--rzt-glass-strong:rgb(139 92 246 / .26);--rzt-glass-line:rgb(196 181 253 / .32);--rz-purple:#a78bfa;--rz-purple-2:#c4b5fd;--rz-purple-deep:#4c1d95;}
+html[data-rizora-theme] body #rzPublicLanding .rz-public-hero{background:radial-gradient(ellipse at 14% 15%,rgb(124 58 237 / .14),transparent 42%),transparent;}
+html[data-rizora-theme] body #rzPublicLanding .rz-public-status i{background:var(--rzt-accent)!important;box-shadow:0 0 16px rgb(168 85 247 / .55);}
+html[data-rizora-theme] body #rzPublicLanding .rz-public-copy h1 em{color:var(--rzt-accent)!important;background:none!important;}
+html[data-rizora-theme] body #rzPublicLanding .rz-public-nav-actions .rz-btn.primary,
+html[data-rizora-theme] body #rzPublicLanding .rz-public-actions .rz-btn.primary,
+html[data-rizora-theme] body #rzPublicLanding .rz-public-cta .rz-btn.primary{border:1px solid transparent!important;background:linear-gradient(135deg,#6d28d9,#a855f7)!important;color:#fff!important;box-shadow:0 10px 30px rgb(109 40 217 / .24)!important;}
+html[data-rizora-theme] body .rz-eye:focus-visible{outline-color:var(--rzt-accent)!important;}
