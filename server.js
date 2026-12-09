@@ -9,7 +9,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { createCsrfToken, csrfTokenForRequest, requiresCsrf, validateCsrfRequest } = require("./rizora-csrf");
 const { validatePaystackPayment, verifyPaystackSignature } = require("./rizora-paystack");
-const { authContactForUser } = require("./rizora-auth-identity");
+const { authContactForUser, findAuthUserByIdentifier } = require("./rizora-auth-identity");
 require("dotenv").config();
 const { Pool } = require("pg");
 const { OAuth2Client } =
@@ -4122,7 +4122,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
     const loginUsername = intent === "signup" ? "" : normalizeUsername(body.username || (body.channel === "username" ? body.identifier : ""));
     let localUser = null;
     if (loginUsername) {
-      localUser = (db.users || []).find(item => normalizeUsername(item.username) === loginUsername);
+      localUser = findAuthUserByIdentifier(db.users, body.username || body.identifier || loginUsername);
       if (!localUser) {
         sendError(res, 404, "No RIZORA account matches that username. Create an account first.");
         return;
@@ -4217,7 +4217,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
     let phone = String(body.phone || "").trim();
     const loginUsername = intent === "signup" ? "" : normalizeUsername(body.username || (body.channel === "username" ? body.identifier : ""));
     if (loginUsername) {
-      const localUser = (db.users || []).find(item => normalizeUsername(item.username) === loginUsername);
+      const localUser = findAuthUserByIdentifier(db.users, body.username || body.identifier || loginUsername);
       if (!localUser) {
         sendError(res, 404, "No RIZORA account matches that username.");
         return;
@@ -5238,17 +5238,7 @@ if(
       bootstrapChanged = ensureConfiguredSuperAdminAccounts(db);
     }
 
-    const user =
-      db.users.find(
-        (item) =>
-          normalizeUsername(
-            item.username
-          ) === identifier ||
-          normalizeEmail(
-            item.email
-          ) === identifier ||
-          String(item.phoneNormalized || item.phone || "").trim() === identifier
-      );
+    const user = findAuthUserByIdentifier(db.users, body.username || body.email || body.identifier || identifier);
 
     if (!user) {
       sendError(

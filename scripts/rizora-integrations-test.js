@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const integrations = require("../rizora-integrations");
 const crypto = require("node:crypto");
 const { validatePaystackPayment, verifyPaystackSignature } = require("../rizora-paystack");
-const { authContactForUser } = require("../rizora-auth-identity");
+const { authContactForUser, findAuthUserByIdentifier } = require("../rizora-auth-identity");
 
 const ENV_KEYS = [
   "NODE_ENV",
@@ -51,6 +51,17 @@ async function main() {
     phone: "+2348012345678"
   });
   assert.equal(authContactForUser({ username: "creator" }), null);
+  const authUsers = [
+    { id: "user-one", username: "internal.one", publicUsername: "public.one", email: "one@example.test", phone: "+2348011111111" },
+    { id: "user-two", username: "internal.two", publicUsername: "public.two", email: "two@example.test", phone: "+2348022222222" }
+  ];
+  assert.equal(findAuthUserByIdentifier(authUsers, "internal.one").id, "user-one");
+  assert.equal(findAuthUserByIdentifier(authUsers, "@public.one").id, "user-one");
+  assert.equal(findAuthUserByIdentifier(authUsers, "PUBLIC.TWO").id, "user-two");
+  assert.equal(findAuthUserByIdentifier(authUsers, "one@example.test").id, "user-one");
+  assert.equal(findAuthUserByIdentifier(authUsers, "+2348022222222").id, "user-two");
+  assert.equal(findAuthUserByIdentifier(authUsers, "missing.handle"), null);
+  assert.equal(findAuthUserByIdentifier(authUsers, ""), null);
   setEnv();
   const status = integrations.integrationStatus();
   assert.equal(status.auth, true);
