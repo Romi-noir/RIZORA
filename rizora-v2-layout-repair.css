@@ -429,3 +429,47 @@ body.rz-music-open .rzs-page{min-height:0!important}
   body.rz-music-open .rz-social-main{width:calc(100% - 82px)!important;height:calc(100dvh - var(--rz-app-top))!important;margin:0 0 0 82px!important;padding-right:calc(var(--rz-music-drawer-width) + 12px)!important}
 }
 @media(prefers-reduced-motion:no-preference){body.rz-music-open #rzMusicOverlay .rz-music-panel{animation:rzMusicDockIn .2s ease-out both}@keyframes rzMusicDockIn{from{opacity:.78;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}}
+
+/* RIZORA PLAY — glass selection, editable queue and Spotify-like motion */
+#rzPublicMusic .rzp-transport-buttons button,
+#rzPublicMusic .rzp-queue-track,
+#rzPublicMusic .rzp-queue-actions button,
+#rzPublicMusic .rzp-queue-clear{
+  transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease,color .22s ease;
+}
+#rzPublicMusic .rzp-transport-buttons button.active,
+#rzPublicMusic .rzp-transport-buttons button[aria-pressed="true"]{
+  background:rgba(150,112,255,.20)!important;
+  border:1px solid rgba(190,160,255,.48)!important;
+  color:#eee5ff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 22px rgba(116,76,220,.22),0 0 0 1px rgba(255,255,255,.035);
+  backdrop-filter:blur(18px) saturate(145%);
+  -webkit-backdrop-filter:blur(18px) saturate(145%);
+}
+#rzPublicMusic .rzp-transport-buttons button:focus-visible,
+#rzPublicMusic .rzp-queue-track:focus-within{
+  outline:2px solid rgba(190,160,255,.78);outline-offset:2px;
+}
+#rzPublicMusic .rzp-queue .rzp-side-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#rzPublicMusic #rzpQueueCount{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:5px;border-radius:999px;background:rgba(150,112,255,.15);font-size:11px}
+#rzPublicMusic .rzp-queue-clear{border:1px solid rgba(190,160,255,.24);border-radius:999px;padding:6px 10px;background:rgba(255,255,255,.045);color:inherit;font-size:11px;font-weight:750}
+#rzPublicMusic .rzp-queue-clear:disabled{opacity:.38;cursor:not-allowed}
+#rzPublicMusic .rzp-queue-track{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:5px 0;padding:7px;border:1px solid transparent;border-radius:13px;background:transparent;color:inherit}
+#rzPublicMusic .rzp-queue-track.selected{background:rgba(150,112,255,.16);border-color:rgba(190,160,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 8px 22px rgba(80,55,145,.12);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#rzPublicMusic .rzp-queue-play{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-align:left;border:0;background:transparent;color:inherit}
+#rzPublicMusic .rzp-queue-copy{display:grid;min-width:0;text-align:left}
+#rzPublicMusic .rzp-queue-copy strong,#rzPublicMusic .rzp-queue-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rzPublicMusic .rzp-queue-actions{display:flex;gap:3px;flex:none}
+#rzPublicMusic .rzp-queue-actions button{width:27px;height:27px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(255,255,255,.045);color:inherit}
+#rzPublicMusic .rzp-queue-actions button:disabled{opacity:.28;cursor:not-allowed}
+#rzPublicMusic .rzp-queue-track[draggable="true"]{cursor:grab}
+#rzPublicMusic .rzp-queue-track:active{cursor:grabbing}
+#rzPublicMusic .rzp-queue-track{animation:rzpQueueEnter .24s ease both}
+@keyframes rzpQueueEnter{from{opacity:.55;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+#rzPublicMusic .rzp-queue-list{scroll-behavior:smooth;overflow-y:auto;overscroll-behavior:contain;max-height:340px}
+#rzPublicMusic .rzp-transport-buttons button.repeat-one{position:relative}
+#rzPublicMusic .rzp-transport-buttons button.repeat-one::after{content:"1";position:absolute;right:5px;top:2px;font-size:9px;font-weight:900}
+html[data-rizora-theme="light"] body #rzPublicMusic .rzp-queue-track.selected{background:rgba(124,58,237,.10)!important;border-color:rgba(124,58,237,.30)!important;color:#241d2d!important}
+html[data-rizora-theme="light"] body #rzPublicMusic .rzp-queue-actions button,
+html[data-rizora-theme="light"] body #rzPublicMusic .rzp-queue-clear{background:#f5f2f8!important;color:#332a3e!important;border-color:#e1d9ea!important}
+@media(prefers-reduced-motion:reduce){#rzPublicMusic .rzp-queue-track,#rzPublicMusic .rzp-transport-buttons button{animation:none!important;transition:none!important}}
