@@ -89,7 +89,7 @@ async function responseJson(response) {
     const error = new Error("The connected provider could not complete that request.");
     error.status = response.status >= 500 ? 502 : response.status;
     error.providerStatus = response.status;
-    error.providerCode = String(body.code || body.error_code || body.error || "").slice(0, 80);
+    error.providerCode = providerCode;
     throw error;
   }
   return body;
@@ -124,6 +124,12 @@ async function supabaseAuthRequest(pathname, body, options = {}) {
   });
 }
 
+function addSupabaseCaptcha(body, captchaToken) {
+  const token = String(captchaToken || "").trim();
+  if (token) body.gotrue_meta_security = { captcha_token: token };
+  return body;
+}
+
 async function sendAuthOtp({ email, phone, createUser, metadata, captchaToken }) {
   const body = { create_user: createUser === true };
   if (email) body.email = email;
@@ -139,12 +145,12 @@ async function verifyAuthOtp({ email, phone, token, type, captchaToken }) {
   return supabaseAuthRequest("/verify", body);
 }
 
-async function signInWithPassword(identity, password) {
+async function signInWithPassword(identity, password, captchaToken) {
   const body = typeof identity === "string" ? { email: identity, password } : Object.assign({}, identity || {}, { password });
   return supabaseAuthRequest("/token?grant_type=password", body);
 }
 
-async function signInWithIdToken(provider, idToken, nonce) {
+async function signInWithIdToken(provider, idToken, nonce, captchaToken) {
   const body = { provider: String(provider || ""), id_token: String(idToken || "") };
   if (nonce) body.nonce = String(nonce);
   return supabaseAuthRequest("/token?grant_type=id_token", body);
