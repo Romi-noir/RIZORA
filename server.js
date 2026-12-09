@@ -5307,6 +5307,12 @@ if(
           }
         }
       } else {
+        try {
+          await verifyTurnstile(body.turnstileToken,getRequestIP(req));
+        } catch(error) {
+          sendError(res,error.status||503,error.message||"Complete the Cloudflare security check and try again.");
+          return;
+        }
         validPassword = await verifyPassword(password, user.passwordHash);
         if (validPassword) {
           if (user.email && user.emailVerified === false) return sendError(res, 403, "Please verify your email before logging in.");
