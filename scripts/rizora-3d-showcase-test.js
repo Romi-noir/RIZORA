@@ -224,6 +224,7 @@ function testDesktopStagesAndCleanup() {
 
 function testResponsiveWiringAndContent() {
   assert.match(index, /rizora-3d-showcase\.css[^>]+media="\(min-width: 981px\) and \(hover: hover\) and \(pointer: fine\)"/);
+  assert.ok(index.includes("rizora-3d-showcase.css?v=20261209-natural-flow"), "The natural-flow showcase stylesheet must use a new cache version.");
   assert.match(css, /#rzShowcase\s*\{\s*display:\s*none\s*!important;/);
   assert.match(css, /@media\s*\(min-width:\s*981px\)\s*and\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/);
   assert.match(css, /height: auto !important;/);
