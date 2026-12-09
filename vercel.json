@@ -6,6 +6,30 @@
   },
   "rewrites": [
     {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/terms/",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/copyright",
+      "destination": "/copyright.html"
+    },
+    {
+      "source": "/copyright/",
+      "destination": "/copyright.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "https://rizora-guse.onrender.com/sitemap.xml"
     },
@@ -66,4 +90,3 @@
     }
   ]
 }
-
