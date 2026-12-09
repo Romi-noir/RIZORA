@@ -252,7 +252,10 @@ function testResponsiveWiringAndContent() {
   assert.ok(gate.includes('rizora_landing_3d_seen_desktop_v2'), "the desktop introduction must use the corrected visit marker");
   assert.ok(gate.includes("return Boolean(media.matches)&&Number(nav.maxTouchPoints||0)===0;"), "desktop eligibility must require a fine-pointer query and no touch points");
   assert.ok(!gate.includes("ontouchstart"), "a browser touch API must not disqualify a fine-pointer desktop");
-  assert.ok(gate.indexOf("if(!canRun())") < gate.indexOf("attachIntroObserver();"),
+  const updateStart = gate.indexOf("function update()");
+  const updateEnd = gate.indexOf("window.__RIZORA_3D_SHOWCASE_LOADER", updateStart);
+  const updateBlock = gate.slice(updateStart, updateEnd);
+  assert.ok(updateBlock.indexOf("if(!canRun())") < updateBlock.indexOf("markReady();"),
     "touch and non-desktop devices must be excluded before the visit observer is attached");
   assert.ok(gate.includes('classList.contains("rz-showcase-desktop")'), "the visit must only be remembered after the 3D desktop stage is active");
   assert.ok(gate.includes("rizora-3d-showcase.js?v=20261209-desktop-first-visit-fix"),
