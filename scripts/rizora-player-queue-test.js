@@ -10,7 +10,7 @@ class FakeAudio{
   pause(){this.paused=true;}
   removeAttribute(name){if(name==="src")this.src="";}
 }
-const window={addEventListener(){},RIZORA_API_CALL:async()=>({catalog:[]})};
+const window={addEventListener(){},RIZORA_CURRENT_USER:{ownerAccount:true},RIZORA_API_CALL:async()=>({catalog:[]})};
 const context={window,location:{origin:"https://rizora.test",hostname:"rizora.test"},document:{querySelectorAll(){return[];}},localStorage:{getItem(){return"[]";},setItem(){}},Audio:FakeAudio,URL:{revokeObjectURL(){}},Set,Map,Date,Math,Promise,console,setTimeout,clearTimeout};
 vm.runInNewContext(source,context,{filename:"rizora-v2-player.js"});
 const player=window.RIZORA_PLAYER;
