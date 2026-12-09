@@ -136,6 +136,20 @@ function paystackConfigured() {
   return !!String(process.env.PAYSTACK_SECRET_KEY || "").trim();
 }
 
+function premiumSubscriptionIsEntitled(subscription) {
+  if(!subscription)return false;
+  const status=String(subscription.status||"").toLowerCase();
+  if(status==="active")return true;
+  if(status==="non-renewing"){const expiry=Date.parse(subscription.nextPaymentDate||subscription.expiresAt||"");return !Number.isFinite(expiry)||expiry>Date.now();}
+  if(status==="attention"){const paid=Boolean(subscription.lastSuccessfulPaymentAt),failedAt=Date.parse(subscription.attentionAt||subscription.updatedAt||"");return paid&&Number.isFinite(failedAt)&&Date.now()-failedAt<=3*24*60*60*1000;}
+  return false;
+}
+function latestPremiumSubscription(db,userId,predicate){
+  const rows=(db&&db.rzV2&&Array.isArray(db.rzV2.premiumSubscriptions)?db.rzV2.premiumSubscriptions:[]).map(function(subscription,index){return {subscription,index};}).filter(function(row){return !userId||row.subscription.userId===userId;}).sort(function(a,b){const at=Date.parse(a.subscription.createdAt||"")||0,bt=Date.parse(b.subscription.createdAt||"")||0;return bt-at||b.index-a.index;});
+  for(const row of rows){if(!predicate||predicate(row.subscription))return row.subscription;}return null;
+}
+
+
 async function paystackRequest(path, options) {
   const secret = String(process.env.PAYSTACK_SECRET_KEY || "").trim();
   if (!secret) throw new Error("Paystack is not configured on the server.");
@@ -376,28 +390,12 @@ async function handleRizoraEnterprise(ctx) {
   // ---------- premium entitlement + subscription foundation ----------
   if(path==="/api/v2/premium/status"&&method==="GET"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
-    const active=db.rzV2.premiumSubscriptions.find(x=>x.userId===user.id&&["active","non-renewing","attention"].includes(x.status));
-    const premiumCode=String(process.env.PAYSTACK_PREMIUM_PLAN_CODE||"").trim();
-    const premiumPlusCode=String(process.env.PAYSTACK_PREMIUM_PLUS_PLAN_CODE||"").trim();
-    const configured=!!premiumCode;
-    const priceNaira=(env,fallback)=>premiumAmountKobo(env,fallback*100)/100;
-    const isPremium=!!active;
-    const currentPlan=isPremium?(active.plan||"premium"):"free";
-    const plans={
-      premium:{name:"Premium",priceNaira:priceNaira(process.env.RIZORA_PREMIUM_INITIAL_AMOUNT,4000),configured:!!premiumCode},
-      premium_plus:{name:"Premium+",priceNaira:priceNaira(process.env.RIZORA_PREMIUM_PLUS_INITIAL_AMOUNT,14000),configured:!!premiumPlusCode}
-    };
-    ctx.sendJSON(res,200,{success:true,plan:currentPlan,active:isPremium,configured,provider:"paystack",
-      status:active?active.status:"free",
-      reference:active?active.reference:null,
-      nextPaymentDate:active?active.nextPaymentDate||null:null,
-      canCancel:!!(active&&active.subscriptionCode&&active.emailToken&&["active","attention"].includes(active.status)),
-      plans,
-      features:{
-        advancedAI:isPremium,advancedAnalytics:isPremium,creatorPortfolio:true,experiments:true,contentPlanning:true,
-        broadcastChannels:true,digitalProducts:true,creatorPayouts:false,
-        premiumPlus:currentPlan==="premium_plus"
-      },premiumOnly:["advancedAI","advancedAnalytics"]}); return true;
+    const active=latestPremiumSubscription(db,user.id,premiumSubscriptionIsEntitled),pending=active?null:latestPremiumSubscription(db,user.id,function(x){return String(x.status||"").toLowerCase()==="pending";});
+    const premiumCode=String(process.env.PAYSTACK_PREMIUM_PLAN_CODE||"").trim(),plusCode=String(process.env.PAYSTACK_PREMIUM_PLUS_PLAN_CODE||"").trim();
+    const configured=!!(premiumCode||plusCode),priceNaira=(env,fallback)=>premiumAmountKobo(env,fallback*100)/100;
+    const isPremium=!!active,currentPlan=isPremium?(active.plan||"premium"):"free";
+    const plans={premium:{name:"Premium",priceNaira:priceNaira(process.env.RIZORA_PREMIUM_INITIAL_AMOUNT,4000),configured:!!premiumCode},premium_plus:{name:"Premium+",priceNaira:priceNaira(process.env.RIZORA_PREMIUM_PLUS_INITIAL_AMOUNT,14000),configured:!!plusCode}};
+    ctx.sendJSON(res,200,{success:true,plan:currentPlan,active:isPremium,configured,provider:"paystack",status:active?active.status:pending?"pending":"free",reference:active?active.reference:pending?pending.reference:null,nextPaymentDate:active?active.nextPaymentDate||null:null,canCancel:!!(active&&active.subscriptionCode&&active.emailToken&&["active","attention"].includes(active.status)),plans,features:{advancedAI:isPremium,advancedAnalytics:isPremium,creatorPortfolio:true,experiments:true,contentPlanning:true,broadcastChannels:true,digitalProducts:true,creatorPayouts:false,premiumPlus:currentPlan==="premium_plus"},premiumOnly:["advancedAI","advancedAnalytics"]});return true;
   }
   const premiumVerifyMatch=path.match(/^\/api\/v2\/premium\/verify\/([^/]+)$/);
   if(premiumVerifyMatch&&method==="GET"){
@@ -409,13 +407,14 @@ async function handleRizoraEnterprise(ctx) {
     const ps=await paystackRequest("/transaction/verify/"+encodeURIComponent(reference),{method:"GET"});
     if(!ps.response.ok||!ps.data.status){ctx.sendError(res,502,ps.data.message||"Unable to verify Premium payment.");return true;}
     const data=ps.data.data||{};
-    if (String(data.status || "").toLowerCase() === "success" && !validatePaystackPayment(data, sub)) {
-      ctx.sendError(res, 409, "Verified payment details do not match this Premium order.");
-      return true;
+    if(String(data.status||"").toLowerCase()==="success"){
+      const md=parseMetadata(data.metadata),owner=String(md.userId||md.buyerId||md.memberId||"").trim(),plan=String(md.plan||"").trim();
+      if(!validatePaystackPayment(data,sub)||owner!==String(user.id)||plan!==String(sub.plan||"")){ctx.sendError(res,409,"Verified payment details do not match this Premium order.");return true;}
     }
-    const paymentStatus=String(data.status||"").toLowerCase();
-    const paid=paymentStatus==="success";
-    sub.status=paid?"active":paymentStatus==="failed"?"attention":"pending";
+    const paymentStatus=String(data.status||"").toLowerCase(),paid=paymentStatus==="success";
+    if(paid){sub.status="active";sub.lastSuccessfulPaymentAt=new Date().toISOString();}
+    else if(paymentStatus==="failed"){sub.status=(sub.lastSuccessfulPaymentAt||sub.subscriptionCode)?"attention":"failed";sub.attentionAt=new Date().toISOString();}
+    else{sub.status="pending";}
     sub.subscriptionCode=sub.subscriptionCode||data.subscription_code||"";
     sub.emailToken=sub.emailToken||data.email_token||"";
     sub.nextPaymentDate=sub.next_payment_date||data.next_payment_date||null;
@@ -432,6 +431,10 @@ async function handleRizoraEnterprise(ctx) {
     if(!paystackConfigured()){ctx.sendError(res,503,"Paystack is not configured on the RIZORA server yet.");return true;}
     let b={};try{b=await readBody(req,50000);}catch(e){ctx.sendError(res,400,e.message);return true;}
     const requestedPlan=String(b.plan||"premium").trim().toLowerCase()==="premium_plus"?"premium_plus":"premium";
+    const active=latestPremiumSubscription(db,user.id,premiumSubscriptionIsEntitled);
+    if(active){ctx.sendError(res,409,active.plan===requestedPlan?"This Premium tier is already active.":"Your current Premium subscription is still active. Disable renewal and wait for the paid period to end before switching tiers.");return true;}
+    const pending=latestPremiumSubscription(db,user.id,function(x){return String(x.status||"").toLowerCase()==="pending";});
+    if(pending){const age=Date.now()-(Date.parse(pending.createdAt||"")||0);if(age<30*60*1000){ctx.sendError(res,409,"A Premium checkout is already pending. Complete the payment or return here after Paystack redirects you.");return true;}pending.status="expired";pending.updatedAt=new Date().toISOString();ctx.saveDB(db);}
     const planCode=String((requestedPlan==="premium_plus"?process.env.PAYSTACK_PREMIUM_PLUS_PLAN_CODE:process.env.PAYSTACK_PREMIUM_PLAN_CODE)||"").trim();
     const defaultAmountKobo=requestedPlan==="premium_plus"?1400000:400000;
     const amountEnv=requestedPlan==="premium_plus"?process.env.RIZORA_PREMIUM_PLUS_INITIAL_AMOUNT:process.env.RIZORA_PREMIUM_INITIAL_AMOUNT;
@@ -453,9 +456,7 @@ async function handleRizoraEnterprise(ctx) {
   if(path===premiumCancelPath&&method==="POST"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
     if(!paystackConfigured()){ctx.sendError(res,503,"Paystack is not configured on the RIZORA server yet.");return true;}
-    const sub=db.rzV2.premiumSubscriptions.slice().reverse().find(function(x){
-      return x.userId===user.id&&["active","attention","non-renewing"].includes(x.status);
-    });
+    const sub=latestPremiumSubscription(db,user.id,premiumSubscriptionIsEntitled);
     if(!sub){ctx.sendError(res,404,"No active Premium subscription was found.");return true;}
     if(sub.status==="non-renewing"){ctx.sendJSON(res,200,{success:true,status:sub.status});return true;}
     if(!sub.subscriptionCode||!sub.emailToken){
@@ -1068,20 +1069,19 @@ async function handleRizoraEnterprise(ctx) {
     // Premium subscription lifecycle.
     let premiumSub = reference ? db.rzV2.premiumSubscriptions.find(x => x.reference === reference) : null;
     if (!premiumSub && ["subscription.create","invoice.create","invoice.update","invoice.payment_failed","subscription.not_renew","subscription.disable"].includes(event)) {
-      const planCode = String((data.plan && (data.plan.plan_code || data.plan.code)) || data.plan_code || "");
-      const customerEmail = String((data.customer && data.customer.email) || data.customer_email || "").toLowerCase();
-      premiumSub = db.rzV2.premiumSubscriptions.slice().reverse().find(x =>
-        ["pending","active","attention","non-renewing"].includes(x.status) &&
-        (!planCode || x.planCode === planCode || x.paystackPlanCode === planCode) &&
-        (!customerEmail || String((db.users||[]).find(u=>u.id===x.userId)?.email||"").toLowerCase()===customerEmail)
-      );
+      const planCode=String((data.plan&&(data.plan.plan_code||data.plan.code))||data.plan_code||""),email=String((data.customer&&data.customer.email)||data.customer_email||"").toLowerCase();
+      if(planCode&&email){premiumSub=db.rzV2.premiumSubscriptions.slice().reverse().find(x=>["pending","active","attention","non-renewing"].includes(x.status)&&(x.planCode===planCode||x.paystackPlanCode===planCode)&&String((db.users||[]).find(u=>u.id===x.userId)?.email||"").toLowerCase()===email)||null;}
     }
     if (premiumSub) {
-      if (event === "charge.success" || event === "subscription.create" || event === "invoice.update") {
-        premiumSub.status = "active";
-      } else if (event === "invoice.payment_failed") {
-        premiumSub.status = "attention";
-      } else if (event === "subscription.not_renew") {
+      if(event==="charge.success"){
+        const md=parseMetadata(data.metadata),owner=String(md.userId||md.buyerId||md.memberId||"").trim(),plan=String(md.plan||"").trim();
+        if(owner!==String(premiumSub.userId)||plan!==String(premiumSub.plan||"")){ctx.sendError(res,400,"Paystack Premium webhook does not match its RIZORA order.");return true;}
+        premiumSub.status="active";premiumSub.lastSuccessfulPaymentAt=new Date().toISOString();
+      }else if(event==="invoice.update"){
+        if(data.paid===true||String(data.status||"").toLowerCase()==="success"){premiumSub.status="active";premiumSub.lastSuccessfulPaymentAt=new Date().toISOString();}
+      }else if(event==="invoice.payment_failed"){
+        premiumSub.status=premiumSub.lastSuccessfulPaymentAt?"attention":"failed";premiumSub.attentionAt=new Date().toISOString();
+      }else if (event === "subscription.not_renew") {
         premiumSub.status = "non-renewing";
       } else if (event === "subscription.disable") {
         premiumSub.status = String(data.status||"").toLowerCase()==="complete" ? "completed" : "cancelled";
@@ -1099,7 +1099,7 @@ async function handleRizoraEnterprise(ctx) {
       premiumSub.updatedAt=new Date().toISOString();
       db.rzV2.premiumEvents.push({event,reference:premiumSub.reference,userId:premiumSub.userId,status:premiumSub.status,createdAt:new Date().toISOString()});
       db.notifications=db.notifications||[];
-      if(["active","attention","non-renewing","cancelled"].includes(premiumSub.status)){
+      if(["active","attention","non-renewing","cancelled","failed"].includes(premiumSub.status)){
         db.notifications.push({id:ctx.uid("notif_"),userId:premiumSub.userId,title:"Premium billing update",message:"Your RIZORA Premium subscription is now "+premiumSub.status+".",type:"billing",read:false,createdAt:new Date().toISOString()});
       }
     }
@@ -1196,5 +1196,5 @@ async function handleRizoraEnterprise(ctx) {
   return false;
 }
 
-module.exports = { handleRizoraEnterprise };
+module.exports = { handleRizoraEnterprise, premiumSubscriptionIsEntitled, latestPremiumSubscription };
 
