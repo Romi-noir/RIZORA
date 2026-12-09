@@ -228,8 +228,8 @@ function testResponsiveWiringAndContent() {
   assert.match(css, /@media\s*\(min-width:\s*981px\)\s*and\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/);
   assert.match(css, /height:\s*400vh;/, "the first-visit experience must retain its scroll-driven stages");
   assert.match(css, /position:\s*sticky;/, "the 3D showcase must remain pinned while its stages change");
-  assert.match(css, /overflow-x:\\s*clip\\s*!important;/, "the landing shell must not create a vertical sticky scroll container");
-  assert.match(css, /overflow-y:\\s*visible\\s*!important;/, "the landing shell must allow the pinned scene to travel through all stages");
+  assert.match(css, /overflow-x:\s*clip\s*!important;/, "the landing shell must not create a vertical sticky scroll container");
+  assert.match(css, /overflow-y:\s*visible\s*!important;/, "the landing shell must allow the pinned scene to travel through all stages");
   assert.match(css, /\.rz-showcase-scene\s*\{/);
   assert.doesNotMatch(css, /Keep the desktop Creator OS showcase in normal document flow/);
   assert.ok(core.includes("rizora_landing_3d_seen_v1"), "the 3D experience must be gated by a persistent first-visit marker");
