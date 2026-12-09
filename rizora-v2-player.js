@@ -146,19 +146,19 @@
     options=options||{};
     if(player.adDue&&!userGetsAdFree()){playAd();return;}
     var pool=player.catalog.concat(player.externalCatalog),next=null;
-    if(!options.ended&&player.repeatMode==="one"&&player.current){player.repeatMode="all";cycleRepeat();player.repeatMode="one";}
     if(player.shuffle&&player.queue.length>1)shuffleArray(player.queue);
     next=player.queue.shift()||null;
-    if(!next&&player.repeatMode==="all"&&pool.length){
-      var candidates=pool.filter(function(track){return !player.current||String(track.id)!==String(player.current.id);});
-      next=candidates.length?candidates[Math.floor(Math.random()*candidates.length)]:player.current||pool[0];
+    if(!next&&pool.length){
+      if(player.shuffle){
+        var candidates=pool.filter(function(track){return !player.current||String(track.id)!==String(player.current.id);});
+        if(!candidates.length&&player.repeatMode==="all")candidates=pool;
+        if(candidates.length)next=candidates[Math.floor(Math.random()*candidates.length)];
+      }else{
+        var currentIndex=player.current?pool.findIndex(function(track){return String(track.id)===String(player.current.id);}):-1;
+        if(currentIndex>=0&&currentIndex+1<pool.length)next=pool[currentIndex+1];
+        else if(player.repeatMode==="all")next=pool[0];
+      }
     }
-    if(!next&&player.shuffle&&pool.length){
-      var shuffled=pool.filter(function(track){return !player.current||String(track.id)!==String(player.current.id);});
-      if(!shuffled.length&&player.repeatMode==="all")shuffled=pool;
-      if(shuffled.length)next=shuffled[Math.floor(Math.random()*shuffled.length)];
-    }
-    if(!next&&!player.repeatMode==="all"&&pool.length)next=pool.find(function(track){return player.current&&String(track.id)!==String(player.current.id);})||null;
     if(next)playTrack(next);else{audio.pause();setStatus("Your queue has finished.");}
   }
   function handleEnded(){
