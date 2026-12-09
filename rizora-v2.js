@@ -10,18 +10,65 @@ window.state=state;
 function $(id){return document.getElementById(id);}
 
 function loadDesktopShowcase(){
+  var introKey="rizora_landing_3d_seen_v1";
+  var section=document.getElementById("rzShowcase");
+  if(!section)return;
+  var showIntro=true;
+  try{showIntro=window.localStorage.getItem(introKey)!=="1";}catch(_){}
+  function hideShowcase(){
+    if(window.RIZORA_3D_SHOWCASE_DESTROY)window.RIZORA_3D_SHOWCASE_DESTROY();
+    section.classList.remove("rz-showcase-fallback");
+    section.style.setProperty("display","none","important");
+  }
+  if(!showIntro){window.__RIZORA_3D_SHOWCASE_LOADER=hideShowcase;hideShowcase();return;}
+
+  var introSeen=false,observer=null;
+  function rememberIntro(){
+    if(introSeen)return;
+    introSeen=true;
+    try{window.localStorage.setItem(introKey,"1");}catch(_){}
+    if(observer)observer.disconnect();
+    window.removeEventListener("scroll",markIntroWhenVisible);
+    window.removeEventListener("resize",markIntroWhenVisible);
+  }
+  function markIntroWhenVisible(){
+    var rect=section.getBoundingClientRect();
+    var viewHeight=window.innerHeight||(document.documentElement&&document.documentElement.clientHeight)||0;
+    if(rect.top<viewHeight&&rect.bottom>0)rememberIntro();
+  }
+  if(typeof window.IntersectionObserver==="function"){
+    observer=new window.IntersectionObserver(function(entries){
+      for(var i=0;i<entries.length;i++){
+        if(entries[i]&&entries[i].isIntersecting){rememberIntro();break;}
+      }
+    },{threshold:0.01});
+    observer.observe(section);
+  }else{
+    window.addEventListener("scroll",markIntroWhenVisible,{passive:true});
+    window.addEventListener("resize",markIntroWhenVisible);
+  }
+
   var query="(min-width: 981px) and (hover: hover) and (pointer: fine)";
   if(!window.matchMedia)return;
   var media=window.matchMedia(query);
   function canRun(){
     var nav=window.navigator||{};
-    return media.matches && Number(nav.maxTouchPoints||0)===0 && !("ontouchstart" in window);
+    return media.matches&&Number(nav.maxTouchPoints||0)===0&&!("ontouchstart" in window);
   }
-  function setFallback(enabled){var section=document.getElementById("rzShowcase");if(!section)return;if(enabled){section.style.removeProperty("display");section.classList.add("rz-showcase-fallback");}else section.classList.remove("rz-showcase-fallback");}
+  function setFallback(enabled){
+    if(enabled){
+      section.style.removeProperty("display");
+      section.classList.add("rz-showcase-fallback");
+    }else{
+      section.classList.remove("rz-showcase-fallback");
+    }
+  }
   function update(){
+    if(!showIntro){hideShowcase();return;}
     if(!canRun()){
       if(window.RIZORA_3D_SHOWCASE_DESTROY)window.RIZORA_3D_SHOWCASE_DESTROY();
-      setFallback(true);return;
+      setFallback(true);
+      return;
     }
     setFallback(false);
     if(window.RIZORA_3D_SHOWCASE_INIT){
@@ -32,21 +79,27 @@ function loadDesktopShowcase(){
     window.__RIZORA_3D_SHOWCASE_LOADING=true;
     var script=document.createElement("script");
     script.async=true;
-    script.src="/rizora-3d-showcase.js?v=20261208-pc-only";
+    script.src="/rizora-3d-showcase.js?v=20261209-first-visit-3d";
     script.onload=function(){
       window.__RIZORA_3D_SHOWCASE_LOADING=false;
       if(window.RIZORA_3D_SHOWCASE_INIT)window.RIZORA_3D_SHOWCASE_INIT();
       else setFallback(true);
     };
-    script.onerror=function(){window.__RIZORA_3D_SHOWCASE_LOADING=false;setFallback(true);};
+    script.onerror=function(){
+      window.__RIZORA_3D_SHOWCASE_LOADING=false;
+      setFallback(true);
+    };
     document.head.appendChild(script);
   }
-  if(!window.__RIZORA_3D_SHOWCASE_LOADER){
-    window.__RIZORA_3D_SHOWCASE_LOADER=update;
-    if(typeof media.addEventListener==="function")media.addEventListener("change",update);
-    else if(typeof media.addListener==="function")media.addListener(update);
+  window.__RIZORA_3D_SHOWCASE_LOADER=update;
+  if(!window.__RIZORA_3D_SHOWCASE_MEDIA_LISTENER){
+    window.__RIZORA_3D_SHOWCASE_MEDIA_LISTENER=function(){
+      if(typeof window.__RIZORA_3D_SHOWCASE_LOADER==="function")window.__RIZORA_3D_SHOWCASE_LOADER();
+    };
+    if(typeof media.addEventListener==="function")media.addEventListener("change",window.__RIZORA_3D_SHOWCASE_MEDIA_LISTENER);
+    else if(typeof media.addListener==="function")media.addListener(window.__RIZORA_3D_SHOWCASE_MEDIA_LISTENER);
   }
-  window.__RIZORA_3D_SHOWCASE_LOADER();
+  update();
 }
 
 window.RIZORA_LIVE_USERS=[];
