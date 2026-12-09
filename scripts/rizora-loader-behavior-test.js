@@ -41,6 +41,6 @@ for (const asset of ['"rizora-loader.css"','"rizora-loader.js"','"rizora-ui-reac
   assert.ok(server.includes(asset), "Missing backend static allowlist asset: " + asset);
 }
 assert.ok(server.includes('normalized.startsWith("assets/")'));
-assert.ok(audit.includes("v80-legal-violet-3d") && audit.includes("rizora-r-emblem.svg"));
+assert.ok(audit.includes("v82-auth-turnstile-mainline") && audit.includes("rizora-r-emblem.svg"));
 assert.ok(audit.includes("CREATE\\.\\s*GROW\\s*ONLY"));
 console.log("RIZORA loader behavior: PASS");
