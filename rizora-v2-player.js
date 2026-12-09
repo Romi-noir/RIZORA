@@ -120,7 +120,7 @@
     if(dockCover)dockCover.innerHTML=track?art(track):'<span aria-hidden="true">♫</span>';
     if(dockTitle)dockTitle.textContent=track?track.title||"Untitled release":"Choose a track";
     if(dockArtist)dockArtist.textContent=player.isAd?"RIZORA Sponsored Message":track?track.artist||"RIZORA creator":"RIZORA Music";
-    var play=root.querySelector("#rzpPlayPause");if(play){play.textContent=player.isAd?"▶":audio.paused?"▶":"Ⅱ";play.setAttribute("aria-label",player.isAd?"Play sponsored message":audio.paused?"Play":"Pause");play.disabled=player.isAd&&!audio.paused;}
+    var play=root.querySelector("#rzpPlayPause");if(play){play.textContent=player.isAd?"▶":audio.paused?"▶":"Ⅱ";play.setAttribute("aria-label",player.isAd?"Play sponsored message":audio.paused?"Play":"Pause");play.disabled=player.isAd&&!audio.paused;play.classList.toggle("active",!audio.paused&&!player.isAd);}
     ["#rzpNext","#rzpPrevious"].forEach(function(selector){var control=root.querySelector(selector);if(control)control.disabled=player.isAd;});
     var progress=root.querySelector("#rzpProgress");if(progress)progress.disabled=player.isAd;
     var heart=root.querySelector("#rzpNowLike");if(heart){var liked=!!(track&&!player.isAd&&player.liked.has(String(track.id)));heart.textContent=liked?"♥":"♡";heart.disabled=!track||player.isAd;heart.classList.toggle("liked",liked);}
