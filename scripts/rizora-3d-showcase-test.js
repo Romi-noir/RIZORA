@@ -235,7 +235,8 @@ function testResponsiveWiringAndContent() {
   assert.match(css, /\.rz-showcase-scene\s*\{/);
   assert.doesNotMatch(css, /Keep the desktop Creator OS showcase in normal document flow/);
   assert.ok(core.includes("rizora_landing_3d_seen_desktop_v2"), "the 3D experience must be gated by a persistent first-visit marker");
-  assert.ok(core.includes("window.__RIZORA_3D_SHOWCASE_LOADER=hideShowcase"), "returning visitors must remain hidden when the landing view re-renders");
+  assert.ok(core.includes("window.__RIZORA_3D_SHOWCASE_LOADER=update"), "the desktop gate must re-evaluate the visit state when the landing view re-renders");
+  assert.ok(core.includes("if(hasSeenIntro())") && core.includes("hideShowcase();"), "returning desktop visitors must be hidden when the landing view re-renders");
   assert.ok(core.includes("IntersectionObserver") && core.includes("rememberIntro"), "the visit marker must be set only once the visitor reaches the showcase");
   assert.match(core, /maxTouchPoints/);
   assert.match(core, /rizora-3d-showcase\.js/);
