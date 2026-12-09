@@ -487,3 +487,12 @@ html.rz-showcase-desktop #rzShowcase .rz-screen-tags span{padding:5px 8px;border
 #rzShowcase.rz-showcase-fallback .rz-pill-primary{background:linear-gradient(135deg,#6d28d9,#a855f7);border-color:transparent;color:#fff;}
 @media(max-width:640px){#rzShowcase.rz-showcase-fallback .rz-showcase-copy-stage{grid-template-columns:1fr;}#rzShowcase.rz-showcase-fallback .rz-showcase-nav{align-items:flex-start;flex-direction:column;}}
 
+
+
+/* Let the 3D showcase stick to the viewport instead of the clipped landing wrapper. */
+@media (min-width: 981px) and (hover: hover) and (pointer: fine) {
+  #rzPublicLanding.rz-public-shell {
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+  }
+}
