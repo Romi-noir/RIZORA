@@ -137,16 +137,16 @@ async function main() {
     authRequest = { url: String(url), options };
     return jsonResponse({ message: "OTP queued" });
   };
-  await integrations.sendAuthOtp({ email: "creator@example.test", createUser: true, metadata: { username: "creator" } });
+  await integrations.sendAuthOtp({ email: "creator@example.test", createUser: true, metadata: { username: "creator" }, captchaToken: "turnstile-otp-token" });
   assert.equal(authRequest.url, process.env.SUPABASE_URL + "/auth/v1/otp");
   assert.equal(authRequest.options.headers.apikey, "test-publishable-key");
-  assert.deepEqual(JSON.parse(authRequest.options.body), { create_user: true, email: "creator@example.test", data: { username: "creator" } });
+  assert.deepEqual(JSON.parse(authRequest.options.body), { create_user: true, email: "creator@example.test", data: { username: "creator" }, gotrue_meta_security: { captcha_token: "turnstile-otp-token" } });
 
   global.fetch = async (url, options) => {
     authRequest = { url: String(url), options };
     return jsonResponse({ access_token: "google-access-token", user: { id: "google-user" } });
   };
-  const googleSession = await integrations.signInWithIdToken("google", "google-id-token");
+  const googleSession = await integrations.signInWithIdToken("google", "google-id-token", undefined, "turnstile-google-token");
   assert.equal(googleSession.user.id, "google-user");
   assert.equal(authRequest.url, process.env.SUPABASE_URL + "/auth/v1/token?grant_type=id_token");
   assert.equal(authRequest.options.headers.apikey, "test-publishable-key");
