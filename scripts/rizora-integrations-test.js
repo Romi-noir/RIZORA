@@ -144,6 +144,35 @@ async function main() {
 
   global.fetch = async (url, options) => {
     authRequest = { url: String(url), options };
+    return jsonResponse({ access_token: "otp-access-token", user: { id: "otp-user" } });
+  };
+  await integrations.verifyAuthOtp({ email: "creator@example.test", token: "123456", type: "email", captchaToken: "turnstile-verify-token" });
+  assert.equal(authRequest.url, process.env.SUPABASE_URL + "/auth/v1/verify");
+  assert.deepEqual(JSON.parse(authRequest.options.body), { token: "123456", type: "email", email: "creator@example.test", gotrue_meta_security: { captcha_token: "turnstile-verify-token" } });
+
+  global.fetch = async (url, options) => {
+    authRequest = { url: String(url), options };
+    return jsonResponse({ access_token: "password-access-token", user: { id: "password-user" } });
+  };
+  await integrations.signInWithPassword({ email: "creator@example.test" }, "Passw0rd!", "turnstile-password-token");
+  assert.deepEqual(JSON.parse(authRequest.options.body), { email: "creator@example.test", password: "Passw0rd!", gotrue_meta_security: { captcha_token: "turnstile-password-token" } });
+
+  global.fetch = async (url, options) => {
+    authRequest = { url: String(url), options };
+    return jsonResponse({ error_code: "captcha_failed" }, 400);
+  };
+  await assert.rejects(() => integrations.signInWithPassword({ email: "creator@example.test" }, "Passw0rd!", "rejected-turnstile-token"),
+    error => error.status === 403 && error.providerCode === "captcha_failed" && /Cloudflare security token/i.test(error.message));
+
+  global.fetch = async (url, options) => {
+    authRequest = { url: String(url), options };
+    return jsonResponse({});
+  };
+  await integrations.requestPasswordRecovery("creator@example.test", "turnstile-recovery-token", "https://rizora.com.ng/login");
+  assert.deepEqual(JSON.parse(authRequest.options.body), { email: "creator@example.test", gotrue_meta_security: { captcha_token: "turnstile-recovery-token" } });
+
+  global.fetch = async (url, options) => {
+    authRequest = { url: String(url), options };
     return jsonResponse({ access_token: "google-access-token", user: { id: "google-user" } });
   };
   const googleSession = await integrations.signInWithIdToken("google", "google-id-token", undefined, "turnstile-google-token");
@@ -152,7 +181,8 @@ async function main() {
   assert.equal(authRequest.options.headers.apikey, "test-publishable-key");
   assert.deepEqual(JSON.parse(authRequest.options.body), {
     provider: "google",
-    id_token: "google-id-token"
+    id_token: "google-id-token",
+    gotrue_meta_security: { captcha_token: "turnstile-google-token" }
   });
 
   const paystackOrder = {
