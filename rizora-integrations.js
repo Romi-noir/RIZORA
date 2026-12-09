@@ -86,8 +86,10 @@ async function responseJson(response) {
   let body = {};
   try { body = text ? JSON.parse(text) : {}; } catch (_) { body = {}; }
   if (!response.ok) {
-    const error = new Error("The connected provider could not complete that request.");
-    error.status = response.status >= 500 ? 502 : response.status;
+    const providerCode = String(body.code || body.error_code || body.error || "").slice(0, 80);
+    const captchaFailure = /captcha|turnstile/i.test(providerCode);
+    const error = new Error(captchaFailure ? "Supabase rejected the Cloudflare security token. Reload the page and complete the security check again." : "The connected provider could not complete that request.");
+    error.status = captchaFailure ? 403 : response.status >= 500 ? 502 : response.status;
     error.providerStatus = response.status;
     error.providerCode = providerCode;
     throw error;
