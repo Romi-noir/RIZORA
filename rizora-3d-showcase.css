@@ -486,3 +486,130 @@ html.rz-showcase-desktop #rzShowcase .rz-screen-tags span{padding:5px 8px;border
 #rzShowcase.rz-showcase-fallback .rz-pill-btn{min-height:38px;padding:9px 14px;border:1px solid var(--rzt-glass-line,rgb(168 85 247 / .35));border-radius:999px;background:var(--rzt-glass,rgb(124 58 237 / .12));color:var(--rzt-text,#fff);font:700 12px/1.2 system-ui,sans-serif;cursor:pointer;}
 #rzShowcase.rz-showcase-fallback .rz-pill-primary{background:linear-gradient(135deg,#6d28d9,#a855f7);border-color:transparent;color:#fff;}
 @media(max-width:640px){#rzShowcase.rz-showcase-fallback .rz-showcase-copy-stage{grid-template-columns:1fr;}#rzShowcase.rz-showcase-fallback .rz-showcase-nav{align-items:flex-start;flex-direction:column;}}
+
+
+/* 2026-12-09: Keep the desktop Creator OS showcase in normal document flow.
+   The previous 400vh sticky 3D scene created a long, mostly empty scroll gap. */
+@media (min-width: 981px) and (hover: hover) and (pointer: fine) {
+  html.rz-showcase-desktop #rzShowcase {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    contain: none !important;
+    padding: 0 0 clamp(48px, 7vw, 84px);
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(124, 58, 237, .13), transparent 58%),
+      #0b0a0e !important;
+  }
+
+  html.rz-showcase-desktop #rzShowcase .rz-showcase-nav {
+    position: relative !important;
+    inset: auto !important;
+    width: min(1220px, calc(100% - 64px));
+    margin: 0 auto;
+    padding: 26px 0 24px;
+    pointer-events: auto;
+  }
+
+  html.rz-showcase-desktop #rzShowcase .rz-showcase-sticky {
+    position: relative !important;
+    top: auto !important;
+    width: min(1220px, calc(100% - 64px));
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 auto;
+    padding: 0;
+    display: block !important;
+    overflow: visible !important;
+    perspective: none !important;
+    background: transparent !important;
+  }
+
+  html.rz-showcase-desktop #rzShowcase .rz-showcase-scene,
+  html.rz-showcase-desktop #rzShowcase .rz-showcase-scroll,
+  html.rz-showcase-desktop #rzShowcase .rz-showcase-stage-count {
+    display: none !important;
+  }
+
+  html.rz-showcase-desktop #rzShowcase .rz-showcase-copy-stage {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0;
+    transform: none !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    pointer-events: auto;
+  }
+
+  html.rz-showcase-desktop #rzShowcase .rz-step-copy,
+  html.rz-showcase-desktop #rzShowcase .rz-step-copy.active {
+    position: relative !important;
+    inset: auto !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    min-width: 0;
+    min-height: 270px;
+    padding: 24px 20px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .11);
+    border-radius: 20px;
+    background:
+      radial-gradient(circle at 100% 0%, rgba(168, 85, 247, .14), transparent 48%),
+      linear-gradient(155deg, #1a1721, #111015 78%);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .045);
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    pointer-events: auto !important;
+  }
+
+  html.rz-showcase-desktop #rzShowcase .rz-step-copy::after {
+    content: "";
+    position: absolute;
+    right: -38px;
+    bottom: -58px;
+    width: 150px;
+    height: 150px;
+    border: 1px solid rgba(168, 85, 247, .14);
+    border-radius: 50%;
+    box-shadow: 0 0 0 18px rgba(168, 85, 247, .025), 0 0 0 38px rgba(168, 85, 247, .018);
+    pointer-events: none;
+  }
+
+  html.rz-showcase-desktop #rzShowcase .rz-step-copy .rz-badge {
+    position: relative;
+    margin: 0 0 22px;
+    color: #bd93ff !important;
+    font-size: 10px;
+    letter-spacing: .16em;
+  }
+
+  html.rz-showcase-desktop #rzShowcase .rz-step-copy h2 {
+    position: relative;
+    max-width: none;
+    margin: 0 0 12px;
+    color: #fff !important;
+    font-size: clamp(19px, 1.55vw, 25px);
+    line-height: 1.12;
+    letter-spacing: -.035em;
+  }
+
+  html.rz-showcase-desktop #rzShowcase .rz-step-copy p {
+    position: relative;
+    max-width: none;
+    margin: 0;
+    color: rgba(255, 255, 255, .68) !important;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+}
+
+@media (min-width: 981px) and (max-width: 1180px) and (hover: hover) and (pointer: fine) {
+  html.rz-showcase-desktop #rzShowcase .rz-showcase-copy-stage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
