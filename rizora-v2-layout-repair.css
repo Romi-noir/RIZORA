@@ -473,3 +473,7 @@ html[data-rizora-theme="light"] body #rzPublicMusic .rzp-queue-track.selected{ba
 html[data-rizora-theme="light"] body #rzPublicMusic .rzp-queue-actions button,
 html[data-rizora-theme="light"] body #rzPublicMusic .rzp-queue-clear{background:#f5f2f8!important;color:#332a3e!important;border-color:#e1d9ea!important}
 @media(prefers-reduced-motion:reduce){#rzPublicMusic .rzp-queue-track,#rzPublicMusic .rzp-transport-buttons button{animation:none!important;transition:none!important}}
+
+#rzPublicMusic .rzp-track-row.playing{border-color:rgba(190,160,255,.40)!important;background:rgba(150,112,255,.13)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 24px rgba(95,65,160,.13);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#rzPublicMusic .rzp-now{border:1px solid rgba(190,160,255,.30);background:rgba(150,112,255,.10);border-radius:15px;padding:10px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#rzPublicMusic .rzp-transport-buttons button.active#rzpPlayPause{background:linear-gradient(135deg,rgba(112,69,210,.88),rgba(165,126,255,.78))!important;color:#fff!important}
