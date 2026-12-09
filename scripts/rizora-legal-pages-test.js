@@ -28,7 +28,7 @@ for (const page of legal) {
     page.route + ' must have a Vercel rewrite');
   assert.ok(server.includes('requestedPath === "' + page.route + '"'), page.route + ' must map in the Render static server');
   assert.ok(server.includes('"' + page.file + '"'), page.file + ' must be in the Render static allowlist');
-  assert.ok(worker.includes('"' + page.route + '"') && worker.includes('"' + page.file + '"'),
+  assert.ok(worker.includes('"' + page.route + '"') && worker.includes('"/' + page.file + '"'),
     page.route + ' must be precached by the new service worker');
 }
 console.log('RIZORA legal pages and route wiring: PASS');
