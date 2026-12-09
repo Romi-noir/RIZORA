@@ -224,14 +224,14 @@ function testDesktopStagesAndCleanup() {
 
 function testResponsiveWiringAndContent() {
   assert.match(index, /rizora-3d-showcase\.css[^>]+media="\(min-width: 981px\) and \(hover: hover\) and \(pointer: fine\)"/);
-  assert.ok(index.includes("rizora-3d-showcase.css?v=20261209-natural-flow"), "The natural-flow showcase stylesheet must use a new cache version.");
   assert.match(css, /#rzShowcase\s*\{\s*display:\s*none\s*!important;/);
   assert.match(css, /@media\s*\(min-width:\s*981px\)\s*and\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/);
-  assert.match(css, /height: auto !important;/);
-  assert.match(css, /position: relative !important;\s*top: auto !important;/);
-  assert.match(css, /display: grid !important;\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
-  assert.match(css, /opacity: 1 !important;/);
-  assert.match(css, /rz-showcase-scene,[\s\S]*?display: none !important;/);
+  assert.match(css, /height:\\s*400vh;/, "the first-visit experience must retain its scroll-driven stages");
+  assert.match(css, /position:\\s*sticky;/, "the 3D showcase must remain pinned while its stages change");
+  assert.match(css, /\\.rz-showcase-scene\\s*\\{/);
+  assert.doesNotMatch(css, /Keep the desktop Creator OS showcase in normal document flow/);
+  assert.ok(core.includes("rizora_landing_3d_seen_v1"), "the 3D experience must be gated by a persistent first-visit marker");
+  assert.ok(core.includes("IntersectionObserver") && core.includes("rememberIntro"), "the visit marker must be set only once the visitor reaches the showcase");
   assert.match(core, /maxTouchPoints/);
   assert.match(core, /rizora-3d-showcase\.js/);
   assert.match(core, /style="display:none!important"/);
