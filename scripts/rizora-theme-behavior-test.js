@@ -47,4 +47,8 @@ for(const [file,selector,token] of themeSurfaceChecks){
   assert.ok(end>start,file+' must have a complete '+selector+' rule');
   assert.ok(css.slice(start,end).includes('var('+token+')'),file+' '+selector+' must use '+token);
 }
+// Legacy accent aliases must follow the violet theme instead of monochrome fallbacks.
+for(const token of ['--rz-theme-accent: var(--rzt-accent)','--rz-action-bg: #6d28d9','--purple: var(--rzt-accent)','--rz-studio-purple: var(--rzt-accent)','--rz-green: var(--rzt-accent)']){
+  assert.ok(themeCss.includes(token),'shared theme alias '+token+' must be restored');
+}
 console.log('RIZORA theme behavior: PASS');

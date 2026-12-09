@@ -224,8 +224,8 @@ function testDesktopStagesAndCleanup() {
 
 function testResponsiveWiringAndContent() {
   assert.match(index, /rizora-3d-showcase\.css[^>]+media="\(min-width: 981px\) and \(hover: hover\) and \(pointer: fine\)"/);
-  assert.ok(index.includes("rizora-3d-showcase.css?v=20261209-first-visit-3d"), "The first-visit 3D stylesheet must use a new cache version.");
-  assert.ok(index.includes("rizora-v2.js?v=20261209-first-visit-3d"), "The first-visit gate must ship with a cache-busted app script.");
+  assert.ok(index.includes("rizora-3d-showcase.css?v=20261209-desktop-first-visit-fix"), "The first-visit 3D stylesheet must use a new cache version.");
+  assert.ok(index.includes("rizora-v2.js?v=20261209-desktop-first-visit-fix"), "The first-visit gate must ship with a cache-busted app script.");
   assert.match(css, /#rzShowcase\s*\{\s*display:\s*none\s*!important;/);
   assert.match(css, /@media\s*\(min-width:\s*981px\)\s*and\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/);
   assert.match(css, /height:\s*400vh;/, "the first-visit experience must retain its scroll-driven stages");
@@ -234,7 +234,7 @@ function testResponsiveWiringAndContent() {
   assert.match(css, /overflow-y:\s*visible\s*!important;/, "the landing shell must allow the pinned scene to travel through all stages");
   assert.match(css, /\.rz-showcase-scene\s*\{/);
   assert.doesNotMatch(css, /Keep the desktop Creator OS showcase in normal document flow/);
-  assert.ok(core.includes("rizora_landing_3d_seen_v1"), "the 3D experience must be gated by a persistent first-visit marker");
+  assert.ok(core.includes("rizora_landing_3d_seen_desktop_v2"), "the 3D experience must be gated by a persistent first-visit marker");
   assert.ok(core.includes("window.__RIZORA_3D_SHOWCASE_LOADER=hideShowcase"), "returning visitors must remain hidden when the landing view re-renders");
   assert.ok(core.includes("IntersectionObserver") && core.includes("rememberIntro"), "the visit marker must be set only once the visitor reaches the showcase");
   assert.match(core, /maxTouchPoints/);
@@ -246,6 +246,16 @@ function testResponsiveWiringAndContent() {
     "NOIR ® AI · CREATOR TOOLS",
     "CREATOR GROWTH TOOLS"
   ]) assert.ok(core.includes(feature), "missing showcase feature: " + feature);
+  const gateStart = core.indexOf("function loadDesktopShowcase()");
+  const gateEnd = core.indexOf("window.RIZORA_LIVE_USERS", gateStart);
+  const gate = core.slice(gateStart, gateEnd);
+  assert.ok(gate.includes('rizora_landing_3d_seen_desktop_v2'), "the desktop introduction must use the corrected visit marker");
+  assert.match(gate, /function canRun\\(\\)[\\s\\S]*?return Boolean\\(media\\.matches\\)&&Number\\(nav\\.maxTouchPoints\\|\\|0\\)===0/);
+  assert.ok(gate.indexOf("if(!canRun())") < gate.indexOf("attachIntroObserver();"),
+    "touch and non-desktop devices must be excluded before the visit observer is attached");
+  assert.match(gate, /function rememberIntro\\(\\)[\\s\\S]*?classList\\.contains\\("rz-showcase-desktop"\\)/);
+  assert.ok(gate.includes("rizora-3d-showcase.js?v=20261209-desktop-first-visit-fix"),
+    "the dynamically loaded 3D module must be cache-busted with the desktop gate fix");
   assert.match(showcase, /maxTouchPoints/);
   assert.match(showcase, /removeEventListener\("scroll"/);
   assert.match(showcase, /removeEventListener\("pointermove"/);
@@ -257,5 +267,13 @@ function testResponsiveWiringAndContent() {
 testMobileDoesNotActivate();
 testTouchDeviceDoesNotActivate();
 testDesktopStagesAndCleanup();
+function testFinePointerDesktopWithTouchApi(){
+  const env = makeEnvironment({ matches: true, touchPoints: 0 });
+  env.window.ontouchstart = null;
+  runShowcase(env);
+  assert.equal(env.document.documentElement.classList.contains("rz-showcase-desktop"), true,
+    "a fine-pointer desktop must still run when the browser exposes the touch API");
+}
+testFinePointerDesktopWithTouchApi();
 testResponsiveWiringAndContent();
 console.log("RIZORA PC-only 3D showcase tests: PASS");
