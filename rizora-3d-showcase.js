@@ -57,7 +57,7 @@
     var stageCount = document.getElementById("rzShowcaseStageCount");
     var textSteps = section.querySelectorAll(".rz-step-copy");
 
-    if (!rig || !slabA || !slabB) return;
+    if (!rig || !slabA || !slabB) { section.style.removeProperty("display"); section.classList.add("rz-showcase-fallback"); return; }
 
     var active = true;
     var rafId = 0;
@@ -80,7 +80,7 @@
         logoImage.hidden = true;
         if (logoFallback) logoFallback.hidden = false;
       }, { once: true });
-      logoImage.src = "/rizora-logo-mark.png";
+      logoImage.src = "/assets/rizora-r-emblem.svg";
     }
 
     function getScrollProgress() {
@@ -222,6 +222,7 @@
     session = { section: section, stop: stop };
 
     document.documentElement.classList.add("rz-showcase-desktop");
+    section.classList.remove("rz-showcase-fallback");
     section.style.removeProperty("display");
     setLogoSource();
 
