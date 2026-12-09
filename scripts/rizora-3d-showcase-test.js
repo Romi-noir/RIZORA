@@ -226,6 +226,11 @@ function testResponsiveWiringAndContent() {
   assert.match(index, /rizora-3d-showcase\.css[^>]+media="\(min-width: 981px\) and \(hover: hover\) and \(pointer: fine\)"/);
   assert.match(css, /#rzShowcase\s*\{\s*display:\s*none\s*!important;/);
   assert.match(css, /@media\s*\(min-width:\s*981px\)\s*and\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/);
+  assert.match(css, /height: auto !important;/);
+  assert.match(css, /position: relative !important;\s*top: auto !important;/);
+  assert.match(css, /display: grid !important;\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(css, /opacity: 1 !important;/);
+  assert.match(css, /rz-showcase-scene,[\s\S]*?display: none !important;/);
   assert.match(core, /maxTouchPoints/);
   assert.match(core, /rizora-3d-showcase\.js/);
   assert.match(core, /style="display:none!important"/);
