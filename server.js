@@ -2681,7 +2681,7 @@ const MIME_TYPES = {
 
 const PUBLIC_ROOT_FILES = new Set([
   "rizora-loader.css", "rizora-loader.js", "rizora-ui-reactants.css",
-  "index.html", "verification.html", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-space.png",
+  "index.html", "verification.html", "terms.html", "privacy.html", "copyright.html", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-space.png",
   "rizora-v2.css", "rizora-v2.js", "rizora-v2-ads-ui.js", "rizora-v2-business.css", "rizora-v2-business-ui.js",
   "rizora-v2-comments.css", "rizora-v2-comments-ui.js", "rizora-v2-downloads.css", "rizora-v2-downloads.js",
   "rizora-v2-enterprise.css", "rizora-v2-enterprise-ui.js", "rizora-v2-events.css", "rizora-v2-events-ui.js",
@@ -2707,6 +2707,9 @@ function serveStatic(
 
   if (requestedPath === "/login" || requestedPath === "/signup" || requestedPath === "/join") requestedPath = "/index.html";
   if (requestedPath === "/verification" || requestedPath === "/verification/") requestedPath = "/verification.html";
+  if (requestedPath === "/terms" || requestedPath === "/terms/") requestedPath = "/terms.html";
+  if (requestedPath === "/privacy" || requestedPath === "/privacy/") requestedPath = "/privacy.html";
+  if (requestedPath === "/copyright" || requestedPath === "/copyright/") requestedPath = "/copyright.html";
 
   if (
     requestedPath === "/" ||
@@ -5302,31 +5305,28 @@ if(
       } else {
         validPassword = await verifyPassword(password, user.passwordHash);
         if (validPassword) {
-          if (user.email && user.emailVerified === false) {
-            return sendError(res, 403, "Verify your email before linking this account to Supabase.");
-          }
+          if (user.email && user.emailVerified === false) return sendError(res, 403, "Please verify your email before logging in.");
           const identity = user.email ? { email: normalizeEmail(user.email) } : (user.phone ? { phone: String(user.phoneNormalized || user.phone).trim() } : null);
-          if (!identity) {
-            return sendError(res, 409, "Add and verify an email address or phone number before using this sign-in.");
-          }
-          try {
-            const linked = await createLegacySupabaseUser({
-              email: identity.email,
-              phone: identity.phone,
-              password,
-              metadata: { username: user.username, display_name: user.displayName || user.username }
-            });
-            const providerUser = linked.user || linked;
-            if (!providerUser.id) throw new Error("Supabase did not return a linked account.");
-            user.supabaseId = providerUser.id;
-            user.authProvider = "supabase";
-            user.emailVerified = identity.email ? true : user.emailVerified;
-            user.phoneVerified = identity.phone ? true : user.phoneVerified;
-          } catch (error) {
-            sendError(res, error.providerStatus === 422 ? 409 : (error.status || 502), error.providerStatus === 422
-              ? "This account already has a Supabase sign-in. Use a verification code to connect it."
-              : "This account could not be linked to Supabase. Try a verification code or contact support.");
-            return;
+          // Supabase linking is a migration step, not a prerequisite for valid local credentials.
+          if (identity && integrationStatus().passwordMigration) {
+            try {
+              const linked = await createLegacySupabaseUser({
+                email: identity.email, phone: identity.phone, password,
+                metadata: { username: user.username, display_name: user.displayName || user.username }
+              });
+              const providerUser = linked.user || linked;
+              if (!providerUser.id) throw new Error("Supabase did not return a linked account.");
+              user.supabaseId = providerUser.id;
+              user.authProvider = "supabase";
+              user.emailVerified = identity.email ? true : user.emailVerified;
+              user.phoneVerified = identity.phone ? true : user.phoneVerified;
+              user.authLinkPending = false;
+            } catch (error) {
+              user.authLinkPending = true;
+              audit(db, "legacy_auth_link_deferred", user, { providerStatus: Number(error.providerStatus || 0) || null });
+            }
+          } else {
+            user.authLinkPending = true;
           }
         }
       }
