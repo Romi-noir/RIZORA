@@ -2680,6 +2680,7 @@ const MIME_TYPES = {
 };
 
 const PUBLIC_ROOT_FILES = new Set([
+  "rizora-loader.css", "rizora-loader.js", "rizora-ui-reactants.css",
   "index.html", "verification.html", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-space.png",
   "rizora-v2.css", "rizora-v2.js", "rizora-v2-ads-ui.js", "rizora-v2-business.css", "rizora-v2-business-ui.js",
   "rizora-v2-comments.css", "rizora-v2-comments-ui.js", "rizora-v2-downloads.css", "rizora-v2-downloads.js",

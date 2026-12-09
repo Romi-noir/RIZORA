@@ -1,0 +1,36 @@
+/* RIZORA UI reactants: accessible, low-risk interaction primitives. */
+#seoLanding {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+html[data-rizora-theme] :where(
+  a[href],
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 3px;
+}
+
+html[data-rizora-theme] :where(button, a[href], [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+html[data-rizora-theme] :where(button:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-rizora-theme] :where(a[href], button, [role="button"]) {
+    scroll-behavior: auto;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
