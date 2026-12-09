@@ -36,7 +36,7 @@ const requiredStyles=[
 ];
 for(const p of requiredScripts) assert(scripts.includes(p),"index.html does not load "+p);
 for(const p of requiredStyles) assert(styles.includes(p),"index.html does not load "+p);
-for(const p of [...scripts,...styles,"manifest.json","service-worker.js","rizora-cover.png","rizora-icon-32.png","rizora-icon-128.png","rizora-brand-system.css","assets/logo-neon.png","assets/rizora-wallpaper-grain.svg","assets/rizora-play-logo.jpg","assets/ads/rizora-ad-1.mp3","assets/ads/rizora-ad-2.mp3","assets/ads/rizora-ad-3-orekelewa.mp3","assets/ads/rizora-video-ad.mp4","assets/rizora_verified_badge.svg","assets/rizora_verified_mark.svg","assets/rizora_verified_early.svg","assets/rizora_verified_premium.svg","assets/rizora_verified_premium_plus.svg"]){
+for(const p of [...scripts,...styles,"manifest.json","service-worker.js","terms.html","privacy.html","copyright.html","rizora-cover.png","rizora-icon-32.png","rizora-icon-128.png","rizora-brand-system.css","assets/logo-neon.png","assets/rizora-wallpaper-grain.svg","assets/rizora-play-logo.jpg","assets/ads/rizora-ad-1.mp3","assets/ads/rizora-ad-2.mp3","assets/ads/rizora-ad-3-orekelewa.mp3","assets/ads/rizora-video-ad.mp4","assets/rizora_verified_badge.svg","assets/rizora_verified_mark.svg","assets/rizora_verified_early.svg","assets/rizora_verified_premium.svg","assets/rizora_verified_premium_plus.svg"]){
   assert(fs.existsSync(path.join(root,p)),"Missing frontend asset: "+p);
 }
 
@@ -202,7 +202,7 @@ assert(!core.includes('removeAttribute("data-rizora-theme")') && core.includes("
 assert(communityFixes.includes("rizora_app_wallpaper") && communityFixes.includes("Soft texture"),"Global monochrome wallpaper controls are missing.");
 assert(music.includes('path==="/api/music/audius/search"') && music.includes("https://api.audius.co/v1/tracks/search"),"Read-only Audius search is not wired through the backend.");
 assert(player.includes("/api/music/audius/search") && !/spotify/i.test(source+music+player),"Music player must use Audius instead of Spotify.");
-assert(sw.includes("v79-creator-os-loader") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
+assert(sw.includes("v80-legal-violet-3d") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
 for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3","rizora-ad-3-orekelewa.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
 assert(player.includes("startsSinceAd>=2") && player.includes("userGetsAdFree") && player.includes("playAd()"),"Non-subscriber audio ad scheduling is missing.");
 assert(player.includes("control.disabled=player.isAd") && core.includes("window.RIZORA_PLAYER.isAd"),"A listener can skip or close the player before a required audio ad finishes.");

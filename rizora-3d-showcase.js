@@ -9,7 +9,7 @@
 
   function hasTouchHardware() {
     var nav = window.navigator || {};
-    return Number(nav.maxTouchPoints || 0) > 0 || ("ontouchstart" in window);
+    return Number(nav.maxTouchPoints || 0) > 0;
   }
 
   function desktopAllowed() {

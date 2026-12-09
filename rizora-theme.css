@@ -357,3 +357,37 @@ html[data-rizora-theme] body #rzPublicLanding .rz-public-nav-actions .rz-btn.pri
 html[data-rizora-theme] body #rzPublicLanding .rz-public-actions .rz-btn.primary,
 html[data-rizora-theme] body #rzPublicLanding .rz-public-cta .rz-btn.primary{border:1px solid transparent!important;background:linear-gradient(135deg,#6d28d9,#a855f7)!important;color:#fff!important;box-shadow:0 10px 30px rgb(109 40 217 / .24)!important;}
 html[data-rizora-theme] body .rz-eye:focus-visible{outline-color:var(--rzt-accent)!important;}
+
+
+/* Shared RIZORA violet accent contract.
+   The monochrome refresh resets legacy accent tokens; restore them from the
+   active theme here so app, navigation, studio and overlays stay consistent. */
+html:root[data-rizora-theme] {
+  --rz-theme-accent: var(--rzt-accent);
+  --rz-action-bg: #6d28d9;
+  --rz-action-text: #ffffff;
+  --rz-gold: var(--rzt-accent);
+  --gold: var(--rzt-accent);
+  --accent: var(--rzt-accent);
+  --purple: var(--rzt-accent);
+  --purple2: var(--rzt-accent-soft);
+  --rz-studio-purple: var(--rzt-accent);
+  --rz-studio-pink: var(--rzt-accent-soft);
+  --rzda-purple: var(--rzt-accent);
+  --rzs-accent: var(--rzt-accent);
+  --rz-green: var(--rzt-accent);
+  --blue: var(--rzt-accent);
+  --rz-blue: var(--rzt-accent);
+}
+html:root[data-rizora-theme] :is(.rz-profile-theme-buttons button.active,.rz-profile-wallpaper-buttons button.active) {
+  border-color: var(--rzt-accent) !important;
+}
+html:root[data-rizora-theme] :is(.rz-btn.primary,.rz-btn-primary,.rzs-btn-primary,.rzp-play,#rzpPlayPause,
+.rz-mobile-nav button.active,.rz-nav button.active,.rz-tabs button.active,.rz-profile-tabs button.active) {
+  background: var(--rz-action-bg) !important;
+  color: var(--rz-action-text) !important;
+  border-color: var(--rz-action-bg) !important;
+}
+html:root[data-rizora-theme] :is(a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible) {
+  outline-color: var(--rzt-accent) !important;
+}
