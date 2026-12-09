@@ -1183,10 +1183,13 @@ function post(p){
       }).join("")+'</div>';
   }
   var authorHandle=String(p.author&& (p.author.publicUsername||p.author.username)||"creator"),authorUrl="/creator/"+encodeURIComponent(authorHandle)+"/";
+  var isOwnPost=!!(state.user&&String(state.user.id)===String(p.userId));
+  var reportAction=!isOwnPost?'<button type="button" class="rz-post-action" data-report-post="'+esc(p.id)+'" aria-label="Report post" title="Report">Report</button>':"";
+  var downloadAction=p.mediaUrl?'<button type="button" class="rz-post-action" data-download-post="'+esc(p.id)+'" data-download-url="'+esc(p.mediaUrl)+'" aria-label="Download post media" title="Download">Download</button>':"";
   var collabHtml=(p.collaborators||[]).length
     ? '<div class="rz-mini" style="margin-top:7px">With '+(p.collaborators||[]).map(function(x){return '@'+esc(x.publicUsername||x.username);}).join(", ")+'</div>'
     : "";
-  return '<article class="rz-card"><div class="rz-post-head">'+avatar(p.author)+'<div><a class="rz-post-author" href="'+authorUrl+'"><strong>'+esc(p.author.displayName||p.author.username||"Creator")+'</strong></a><div class="rz-mini rz-profile-handle"><a class="rz-post-author-handle" href="'+authorUrl+'">@'+esc(authorHandle)+"</a>"+verified(p.author)+"</div>"+'<time class="rz-mini" datetime="'+esc(p.createdAt||"")+'">'+esc(postTime(p.createdAt))+'</time>'+collabHtml+"</div></div><div class='rz-post-body'>"+esc(p.text||"")+"</div>"+(p.aiAssisted?'<span class="rz-badge">AI-assisted</span>':"")+renderMedia(p.mediaUrl,p.mediaStyle,false,p.peopleTags)+pollHtml+"<div class='rz-tags'>"+(p.hashtags||[]).map(function(t){return '<button type="button" class="rz-tag" data-hashtag="'+esc(t)+'">#'+esc(t)+"</button>";}).join("")+"</div><div class='rz-post-actions'><button type='button' class='rz-post-action' data-like='"+p.id+"' aria-label='Like post' title='Like'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M20.8 8.8c0 5.3-8.8 10.1-8.8 10.1S3.2 14.1 3.2 8.8A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.8 2.3Z'/></svg><span>"+Number((p.metrics||{}).likes||0)+"</span></button><button type='button' class='rz-post-action' data-comment='"+p.id+"' aria-label='Comment on post' title='Comment'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M20 11.5a7.7 7.7 0 0 1-8 7.5 8.6 8.6 0 0 1-3.6-.8L4 19l1.1-3.3A7.2 7.2 0 0 1 4 11.5 7.7 7.7 0 0 1 12 4a7.7 7.7 0 0 1 8 7.5Z'/></svg><span>"+Number((p.metrics||{}).comments||0)+"</span></button><button type='button' class='rz-post-action' data-save='"+p.id+"' aria-label='Save post' title='Save'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z'/></svg><span>"+Number((p.metrics||{}).saves||0)+"</span></button><button type='button' class='rz-post-action' data-share-post='"+p.id+"' aria-label='Share post' title='Share'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M15 7 20 12l-5 5'/><path d='M20 12H9a5 5 0 0 0-5 5v2'/><path d='M9 4h3'/></svg><span>Share</span></button>"+(state.user&&String(state.user.id)===String(p.userId)?'<button type="button" class="rz-post-action rz-post-edit" data-edit-post="'+esc(p.id)+'">Edit</button>':"")+"</div></article>";
+  return '<article class="rz-card" data-post-double-like="'+esc(p.id)+'"><div class="rz-post-head">'+avatar(p.author)+'<div><a class="rz-post-author" href="'+authorUrl+'"><strong>'+esc(p.author.displayName||p.author.username||"Creator")+'</strong></a><div class="rz-mini rz-profile-handle"><a class="rz-post-author-handle" href="'+authorUrl+'">@'+esc(authorHandle)+"</a>"+verified(p.author)+"</div>"+'<time class="rz-mini" datetime="'+esc(p.createdAt||"")+'">'+esc(postTime(p.createdAt))+'</time>'+collabHtml+"</div></div><div class='rz-post-body'>"+esc(p.text||"")+"</div>"+(p.aiAssisted?'<span class="rz-badge">AI-assisted</span>':"")+renderMedia(p.mediaUrl,p.mediaStyle,false,p.peopleTags)+pollHtml+"<div class='rz-tags'>"+(p.hashtags||[]).map(function(t){return '<button type="button" class="rz-tag" data-hashtag="'+esc(t)+'">#'+esc(t)+"</button>";}).join("")+"</div><div class='rz-post-actions'><button type='button' class='rz-post-action' data-like='"+p.id+"' aria-label='Like post' title='Like'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M20.8 8.8c0 5.3-8.8 10.1-8.8 10.1S3.2 14.1 3.2 8.8A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.8 2.3Z'/></svg><span>"+Number((p.metrics||{}).likes||0)+"</span></button><button type='button' class='rz-post-action' data-comment='"+p.id+"' aria-label='Comment on post' title='Comment'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M20 11.5a7.7 7.7 0 0 1-8 7.5 8.6 8.6 0 0 1-3.6-.8L4 19l1.1-3.3A7.2 7.2 0 0 1 4 11.5 7.7 7.7 0 0 1 12 4a7.7 7.7 0 0 1 8 7.5Z'/></svg><span>"+Number((p.metrics||{}).comments||0)+"</span></button><button type='button' class='rz-post-action' data-save='"+p.id+"' aria-label='Save post' title='Save'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z'/></svg><span>"+Number((p.metrics||{}).saves||0)+"</span></button><button type='button' class='rz-post-action' data-share-post='"+p.id+"' aria-label='Share post' title='Share'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M15 7 20 12l-5 5'/><path d='M20 12H9a5 5 0 0 0-5 5v2'/><path d='M9 4h3'/></svg><span>Share</span></button>"+downloadAction+reportAction+(state.user&&String(state.user.id)===String(p.userId)?'<button type="button" class="rz-post-action rz-post-edit" data-edit-post="'+esc(p.id)+'">Edit</button>':"")+"</div></article>";
 }
 async function openEditPost(postId){
   var old=document.getElementById("rzEditPostModal");if(old)old.remove();
@@ -1212,6 +1215,27 @@ async function openEditPost(postId){
 }
 window.RIZORA_EDIT_POST=openEditPost;
 
+async function openReportDialog(targetType,targetId){
+  if(!state.user){toast("Sign in to report content.");openAuth("login");return;}
+  var existing=document.getElementById("rzReportModal");if(existing)existing.remove();
+  var wrap=document.createElement("div");wrap.id="rzReportModal";wrap.className="rz-overlay";
+  wrap.innerHTML='<section class="rz-modal rz-report-dialog" role="dialog" aria-modal="true" aria-labelledby="rzReportHeading" tabindex="-1"><div class="rz-section-title"><div><div class="rz-kicker">SAFETY & MODERATION</div><h2 id="rzReportHeading">Report this '+esc(targetType)+'</h2></div><button type="button" class="rz-btn" data-report-close>Close</button></div><p class="rz-muted">Reports are reviewed by the RIZORA moderation team. Choose the closest reason.</p><form id="rzReportForm"><label class="rz-label" for="rzReportReason">Reason</label><select id="rzReportReason" class="rz-input" required><option value="">Select a reason</option><option value="spam">Spam or misleading content</option><option value="harassment">Harassment or bullying</option><option value="hate">Hate or abuse</option><option value="nudity">Sexual or nudity content</option><option value="violence">Violence or dangerous content</option><option value="misinformation">False or harmful information</option><option value="copyright">Copyright or intellectual property</option><option value="impersonation">Impersonation</option><option value="other">Something else</option></select><label class="rz-label" for="rzReportDetails">Additional details (optional)</label><textarea id="rzReportDetails" class="rz-textarea" maxlength="500" placeholder="Add context that may help the review."></textarea><div id="rzReportStatus" class="rz-error" role="alert"></div><div class="rz-actions"><button type="button" class="rz-btn" data-report-close>Cancel</button><button type="submit" class="rz-btn primary">Submit report</button></div></form></section>';
+  document.body.appendChild(wrap);
+  var close=function(){wrap.remove();};
+  wrap.querySelectorAll("[data-report-close]").forEach(function(button){button.onclick=close;});
+  wrap.onclick=function(event){if(event.target===wrap)close();};
+  wrap.querySelector("#rzReportForm").onsubmit=async function(event){
+    event.preventDefault();var submit=wrap.querySelector('button[type="submit"]'),status=wrap.querySelector("#rzReportStatus");
+    submit.disabled=true;status.textContent="Submitting report…";
+    try{
+      var result=await api("/api/v2/reports",{method:"POST",body:JSON.stringify({targetType:targetType,targetId:targetId,reason:wrap.querySelector("#rzReportReason").value,details:wrap.querySelector("#rzReportDetails").value})});
+      close();toast(result.duplicate?"This content is already in your report queue.":"Report submitted. Thank you for helping keep RIZORA safe.");
+    }catch(error){submit.disabled=false;status.textContent=error.message||"The report could not be submitted. Try again.";}
+  };
+  var dialog=wrap.querySelector(".rz-report-dialog");if(dialog)dialog.focus();
+}
+window.RIZORA_REPORT_CONTENT=openReportDialog;
+
 async function openComments(postId,sortMode){
   var old=$("rzCommentsModal");if(old)old.remove();
   try{
@@ -1223,7 +1247,7 @@ async function openComments(postId,sortMode){
       if(c.mediaUrl){
         audio='<audio controls preload="metadata" style="width:100%;margin-top:8px" data-rz-media-src="'+esc(c.mediaUrl)+'"></audio>';
       }
-      var commentActions='<div class="rz-comment-actions"><button type="button" class="rz-comment-link" data-comment-action="like" data-comment-id="'+esc(c.id)+'" aria-pressed="'+(c.liked?"true":"false")+'">'+(c.liked?"Liked":"Like")+' · '+Number(c.likes||0)+'</button><button type="button" class="rz-comment-link" data-comment-reply="'+esc(c.id)+'" data-comment-user="'+esc(c.author&&(c.author.publicUsername||c.author.username)||"creator")+'">Reply</button>'+(d.viewerIsPostOwner&&depth===0?'<button type="button" class="rz-comment-link" data-comment-action="'+(c.pinned?"unpin":"pin")+'" data-comment-id="'+esc(c.id)+'">'+(c.pinned?"Unpin":"Pin")+'</button>':"")+(c.canDelete?'<button type="button" class="rz-comment-link" data-comment-action="delete" data-comment-id="'+esc(c.id)+'">Delete</button>':"")+'</div>';
+      var commentActions='<div class="rz-comment-actions"><button type="button" class="rz-comment-link" data-comment-action="like" data-comment-id="'+esc(c.id)+'" aria-pressed="'+(c.liked?"true":"false")+'">'+(c.liked?"Liked":"Like")+' · '+Number(c.likes||0)+'</button><button type="button" class="rz-comment-link" data-comment-reply="'+esc(c.id)+'" data-comment-user="'+esc(c.author&&(c.author.publicUsername||c.author.username)||"creator")+'">Reply</button>'+(d.viewerIsPostOwner&&depth===0?'<button type="button" class="rz-comment-link" data-comment-action="'+(c.pinned?"unpin":"pin")+'" data-comment-id="'+esc(c.id)+'">'+(c.pinned?"Unpin":"Pin")+'</button>':"")+(c.canDelete?'<button type="button" class="rz-comment-link" data-comment-action="delete" data-comment-id="'+esc(c.id)+'">Delete</button>':"")+(state.user&&c.author&&String(c.author.id)!==String(state.user.id)?'<button type="button" class="rz-comment-link" data-report-comment="'+esc(c.id)+'">Report</button>':"")+'</div>';
       return '<article class="rz-comment-row'+(c.pinned?" is-pinned":"")+'" style="--rz-comment-depth:'+pad+'px">'+(c.pinned?'<div class="rz-comment-pinned">Pinned</div>':"")+'<div class="rz-comment-byline"><strong>'+esc(c.author&&c.author.displayName||c.author&&c.author.username||"Creator")+'</strong> <span class="rz-mini">@'+esc(c.author&&(c.author.publicUsername||c.author.username)||"")+'</span> <time class="rz-mini">'+esc(postTime(c.createdAt))+'</time></div>'+(c.text?'<div class="rz-comment-text">'+esc(c.text)+'</div>':"")+(c.messageType==="voice"?'<div class="rz-mini">Voice comment</div>':"")+audio+commentActions+(c.replies||[]).map(function(r){return commentHtml(r,Number(depth||0)+1);}).join("")+'</article>';
     }
     wrap.innerHTML='<section class="rz-comments-sheet" role="dialog" aria-modal="true" aria-labelledby="rzCommentsHeading"><header class="rz-comments-header"><div><div class="rz-kicker">COMMENTS</div><h2 id="rzCommentsHeading">'+Number(d.total||0)+' comments</h2></div><div class="rz-comments-tools"><label class="rz-mini" for="rzCommentSort">Sort</label><select id="rzCommentSort" class="rz-comment-sort"><option value="top"'+(activeSort==="top"?" selected":"")+'>Top</option><option value="newest"'+(activeSort==="newest"?" selected":"")+'>Newest</option></select><button type="button" id="rzCommentsClose" class="rz-comment-link">Close</button></div></header><div class="rz-comments-list">'+(comments.length?comments.map(function(c){return commentHtml(c,0);}).join(""):'<div class="rz-comments-empty">No comments yet. Be the first to comment.</div>')+'</div><form id="rzCommentForm" class="rz-comment-form" data-post-id="'+esc(postId)+'"><textarea id="rzCommentText" class="rz-textarea" maxlength="1000" placeholder="Write a comment..."></textarea><div class="rz-comment-submit-row"><div id="rzCommentStatus" class="rz-error" role="alert"></div><button type="submit" class="rz-btn primary">Comment</button></div></form></section>';
@@ -1235,6 +1259,7 @@ async function openComments(postId,sortMode){
       e.preventDefault();var text=wrap.querySelector("#rzCommentText").value.trim();if(!text)return;
       try{var parentId=wrap.querySelector("#rzCommentForm").getAttribute("data-comment-parent")||null;await api("/api/v2/posts/"+encodeURIComponent(postId)+"/comment",{method:"POST",body:JSON.stringify({text:text,parentId:parentId})});await openComments(postId,activeSort);}catch(err){wrap.querySelector("#rzCommentStatus").textContent=err.message;}
     };
+    wrap.querySelectorAll("[data-report-comment]").forEach(function(button){button.onclick=function(){openReportDialog("comment",button.getAttribute("data-report-comment"));};});
     wrap.querySelectorAll("[data-comment-action]").forEach(function(button){button.onclick=async function(){var action=button.getAttribute("data-comment-action"),commentId=button.getAttribute("data-comment-id");if(action==="delete"&&!window.confirm("Delete this comment and its replies?"))return;button.disabled=true;try{await api("/api/v2/posts/"+encodeURIComponent(postId)+"/comments/"+encodeURIComponent(commentId)+"/action",{method:"POST",body:JSON.stringify({action:action})});await openComments(postId,activeSort);load();}catch(error){button.disabled=false;wrap.querySelector("#rzCommentStatus").textContent=error.message||"Comment action could not be completed.";}};});
      if(window.RIZORA_VOICE_WIRE)window.RIZORA_VOICE_WIRE();
     wrap.querySelectorAll("[data-comment-reply]").forEach(function(btn){btn.onclick=function(){
@@ -1308,6 +1333,33 @@ function wire(){
     document.querySelectorAll("[data-open-post]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-open-post"),pools=[state.feed,state.discover&&state.discover.posts,state.hashtagDetail&&state.hashtagDetail.posts,state.search&&state.search.posts];state.focusedPostId=id;state.focusedPost=null;pools.forEach(function(pool){(Array.isArray(pool)?pool:[]).forEach(function(item){if(String(item.id)===String(id))state.focusedPost=item;});});state.discoverCategory="for-you";state.feedTab="trending";state.activeHashtag="";state.hashtagDetail=null;state.query="";state.search=null;load();};});
     var loadMore=$("loadMoreDiscover");if(loadMore)loadMore.onclick=loadMoreDiscover;
     document.querySelectorAll("[data-like]").forEach(function(b){b.onclick=function(){api("/api/v2/posts/"+b.getAttribute("data-like")+"/like",{method:"POST"}).then(load).catch(function(e){toast(e.message);});}});
+    document.querySelectorAll("[data-post-double-like]").forEach(function(card){
+      card.ondblclick=async function(event){
+        if(event.target&&event.target.closest&&event.target.closest("button,a,input,textarea,select,audio,video,[controls]"))return;
+        if(card.__rzDoubleLikeAt&&Date.now()-card.__rzDoubleLikeAt<900)return;
+        card.__rzDoubleLikeAt=Date.now();
+        try{await api("/api/v2/posts/"+encodeURIComponent(card.getAttribute("data-post-double-like"))+"/like",{method:"POST"});card.classList.remove("rz-double-liked");void card.offsetWidth;card.classList.add("rz-double-liked");toast("Post liked.");await load();}
+        catch(error){toast(error.message||"Could not like this post.");}
+      };
+    });
+    document.querySelectorAll("[data-report-post]").forEach(function(button){button.onclick=function(){openReportDialog("post",button.getAttribute("data-report-post"));};});
+    document.querySelectorAll("[data-download-post]").forEach(function(button){
+      button.onclick=async function(){
+        var url=button.getAttribute("data-download-url")||"";if(!url)return;
+        var original=button.textContent;button.disabled=true;button.textContent="Preparing…";
+        try{
+          var parsed=new URL(url,location.origin),sameOrigin=parsed.origin===location.origin,headers={};
+          if(sameOrigin&&window.RIZORA_API_HEADERS)headers=window.RIZORA_API_HEADERS();
+          var response=await fetch(parsed.href,{method:"GET",credentials:sameOrigin?"include":"omit",headers:headers});
+          if(!response.ok)throw new Error("The media host did not allow this download.");
+          var blob=await response.blob(),objectUrl=URL.createObjectURL(blob),link=document.createElement("a");
+          var extension=(parsed.pathname.match(/\\.([a-z0-9]{2,5})$/i)||[])[1]||"bin";
+          link.href=objectUrl;link.download="rizora-"+button.getAttribute("data-download-post")+"."+extension;
+          document.body.appendChild(link);link.click();link.remove();setTimeout(function(){URL.revokeObjectURL(objectUrl);},1500);
+        }catch(error){toast(error.message||"Download failed. Try opening the media in a new tab.");}
+        finally{button.disabled=false;button.textContent=original;}
+      };
+    });
     document.querySelectorAll("[data-comment]").forEach(function(b){b.onclick=function(){openComments(b.getAttribute("data-comment"));};});
     document.querySelectorAll("[data-save]").forEach(function(b){b.onclick=function(){api("/api/v2/posts/"+b.getAttribute("data-save")+"/save",{method:"POST"}).then(load).catch(function(e){toast(e.message);});}});
     document.querySelectorAll("[data-poll-vote]").forEach(function(b){b.onclick=function(){api("/api/v2/polls/"+encodeURIComponent(b.getAttribute("data-poll-vote"))+"/vote",{method:"POST",body:JSON.stringify({optionId:b.getAttribute("data-poll-option")})}).then(load).catch(function(e){toast(e.message);});}});

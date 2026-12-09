@@ -391,3 +391,48 @@ html:root[data-rizora-theme] :is(.rz-btn.primary,.rz-btn-primary,.rzs-btn-primar
 html:root[data-rizora-theme] :is(a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible) {
   outline-color: var(--rzt-accent) !important;
 }
+
+/* Pinned public header and shared violet actions. */
+#rzPublicLanding { overflow-x: clip !important; overflow-y: visible !important; }
+#rzPublicLanding > .rz-public-nav {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1000 !important;
+  isolation: isolate;
+  background: rgba(10, 8, 20, .94) !important;
+  border-bottom: 1px solid rgba(167, 139, 250, .22) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .22);
+}
+#rzPublicLanding > .rz-public-nav .rz-public-brand { color: #fff !important; }
+#rzPublicLanding > .rz-public-nav .rz-public-brand img { filter: none !important; mix-blend-mode: normal !important; flex: 0 0 auto; }
+#rzPublicLanding > .rz-public-nav .rz-public-status { color: #c4b5fd !important; }
+#rzPublicLanding > .rz-public-nav .rz-public-status i { background: #a78bfa !important; box-shadow: 0 0 16px rgba(167,139,250,.65) !important; }
+#rzPublicLanding > .rz-public-nav .rz-public-nav-actions .rz-btn:not(.primary) {
+  background: rgba(255,255,255,.045) !important; border: 1px solid rgba(255,255,255,.16) !important; color: #fff !important;
+}
+#rzPublicLanding > .rz-public-nav .rz-public-nav-actions .rz-btn.primary {
+  background: linear-gradient(135deg,#6d28d9,#9333ea 55%,#a855f7) !important;
+  border: 1px solid rgba(196,181,253,.32) !important; color: #fff !important;
+  box-shadow: 0 8px 26px rgba(109,40,217,.28) !important;
+}
+#rzPublicLanding > .rz-public-nav :is(button,a) { touch-action: manipulation; }
+html[data-rizora-theme] body :is(.rz-btn.primary,.rz-btn-primary,.rzs-btn-primary,.rzs-generate,
+.rzp-play,#rzpPlayPause,.rz-create-post,.rz-mobile-nav button.active,.rz-nav button.active,
+.rz-tabs button.active,.rz-profile-tabs button.active,.rz-music-actions .rz-btn.primary) {
+  background: linear-gradient(135deg,#6d28d9,#9333ea 55%,#a855f7) !important;
+  background-color: #7c3aed !important; border-color: rgba(196,181,253,.42) !important; color: #fff !important;
+}
+html[data-rizora-theme] body :is(.rz-kicker,.rz-tag,.rz-ai-listen,.rz-ai-message-user .rz-ai-message-head,
+.rz-ai-suggestions button span,.rz-ai-media-details>summary,.rzp-status,.rzp-search-caption) { color: var(--rzt-accent) !important; }
+html[data-rizora-theme] body :is(.rz-profile-theme-buttons button.active,.rz-profile-wallpaper-buttons button.active,
+.rz-input:focus,.rz-textarea:focus,select:focus) {
+  border-color: var(--rzt-accent) !important; box-shadow: 0 0 0 3px rgba(139,92,246,.18) !important;
+}
+[data-post-double-like].rz-double-liked { animation: rzPostDoubleLike .42s ease-out; }
+@keyframes rzPostDoubleLike { 0%{transform:scale(1)} 42%{transform:scale(1.012)} 100%{transform:scale(1)} }
+.rz-report-dialog { width:min(520px,100%); }
+.rz-report-dialog .rz-section-title { align-items:center; }
+.rz-report-dialog .rz-input,.rz-report-dialog .rz-textarea { margin:7px 0 14px; }
+.rz-report-dialog .rz-error { min-height:18px; }

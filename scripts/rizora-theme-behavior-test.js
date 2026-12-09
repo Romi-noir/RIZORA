@@ -51,4 +51,9 @@ for(const [file,selector,token] of themeSurfaceChecks){
 for(const token of ['--rz-theme-accent: var(--rzt-accent)','--rz-action-bg: #6d28d9','--purple: var(--rzt-accent)','--rz-studio-purple: var(--rzt-accent)','--rz-green: var(--rzt-accent)']){
   assert.ok(themeCss.includes(token),'shared theme alias '+token+' must be restored');
 }
+// The public navigation stays pinned and does not trap the scroll-driven first-visit 3D stage.
+assert.match(themeCss, /#rzPublicLanding > \.rz-public-nav\s*\{[\s\S]*?position:\s*sticky\s*!important;[\s\S]*?top:\s*0\s*!important;/);
+assert.match(themeCss, /#rzPublicLanding\s*\{[^}]*overflow-x:\s*clip\s*!important;[^}]*overflow-y:\s*visible\s*!important;/);
+assert.ok(themeCss.includes("#rzPublicLanding > .rz-public-nav .rz-public-brand img { filter: none !important;"), "the official RIZORA logo must not be recoloured");
+assert.ok(themeCss.includes("background: linear-gradient(135deg,#6d28d9,#9333ea 55%,#a855f7) !important;"), "shared primary controls must use the violet RIZORA accent");
 console.log('RIZORA theme behavior: PASS');

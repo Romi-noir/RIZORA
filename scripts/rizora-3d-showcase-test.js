@@ -225,7 +225,7 @@ function testDesktopStagesAndCleanup() {
 function testResponsiveWiringAndContent() {
   assert.match(index, /rizora-3d-showcase\.css[^>]+media="\(min-width: 981px\) and \(hover: hover\) and \(pointer: fine\)"/);
   assert.ok(index.includes("rizora-3d-showcase.css?v=20261209-desktop-first-visit-fix"), "The first-visit 3D stylesheet must use a new cache version.");
-  assert.ok(index.includes("rizora-v2.js?v=20261209-desktop-first-visit-fix"), "The first-visit gate must ship with a cache-busted app script.");
+  assert.ok(index.includes("rizora-v2.js?v=20261209-auth-public-shell-report"), "The first-visit gate must ship with a cache-busted app script.");
   assert.match(css, /#rzShowcase\s*\{\s*display:\s*none\s*!important;/);
   assert.match(css, /@media\s*\(min-width:\s*981px\)\s*and\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/);
   assert.match(css, /height:\s*400vh;/, "the first-visit experience must retain its scroll-driven stages");

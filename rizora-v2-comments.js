@@ -10,6 +10,55 @@ function commentRow(db,comment,post){const author=(db.users||[]).find(function(u
 async function handleRizoraComments(ctx){
   const db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req),url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();
   ensureCommentControls(db);
+  db.rzV2.reports = Array.isArray(db.rzV2.reports) ? db.rzV2.reports : [];
+  if (path === "/api/v2/reports" && method === "POST") {
+    if (!user) { ctx.sendError(res, 401, "Authentication required."); return true; }
+    let payload;
+    try { payload = await readBody(req); } catch (error) { ctx.sendError(res, 400, error.message); return true; }
+    const targetType = ctx.cleanString(payload.targetType, 16).toLowerCase();
+    const targetId = ctx.cleanString(payload.targetId, 100);
+    const reason = ctx.cleanString(payload.reason, 40).toLowerCase();
+    const details = ctx.cleanString(payload.details, 500);
+    const allowedReasons = ["spam","harassment","hate","nudity","violence","misinformation","copyright","impersonation","other"];
+    if (!["post","comment"].includes(targetType) || !targetId || !allowedReasons.includes(reason)) { ctx.sendError(res, 400, "Choose a valid report reason and content item."); return true; }
+    let post = null, comment = null;
+    if (targetType === "post") post = (db.rzV2.posts || []).find(item => item.id === targetId && item.deleted !== true) || null;
+    else { comment = (db.rzV2.comments || []).find(item => item.id === targetId) || null; if (comment) post = (db.rzV2.posts || []).find(item => item.id === comment.postId && item.deleted !== true) || null; }
+    if (!post || (targetType === "comment" && !comment)) { ctx.sendError(res, 404, "The content you are reporting could not be found."); return true; }
+    const targetOwnerId = targetType === "post" ? post.userId : comment.userId;
+    if (String(targetOwnerId) === String(user.id)) { ctx.sendError(res, 409, "You cannot report your own content."); return true; }
+    const existing = db.rzV2.reports.find(item => item.reporterId === user.id && item.targetType === targetType && item.targetId === targetId && item.status === "pending");
+    if (existing) { ctx.sendJSON(res, 200, {success:true,duplicate:true,reportId:existing.id,status:existing.status}); return true; }
+    const report = {id:ctx.uid("report_"),reporterId:user.id,targetType,targetId,postId:post.id,targetOwnerId,reason,details,status:"pending",createdAt:new Date().toISOString()};
+    db.rzV2.reports.push(report); ctx.saveDB(db);
+    if (typeof ctx.audit === "function") ctx.audit(db, "content_report_submitted", user, {reportId:report.id,targetType,targetId,reason});
+    ctx.sendJSON(res, 201, {success:true,reportId:report.id,status:report.status}); return true;
+  }
+  if (path === "/api/v2/reports/moderation" && method === "GET") {
+    const canModerate = user && (user.role === "admin" || user.role === "super_admin" || (typeof ctx.isSuperAdmin === "function" && ctx.isSuperAdmin(user)));
+    if (!canModerate) { ctx.sendError(res, 403, "Moderator access required."); return true; }
+    const status = ctx.cleanString(url.searchParams.get("status") || "pending", 16).toLowerCase();
+    const reports = db.rzV2.reports.filter(item => status === "all" || item.status === status).slice().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0,200).map(item => {
+      const targetPost = (db.rzV2.posts || []).find(post => post.id === item.postId) || null;
+      const targetComment = item.targetType === "comment" ? (db.rzV2.comments || []).find(comment => comment.id === item.targetId) || null : null;
+      const reporter = (db.users || []).find(row => row.id === item.reporterId) || null;
+      return Object.assign({}, item, {reporter:reporter?{id:reporter.id,username:reporter.username,displayName:reporter.displayName||reporter.username}:null,targetPreview:String(targetComment&&targetComment.text||targetPost&&targetPost.text||"").slice(0,240)});
+    });
+    ctx.sendJSON(res, 200, {success:true,reports}); return true;
+  }
+  const reportReview = path.match(/^\/api\/v2\/reports\/([^/]+)\/review$/);
+  if (reportReview && method === "POST") {
+    const canModerate = user && (user.role === "admin" || user.role === "super_admin" || (typeof ctx.isSuperAdmin === "function" && ctx.isSuperAdmin(user)));
+    if (!canModerate) { ctx.sendError(res, 403, "Moderator access required."); return true; }
+    let payload; try { payload = await readBody(req); } catch (error) { ctx.sendError(res, 400, error.message); return true; }
+    const report = db.rzV2.reports.find(item => item.id === decodeURIComponent(reportReview[1]));
+    if (!report) { ctx.sendError(res, 404, "Report not found."); return true; }
+    const status = ctx.cleanString(payload.status, 16).toLowerCase();
+    if (!["resolved","dismissed"].includes(status)) { ctx.sendError(res, 400, "Choose resolved or dismissed."); return true; }
+    report.status = status; report.reviewedAt = new Date().toISOString(); report.reviewedBy = user.id; report.reviewNotes = ctx.cleanString(payload.notes, 500);
+    ctx.saveDB(db); if (typeof ctx.audit === "function") ctx.audit(db, "content_report_reviewed", user, {reportId:report.id,status});
+    ctx.sendJSON(res, 200, {success:true,report}); return true;
+  }
   const postCommentAction=path.match(/^\/api\/v2\/posts\/([^/]+)\/comments\/([^/]+)\/action$/);
   if(postCommentAction&&method==="POST"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
