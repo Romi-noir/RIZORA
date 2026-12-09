@@ -20,7 +20,7 @@ function loadDesktopShowcase(){
     section.classList.remove("rz-showcase-fallback");
     section.style.setProperty("display","none","important");
   }
-  if(!showIntro){hideShowcase();return;}
+  if(!showIntro){window.__RIZORA_3D_SHOWCASE_LOADER=hideShowcase;hideShowcase();return;}
 
   var introSeen=false,observer=null;
   function rememberIntro(){
@@ -102,7 +102,7 @@ function loadDesktopShowcase(){
   update();
 }
 
-window.RIZORA_LIVE_USERS=[]
+window.RIZORA_LIVE_USERS=[];
 
 function loadRizoraLivePresence(){
   fetch(API+"/api/v2/live/status")
