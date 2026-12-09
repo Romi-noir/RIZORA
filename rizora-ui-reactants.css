@@ -1,36 +1,69 @@
-/* RIZORA UI reactants: accessible, low-risk interaction primitives. */
-#seoLanding {
-  min-height: 100vh;
-  min-height: 100dvh;
+/* RIZORA INTERACTIVE REACTANTS & SKELETON LOADERS */
+:root {
+  --rz-brand-purple: #9b51e0;
+  --rz-brand-purple-glow: rgba(168, 85, 247, .7);
+  --rz-brand-purple-deep: rgba(126, 34, 206, .25);
+  --rz-ease-spring: cubic-bezier(.18, .89, .32, 1.28);
+  --rz-ease-smooth: cubic-bezier(.2, .8, .2, 1);
 }
+#seoLanding { min-height: 100vh; min-height: 100dvh; }
 
 html[data-rizora-theme] :where(
-  a[href],
-  button,
-  [role="button"],
-  input,
-  select,
-  textarea,
+  a[href], button, [role="button"], input, select, textarea,
   [tabindex]:not([tabindex="-1"])
 ):focus-visible {
   outline: 2px solid #8b5cf6;
   outline-offset: 3px;
 }
-
 html[data-rizora-theme] :where(button, a[href], [role="button"]) {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
+html[data-rizora-theme] :where(button:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
 
-html[data-rizora-theme] :where(button:disabled, [aria-disabled="true"]) {
-  cursor: not-allowed;
+/* Button reactants */
+.rz-btn {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s var(--rz-ease-smooth), box-shadow .16s var(--rz-ease-smooth),
+    background .2s ease, border-color .2s ease;
 }
+.rz-btn:active { transform: scale(.96); }
+@media (hover: hover) and (pointer: fine) {
+  .rz-btn:hover { transform: translateY(-1.5px); box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .rz-btn.primary:hover { box-shadow: 0 0 24px rgba(168,85,247,.35); }
+}
+.rz-btn.is-loading { pointer-events: none; opacity: .88; }
+
+/* Skeleton shimmer */
+.rz-skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,.04) 25%, rgba(255,255,255,.09) 50%, rgba(255,255,255,.04) 75%);
+  background-size: 200% 100%;
+  border-radius: 8px;
+  animation: rzSkeletonSweep 1.6s ease-in-out infinite;
+}
+.rz-skeleton-card { height: 180px; border: 1px solid rgba(255,255,255,.06); border-radius: 16px; }
+.rz-skeleton-avatar { width: 48px; height: 48px; border-radius: 50%; }
+.rz-skeleton-text { height: 14px; margin: 6px 0; border-radius: 6px; }
+.rz-skeleton-text.short { width: 45%; }
+@keyframes rzSkeletonSweep { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* Audio meter */
+.rz-audio-reactive-bar { display: inline-flex; align-items: center; gap: 3px; height: 20px; }
+.rz-audio-reactive-bar span {
+  width: 3px; height: 100%; background: var(--rz-brand-purple, #9b51e0);
+  border-radius: 3px; animation: rzAudioBounce .9s ease-in-out infinite alternate;
+}
+.rz-audio-reactive-bar span:nth-child(2) { height: 75%; animation-delay: .15s; }
+.rz-audio-reactive-bar span:nth-child(3) { height: 40%; animation-delay: .3s; }
+.rz-audio-reactive-bar span:nth-child(4) { height: 90%; animation-delay: .45s; }
+.rz-audio-reactive-bar span:nth-child(5) { height: 60%; animation-delay: .6s; }
+@keyframes rzAudioBounce { 0% { transform: scaleY(.25); } 100% { transform: scaleY(1); } }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-rizora-theme] :where(a[href], button, [role="button"]) {
-    scroll-behavior: auto;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    scroll-behavior: auto; animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important;
   }
+  .rz-skeleton, .rz-audio-reactive-bar span { animation: none !important; }
 }
