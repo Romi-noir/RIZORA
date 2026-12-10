@@ -139,7 +139,8 @@ function normalizeLyricsSearch(payload) {
       albumName: clean(item.albumName, 180),
       duration: Math.max(0, Number(item.duration) || 0),
       instrumental: item.instrumental === true,
-      hasSyncedLyrics: Boolean(item.syncedLyrics),
+      hasPlainLyrics: item.hasPlainLyrics === true || Boolean(item.plainLyrics),
+      hasSyncedLyrics: item.hasSyncedLyrics === true || Boolean(item.syncedLyrics),
       hasWordSync: item.hasWordSync === true
     };
   }).filter(item => item.trackName && item.artistName);
@@ -257,8 +258,8 @@ function createMusicSourcesHandler(options = {}) {
       error.retryAfterSeconds = allowance.retryAfterSeconds;
       throw error;
     }
-    const endpoint = new URL("/api/search", LRCLIB_BASE);
-    endpoint.searchParams.set("q", query);
+    const endpoint = new URL("/api/v2/search", LRCLIB_BASE);
+    endpoint.searchParams.set("track_name", query);
     const payload = await scheduleLrclib(() => fetchJson(endpoint.toString(), lrclibHeaders()));
     const result = normalizeLyricsSearch(payload);
     cacheSet(lrclibCache, cacheKey, result, 10 * 60 * 1000);
