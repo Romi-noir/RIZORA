@@ -12,6 +12,10 @@ function approvedForCommercialMusicBrainz(env = process.env) {
   return /^(1|true|yes|approved)$/i.test(String(env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED || "").trim());
 }
 
+function approvedForLyricsDisplay(env = process.env) {
+  return /^(1|true|yes|approved)$/i.test(String(env.LRCLIB_LYRICS_DISPLAY_APPROVED || "").trim());
+}
+
 function retryAfterSeconds(header) {
   const value = String(header || "").trim();
   if (!value) return 5;
@@ -307,7 +311,8 @@ function createMusicSourcesHandler(options = {}) {
           lrclib: {
             enabled: true,
             registered: Boolean(clean(env.LRCLIB_API_KEY, 500)),
-            apiKeyRequired: false
+            apiKeyRequired: false,
+            lyricsDisplayEnabled: approvedForLyricsDisplay(env)
           }
         }
       }) || true;
@@ -348,6 +353,9 @@ function createMusicSourcesHandler(options = {}) {
     }
 
     if (path === "/api/music/lyrics/get") {
+      if (!approvedForLyricsDisplay(env)) {
+        return sendError(res, 403, "In-app lyrics display is disabled until RIZORA confirms the required content rights.");
+      }
       const trackName = clean(url.searchParams.get("track_name"), 180);
       const artistName = clean(url.searchParams.get("artist_name"), 160);
       const albumName = clean(url.searchParams.get("album_name"), 180);
