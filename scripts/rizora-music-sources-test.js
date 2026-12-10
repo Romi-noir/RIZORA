@@ -90,7 +90,7 @@ async function run() {
   let call = context("/api/music/musicbrainz/search?q=Example");
   await disabled(call.ctx);
   assert.equal(call.result.status, 503);
-  assert.equal(call.result.body.code, "MUSICBRAINZ_COMMERCIAL_APPROVAL_REQUIRED");
+  assert.equal(call.result.body.code, "MUSIC_METADATA_COMMERCIAL_APPROVAL_REQUIRED");
 
   const enabled = createMusicSourcesHandler({
     env: { MUSICBRAINZ_COMMERCIAL_USE_APPROVED: "true" },
@@ -159,6 +159,7 @@ async function run() {
   await lyricsHandler(call.ctx);
   assert.equal(call.result.status, 200);
   assert.equal(call.result.body.results[0].trackName, "Example Song");
+  assert.equal(Object.prototype.hasOwnProperty.call(call.result.body, "provider"), false);
   assert.equal(Object.prototype.hasOwnProperty.call(call.result.body.results[0], "plainLyrics"), false);
   assert.match(fetchCalls[0].headers["User-Agent"], /RIZORA-test/);
 
@@ -166,6 +167,7 @@ async function run() {
   await lyricsHandler(call.ctx);
   assert.equal(call.result.status, 200);
   assert.equal(call.result.body.lyrics.plainLyrics, "Example lyrics");
+  assert.equal(Object.prototype.hasOwnProperty.call(call.result.body, "provider"), false);
   const getUrl = new URL(fetchCalls[1].url);
   assert.equal(getUrl.searchParams.get("duration"), "187");
   assert.equal(getUrl.searchParams.get("artist_name"), "Example Artist");
