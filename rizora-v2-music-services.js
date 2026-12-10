@@ -6,6 +6,9 @@ const LYRICS_CACHE = new Map();
 const METADATA_CACHE = new Map();
 let musicBrainzQueue = Promise.resolve();
 let musicBrainzLastRequestAt = 0;
+let lrclibQueue = Promise.resolve();
+let lrclibLastRequestAt = 0;
+let lrclibBlockedUntil = 0;
 
 function clean(value, max) {
   return String(value == null ? "" : value)
@@ -89,6 +92,7 @@ async function fetchJson(url, options) {
   if (!response.ok) {
     const error = new Error("Upstream request failed.");
     error.status = response.status;
+    error.retryAfter = response.headers && typeof response.headers.get === "function" ? response.headers.get("retry-after") : null;
     throw error;
   }
   return response.json();
@@ -229,6 +233,44 @@ function lrclibRecord(record) {
   };
 }
 
+
+function lrclibRequest(endpoint) {
+  const run = lrclibQueue.then(async () => {
+    const now = Date.now();
+    if (now < lrclibBlockedUntil) {
+      const error = new Error("Lyrics service is temporarily rate-limited.");
+      error.status = 429;
+      throw error;
+    }
+    const wait = Math.max(0, 350 - (now - lrclibLastRequestAt));
+    if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+    lrclibLastRequestAt = Date.now();
+    try {
+      return await fetchJson(endpoint, {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "RIZORA/8.1.0 (https://rizora.com.ng)"
+        }
+      });
+    } catch (error) {
+      if (error.status === 429) {
+        const raw = String(error.retryAfter || "").trim();
+        const numeric = Number(raw);
+        const parsedDate = Date.parse(raw);
+        const retryMs = Number.isFinite(numeric) && numeric > 0
+          ? numeric * 1000
+          : Number.isFinite(parsedDate)
+            ? Math.max(1000, parsedDate - Date.now())
+            : 5000;
+        lrclibBlockedUntil = Date.now() + Math.min(retryMs, 300000);
+      }
+      throw error;
+    }
+  });
+  lrclibQueue = run.catch(() => {});
+  return run;
+}
+
 async function lookupLyrics(url) {
   const track = clean(url.searchParams.get("track"), 160);
   const artist = clean(url.searchParams.get("artist"), 120);
@@ -249,9 +291,7 @@ async function lookupLyrics(url) {
   if (duration > 0 && duration <= 3600) exact.searchParams.set("duration", String(duration));
   let record = null;
   try {
-    record = await fetchJson(exact, {
-      headers: { Accept: "application/json", "User-Agent": "RIZORA/8.1.0 (https://rizora.com.ng)" }
-    });
+    record = await lrclibRequest(exact);
   } catch (error) {
     if (error.status !== 404) throw error;
   }
@@ -260,9 +300,7 @@ async function lookupLyrics(url) {
     search.searchParams.set("track_name", track);
     search.searchParams.set("artist_name", artist);
     if (album) search.searchParams.set("album_name", album);
-    const payload = await fetchJson(search, {
-      headers: { Accept: "application/json", "User-Agent": "RIZORA/8.1.0 (https://rizora.com.ng)" }
-    });
+    const payload = await lrclibRequest(search);
     const rows = Array.isArray(payload) ? payload : [];
     const normalize = value => clean(value, 160).toLowerCase();
     record = rows.find(item => normalize(item.trackName || item.name) === normalize(track) && normalize(item.artistName) === normalize(artist))
@@ -373,7 +411,7 @@ async function handleRizoraMusicServices(ctx) {
       if (!lyrics) ctx.sendError(ctx.res, 404, "Lyrics are not available for this track yet.");
       else ctx.sendJSON(ctx.res, 200, { success: true, lyrics: lyrics });
     } catch (error) {
-      ctx.sendError(ctx.res, error.status === 400 ? 400 : 502, error.status === 400 ? error.message : "Lyrics are temporarily unavailable.");
+      ctx.sendError(ctx.res, error.status === 400 ? 400 : error.status === 429 ? 429 : 502, error.status === 400 ? error.message : error.status === 429 ? "Lyrics are temporarily rate-limited. Please retry later." : "Lyrics are temporarily unavailable.");
     }
     return true;
   }
