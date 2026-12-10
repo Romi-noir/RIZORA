@@ -39,7 +39,7 @@ async function readJson(response) {
 async function createStemPrediction(audioUrl, options = {}) {
   const config = replicateConfig(options.env || process.env);
   const parsed = new URL(String(audioUrl || ""));
-  const supabaseUrl = String((options.env || process.env).SUPABASE_URL || "").trim().replace(/\\/+$/, "");
+  const supabaseUrl = String((options.env || process.env).SUPABASE_URL || "").trim().replace(/\/+$/, "");
   let supabaseOrigin = "";
   try { supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : ""; } catch (_) {}
   const isCloudinary = parsed.hostname === "res.cloudinary.com";
