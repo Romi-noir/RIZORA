@@ -410,9 +410,18 @@ async function handleRizoraMedia(ctx){
         const objectPath=String(user.id).replace(/[^a-zA-Z0-9_-]/g,"")+"/"+id+"."+extFor(mimeType,filename);
         providerIntent=await createPrivateUploadIntent({objectPath});
         providerData={bucket:providerIntent.bucket,objectPath};
-      }else{
+      }else if(integrationStatus().publicStorage){
         providerIntent=createCloudinaryUploadIntent({id,ownerId:user.id,mimeType});
         providerData={publicId:providerIntent.publicId,resourceType:providerIntent.resourceType};
+      }else if(integrationStatus().privateStorage){
+        // Public assets can use the private bucket as a durable origin: the RIZORA
+        // media route only streams them anonymously after the database marks the
+        // asset as attached to an active public post, story, profile or catalog item.
+        const objectPath=String(user.id).replace(/[^a-zA-Z0-9_-]/g,"")+"/"+id+"."+extFor(mimeType,filename);
+        providerIntent=await createPrivateUploadIntent({objectPath});
+        providerData={bucket:providerIntent.bucket,objectPath};
+      }else{
+        throw Object.assign(new Error("Public media storage is not configured. Add Cloudinary or configure Supabase private storage."),{status:503});
       }
     }catch(error){sendError(res,error.status||503,error.message||"Media storage is not ready yet.");return true;}
     const intent={id:uploadId,mediaId:id,userId:user.id,filename:safeName(filename),mimeType,size,provider:providerIntent.provider,providerData,createdAt:new Date().toISOString()};
