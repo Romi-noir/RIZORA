@@ -33,8 +33,8 @@ async function main() {
 
   process.env.JAMENDO_CLIENT_ID = "test-jamendo-client";
   process.env.AUDIUS_API_KEY = "test-audius-key";
-  process.env.JAMENDO_PLAY_APPROVED = "true";
-  process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = "true";
+  process.env.JAMENDO_PLAY_APPROVED = "false";
+  process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = "false";
 
   global.fetch = async (input, options) => {
     const url = new URL(String(input));
@@ -129,6 +129,13 @@ async function main() {
   };
 
   try {
+    const jamendoBlocked = await request("/api/music/jamendo/search?q=blocked", "127.0.0.70");
+    assert.strictEqual(jamendoBlocked.status, 503, "The licensed catalog must stay disabled until commercial/branding approval is explicit.");
+    const metadataBlocked = await request("/api/music/metadata/search?title=blocked", "127.0.0.69");
+    assert.strictEqual(metadataBlocked.status, 503, "Commercial metadata lookup must stay disabled until permission is explicit.");
+    assert.strictEqual(calls.some(call => call.url.hostname === "api.jamendo.com" || call.url.hostname === "musicbrainz.org"), false, "Disabled services must not receive upstream requests.");
+    process.env.JAMENDO_PLAY_APPROVED = "true";
+    process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = "true";
     const search = await request("/api/music/search?q=night%20drive", "127.0.0.71");
     assert.strictEqual(search.status, 200);
     assert.strictEqual(search.data.success, true);
