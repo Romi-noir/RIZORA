@@ -202,10 +202,14 @@ assert(!core.includes('removeAttribute("data-rizora-theme")') && core.includes("
 assert(communityFixes.includes("rizora_app_wallpaper") && communityFixes.includes("Soft texture"),"Global monochrome wallpaper controls are missing.");
 assert(music.includes('path==="/api/music/audius/search"') && music.includes("https://api.audius.co/v1/tracks/search"),"Read-only Audius search is not wired through the backend.");
 assert(player.includes("/api/music/audius/search") && !/spotify/i.test(source+music+player),"Music player must use Audius instead of Spotify.");
-assert(sw.includes("v80-legal-violet-3d") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
+assert(sw.includes("v81-player-queue-glass") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
 for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3","rizora-ad-3-orekelewa.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
 assert(player.includes("startsSinceAd>=2") && player.includes("userGetsAdFree") && player.includes("playAd()"),"Non-subscriber audio ad scheduling is missing.");
 assert(player.includes("control.disabled=player.isAd") && core.includes("window.RIZORA_PLAYER.isAd"),"A listener can skip or close the player before a required audio ad finishes.");
+assert(player.includes("function moveQueue") && player.includes("function removeQueue") && player.includes("function clearQueue") && player.includes("function previousTrack"),"Editable queue controls or playback history are missing.");
+assert(player.includes("repeatMode===\"one\"") && player.includes("repeatMode===\"all\"") && player.includes("function toggleShuffle"),"Shuffle and repeat modes are not fully implemented.");
+assert(core.includes("rzpQueueClear") && core.includes("rzpQueueCount") && player.includes("data-rzp-queue-remove") && player.includes("data-rzp-queue-down"),"The player queue controls are not mounted.");
+assert(read("scripts/rizora-player-queue-test.js").includes("RIZORA player queue regression tests"),"Player queue regression tests are missing.");
 assert(read("rizora-v2-ads-ui.js").includes("rizora-video-ad.mp4"),"RIZORA video media ad is not wired into the feed.");
 
 const verifiedPath=/verifiedBadgeUrl/;
