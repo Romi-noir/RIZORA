@@ -60,26 +60,31 @@ async function main() {
     if (url.hostname === "api.jamendo.com") {
       assert.strictEqual(url.searchParams.get("client_id"), "test-jamendo-client");
       assert.strictEqual(url.searchParams.get("audioformat"), "mp32");
-      const allowed = url.searchParams.get("search").toLowerCase().indexOf("allowed") >= 0;
-      return {
-        ok: true,
-        json: async () => ({
-          results: [{
-            id: allowed ? "jamendo-allowed" : "jamendo-preview",
-            name: allowed ? "Allowed Track" : "Preview Track",
-            artist_name: "Independent Artist",
-            album_name: "First Light",
-            album_image: "https://cdn.example/j.jpg",
-            audio: "https://cdn.jamendo.example/preview.mp3",
-            audiodownload: allowed ? "https://cdn.jamendo.example/download.mp3" : "",
-            audiodownload_allowed: allowed,
-            license_ccurl: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
-            duration: 194,
-            releasedate: "2024-06-01",
-            musicinfo: { tags: { genres: ["Electronic"] } }
-          }]
-        })
+      const query = url.searchParams.get("search").toLowerCase();
+      const allowed = query.indexOf("allowed") >= 0;
+      const baseTrack = {
+        id: allowed ? "jamendo-allowed" : "jamendo-preview",
+        name: allowed ? "Allowed Track" : "Preview Track",
+        artist_name: "Independent Artist",
+        album_name: "First Light",
+        album_image: "https://cdn.example/j.jpg",
+        audio: "https://cdn.jamendo.example/preview.mp3",
+        audiodownload: allowed ? "https://cdn.jamendo.example/download.mp3" : "",
+        audiodownload_allowed: allowed,
+        license_ccurl: "https://creativecommons.org/licenses/by-sa/4.0/",
+        duration: 194,
+        releasedate: "2024-06-01",
+        musicinfo: { tags: { genres: ["Electronic"] } }
       };
+      const results = [baseTrack];
+      if (query.indexOf("noncommercial") >= 0) {
+        results.push(Object.assign({}, baseTrack, {
+          id: "jamendo-noncommercial",
+          name: "Noncommercial Track",
+          license_ccurl: "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+        }));
+      }
+      return { ok: true, json: async () => ({ results }) };
     }
 
     if (url.hostname === "lrclib.net") {
@@ -153,6 +158,10 @@ async function main() {
     assert.strictEqual(allowed.data.tracks[0].downloadable, true);
     assert.strictEqual(allowed.data.tracks[0].downloadUrl, "https://cdn.jamendo.example/download.mp3");
     assert(allowed.data.tracks[0].licenseUrl);
+    const commercialFilter = await request("/api/music/jamendo/search?q=night%20drive%20noncommercial", "127.0.0.75");
+    assert.strictEqual(commercialFilter.status, 200);
+    assert.strictEqual(commercialFilter.data.tracks.length, 1, "Non-commercial Creative Commons tracks must be excluded from this commercial catalogue.");
+    assert.strictEqual(commercialFilter.data.tracks[0].id, "stream_j_jamendo-preview");
 
     const lyrics = await request("/api/music/lyrics?track=Night%20Drive&artist=Sample%20Artist&album=First%20Light&duration=194", "127.0.0.73");
     assert.strictEqual(lyrics.status, 200);
