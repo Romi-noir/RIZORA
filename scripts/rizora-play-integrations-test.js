@@ -165,6 +165,10 @@ async function main() {
     assert.strictEqual(audiusTrack.copyrightNotice, "© Sample Artist");
     assert.strictEqual(audiusTrack.licenseLabel, "Open Music License (OML)");
     assert.match(audiusTrack.licenseUrl, /open-music-license\.pdf$/);
+    const audiusAlias = await request("/api/music/audius/search?q=night%20drive", "127.0.0.79");
+    assert.strictEqual(audiusAlias.status, 200);
+    assert.strictEqual(audiusAlias.data.tracks[0].providerName, "Audius");
+    assert.strictEqual(audiusAlias.data.tracks[0].providerTrackUrl, "https://audius.co/sample-artist/night-drive");
     const preview = search.data.tracks.find(track => track.id === "stream_j_jamendo-preview");
     assert(preview);
     assert.strictEqual(preview.downloadable, false);
