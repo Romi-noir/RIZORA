@@ -44,24 +44,26 @@ async function main() {
 
     if (url.hostname === "api.audius.co") {
       assert.strictEqual(options.headers["x-api-key"], "test-audius-key");
-      return {
-        ok: true,
-        json: async () => ({
-          data: [{
-            id: "audius-001",
-            title: "Night Drive",
-            duration: 187,
-            genre: "Electronic",
-            artwork: { "480x480": "https://cdn.example/a.jpg" },
-            permalink: "https://audius.co/sample-artist/night-drive",
-            is_streamable: true,
-            is_stream_gated: false,
-            license: "open_music_license",
-            copyright_line: "© Sample Artist",
-            user: { name: "Sample Artist", permalink: "https://audius.co/sample-artist" }
-          }]
-        })
+      const query = url.searchParams.get("query").toLowerCase();
+      const baseTrack = {
+        id: "audius-001",
+        title: "Night Drive",
+        duration: 187,
+        genre: "Electronic",
+        artwork: { "480x480": "https://cdn.example/a.jpg" },
+        permalink: "https://audius.co/sample-artist/night-drive",
+        is_streamable: true,
+        is_stream_gated: false,
+        license: "open_music_license",
+        copyright_line: "© Sample Artist",
+        user: { name: "Sample Artist", permalink: "https://audius.co/sample-artist" }
       };
+      const data = [baseTrack];
+      if (query.includes("noncommercial")) {
+        data.push(Object.assign({}, baseTrack, { id: "audius-nc", license: "cc_by_nc" }));
+        data.push(Object.assign({}, baseTrack, { id: "audius-gated", is_stream_gated: true }));
+      }
+      return { ok: true, json: async () => ({ data }) };
     }
 
     if (url.hostname === "api.jamendo.com") {
@@ -184,6 +186,8 @@ async function main() {
     assert.strictEqual(commercialFilter.status, 200);
     assert.strictEqual(commercialFilter.data.tracks.length, 1, "Non-commercial Creative Commons tracks must be excluded from this commercial catalogue.");
     assert.strictEqual(commercialFilter.data.tracks[0].id, "stream_j_jamendo-preview");
+    assert.strictEqual(commercialFilter.data.tracks.some(track => track.id === "stream_a_audius-nc"), false, "Audius alternative non-commercial tracks must not enter the commercial catalogue.");
+    assert.strictEqual(commercialFilter.data.tracks.some(track => track.id === "stream_a_audius-gated"), false, "Audius gated tracks must not be exposed as publicly playable.");
 
     const lyricsBlocked = await request("/api/music/lyrics?track=Night%20Drive&artist=Sample%20Artist", "127.0.0.76");
     assert.strictEqual(lyricsBlocked.status, 403, "Full lyrics must remain blocked until display rights are approved.");
