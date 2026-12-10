@@ -1118,7 +1118,8 @@ if(method==="GET" && stemStatusMatch){
  if(!["succeeded","failed","canceled"].includes(stem.status)){
   try{
    const prediction=await getStemPrediction(stem.predictionId);
-   stem.status=String(prediction.status||"processing");
+   const providerStatus=String(prediction.status||"processing");
+   stem.status=providerStatus==="succeeded"?"saving":providerStatus;
    stem.updatedAt=new Date().toISOString();
    if(stem.status==="succeeded"){
     const outputs=normalizeStemOutputs(prediction.output);
