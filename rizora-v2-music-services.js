@@ -100,6 +100,16 @@ function audiusLicenseDetails(item) {
   return null;
 }
 
+function audiusCopyrightNotice(item) {
+  return clean(
+    item && (
+      item.copyright_line || item.copyrightLine ||
+      item.producer_copyright_line || item.producerCopyrightLine
+    ),
+    240
+  );
+}
+
 function audiusTrackIsStreamable(item, apiKey) {
   const streamable = item && (item.is_streamable != null ? item.is_streamable : item.isStreamable);
   if (streamable != null && explicitlyFalse(streamable)) return false;
@@ -198,7 +208,8 @@ async function searchAudius(query) {
     item && item.id &&
     audiusTrackIsStreamable(item, apiKey) &&
     safeProviderUrl(item.permalink, "audius.co") &&
-    audiusLicenseDetails(item)
+    audiusLicenseDetails(item) &&
+    audiusCopyrightNotice(item)
   ).map(item => {
     const artwork = item.artwork && typeof item.artwork === "object"
       ? (item.artwork["480x480"] || item.artwork["150x150"] || item.artwork["1000x1000"])
@@ -208,12 +219,7 @@ async function searchAudius(query) {
       : item.artist_name;
     const duration = Math.max(0, Math.floor(Number(item.duration) || 0));
     const license = audiusLicenseDetails(item);
-    const copyrightNotice = clean(
-      item.copyright_line || item.copyrightLine ||
-      item.producer_copyright_line || item.producerCopyrightLine ||
-      (item.user && (item.user.copyright_line || item.user.copyrightLine)),
-      240
-    ) || ("© " + (clean(artist, 120) || "Unknown artist"));
+    const copyrightNotice = audiusCopyrightNotice(item);
     return {
       id: "stream_a_" + clean(item.id, 100),
       title: clean(item.title, 160) || "Untitled track",
