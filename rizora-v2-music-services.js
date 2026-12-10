@@ -519,7 +519,7 @@ async function handleRizoraMusicServices(ctx) {
 
   if (path === "/api/music/search") return handleSearch(ctx, url, "all");
   if (path === "/api/music/jamendo/search") return handleSearch(ctx, url, "jamendo");
-  if (path === "/api/music/audius/search-unified") return handleSearch(ctx, url, "audius");
+  if (path === "/api/music/audius/search" || path === "/api/music/audius/search-unified") return handleSearch(ctx, url, "audius");
 
   if (path === "/api/music/lyrics") {
     if (!/^(1|true|yes|approved)$/i.test(String(process.env.LRCLIB_LYRICS_DISPLAY_APPROVED || "").trim())) {
