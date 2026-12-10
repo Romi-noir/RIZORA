@@ -30,5 +30,5 @@ assert.ok(core.includes('eyebrow:"CREATOR OS"')&&!core.includes('eyebrow:"CREATO
 assert.ok(playerCss.includes(".rzp-shell")&&playerCss.includes(".rzp-track-row")&&playerCss.includes(".rzp-dock"),"Supplied responsive RIZORA PLAY player layouts must be present.");
 assert.ok(index.includes("/rizora-v2-player-responsive.css?v=20261210-rizora-player-responsive")&&index.includes("/rizora-v2-landing-mobile.css?v=20261210-creator-os-mobile-landing"),"Responsive player and mobile landing stylesheets must be linked.");
 assert.ok(index.includes("/rizora-v2-player.js?v=20261210-rizora-clarity-enhancer")&&index.includes("/rizora-v2.js?v=20261210-creator-os-player-brand"),"Updated player and public shell scripts must be cache-busted.");
-assert.ok(sw.includes("rizora-v2-shell-v86-rizora-play-creator-os")&&sw.includes("rizora-v2-player-responsive.css")&&sw.includes("rizora-v2-landing-mobile.css"),"Service worker must cache the new player/landing assets.");
+assert.ok(sw.includes("rizora-v2-shell-v87-rizora-clarity-audio")&&sw.includes("rizora-v2-player-responsive.css")&&sw.includes("rizora-v2-landing-mobile.css"),"Service worker must cache the new player/landing assets.");
 console.log("RIZORA player branding and Creator OS landing tests: PASS");
