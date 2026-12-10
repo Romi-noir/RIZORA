@@ -99,7 +99,7 @@ async function downloadStemFile(url, options = {}) {
   if (parsed.protocol !== "https:" || !OUTPUT_HOSTS.has(parsed.hostname) || parsed.username || parsed.password) {
     throw stemError(502, "The stem provider returned an untrusted output location.");
   }
-  const response = await (options.fetch || fetch)(parsed.toString(), { signal: AbortSignal.timeout(60000) });
+  const response = await (options.fetch || fetch)(parsed.toString(), { redirect: "error", signal: AbortSignal.timeout(60000) });
   if (!response.ok) throw stemError(502, "A separated audio file could not be downloaded from the provider.");
   const mimeType = String(response.headers.get("content-type") || "").split(";")[0].toLowerCase();
   if (mimeType && !mimeType.startsWith("audio/") && mimeType !== "application/octet-stream") {
