@@ -19,7 +19,7 @@
 
   function hasSoundEnhancer(){return !!enhancedAudio&&(typeof window.AudioContext==="function"||typeof window.webkitAudioContext==="function");}
   function isEnhanceableTrack(track){
-    if(!track||track.source==="audius"||track.source==="external"||track.source==="ad"||!hasSoundEnhancer())return false;
+    if(!track||track.source==="external"||track.source==="ad"||!hasSoundEnhancer())return false;
     var source=String(track.audioUrl||"");
     if(/^blob:/i.test(source))return true;
     try{return new URL(source,location.origin).origin===location.origin;}catch(_){return false;}
@@ -199,7 +199,7 @@
     }
   }
 
-  async function searchAudius(query,sequence){
+  async function searchStreamingCatalog(query,sequence){
     try{
       var data=await window.RIZORA_API_CALL("/api/music/search?q="+encodeURIComponent(query));
       if(sequence!==player.searchSeq)return;
@@ -221,7 +221,7 @@
     renderTracks();
     if(query.length<2){setStatus(query?"Type at least two letters to search.":"Search RIZORA releases and music tracks.");return;}
     setStatus("Searching RIZORA music…");
-    player.searchTimer=setTimeout(function(){searchAudius(query,sequence);},300);
+    player.searchTimer=setTimeout(function(){searchStreamingCatalog(query,sequence);},300);
   }
   function visibleTracks(){
     var rows=player.catalog.slice();
@@ -236,7 +236,7 @@
     var rows=visibleTracks();
     if(!rows.length){list.innerHTML='<div class="rzp-empty">'+(player.view==="liked"?"Like a track and it will stay in your library.":player.query?"No matching songs.":"No playable releases yet. Search a song or import audio from this device.")+'</div>';return;}
     list.innerHTML=rows.map(function(track){
-      var id=String(track.id),isLiked=player.liked.has(id),cover=art(track),guestDownload=!!root.hasAttribute("data-rzp-guest-mode"),external=track.source==="audius"||track.source==="external";
+      var id=String(track.id),isLiked=player.liked.has(id),cover=art(track),guestDownload=!!root.hasAttribute("data-rzp-guest-mode"),external=track.source==="external";
       var canDownload=track.downloadable===true?!!track.downloadUrl:track.downloadable===false?false:!!track.audioUrl;
       var downloadHref=track.downloadable===true?track.downloadUrl:track.audioUrl;
       var action=!canDownload?'<span class="rzp-preview-only">Preview</span>':guestDownload?'<button type="button" class="rzp-guest-download" data-rzp-guest-download="'+esc(id)+'">Create account to download</button>':'<a class="rzp-download" href="'+esc(downloadHref)+'" download>Download</a>';
@@ -319,7 +319,7 @@
     if(player.isAd){if(!player.current||track.id!==player.current.id)player.pendingTrack=track;setStatus("This sponsored message finishes before your selected song.");return;}
     if(player.adDue&&!userGetsAdFree()){player.pendingTrack=track;playAd();return;}
     if(userGetsAdFree()){player.startsSinceAd=0;player.adDue=false;}else{player.startsSinceAd++;if(player.startsSinceAd>=2)player.adDue=true;}
-    if(player.current&&String(player.current.id)!==String(track.id)){player.history.push(player.current);if(player.history.length>100)player.history.shift();player.lyrics=null;player.lyricLines=[];player.lyricsTrackId="";var detailRoot=activeRoot();if(detailRoot)["#rzpLyricsPanel","#rzpMetadataPanel"].forEach(function(selector){var panel=detailRoot.querySelector(selector);if(panel){panel.hidden=true;panel.innerHTML="";}});}player.current=track;selectAudioForTrack(track);if(soundContext&&soundContext.state==="suspended")soundContext.resume().catch(function(){});renderNow();audio.src=track.audioUrl;audio.load();try{await audio.play();setStatus(track.source==="audius"||track.source==="external"?"Playing from RIZORA streaming.":"Playing from your RIZORA library.");}catch(error){setStatus("Tap play again to start audio in this browser.",true);}renderNow();
+    if(player.current&&String(player.current.id)!==String(track.id)){player.history.push(player.current);if(player.history.length>100)player.history.shift();player.lyrics=null;player.lyricLines=[];player.lyricsTrackId="";var detailRoot=activeRoot();if(detailRoot)["#rzpLyricsPanel","#rzpMetadataPanel"].forEach(function(selector){var panel=detailRoot.querySelector(selector);if(panel){panel.hidden=true;panel.innerHTML="";}});}player.current=track;selectAudioForTrack(track);if(soundContext&&soundContext.state==="suspended")soundContext.resume().catch(function(){});renderNow();audio.src=track.audioUrl;audio.load();try{await audio.play();setStatus(track.source==="external"?"Playing from RIZORA streaming.":"Playing from your RIZORA library.");}catch(error){setStatus("Tap play again to start audio in this browser.",true);}renderNow();
   }
   function pushQueue(track){if(!track||!track.audioUrl){setStatus("This release has no audio preview to queue.",true);return;}player.queue.push(track);renderQueue();setStatus("Added to your queue.");}
   function nextTrack(options){
@@ -379,7 +379,7 @@
       var view=button.getAttribute("data-rzp-view");if(view){player.view=view;mount.querySelectorAll("[data-rzp-view]").forEach(function(item){item.classList.toggle("active",item===button);});renderTracks();return;}
     });
     var search=mount.querySelector("#rzpSearch");
-    if(search){search.oninput=beginSearch;search.addEventListener("keydown",function(event){if(event.key==="Enter"){event.preventDefault();beginSearch();if(player.searchTimer){clearTimeout(player.searchTimer);player.searchTimer=null;}if(player.query.length>=2)searchAudius(search.value.trim(),player.searchSeq);}});}
+    if(search){search.oninput=beginSearch;search.addEventListener("keydown",function(event){if(event.key==="Enter"){event.preventDefault();beginSearch();if(player.searchTimer){clearTimeout(player.searchTimer);player.searchTimer=null;}if(player.query.length>=2)searchStreamingCatalog(search.value.trim(),player.searchSeq);}});}
     var dragIndex=null;
     mount.addEventListener("dragstart",function(event){var row=event.target.closest("[data-rzp-queue-row]");if(!row)return;dragIndex=Number(row.getAttribute("data-rzp-queue-row"));event.dataTransfer.effectAllowed="move";try{event.dataTransfer.setData("text/plain",String(dragIndex));}catch(_){}});
     mount.addEventListener("dragover",function(event){if(event.target.closest("[data-rzp-queue-row]"))event.preventDefault();});
