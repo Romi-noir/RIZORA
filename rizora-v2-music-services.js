@@ -258,7 +258,7 @@ function lrclibRequest(endpoint) {
       return await fetchJson(endpoint, {
         headers: {
           Accept: "application/json",
-          "User-Agent": "RIZORA/8.1.0 (https://rizora.com.ng)"
+          "User-Agent": String(process.env.LRCLIB_USER_AGENT || "RIZORA/8.1.0 (https://rizora.com.ng; contact: rizora.hq@gmail.com)")
         }
       });
     } catch (error) {
@@ -333,7 +333,7 @@ function musicBrainzRequest(endpoint) {
     return fetchJson(endpoint, {
       headers: {
         Accept: "application/json",
-        "User-Agent": "RIZORA/8.1.0 (https://rizora.com.ng)"
+        "User-Agent": String(process.env.MUSICBRAINZ_USER_AGENT || "RIZORA/8.1.0 (https://rizora.com.ng; contact: rizora.hq@gmail.com)")
       }
     });
   });
