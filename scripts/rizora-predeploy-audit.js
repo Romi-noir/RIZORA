@@ -226,7 +226,7 @@ const stemEngine=read("rizora-stem-separation.js");
 assert(vercelIgnore.includes("rizora-v2-music.js") && vercelIgnore.includes("rizora-stem-separation.js"),"Server-only music and stem provider modules must not be deployed as public static assets.");
 assert(music.includes("createStemPrediction") && music.includes("getStemPrediction") && music.includes("downloadStemFile") && !music.includes("REPLICATE_API_TOKEN"),"NOIR must use the isolated provider adapter instead of simulating stem output.");
 assert(stemEngine.includes("redirect: \"error\"") && stemEngine.includes("MAX_OUTPUT_BYTES"),"NOIR stem downloads must reject redirects and enforce output size limits.");
-assert(integrations.includes("function createPrivateDownloadUrl") && integrations.includes("function uploadPrivateObject") && music.includes('media.provider==="supabase"') && mediaBackend.includes('provider:"supabase"'),"NOIR must use expiring private Supabase source URLs and store generated stems in private media storage.");
+assert(integrations.includes("function createPrivateDownloadUrl") && integrations.includes("function uploadPrivateObject") && music.includes('media.provider==="supabase"') && mediaBackend.includes('provider:"supabase"') && mediaBackend.includes("uploadPrivateObject(objectPath,buffer,mimeType)"),"NOIR must use expiring private Supabase source URLs and store generated stems in private media storage.");
 assert(!read("rizora-v2-studio-tools.js").includes("frequency-isolated stems"),"Studio must not describe frequency filters as true source separation.");
 assert(read("scripts/rizora-stem-separation-test.js").includes("RIZORA NOIR real stem separation tests"),"NOIR stem separation regression tests are missing.");
 const render=read("render.yaml");
