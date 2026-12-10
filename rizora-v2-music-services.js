@@ -143,7 +143,9 @@ function jamendoLicenseAllowsCommercial(value) {
 }
 
 function jamendoPlayApproved() {
-  return String(process.env.JAMENDO_PLAY_APPROVED || "").toLowerCase() === "true";
+  const commercialApproved = String(process.env.JAMENDO_PLAY_APPROVED || "").toLowerCase() === "true";
+  const whiteLabelApproved = String(process.env.JAMENDO_WHITELABEL_APPROVED || "").toLowerCase() === "true";
+  return commercialApproved && whiteLabelApproved;
 }
 
 async function searchJamendo(query) {
