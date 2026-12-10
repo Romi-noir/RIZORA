@@ -29,12 +29,14 @@ async function main() {
   const originalAudiusKey = process.env.AUDIUS_API_KEY;
   const originalJamendoApproval = process.env.JAMENDO_PLAY_APPROVED;
   const originalMusicBrainzApproval = process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED;
+  const originalLyricsDisplayApproval = process.env.LRCLIB_LYRICS_DISPLAY_APPROVED;
   const calls = [];
 
   process.env.JAMENDO_CLIENT_ID = "test-jamendo-client";
   process.env.AUDIUS_API_KEY = "test-audius-key";
   process.env.JAMENDO_PLAY_APPROVED = "false";
   process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = "false";
+  process.env.LRCLIB_LYRICS_DISPLAY_APPROVED = "false";
 
   global.fetch = async (input, options) => {
     const url = new URL(String(input));
@@ -163,6 +165,10 @@ async function main() {
     assert.strictEqual(commercialFilter.data.tracks.length, 1, "Non-commercial Creative Commons tracks must be excluded from this commercial catalogue.");
     assert.strictEqual(commercialFilter.data.tracks[0].id, "stream_j_jamendo-preview");
 
+    const lyricsBlocked = await request("/api/music/lyrics?track=Night%20Drive&artist=Sample%20Artist", "127.0.0.76");
+    assert.strictEqual(lyricsBlocked.status, 403, "Full lyrics must remain blocked until display rights are approved.");
+    assert.strictEqual(calls.some(call => call.url.hostname === "lrclib.net"), false, "Blocked lyric requests must not reach LRCLIB.");
+    process.env.LRCLIB_LYRICS_DISPLAY_APPROVED = "true";
     const lyrics = await request("/api/music/lyrics?track=Night%20Drive&artist=Sample%20Artist&album=First%20Light&duration=194", "127.0.0.73");
     assert.strictEqual(lyrics.status, 200);
     assert.strictEqual(lyrics.data.lyrics.plainLyrics, "First line\nSecond line");
@@ -189,6 +195,8 @@ async function main() {
     else process.env.JAMENDO_PLAY_APPROVED = originalJamendoApproval;
     if (originalMusicBrainzApproval === undefined) delete process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED;
     else process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = originalMusicBrainzApproval;
+    if (originalLyricsDisplayApproval === undefined) delete process.env.LRCLIB_LYRICS_DISPLAY_APPROVED;
+    else process.env.LRCLIB_LYRICS_DISPLAY_APPROVED = originalLyricsDisplayApproval;
   }
 }
 
