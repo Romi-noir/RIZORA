@@ -2,6 +2,7 @@
 
 const crypto = require("crypto");
 const { STEM_KEYS, createStemPrediction, getStemPrediction, normalizeStemOutputs, downloadStemFile } = require("./rizora-stem-separation");
+const { createPrivateDownloadUrl, integrationsConfig } = require("./rizora-integrations");
 
 
 function uid(prefix){
@@ -1094,7 +1095,19 @@ if(method==="POST" && path==="/api/music/split"){
  if(!media){sendError(res,404,"Source audio was not found in your secure media library.");return true;}
  if(!String(media.mimeType||"").toLowerCase().startsWith("audio/")){sendError(res,415,"Choose an audio file to separate.");return true;}
  if(Number(media.bytes||0)>25*1024*1024){sendError(res,413,"Source audio must be 25 MB or smaller.");return true;}
- if(media.provider!=="cloudinary"||!media.remoteUrl){sendError(res,503,"NOIR stem separation currently requires public Cloudinary media storage. Upload the source audio again after Cloudinary media storage is configured.");return true;}
+ let sourceAudioUrl="";
+ try{
+  if(media.provider==="cloudinary"&&media.remoteUrl){
+   sourceAudioUrl=String(media.remoteUrl);
+  }else if(media.provider==="supabase"&&media.objectPath){
+   const config=integrationsConfig();
+   if(media.bucket&&media.bucket!==config.supabasePrivateBucket){sendError(res,403,"The source audio is not in your RIZORA private media bucket.");return true;}
+   sourceAudioUrl=await createPrivateDownloadUrl(media.objectPath,900);
+  }else{
+   sendError(res,503,"This source file is not stored in a supported RIZORA media provider. Upload it again to your media library.");
+   return true;
+  }
+ }catch(error){sendError(res,error.status||503,error.message||"RIZORA could not create a secure source-audio link.");return true;}
  const now=Date.now();
  db.musicStemRateLimits=Array.isArray(db.musicStemRateLimits)?db.musicStemRateLimits:[];
  let limit=db.musicStemRateLimits.find(entry=>entry&&entry.userId===user.id);
@@ -1104,7 +1117,7 @@ if(method==="POST" && path==="/api/music/split"){
  limit.count=Number(limit.count||0)+1;
  saveDB(db);
  try{
-  const prediction=await createStemPrediction(media.remoteUrl);
+  const prediction=await createStemPrediction(sourceAudioUrl);
   const stem={id:uid("stem"),owner:user.id,sourceMediaId:media.id,provider:"replicate",predictionId:prediction.id,model:"htdemucs",parts:STEM_KEYS.slice(),outputs:{},status:prediction.status||"starting",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
   db.musicStems.push(stem);saveDB(db);
   sendJSON(res,202,{success:true,stem:{id:stem.id,status:stem.status,parts:stem.parts}});
