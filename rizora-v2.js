@@ -99,7 +99,7 @@ function loadDesktopShowcase(){
     window.__RIZORA_3D_SHOWCASE_LOADING=true;
     var script=document.createElement("script");
     script.async=true;
-    script.src="/rizora-3d-showcase.js?v=20261209-desktop-first-visit-fix";
+    script.src="/rizora-3d-showcase.js?v=20261209-auth-turnstile-mainline";
     script.onload=function(){
       window.__RIZORA_3D_SHOWCASE_LOADING=false;
       if(window.RIZORA_3D_SHOWCASE_INIT){
