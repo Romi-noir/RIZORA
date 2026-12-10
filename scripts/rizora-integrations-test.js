@@ -100,6 +100,28 @@ async function main() {
   assert.equal(supabaseRequest.options.headers.apikey, process.env.SUPABASE_SERVICE_ROLE_KEY);
   assert.equal(supabaseRequest.options.headers["x-upsert"], "false");
 
+  global.fetch = async (url, options) => {
+    supabaseRequest = { url: String(url), options };
+    return jsonResponse({ signedURL: "/object/sign/rizora-private-media/user-test/media-test.mp3?token=temporary-read-token" });
+  };
+  const privateDownload = await integrations.createPrivateDownloadUrl("user-test/media-test.mp3", 900);
+  assert.equal(new URL(privateDownload).origin, process.env.SUPABASE_URL);
+  assert.equal(new URL(privateDownload).pathname, "/storage/v1/object/sign/rizora-private-media/user-test/media-test.mp3");
+  assert.equal(new URL(privateDownload).searchParams.get("token"), "temporary-read-token");
+  assert.deepEqual(JSON.parse(supabaseRequest.options.body), { expiresIn: 900 });
+
+  const uploadBytes = Buffer.from("private-audio");
+  global.fetch = async (url, options) => {
+    supabaseRequest = { url: String(url), options };
+    return jsonResponse({ Key: "user-test/generated.mp3" });
+  };
+  const privateObject = await integrations.uploadPrivateObject("user-test/generated.mp3", uploadBytes, "audio/mpeg");
+  assert.equal(privateObject.bucket, "rizora-private-media");
+  assert.equal(supabaseRequest.options.method, "POST");
+  assert.equal(supabaseRequest.options.headers["Content-Type"], "audio/mpeg");
+  assert.equal(supabaseRequest.options.headers["x-upsert"], "false");
+  assert.equal(Buffer.from(supabaseRequest.options.body).toString(), "private-audio");
+
   let turnstileRequest;
   global.fetch = async (url, options) => {
     turnstileRequest = { url: String(url), options };

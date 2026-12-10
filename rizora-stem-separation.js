@@ -39,8 +39,18 @@ async function readJson(response) {
 async function createStemPrediction(audioUrl, options = {}) {
   const config = replicateConfig(options.env || process.env);
   const parsed = new URL(String(audioUrl || ""));
-  if (parsed.protocol !== "https:" || parsed.hostname !== "res.cloudinary.com" || parsed.username || parsed.password) {
-    throw stemError(400, "Upload the source audio through RIZORA secure media storage before separating stems.");
+  const supabaseUrl = String((options.env || process.env).SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  let supabaseOrigin = "";
+  try { supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : ""; } catch (_) {}
+  const isCloudinary = parsed.hostname === "res.cloudinary.com";
+  const isSignedSupabase = Boolean(
+    supabaseOrigin &&
+    parsed.origin === supabaseOrigin &&
+    parsed.pathname.startsWith("/storage/v1/object/sign/") &&
+    parsed.searchParams.has("token")
+  );
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || (!isCloudinary && !isSignedSupabase)) {
+    throw stemError(400, "Upload source audio to RIZORA media storage before separating stems.");
   }
   const response = await (options.fetch || fetch)(REPLICATE_API + "/predictions", {
     method: "POST",
