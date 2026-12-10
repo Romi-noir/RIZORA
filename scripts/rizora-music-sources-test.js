@@ -117,7 +117,7 @@ async function run() {
 
   fetchCalls = [];
   const lyricsHandler = createMusicSourcesHandler({
-    env: { LRCLIB_USER_AGENT: "RIZORA-test/1.0 (https://rizora.com.ng)" },
+    env: { LRCLIB_USER_AGENT: "RIZORA-test/1.0 (https://rizora.com.ng)", LRCLIB_LYRICS_DISPLAY_APPROVED: "true" },
     fetchImpl: async (url, init) => {
       fetchCalls.push({ url: String(url), headers: init.headers });
       if (String(url).includes("/api/search")) {
