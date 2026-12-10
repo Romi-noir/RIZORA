@@ -407,3 +407,31 @@ html[data-rizora-theme] body #rzPublicLanding .rz-public-feature > b{
   -webkit-backdrop-filter:none !important;
   backdrop-filter:none !important;
 }
+
+
+/* Landing feature cards: remove panel fills and filled action labels. */
+html[data-rizora-theme] body .rz-public-feature,
+html[data-rizora-theme] body .rz-public-feature:hover,
+html[data-rizora-theme] body .rz-public-feature:focus-visible {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+html[data-rizora-theme] body .rz-public-feature > b,
+html[data-rizora-theme] body .rz-public-feature > b span {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--rzt-text) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

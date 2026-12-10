@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "node server.js",
     "build": "node -e \"console.log('RIZORA static frontend: no compilation step required')\"",
-    "test": "node scripts/rizora-integrations-test.js && node scripts/rizora-theme-behavior-test.js && node scripts/rizora-messaging-security-test.js && node scripts/rizora-3d-showcase-test.js && node scripts/rizora-csrf-test.js && node scripts/rizora-view-once-test.js && node scripts/rizora-loader-behavior-test.js && node scripts/rizora-legal-pages-test.js && node scripts/rizora-player-queue-test.js && node scripts/rizora-static-assets-test.js && node scripts/rizora-stem-separation-test.js"
+    "test": "node scripts/rizora-integrations-test.js && node scripts/rizora-theme-behavior-test.js && node scripts/rizora-messaging-security-test.js && node scripts/rizora-3d-showcase-test.js && node scripts/rizora-csrf-test.js && node scripts/rizora-view-once-test.js && node scripts/rizora-loader-behavior-test.js && node scripts/rizora-legal-pages-test.js && node scripts/rizora-player-queue-test.js && node scripts/rizora-static-assets-test.js && node scripts/rizora-stem-separation-test.js && node scripts/rizora-chat-transparent-surfaces-test.js"
   },
   "dependencies": {
     "dotenv": "^16.6.1",
