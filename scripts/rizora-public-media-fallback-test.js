@@ -71,7 +71,7 @@ async function main() {
 
   const complete = context({ url: "/api/v2/media/uploads/complete", method: "POST", body: { uploadId: sign.res.data.uploadId, bytes: 10, mimeType: "image/jpeg" }, db, user });
   assert.equal(await handleRizoraMedia(complete.ctx), true);
-  assert.equal(complete.res.status, 200);
+  assert.equal(complete.res.status, 201);
   assert.equal(complete.res.data.media.id, sign.res.data.mediaId);
   const record = db.rzV2.media[0];
   assert.equal(record.provider, "supabase");
@@ -89,8 +89,9 @@ async function main() {
     sendJSON(_res, status, data) { publicResponse.status = status; publicResponse.data = data; },
     sendError(_res, status, message) { publicResponse.status = status; publicResponse.data = { error: message }; }
   };
+  const streamed = once(publicResponse, "finish");
   assert.equal(await handleRizoraMedia(publicContext), true);
-  await once(publicResponse, "finish");
+  await streamed;
   assert.equal(publicResponse.status, 200);
   assert.equal(publicResponse.headers["Cache-Control"], "public, max-age=3600");
   assert.equal(publicResponse.body.toString(), "image-data");
