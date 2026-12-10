@@ -13,11 +13,17 @@ const landingCss=read("rizora-v2-landing-mobile.css");
 const index=read("index.html");
 const sw=read("service-worker.js");
 
-assert.ok(player.includes("/api/music/audius/search"),"Keep the read-only streaming endpoint wired to the player.");
+assert.ok(player.includes("/api/music/search"),"Keep the read-only streaming endpoint wired to the player.");
 assert.ok(music.includes('path==="/api/music/audius/search"')&&music.includes("https://api.audius.co/v1/tracks/search"),"Keep the backend read-only streaming connector functional.");
 assert.ok(player.includes('source==="audius"'),"External streaming records must continue to resolve through the background source flag.");
+assert.ok(player.includes('source==="external"')&&player.includes('"/api/music/search?q="'),"All external catalogue streams must use the unified RIZORA API without provider names.");
+assert.ok(core.includes('id="rzpLyrics"')&&core.includes('id="rzpMetadata"')&&player.includes('/api/music/lyrics?')&&player.includes('/api/music/metadata/search?'),"Lyrics and track details must be active inside RIZORA PLAY.");
+assert.ok(playerCss.includes(".rzp-detail-panel")&&playerCss.includes(".rzp-lyric-line.active"),"Lyrics and metadata panels must have responsive styles.");
 for(const [name,source] of [["player",player],["public shell",core],["music studio",musicUi]]){
   assert.doesNotMatch(source,/Audius results|No Audius tracks|Audius search|Searching RIZORA and Audius|No matching RIZORA or Audius|Playing from Audius|· Audius/i,name+" must not show provider-branded player copy.");
+}
+for(const [name,source] of [["player",player],["public shell",core],["music studio",musicUi],["player styles",playerCss]]){
+  assert.doesNotMatch(source,/Jamendo|MusicBrainz|LRCLIB/i,name+" must not render external catalogue names or logos in RIZORA PLAY.");
 }
 assert.ok(player.includes("Playing from RIZORA streaming."),"Streaming playback must use RIZORA status copy.");
 assert.ok(player.includes("Search RIZORA releases and music tracks."),"Player search must use RIZORA-branded caption copy.");
@@ -28,7 +34,9 @@ assert.ok(landingCss.includes("#rzPublicLanding .rz-public-feature-section")&&la
 assert.ok(landingCss.includes("#rzPublicLanding .rz-public-carousel")&&landingCss.includes("display: none !important"),"Keep the mobile carousel hidden so the four feature tiles can breathe.");
 assert.ok(core.includes('eyebrow:"CREATOR OS"')&&!core.includes('eyebrow:"CREATOR GROWTH"'),"The Creator OS label must not be mislabeled Creator Growth.");
 assert.ok(playerCss.includes(".rzp-shell")&&playerCss.includes(".rzp-track-row")&&playerCss.includes(".rzp-dock"),"Supplied responsive RIZORA PLAY player layouts must be present.");
-assert.ok(index.includes("/rizora-v2-player-responsive.css?v=20261210-rizora-player-responsive")&&index.includes("/rizora-v2-landing-mobile.css?v=20261210-creator-os-mobile-landing"),"Responsive player and mobile landing stylesheets must be linked.");
-assert.ok(index.includes("/rizora-v2-player.js?v=20261210-rizora-clarity-enhancer")&&index.includes("/rizora-v2.js?v=20261210-creator-os-player-brand"),"Updated player and public shell scripts must be cache-busted.");
-assert.ok(sw.includes("rizora-v2-shell-v87-rizora-clarity-audio")&&sw.includes("rizora-v2-player-responsive.css")&&sw.includes("rizora-v2-landing-mobile.css"),"Service worker must cache the new player/landing assets.");
+assert.ok(playerCss.includes("#rzsMusicPlayer .rzp-search")&&playerCss.includes("border-radius: 16px !important")&&playerCss.includes("height: 64px !important")&&playerCss.includes("box-shadow: none !important")&&playerCss.includes("#353535"),"RIZORA PLAY search must match the neutral rounded reference without a purple focus ring.");
+assert.ok(core.includes('class="rzp-search"><span class="rzp-search-icon"'),"Search icon should be styled independently from the input text.");
+assert.ok(index.includes("/rizora-v2-player-responsive.css?v=20261210-play-search-neutral")&&index.includes("/rizora-v2-landing-mobile.css?v=20261210-creator-os-mobile-landing"),"Responsive player and mobile landing stylesheets must be linked.");
+assert.ok(index.includes("/rizora-v2-player.js?v=20261210-play-lyrics-metadata")&&index.includes("/rizora-v2.js?v=20261210-play-unified-services"),"Updated player and public shell scripts must be cache-busted.");
+assert.ok(sw.includes("rizora-v2-shell-v89-rizora-play-search-neutral")&&sw.includes("rizora-v2-player-responsive.css")&&sw.includes("rizora-v2-landing-mobile.css"),"Service worker must cache the new player/landing assets.");
 console.log("RIZORA player branding and Creator OS landing tests: PASS");

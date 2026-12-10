@@ -846,3 +846,108 @@
 @media (max-width: 640px), ((hover: none) and (pointer: coarse) and (max-width: 980px)) {
   .rzp-transport-buttons { flex-wrap: wrap !important; justify-content: center !important; }
 }
+
+
+/* RIZORA PLAY track information tools */
+.rzp-play-tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}
+.rzp-play-tools button{appearance:none;border:1px solid var(--rzp-border,rgba(255,255,255,.14));border-radius:999px;background:transparent;color:inherit;padding:8px 14px;font:inherit;font-size:12px;font-weight:650;cursor:pointer;transition:border-color .18s ease,background .18s ease}
+.rzp-play-tools button:hover,.rzp-play-tools button:focus-visible{border-color:var(--rzp-accent,#9a7cff);background:rgba(142,103,255,.12);outline:none}
+.rzp-detail-panel{margin:8px 0 14px;padding:14px 16px;border:1px solid var(--rzp-border,rgba(255,255,255,.12));border-radius:16px;background:rgba(128,128,128,.055);color:inherit;max-height:320px;overflow:auto}
+.rzp-detail-panel[hidden]{display:none!important}
+.rzp-detail-empty{margin:0;color:var(--rzp-muted,inherit);opacity:.72;font-size:13px;line-height:1.55}
+.rzp-lyrics-lines{display:grid;gap:5px}
+.rzp-lyric-line{margin:0;padding:4px 8px;border-radius:8px;line-height:1.55;color:inherit;opacity:.68;transition:background .15s ease,color .15s ease,opacity .15s ease}
+.rzp-lyric-line.active{opacity:1;background:rgba(142,103,255,.14);font-weight:700}
+.rzp-detail-content{display:grid;gap:7px;font-size:13px;line-height:1.5}
+.rzp-detail-content>strong{font-size:15px}
+.rzp-detail-content>span{opacity:.7}
+.rzp-detail-content dl{display:grid;gap:6px;margin:6px 0}
+.rzp-detail-content dl div{display:grid;grid-template-columns:minmax(90px,.45fr) 1fr;gap:10px}
+.rzp-detail-content dt{opacity:.65}
+.rzp-detail-content dd{margin:0}
+.rzp-detail-tags{display:flex;flex-wrap:wrap;gap:6px}
+.rzp-detail-tags span,.rzp-preview-only{display:inline-flex;align-items:center;border:1px solid var(--rzp-border,rgba(255,255,255,.12));border-radius:999px;padding:4px 8px;font-size:11px;opacity:.75}
+.rzp-detail-content a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){.rzp-detail-panel{padding:12px;max-height:260px}.rzp-detail-content dl div{grid-template-columns:90px 1fr}}
+
+
+/* RIZORA PLAY — neutral, rounded search field (matches the reference UI) */
+#rzsMusicPlayer .rzp-search,
+#rzPublicMusic #rzsMusicPlayer .rzp-search {
+  display: flex !important;
+  align-items: center !important;
+  flex: 0 1 512px !important;
+  width: min(512px, 56vw) !important;
+  max-width: 100% !important;
+  height: 64px !important;
+  min-height: 64px !important;
+  box-sizing: border-box !important;
+  gap: 14px !important;
+  padding: 0 18px !important;
+  border: 1px solid #2b2b2b !important;
+  border-radius: 16px !important;
+  background: #1b1b1b !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: #9b9b9b !important;
+  transition: border-color 160ms ease, background 160ms ease !important;
+}
+
+#rzsMusicPlayer .rzp-search:focus-within,
+#rzPublicMusic #rzsMusicPlayer .rzp-search:focus-within {
+  border-color: #353535 !important;
+  background: #1b1b1b !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+#rzsMusicPlayer .rzp-search-icon,
+#rzPublicMusic #rzsMusicPlayer .rzp-search-icon {
+  flex: 0 0 auto !important;
+  color: #a3a3a3 !important;
+  font-size: 19px !important;
+  line-height: 1 !important;
+}
+
+#rzsMusicPlayer #rzpSearch,
+#rzPublicMusic #rzsMusicPlayer #rzpSearch,
+#rzsMusicPlayer #rzpSearch:focus,
+#rzPublicMusic #rzsMusicPlayer #rzpSearch:focus {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #f0f0f0 !important;
+  font-size: 16px !important;
+  line-height: 1.4 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+#rzsMusicPlayer #rzpSearch::placeholder,
+#rzPublicMusic #rzsMusicPlayer #rzpSearch::placeholder {
+  color: #777777 !important;
+  opacity: 1 !important;
+}
+
+#rzsMusicPlayer .rzp-search:focus-visible,
+#rzsMusicPlayer .rzp-search input:focus-visible,
+#rzPublicMusic #rzsMusicPlayer .rzp-search:focus-visible,
+#rzPublicMusic #rzsMusicPlayer .rzp-search input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 980px) {
+  #rzsMusicPlayer .rzp-search,
+  #rzPublicMusic #rzsMusicPlayer .rzp-search {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    border-radius: 16px !important;
+  }
+}
