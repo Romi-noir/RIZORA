@@ -3,6 +3,8 @@
 const crypto = require("crypto");
 const { STEM_KEYS, createStemPrediction, getStemPrediction, normalizeStemOutputs, downloadStemFile } = require("./rizora-stem-separation");
 const { createPrivateDownloadUrl, integrationsConfig } = require("./rizora-integrations");
+const { createMusicSourcesHandler } = require("./rizora-music-sources");
+const handleMusicSources = createMusicSourcesHandler();
 
 
 function uid(prefix){
@@ -471,6 +473,8 @@ if(!path.startsWith("/api/music/")){
  return false;
 }
 
+
+if (await handleMusicSources({ req, res, sendJSON, sendError })) return true;
 if(method==="GET"&&path==="/api/music/audius/search"){
  const user=getCurrentUser(db,req);
  const query=String(url.searchParams.get("q")||"").trim().slice(0,120);
