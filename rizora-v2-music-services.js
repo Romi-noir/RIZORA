@@ -34,6 +34,90 @@ function safeHttpUrl(value) {
   return /^https?:\/\//i.test(text) ? text : "";
 }
 
+function safeProviderUrl(value, domains) {
+  const text = safeHttpUrl(value);
+  if (!text) return "";
+  try {
+    const parsed = new URL(text);
+    if (parsed.protocol !== "https:") return "";
+    const host = parsed.hostname.toLowerCase();
+    return (Array.isArray(domains) ? domains : [domains]).some(domain =>
+      host === domain || host.endsWith("." + domain)
+    ) ? parsed.toString() : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+function truthyFlag(value) {
+  return value === true || value === 1 || /^(1|true|yes)$/i.test(String(value == null ? "" : value).trim());
+}
+
+function explicitlyFalse(value) {
+  return value === false || value === 0 || /^(0|false|no)$/i.test(String(value == null ? "" : value).trim());
+}
+
+const AUDIUS_OML_URL = "https://openaudiofoundation.org/open-music-license.pdf";
+
+function audiusLicenseDetails(item) {
+  const raw = item && (
+    item.alternative_license_uri || item.alternativeLicenseUri ||
+    item.license_url || item.licenseUrl || item.license_uri || item.licenseUri ||
+    item.license
+  );
+  const value = raw && typeof raw === "object"
+    ? (raw.url || raw.uri || raw.href || raw.name || raw.type || "")
+    : raw;
+  const text = clean(value, 500);
+  if (!text) return { label: "Open Music License (OML)", url: AUDIUS_OML_URL };
+
+  const lower = text.toLowerCase();
+  if (/non[\s_-]*commercial|by[\s_-]*nc|cc[\s_-]*by[\s_-]*nc/.test(lower)) return null;
+
+  if (/^https?:\/\//i.test(text)) {
+    if (/creativecommons\.org\/(?:licenses\/(?:by(?:-sa|-nd)?|zero)\/|publicdomain\/zero\/)/i.test(text)) {
+      return { label: "Creative Commons license", url: safeHttpUrl(text) };
+    }
+    if (/openaudiofoundation\.org\/.*open-music-license/i.test(text) || /open.?music.?license/i.test(text)) {
+      return { label: "Open Music License (OML)", url: AUDIUS_OML_URL };
+    }
+    return null;
+  }
+
+  const slug = lower.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const ccUrls = {
+    "cc-by": "https://creativecommons.org/licenses/by/4.0/",
+    "cc-by-4-0": "https://creativecommons.org/licenses/by/4.0/",
+    "cc-by-sa": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "cc-by-sa-4-0": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "cc-by-nd": "https://creativecommons.org/licenses/by-nd/4.0/",
+    "cc-by-nd-4-0": "https://creativecommons.org/licenses/by-nd/4.0/",
+    "cc0": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "cc-zero": "https://creativecommons.org/publicdomain/zero/1.0/"
+  };
+  if (ccUrls[slug]) return { label: slug === "cc0" || slug === "cc-zero" ? "CC0" : "Creative Commons license", url: ccUrls[slug] };
+  if (slug === "oml" || slug === "open-music-license") return { label: "Open Music License (OML)", url: AUDIUS_OML_URL };
+  return null;
+}
+
+function audiusTrackIsStreamable(item, apiKey) {
+  const streamable = item && (item.is_streamable != null ? item.is_streamable : item.isStreamable);
+  if (streamable != null && explicitlyFalse(streamable)) return false;
+  if (truthyFlag(item && (item.is_stream_gated != null ? item.is_stream_gated : item.isStreamGated))) return false;
+  if (truthyFlag(item && (item.is_unlisted != null ? item.is_unlisted : item.isUnlisted))) return false;
+  const allowedKeys = item && (item.allowed_api_keys || item.allowedApiKeys);
+  if (Array.isArray(allowedKeys) && allowedKeys.length && (!apiKey || !allowedKeys.includes(apiKey))) return false;
+  return true;
+}
+
+function jamendoLicenseLabel(value) {
+  const text = safeHttpUrl(value);
+  const match = text.match(/licenses\/(by(?:-sa|-nd)?)\/(\d+(?:\.\d+)?)/i);
+  if (match) return "CC " + match[1].toUpperCase() + " " + match[2];
+  if (/creativecommons\.org\/publicdomain\/zero\//i.test(text)) return "CC0";
+  return "Creative Commons license";
+}
+
 function durationLabel(seconds) {
   const value = Math.max(0, Math.floor(Number(seconds) || 0));
   return Math.floor(value / 60) + ":" + String(value % 60).padStart(2, "0");
@@ -110,7 +194,12 @@ async function searchAudius(query) {
   const headers = apiKey ? { "x-api-key": apiKey } : {};
   const payload = await fetchJson(endpoint, { headers });
   const rows = Array.isArray(payload.data) ? payload.data : [];
-  return rows.slice(0, 20).filter(item => item && item.id).map(item => {
+  return rows.slice(0, 20).filter(item =>
+    item && item.id &&
+    audiusTrackIsStreamable(item, apiKey) &&
+    safeProviderUrl(item.permalink, "audius.co") &&
+    audiusLicenseDetails(item)
+  ).map(item => {
     const artwork = item.artwork && typeof item.artwork === "object"
       ? (item.artwork["480x480"] || item.artwork["150x150"] || item.artwork["1000x1000"])
       : item.artwork;
@@ -118,6 +207,13 @@ async function searchAudius(query) {
       ? (item.user.name || item.user.handle)
       : item.artist_name;
     const duration = Math.max(0, Math.floor(Number(item.duration) || 0));
+    const license = audiusLicenseDetails(item);
+    const copyrightNotice = clean(
+      item.copyright_line || item.copyrightLine ||
+      item.producer_copyright_line || item.producerCopyrightLine ||
+      (item.user && (item.user.copyright_line || item.user.copyrightLine)),
+      240
+    ) || ("© " + (clean(artist, 120) || "Unknown artist"));
     return {
       id: "stream_a_" + clean(item.id, 100),
       title: clean(item.title, 160) || "Untitled track",
@@ -127,8 +223,13 @@ async function searchAudius(query) {
       downloadUrl: "",
       downloadable: false,
       album: "",
-      releaseDate: "",
-      licenseUrl: "",
+      releaseDate: clean(item.release_date || item.releaseDate, 24),
+      licenseUrl: license.url,
+      licenseLabel: license.label,
+      copyrightNotice: copyrightNotice,
+      providerName: "Audius",
+      providerTrackUrl: safeProviderUrl(item.permalink, "audius.co"),
+      artistProfileUrl: safeProviderUrl(item.user && item.user.permalink, "audius.co"),
       duration: durationLabel(duration),
       genre: clean(item.genre, 80),
       source: "external"
@@ -139,13 +240,12 @@ async function searchAudius(query) {
 function jamendoLicenseAllowsCommercial(value) {
   const license = safeHttpUrl(value).toLowerCase();
   if (!license) return false;
-  return /creativecommons\.org\/licenses\/(?:by|by-sa|by-nd|zero)\//i.test(license);
+  return /creativecommons\.org\/licenses\/(?:by(?:-sa|-nd)?)\//i.test(license)
+    || /creativecommons\.org\/publicdomain\/zero\//i.test(license);
 }
 
 function jamendoPlayApproved() {
-  const commercialApproved = String(process.env.JAMENDO_PLAY_APPROVED || "").toLowerCase() === "true";
-  const whiteLabelApproved = String(process.env.JAMENDO_WHITELABEL_APPROVED || "").toLowerCase() === "true";
-  return commercialApproved && whiteLabelApproved;
+  return /^(1|true|yes|approved)$/i.test(String(process.env.JAMENDO_PLAY_APPROVED || "").trim());
 }
 
 async function searchJamendo(query) {
@@ -162,14 +262,18 @@ async function searchJamendo(query) {
   endpoint.searchParams.set("include", "licenses musicinfo");
   const payload = await fetchJson(endpoint);
   const rows = Array.isArray(payload.results) ? payload.results : [];
-  return rows.slice(0, 20).filter(item => item && item.id && safeHttpUrl(item.audio) && jamendoLicenseAllowsCommercial(item.license_ccurl)).map(item => {
+  return rows.slice(0, 20).filter(item => item && item.id && safeHttpUrl(item.audio) && (safeProviderUrl(item.shareurl, "jamendo.com") || safeProviderUrl(item.shorturl, "jamen.do") || /^\d+$/.test(String(item.id))) && jamendoLicenseAllowsCommercial(item.license_ccurl)).map(item => {
     const duration = Math.max(0, Math.floor(Number(item.duration) || 0));
     const tags = item.musicinfo && item.musicinfo.tags ? item.musicinfo.tags : {};
     const genres = Array.isArray(tags.genres) ? tags.genres : [];
     const downloadAllowed = item.audiodownload_allowed === true || item.audiodownload_allowed === 1 || String(item.audiodownload_allowed || "").toLowerCase() === "true";
     const downloadable = downloadAllowed && !!safeHttpUrl(item.audiodownload);
+    const trackId = clean(item.id, 100);
+    const providerTrackUrl = safeProviderUrl(item.shareurl, "jamendo.com")
+      || safeProviderUrl(item.shorturl, "jamen.do")
+      || (/^\d+$/.test(trackId) ? "https://www.jamendo.com/track/" + trackId : "");
     return {
-      id: "stream_j_" + clean(item.id, 100),
+      id: "stream_j_" + trackId,
       title: clean(item.name, 160) || "Untitled track",
       artist: clean(item.artist_name, 120) || "Unknown artist",
       artwork: safeHttpUrl(item.album_image || item.image),
@@ -179,6 +283,9 @@ async function searchJamendo(query) {
       album: clean(item.album_name, 160),
       releaseDate: clean(item.releasedate, 20),
       licenseUrl: safeHttpUrl(item.license_ccurl),
+      licenseLabel: jamendoLicenseLabel(item.license_ccurl),
+      providerName: "Jamendo",
+      providerTrackUrl: providerTrackUrl,
       duration: durationLabel(duration),
       genre: clean(genres.slice(0, 3).join(", "), 80),
       source: "external"
