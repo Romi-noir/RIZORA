@@ -1,6 +1,7 @@
 "use strict";
 
 const REPLICATE_API = "https://api.replicate.com/v1";
+const DEFAULT_DEMUCS_VERSION = "ff5ad47d2685b27c0f820ee134c4394140804f08fa755cb20c846459faa4b337";
 const STEM_KEYS = ["vocals", "drums", "bass", "other"];
 const OUTPUT_HOSTS = new Set(["replicate.delivery", "storage.googleapis.com"]);
 const MAX_OUTPUT_BYTES = 25 * 1024 * 1024;
@@ -13,9 +14,9 @@ function stemError(status, message) {
 
 function replicateConfig(env = process.env) {
   const token = String(env.REPLICATE_API_TOKEN || "").trim();
-  const version = String(env.REPLICATE_DEMUCS_VERSION || "").trim();
+  const version = String(env.REPLICATE_DEMUCS_VERSION || DEFAULT_DEMUCS_VERSION).trim();
   if (!token || !/^[a-f0-9]{64}$/i.test(version)) {
-    throw stemError(503, "NOIR AI stem separation is not configured. Add REPLICATE_API_TOKEN and a 64-character REPLICATE_DEMUCS_VERSION to the backend environment.");
+    throw stemError(503, "NOIR AI stem separation is not configured. Add REPLICATE_API_TOKEN to the backend environment. REPLICATE_DEMUCS_VERSION is optional and defaults to the pinned Demucs v4 model.");
   }
   return { token, version };
 }
