@@ -75,10 +75,11 @@ async function run() {
     id: 7,
     trackName: "Example Song",
     artistName: "Example Artist",
-    plainLyrics: "This must not appear in search summaries",
-    syncedLyrics: "[00:01] Example"
+    hasPlainLyrics: true,
+    hasSyncedLyrics: true
   }]);
   assert.equal(summaries[0].hasSyncedLyrics, true);
+  assert.equal(summaries[0].hasPlainLyrics, true);
   assert.equal(Object.prototype.hasOwnProperty.call(summaries[0], "plainLyrics"), false);
   assert.equal(normalizeLyricsRecord({ trackName: "Song", artistName: "Artist", plainLyrics: "Words" }).plainLyrics, "Words");
 
@@ -130,7 +131,9 @@ async function run() {
     env: { LRCLIB_USER_AGENT: "RIZORA-test/1.0 (https://rizora.com.ng)", LRCLIB_LYRICS_DISPLAY_APPROVED: "true" },
     fetchImpl: async (url, init) => {
       fetchCalls.push({ url: String(url), headers: init.headers });
-      if (String(url).includes("/api/search")) {
+      if (String(url).includes("/api/v2/search")) {
+        const searchUrl = new URL(String(url));
+        assert.equal(searchUrl.searchParams.get("track_name"), "Example Song");
         return response(200, [{
           id: 11,
           trackName: "Example Song",
@@ -138,8 +141,9 @@ async function run() {
           albumName: "Example Album",
           duration: 187,
           instrumental: false,
-          syncedLyrics: "[00:01] Hi",
-          plainLyrics: "Hi"
+          hasPlainLyrics: true,
+          hasSyncedLyrics: true,
+          hasWordSync: false
         }]);
       }
       return response(200, {
