@@ -15,7 +15,7 @@ const sw=read("service-worker.js");
 
 assert.ok(player.includes("/api/music/search"),"Keep the read-only streaming endpoint wired to the player.");
 assert.ok(music.includes('path==="/api/music/audius/search"')&&music.includes("https://api.audius.co/v1/tracks/search"),"Keep the backend read-only streaming connector functional.");
-assert.ok(player.includes('source==="audius"'),"External streaming records must continue to resolve through the background source flag.");
+assert.doesNotMatch(player,/Audius|Jamendo|LRCLIB|MusicBrainz/i,"The public player source must contain no music-provider branding.");
 assert.ok(player.includes('source==="external"')&&player.includes('"/api/music/search?q="'),"All external catalogue streams must use the unified RIZORA API without provider names.");
 assert.ok(core.includes('id="rzpLyrics"')&&core.includes('id="rzpMetadata"')&&player.includes('/api/music/lyrics?')&&player.includes('/api/music/metadata/search?'),"Lyrics and track details must be active inside RIZORA PLAY.");
 assert.ok(playerCss.includes(".rzp-detail-panel")&&playerCss.includes(".rzp-lyric-line.active"),"Lyrics and metadata panels must have responsive styles.");
