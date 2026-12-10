@@ -220,7 +220,7 @@ function createMusicSourcesHandler(options = {}) {
     if (!approvedForCommercialMusicBrainz(env)) {
       const error = new Error("MusicBrainz is disabled until RIZORA's commercial-use arrangement is confirmed.");
       error.status = 503;
-      error.code = "MUSICBRAINZ_COMMERCIAL_APPROVAL_REQUIRED";
+      error.code = "MUSIC_METADATA_COMMERCIAL_APPROVAL_REQUIRED";
       throw error;
     }
     const cacheKey = type + ":" + query.toLowerCase();
@@ -304,15 +304,15 @@ function createMusicSourcesHandler(options = {}) {
       return sendJSON(res, 200, {
         success: true,
         sources: {
-          musicbrainz: {
+          trackMetadata: {
             enabled: musicBrainzEnabled,
             requiresCommercialApproval: !musicBrainzEnabled
           },
-          lrclib: {
+          lyrics: {
             enabled: true,
-            registered: Boolean(clean(env.LRCLIB_API_KEY, 500)),
+            registeredForHigherLimits: Boolean(clean(env.LRCLIB_API_KEY, 500)),
             apiKeyRequired: false,
-            lyricsDisplayEnabled: approvedForLyricsDisplay(env)
+            displayEnabled: approvedForLyricsDisplay(env)
           }
         }
       }) || true;
@@ -326,7 +326,7 @@ function createMusicSourcesHandler(options = {}) {
       if (!type) return sendError(res, 400, "Choose recording, artist or release metadata.");
       try {
         const results = await searchMusicBrainz(query, type);
-        return sendJSON(res, 200, { success: true, provider: "MusicBrainz", type, results }) || true;
+        return sendJSON(res, 200, { success: true, type, results }) || true;
       } catch (error) {
         const status = Number(error && error.status) || 502;
         return sendJSON(res, status, {
@@ -342,7 +342,7 @@ function createMusicSourcesHandler(options = {}) {
       if (query.length < 2) return sendError(res, 400, "Enter at least two characters to search lyrics.");
       try {
         const results = await searchLyrics(query);
-        return sendJSON(res, 200, { success: true, provider: "LRCLIB", results }) || true;
+        return sendJSON(res, 200, { success: true, results }) || true;
       } catch (error) {
         const status = Number(error && error.status) || 502;
         return sendJSON(res, status, {
@@ -367,7 +367,7 @@ function createMusicSourcesHandler(options = {}) {
       }
       try {
         const lyrics = await getLyrics(trackName, artistName, albumName, duration);
-        return sendJSON(res, 200, { success: true, provider: "LRCLIB", lyrics }) || true;
+        return sendJSON(res, 200, { success: true, lyrics }) || true;
       } catch (error) {
         const status = Number(error && error.status) || 502;
         return sendJSON(res, status, {
