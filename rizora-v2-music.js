@@ -3,6 +3,7 @@
 const crypto = require("crypto");
 const { STEM_KEYS, createStemPrediction, getStemPrediction, normalizeStemOutputs, downloadStemFile } = require("./rizora-stem-separation");
 const { createPrivateDownloadUrl, integrationsConfig } = require("./rizora-integrations");
+const { handleRizoraMusicServices } = require("./rizora-v2-music-services");
 
 
 function uid(prefix){
@@ -499,6 +500,8 @@ if(method==="GET"&&path==="/api/music/audius/search"){
   sendJSON(res,200,{success:true,provider:"Audius",tracks:tracks});return true;
  }catch(_){sendError(res,502,"RIZORA music search is temporarily unavailable.");return true;}
 }
+
+if (await handleRizoraMusicServices(Object.assign({}, ctx, { url: url }))) return true;
 
 ensureMusic(db);
 
