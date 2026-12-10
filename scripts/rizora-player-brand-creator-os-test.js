@@ -22,6 +22,9 @@ assert.ok(playerCss.includes(".rzp-detail-panel")&&playerCss.includes(".rzp-lyri
 for(const [name,source] of [["player",player],["public shell",core],["music studio",musicUi]]){
   assert.doesNotMatch(source,/Audius results|No Audius tracks|Audius search|Searching RIZORA and Audius|No matching RIZORA or Audius|Playing from Audius|· Audius/i,name+" must not show provider-branded player copy.");
 }
+for(const [name,source] of [["player",player],["public shell",core],["music studio",musicUi],["player styles",playerCss]]){
+  assert.doesNotMatch(source,/Jamendo|MusicBrainz|LRCLIB/i,name+" must not render external catalogue names or logos in RIZORA PLAY.");
+}
 assert.ok(player.includes("Playing from RIZORA streaming."),"Streaming playback must use RIZORA status copy.");
 assert.ok(player.includes("Search RIZORA releases and music tracks."),"Player search must use RIZORA-branded caption copy.");
 assert.ok(musicUi.includes("Music search and playback are available in RIZORA PLAY."),"Music Studio help copy must use RIZORA branding.");
