@@ -27,12 +27,12 @@
       if(sequence!==player.searchSeq)return;
       player.externalCatalog=(Array.isArray(data.tracks)?data.tracks:[]).map(safeTrack).filter(function(item){return item.id&&item.audioUrl;});
       renderTracks();
-      setStatus(player.externalCatalog.length?"Audius results are ready to play or queue.":"No Audius tracks matched that search.");
+      setStatus(player.externalCatalog.length?"Track results are ready to play or queue.":"No tracks matched that search.");
     }catch(error){
       if(sequence!==player.searchSeq)return;
       player.externalCatalog=[];
       renderTracks();
-      setStatus("Audius search is temporarily unavailable. RIZORA results are still shown.",true);
+      setStatus("Search is temporarily unavailable. RIZORA results are still shown.",true);
     }
   }
   function beginSearch(){
@@ -41,8 +41,8 @@
     var sequence=player.searchSeq;
     if(player.searchTimer)clearTimeout(player.searchTimer);
     renderTracks();
-    if(query.length<2){setStatus(query?"Type at least two letters to search.":"Search RIZORA releases and Audius tracks.");return;}
-    setStatus("Searching RIZORA and Audius…");
+    if(query.length<2){setStatus(query?"Type at least two letters to search.":"Search RIZORA releases and music tracks.");return;}
+    setStatus("Searching RIZORA music…");
     player.searchTimer=setTimeout(function(){searchAudius(query,sequence);},300);
   }
   function visibleTracks(){
@@ -56,7 +56,7 @@
   function renderTracks(){
     var root=activeRoot(),list=root&&root.querySelector("#rzpTrackList");if(!list)return;
     var rows=visibleTracks();
-    if(!rows.length){list.innerHTML='<div class="rzp-empty">'+(player.view==="liked"?"Like a track and it will stay in your library.":player.query?"No matching RIZORA or Audius songs.":"No playable releases yet. Search a song or import audio from this device.")+'</div>';return;}
+    if(!rows.length){list.innerHTML='<div class="rzp-empty">'+(player.view==="liked"?"Like a track and it will stay in your library.":player.query?"No matching songs.":"No playable releases yet. Search a song or import audio from this device.")+'</div>';return;}
     list.innerHTML=rows.map(function(track){
       var id=String(track.id),isLiked=player.liked.has(id),cover=art(track),guestDownload=!!root.hasAttribute("data-rzp-guest-mode"),external=track.source==="audius";
       var action=guestDownload?'<button type="button" class="rzp-guest-download" data-rzp-guest-download="'+esc(id)+'">Create account to download</button>':'<a class="rzp-download" href="'+esc(track.audioUrl)+'" download>Download</a>';
@@ -115,7 +115,7 @@
     if(typeof document!=="undefined")document.querySelectorAll("#rzPublicMusic [data-rz-guest-close]").forEach(function(control){control.disabled=player.isAd;});
     if(cover)cover.innerHTML=track?art(track):'<span aria-hidden="true">♫</span>';
     if(title)title.textContent=track?track.title||"Untitled release":"Choose a track";
-    if(artist)artist.textContent=player.isAd?"Sponsored · RIZORA":track?(track.artist||"Unknown artist")+(track.source==="audius"?" · Audius":""):"Music Studio player";
+    if(artist)artist.textContent=player.isAd?"Sponsored · RIZORA":track?(track.artist||"Unknown artist"):"Music Studio player";
     var dockCover=root.querySelector("#rzpDockArt"),dockTitle=root.querySelector("#rzpDockTitle"),dockArtist=root.querySelector("#rzpDockArtist");
     if(dockCover)dockCover.innerHTML=track?art(track):'<span aria-hidden="true">♫</span>';
     if(dockTitle)dockTitle.textContent=track?track.title||"Untitled release":"Choose a track";
@@ -139,7 +139,7 @@
     if(player.isAd){if(!player.current||track.id!==player.current.id)player.pendingTrack=track;setStatus("This sponsored message finishes before your selected song.");return;}
     if(player.adDue&&!userGetsAdFree()){player.pendingTrack=track;playAd();return;}
     if(userGetsAdFree()){player.startsSinceAd=0;player.adDue=false;}else{player.startsSinceAd++;if(player.startsSinceAd>=2)player.adDue=true;}
-    if(player.current&&String(player.current.id)!==String(track.id)){player.history.push(player.current);if(player.history.length>100)player.history.shift();}player.current=track;renderNow();audio.src=track.audioUrl;audio.load();try{await audio.play();setStatus(track.source==="audius"?"Playing from Audius.":"Playing from your RIZORA library.");}catch(error){setStatus("Tap play again to start audio in this browser.",true);}renderNow();
+    if(player.current&&String(player.current.id)!==String(track.id)){player.history.push(player.current);if(player.history.length>100)player.history.shift();}player.current=track;renderNow();audio.src=track.audioUrl;audio.load();try{await audio.play();setStatus(track.source==="audius"?"Playing from RIZORA streaming.":"Playing from your RIZORA library.");}catch(error){setStatus("Tap play again to start audio in this browser.",true);}renderNow();
   }
   function pushQueue(track){if(!track||!track.audioUrl){setStatus("This release has no audio preview to queue.",true);return;}player.queue.push(track);renderQueue();setStatus("Added to your queue.");}
   function nextTrack(options){
@@ -170,7 +170,7 @@
   async function loadCatalog(){
     var root=activeRoot();if(!root)return;var list=root.querySelector("#rzpTrackList");
     if(list)list.innerHTML='<div class="rzp-empty">Loading RIZORA releases…</div>';
-    try{var data=await window.RIZORA_API_CALL("/api/music/public-catalog");player.catalog=(Array.isArray(data.catalog)?data.catalog:[]).map(safeTrack).filter(function(item){return item.id&&item.audioUrl;});renderTracks();setStatus(player.catalog.length?"RIZORA catalog ready. Search for more music on Audius.":"Search RIZORA releases and Audius tracks.");}
+    try{var data=await window.RIZORA_API_CALL("/api/music/public-catalog");player.catalog=(Array.isArray(data.catalog)?data.catalog:[]).map(safeTrack).filter(function(item){return item.id&&item.audioUrl;});renderTracks();setStatus(player.catalog.length?"RIZORA catalog ready. Search for more music.":"Search RIZORA releases and music tracks.");}
     catch(error){if(list)list.innerHTML='<div class="rzp-empty">Could not load the RIZORA catalog.</div>';setStatus(error.message||"Could not load releases. Check your connection and retry.",true);}
   }
   function bind(root){
