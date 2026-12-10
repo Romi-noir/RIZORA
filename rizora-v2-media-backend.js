@@ -8,6 +8,8 @@ const {
   createCloudinaryUploadIntent,
   verifyCloudinaryUpload,
   createPrivateUploadIntent,
+  uploadPrivateObject,
+  integrationsConfig,
   fetchPrivateObject,
   deletePrivateObject,
   deleteCloudinaryObject,
@@ -296,9 +298,19 @@ async function storeGeneratedAudio(db, ownerId, buffer, filename){
       provider:"cloudinary",publicId:intent.publicId,resourceType:intent.resourceType,
       remoteUrl:uploaded.secure_url,createdAt:new Date().toISOString()
     };
+  }else if(integrationStatus().privateStorage){
+    const objectPath=String(ownerId).replace(/[^a-zA-Z0-9_-]/g,"")+"/"+id+".mp3";
+    const privateUpload=await uploadPrivateObject(objectPath,buffer,mimeType);
+    const config=integrationsConfig();
+    record={
+      id,ownerId,filename:safeFilename,mimeType,bytes:buffer.length,
+      url:"/api/v2/media/"+encodeURIComponent(id)+".mp3",
+      provider:"supabase",bucket:privateUpload.bucket||config.supabasePrivateBucket,
+      objectPath:privateUpload.objectPath,remoteUrl:"",createdAt:new Date().toISOString()
+    };
   }else{
     if(process.env.NODE_ENV==="production"){
-      const error=new Error("Cloudinary uploads are not configured on RIZORA yet.");
+      const error=new Error("RIZORA private media storage is not configured.");
       error.status=503;
       throw error;
     }
