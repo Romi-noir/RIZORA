@@ -91,7 +91,7 @@ async function main() {
 
     if (url.hostname === "lrclib.net") {
       assert.strictEqual(url.pathname, "/api/get");
-      assert.strictEqual(options.headers["User-Agent"], "RIZORA/8.1.0 (https://rizora.com.ng)");
+      assert.strictEqual(options.headers["User-Agent"], "RIZORA/8.1.0 (https://rizora.com.ng; contact: rizora.hq@gmail.com)");
       return {
         ok: true,
         json: async () => ({
@@ -108,7 +108,7 @@ async function main() {
     }
 
     if (url.hostname === "musicbrainz.org") {
-      assert.strictEqual(options.headers["User-Agent"], "RIZORA/8.1.0 (https://rizora.com.ng)");
+      assert.strictEqual(options.headers["User-Agent"], "RIZORA/8.1.0 (https://rizora.com.ng; contact: rizora.hq@gmail.com)");
       return {
         ok: true,
         json: async () => ({
