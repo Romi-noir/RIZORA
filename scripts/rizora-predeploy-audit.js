@@ -66,6 +66,7 @@ const studioPage=read("rizora-v2-studio-page.js");
 const brand=read("rizora-brand-system.css");
 const monochrome=read("rizora-v2-monochrome.css");
 const music=read("rizora-v2-music.js");
+const musicServices=read("rizora-v2-music-services.js");
 const player=read("rizora-v2-player.js");
 const businessUi=read("rizora-v2-business-ui.js");
 const v2backend=read("rizora-v2-backend.js");
@@ -201,9 +202,12 @@ assert(index.includes("data-rizora-wallpaper") && !index.includes("#c7a65a") && 
 assert(!/CREATE\.\s*GROW\s*ONLY/i.test(index+core),"The old CREATE. GROW ONLY. tagline remains in active RIZORA branding.");
 assert(!core.includes('removeAttribute("data-rizora-theme")') && core.includes("RIZORA PLAY") && core.includes("Feel the vibe. Own the sound."),"Public routing must preserve the selected theme and use RIZORA PLAY branding.");
 assert(communityFixes.includes("rizora_app_wallpaper") && communityFixes.includes("Soft texture"),"Global monochrome wallpaper controls are missing.");
-assert(music.includes('path==="/api/music/audius/search"') && music.includes("https://api.audius.co/v1/tracks/search"),"Read-only Audius search is not wired through the backend.");
-assert(player.includes("/api/music/audius/search") && player.includes("Playing from RIZORA streaming.") && player.includes("Search RIZORA releases and music tracks.") && !/Audius results|No Audius tracks|Audius search is temporarily|Playing from Audius|· Audius|No matching RIZORA or Audius/i.test(player),"RIZORA player must preserve its streaming connector without provider labels in visible copy.");
-assert(sw.includes("v87-rizora-clarity-audio") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
+assert(music.includes('path==="/api/music/audius/search"') && music.includes("handleRizoraMusicServices"),"Legacy read-only streaming adapter must remain available behind the unified music services.");
+assert(player.includes("/api/music/search?q=") && player.includes("Playing from RIZORA streaming.") && player.includes("Search RIZORA releases and music tracks.") && !/Audius results|No Audius tracks|Audius search is temporarily|Playing from Audius|· Audius|No matching RIZORA or Audius|Jamendo|MusicBrainz|LRCLIB/i.test(player),"RIZORA PLAY must use unified search and keep all external provider branding out of visible player code.");
+assert(musicServices.includes('path === "/api/music/search"') && musicServices.includes('path === "/api/music/lyrics"') && musicServices.includes('path === "/api/music/metadata/search"') && musicServices.includes("JAMENDO_CLIENT_ID") && musicServices.includes("cleanLyrics") && musicServices.includes("audiodownload_allowed"),"Unified catalog, licensing-aware playback, lyrics and metadata services are missing.");
+assert(core.includes('id="rzpLyrics"') && core.includes('id="rzpMetadata"') && player.includes("function updateLyricsProgress") && player.includes("function openMetadata"),"RIZORA PLAY lyrics sync and metadata controls are not active.");
+assert(envExample.includes("JAMENDO_CLIENT_ID="),"Jamendo configuration is not documented.");
+assert(sw.includes("v88-rizora-play-services") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
 for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3","rizora-ad-3-orekelewa.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
 assert(player.includes("function ensureSoundGraph") && player.includes("function isEnhanceableTrack") && player.includes("player.setSoundEnhance=setSoundEnhance"),"RIZORA Clarity audio processing is missing.");
 assert(player.includes('track.source==="audius"') && player.includes("setSoundEnhance"),"External streams must retain the original cross-origin audio path.");
