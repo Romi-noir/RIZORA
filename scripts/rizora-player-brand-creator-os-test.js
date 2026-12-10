@@ -34,7 +34,9 @@ assert.ok(landingCss.includes("#rzPublicLanding .rz-public-feature-section")&&la
 assert.ok(landingCss.includes("#rzPublicLanding .rz-public-carousel")&&landingCss.includes("display: none !important"),"Keep the mobile carousel hidden so the four feature tiles can breathe.");
 assert.ok(core.includes('eyebrow:"CREATOR OS"')&&!core.includes('eyebrow:"CREATOR GROWTH"'),"The Creator OS label must not be mislabeled Creator Growth.");
 assert.ok(playerCss.includes(".rzp-shell")&&playerCss.includes(".rzp-track-row")&&playerCss.includes(".rzp-dock"),"Supplied responsive RIZORA PLAY player layouts must be present.");
-assert.ok(index.includes("/rizora-v2-player-responsive.css?v=20261210-play-service-panels")&&index.includes("/rizora-v2-landing-mobile.css?v=20261210-creator-os-mobile-landing"),"Responsive player and mobile landing stylesheets must be linked.");
+assert.ok(playerCss.includes("#rzsMusicPlayer .rzp-search")&&playerCss.includes("border-radius: 16px !important")&&playerCss.includes("height: 64px !important")&&playerCss.includes("box-shadow: none !important")&&playerCss.includes("#353535"),"RIZORA PLAY search must match the neutral rounded reference without a purple focus ring.");
+assert.ok(core.includes('class="rzp-search"><span class="rzp-search-icon"'),"Search icon should be styled independently from the input text.");
+assert.ok(index.includes("/rizora-v2-player-responsive.css?v=20261210-play-search-neutral")&&index.includes("/rizora-v2-landing-mobile.css?v=20261210-creator-os-mobile-landing"),"Responsive player and mobile landing stylesheets must be linked.");
 assert.ok(index.includes("/rizora-v2-player.js?v=20261210-play-lyrics-metadata")&&index.includes("/rizora-v2.js?v=20261210-play-unified-services"),"Updated player and public shell scripts must be cache-busted.");
-assert.ok(sw.includes("rizora-v2-shell-v88-rizora-play-services")&&sw.includes("rizora-v2-player-responsive.css")&&sw.includes("rizora-v2-landing-mobile.css"),"Service worker must cache the new player/landing assets.");
+assert.ok(sw.includes("rizora-v2-shell-v89-rizora-play-search-neutral")&&sw.includes("rizora-v2-player-responsive.css")&&sw.includes("rizora-v2-landing-mobile.css"),"Service worker must cache the new player/landing assets.");
 console.log("RIZORA player branding and Creator OS landing tests: PASS");
