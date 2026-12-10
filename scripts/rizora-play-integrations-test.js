@@ -28,7 +28,6 @@ async function main() {
   const originalJamendoId = process.env.JAMENDO_CLIENT_ID;
   const originalAudiusKey = process.env.AUDIUS_API_KEY;
   const originalJamendoApproval = process.env.JAMENDO_PLAY_APPROVED;
-  const originalJamendoWhiteLabelApproval = process.env.JAMENDO_WHITELABEL_APPROVED;
   const originalMusicBrainzApproval = process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED;
   const originalLyricsDisplayApproval = process.env.LRCLIB_LYRICS_DISPLAY_APPROVED;
   const calls = [];
@@ -36,7 +35,6 @@ async function main() {
   process.env.JAMENDO_CLIENT_ID = "test-jamendo-client";
   process.env.AUDIUS_API_KEY = "test-audius-key";
   process.env.JAMENDO_PLAY_APPROVED = "false";
-  process.env.JAMENDO_WHITELABEL_APPROVED = "false";
   process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = "false";
   process.env.LRCLIB_LYRICS_DISPLAY_APPROVED = "false";
 
@@ -55,7 +53,12 @@ async function main() {
             duration: 187,
             genre: "Electronic",
             artwork: { "480x480": "https://cdn.example/a.jpg" },
-            user: { name: "Sample Artist" }
+            permalink: "https://audius.co/sample-artist/night-drive",
+            is_streamable: true,
+            is_stream_gated: false,
+            license: "open_music_license",
+            copyright_line: "© Sample Artist",
+            user: { name: "Sample Artist", permalink: "https://audius.co/sample-artist" }
           }]
         })
       };
@@ -72,6 +75,8 @@ async function main() {
         artist_name: "Independent Artist",
         album_name: "First Light",
         album_image: "https://cdn.example/j.jpg",
+        shareurl: "https://www.jamendo.com/track/1848357",
+        shorturl: "https://jamen.do/t/1848357",
         audio: "https://cdn.jamendo.example/preview.mp3",
         audiodownload: allowed ? "https://cdn.jamendo.example/download.mp3" : "",
         audiodownload_allowed: allowed,
@@ -144,10 +149,6 @@ async function main() {
     assert.strictEqual(metadataBlocked.status, 503, "Commercial metadata lookup must stay disabled until permission is explicit.");
     assert.strictEqual(calls.some(call => call.url.hostname === "api.jamendo.com" || call.url.hostname === "musicbrainz.org"), false, "Disabled services must not receive upstream requests.");
     process.env.JAMENDO_PLAY_APPROVED = "true";
-    const jamendoWhiteLabelBlocked = await request("/api/music/jamendo/search?q=white%20label%20not%20approved", "127.0.0.77");
-    assert.strictEqual(jamendoWhiteLabelBlocked.status, 503, "Commercial approval alone must not enable a catalogue that requires provider attribution.");
-    assert.strictEqual(calls.some(call => call.url.hostname === "api.jamendo.com"), false, "Jamendo must stay disabled without separate white-label approval.");
-    process.env.JAMENDO_WHITELABEL_APPROVED = "true";
     process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = "true";
     const search = await request("/api/music/search?q=night%20drive", "127.0.0.71");
     assert.strictEqual(search.status, 200);
@@ -155,17 +156,30 @@ async function main() {
     assert.strictEqual(Object.prototype.hasOwnProperty.call(search.data, "provider"), false);
     assert.strictEqual(search.data.tracks.length, 2);
     assert(search.data.tracks.every(track => track.source === "external"));
+    const audiusTrack = search.data.tracks.find(track => track.id === "stream_a_audius-001");
+    assert(audiusTrack);
+    assert.strictEqual(audiusTrack.providerName, "Audius");
+    assert.strictEqual(audiusTrack.providerTrackUrl, "https://audius.co/sample-artist/night-drive");
+    assert.strictEqual(audiusTrack.copyrightNotice, "© Sample Artist");
+    assert.strictEqual(audiusTrack.licenseLabel, "Open Music License (OML)");
+    assert.match(audiusTrack.licenseUrl, /open-music-license\.pdf$/);
     const preview = search.data.tracks.find(track => track.id === "stream_j_jamendo-preview");
     assert(preview);
     assert.strictEqual(preview.downloadable, false);
     assert.strictEqual(preview.downloadUrl, "");
     assert.strictEqual(preview.audioUrl, "https://cdn.jamendo.example/preview.mp3");
+    assert.strictEqual(preview.providerName, "Jamendo");
+    assert.strictEqual(preview.providerTrackUrl, "https://www.jamendo.com/track/1848357");
+    assert.strictEqual(preview.licenseLabel, "CC BY-SA 4.0");
+    assert.strictEqual(preview.licenseUrl, "https://creativecommons.org/licenses/by-sa/4.0/");
 
     const allowed = await request("/api/music/jamendo/search?q=allowed%20track", "127.0.0.72");
     assert.strictEqual(allowed.status, 200);
     assert.strictEqual(allowed.data.tracks[0].downloadable, true);
     assert.strictEqual(allowed.data.tracks[0].downloadUrl, "https://cdn.jamendo.example/download.mp3");
     assert(allowed.data.tracks[0].licenseUrl);
+    assert.strictEqual(allowed.data.tracks[0].providerName, "Jamendo");
+    assert.strictEqual(allowed.data.tracks[0].providerTrackUrl, "https://www.jamendo.com/track/1848357");
     const commercialFilter = await request("/api/music/jamendo/search?q=night%20drive%20noncommercial", "127.0.0.75");
     assert.strictEqual(commercialFilter.status, 200);
     assert.strictEqual(commercialFilter.data.tracks.length, 1, "Non-commercial Creative Commons tracks must be excluded from this commercial catalogue.");
@@ -199,8 +213,6 @@ async function main() {
     else process.env.AUDIUS_API_KEY = originalAudiusKey;
     if (originalJamendoApproval === undefined) delete process.env.JAMENDO_PLAY_APPROVED;
     else process.env.JAMENDO_PLAY_APPROVED = originalJamendoApproval;
-    if (originalJamendoWhiteLabelApproval === undefined) delete process.env.JAMENDO_WHITELABEL_APPROVED;
-    else process.env.JAMENDO_WHITELABEL_APPROVED = originalJamendoWhiteLabelApproval;
     if (originalMusicBrainzApproval === undefined) delete process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED;
     else process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = originalMusicBrainzApproval;
     if (originalLyricsDisplayApproval === undefined) delete process.env.LRCLIB_LYRICS_DISPLAY_APPROVED;
