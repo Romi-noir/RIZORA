@@ -194,7 +194,7 @@ function createMusicSourcesHandler(options = {}) {
     }
     if (!response.ok) {
       const error = new Error("The external music service returned an error.");
-      error.status = response.status === 503 ? 503 : 502;
+      error.status = response.status === 404 ? 404 : response.status === 503 ? 503 : 502;
       throw error;
     }
     const contentType = String(response.headers && response.headers.get("Content-Type") || "");
