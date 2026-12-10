@@ -58,6 +58,12 @@ async function main() {
   delete process.env.CLOUDINARY_CLOUD_NAME;
   delete process.env.CLOUDINARY_API_KEY;
   delete process.env.CLOUDINARY_API_SECRET;
+  process.env.SUPABASE_URL = "https://supabase.test";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "supabase-service-test-key";
+  process.env.SUPABASE_PRIVATE_MEDIA_BUCKET = "rizora-private-media";
+  delete process.env.CLOUDINARY_CLOUD_NAME;
+  delete process.env.CLOUDINARY_API_KEY;
+  delete process.env.CLOUDINARY_API_SECRET;
 
   let createPayload;
   const created = await createStemPrediction(
