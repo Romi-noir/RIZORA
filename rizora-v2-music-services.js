@@ -1,5 +1,8 @@
 "use strict";
 
+const { createMusicSourcesHandler } = require("./rizora-music-sources");
+const handleMusicSources = createMusicSourcesHandler();
+
 const SEARCH_LIMITS = new Map();
 const SEARCH_CACHE = new Map();
 const LYRICS_CACHE = new Map();
@@ -399,6 +402,8 @@ async function lookupMetadata(url) {
 }
 
 async function handleRizoraMusicServices(ctx) {
+  const sourceHandled = await handleMusicSources(ctx);
+  if (sourceHandled) return true;
   const url = ctx.url || new URL(ctx.req.url, "http://localhost");
   const path = url.pathname;
   if (ctx.req.method !== "GET") return false;
@@ -408,6 +413,10 @@ async function handleRizoraMusicServices(ctx) {
   if (path === "/api/music/audius/search-unified") return handleSearch(ctx, url, "audius");
 
   if (path === "/api/music/lyrics") {
+    if (!/^(1|true|yes|approved)$/i.test(String(process.env.LRCLIB_LYRICS_DISPLAY_APPROVED || "").trim())) {
+      ctx.sendError(ctx.res, 403, "In-app lyrics display is disabled until RIZORA confirms the required content rights.");
+      return true;
+    }
     if (!rateAllowed(ctx, "play-lyrics", 40, 60000)) {
       ctx.sendError(ctx.res, 429, "Lyrics requests are temporarily limited. Try again shortly.");
       return true;
@@ -423,7 +432,7 @@ async function handleRizoraMusicServices(ctx) {
   }
 
   if (path === "/api/music/metadata/search") {
-    if (String(process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED || "").toLowerCase() !== "true") {
+    if (!/^(1|true|yes|approved)$/i.test(String(process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED || "").trim())) {
       ctx.sendError(ctx.res, 503, "Track details are not enabled for this RIZORA account yet.");
       return true;
     }
