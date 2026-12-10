@@ -147,7 +147,8 @@ async function searchJamendo(query) {
     const duration = Math.max(0, Math.floor(Number(item.duration) || 0));
     const tags = item.musicinfo && item.musicinfo.tags ? item.musicinfo.tags : {};
     const genres = Array.isArray(tags.genres) ? tags.genres : [];
-    const downloadable = item.audiodownload_allowed === true && !!safeHttpUrl(item.audiodownload);
+    const downloadAllowed = item.audiodownload_allowed === true || item.audiodownload_allowed === 1 || String(item.audiodownload_allowed || "").toLowerCase() === "true";
+    const downloadable = downloadAllowed && !!safeHttpUrl(item.audiodownload);
     return {
       id: "stream_j_" + clean(item.id, 100),
       title: clean(item.name, 160) || "Untitled track",
