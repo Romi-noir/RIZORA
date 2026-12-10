@@ -1,0 +1,409 @@
+/* ==========================================================================
+   RIZORA — HIGH-END MOBILE LANDING UI (rizora.com.ng)
+   Target: Phones & touch screens (max-width: 640px)
+   Aesthetic: Deep obsidian (#0F0F0F), frosted glass, micro-borders, editorial typography
+   ========================================================================== */
+
+@media (max-width: 640px), ((hover: none) and (pointer: coarse) and (max-width: 768px)) {
+
+  /* 1. Base Container */
+  #rzPublicLanding {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 100dvh !important;
+    background-color: #0c0c0e !important;
+    background-image: 
+      radial-gradient(120% 50% at 50% 0%, rgba(138, 43, 226, 0.12), transparent 60%),
+      radial-gradient(80% 40% at 50% 100%, rgba(255, 255, 255, 0.03), transparent) !important;
+    color: #ffffff !important;
+    overflow-x: hidden !important;
+    padding: 0 !important;
+  }
+
+  /* 2. Sleek Sticky Navigation (54px) */
+  #rzPublicLanding .rz-public-nav {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 56px !important;
+    padding: 0 16px !important;
+    background: rgba(12, 12, 14, 0.85) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    backdrop-filter: blur(20px) saturate(160%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  #rzPublicLanding .rz-public-brand {
+    display: flex !important;
+    align-items: center !important;
+    gap: 9px !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    cursor: pointer !important;
+  }
+
+  #rzPublicLanding .rz-public-brand img {
+    width: 28px !important;
+    height: 28px !important;
+    object-fit: contain !important;
+    filter: drop-shadow(0 2px 8px rgba(168, 85, 247, 0.4)) !important;
+  }
+
+  #rzPublicLanding .rz-public-brand strong {
+    display: block !important;
+    font-size: 14px !important;
+    font-weight: 850 !important;
+    letter-spacing: 0.04em !important;
+    color: #ffffff !important;
+    line-height: 1.1 !important;
+  }
+
+  #rzPublicLanding .rz-public-brand small {
+    display: block !important;
+    font-size: 8px !important;
+    font-weight: 750 !important;
+    letter-spacing: 0.14em !important;
+    color: rgba(255, 255, 255, 0.5) !important;
+    text-transform: uppercase !important;
+  }
+
+  #rzPublicLanding .rz-public-nav-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  #rzPublicLanding #landingLogin {
+    height: 34px !important;
+    padding: 0 12px !important;
+    border-radius: 500px !important;
+    background: transparent !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+  }
+
+  #rzPublicLanding #landingSignup {
+    height: 34px !important;
+    padding: 0 14px !important;
+    border-radius: 500px !important;
+    background: #ffffff !important;
+    color: #0c0c0e !important;
+    border: none !important;
+    font-size: 12px !important;
+    font-weight: 750 !important;
+    box-shadow: 0 2px 10px rgba(255, 255, 255, 0.2) !important;
+  }
+
+  /* 3. Hero Section */
+  #rzPublicLanding .rz-public-hero {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    padding: 36px 18px 28px !important;
+    margin: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  }
+
+  #rzPublicLanding .rz-kicker {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 4px 10px !important;
+    border-radius: 500px !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+    font-size: 9.5px !important;
+    font-weight: 750 !important;
+    letter-spacing: 0.14em !important;
+    text-transform: uppercase !important;
+    margin-bottom: 16px !important;
+  }
+
+  #rzPublicLanding .rz-public-copy h1 {
+    font-size: clamp(34px, 10vw, 44px) !important;
+    line-height: 1.05 !important;
+    letter-spacing: -0.04em !important;
+    font-weight: 850 !important;
+    color: #ffffff !important;
+    margin: 0 0 14px 0 !important;
+  }
+
+  #rzPublicLanding .rz-public-copy h1 em {
+    font-style: normal !important;
+    background: linear-gradient(135deg, #ffffff 40%, rgba(255, 255, 255, 0.5)) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+  }
+
+  #rzPublicLanding .rz-public-copy p {
+    font-size: 15px !important;
+    line-height: 1.55 !important;
+    color: rgba(255, 255, 255, 0.65) !important;
+    margin: 0 0 24px 0 !important;
+  }
+
+  /* Eliminate clunky carousel boxes completely on mobile */
+  #rzPublicLanding .rz-public-carousel {
+    display: none !important;
+  }
+
+  /* Hero Action Buttons */
+  #rzPublicLanding .rz-public-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin-bottom: 24px !important;
+  }
+
+  #rzPublicLanding #landingSignupHero {
+    height: 46px !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 13px !important;
+    font-weight: 750 !important;
+    border: none !important;
+    box-shadow: 0 4px 16px rgba(255, 255, 255, 0.18) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  #rzPublicLanding #landingMusicHero {
+    height: 46px !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* 4. Creator OS Metric Strip */
+  #rzPublicLanding .rz-public-proof {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    padding: 12px 10px !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  }
+
+  #rzPublicLanding .rz-public-proof span {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+  }
+
+  #rzPublicLanding .rz-public-proof b {
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.06em !important;
+    color: #ffffff !important;
+  }
+
+  #rzPublicLanding .rz-public-proof small {
+    font-size: 8px !important;
+    color: rgba(255, 255, 255, 0.5) !important;
+    margin-top: 2px !important;
+    white-space: nowrap !important;
+  }
+
+  /* 5. Mobile Feature Cards: Clean 1-Column Stack */
+  #rzPublicLanding .rz-public-feature-section {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 28px 18px !important;
+  }
+
+  #rzPublicLanding .rz-public-section-heading h2 {
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.03em !important;
+    margin: 4px 0 8px 0 !important;
+  }
+
+  #rzPublicLanding .rz-public-section-heading p {
+    font-size: 13px !important;
+    color: rgba(255, 255, 255, 0.6) !important;
+    line-height: 1.5 !important;
+    margin-bottom: 20px !important;
+  }
+
+  #rzPublicLanding .rz-public-feature-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  #rzPublicLanding .rz-public-feature {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    padding: 18px !important;
+    border-radius: 16px !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+    cursor: pointer !important;
+    transition: transform 0.15s ease, background 0.15s ease !important;
+  }
+
+  #rzPublicLanding .rz-public-feature:active {
+    transform: scale(0.985) !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+  }
+
+  #rzPublicLanding .rz-public-feature-number {
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.14em !important;
+    color: rgba(255, 255, 255, 0.4) !important;
+    margin-bottom: 6px !important;
+  }
+
+  #rzPublicLanding .rz-public-feature strong {
+    font-size: 17px !important;
+    font-weight: 750 !important;
+    color: #ffffff !important;
+    margin-bottom: 4px !important;
+  }
+
+  #rzPublicLanding .rz-public-feature small {
+    font-size: 12px !important;
+    line-height: 1.5 !important;
+    color: rgba(255, 255, 255, 0.6) !important;
+    margin-bottom: 12px !important;
+  }
+
+  #rzPublicLanding .rz-public-feature b {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+
+  /* 6. Authentic Verified Creator Trust Cards */
+  #rzPublicLanding .rz-public-trust {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    padding: 24px 18px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  }
+
+  #rzPublicLanding .rz-public-trust-card {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 12px 14px !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.02) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  }
+
+  #rzPublicLanding .rz-public-trust-card img {
+    width: 20px !important;
+    height: 20px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #rzPublicLanding .rz-public-trust-card strong {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+  }
+
+  #rzPublicLanding .rz-public-trust-card span {
+    font-size: 11px !important;
+    color: rgba(255, 255, 255, 0.5) !important;
+  }
+
+  /* 7. Bottom Call-To-Action */
+  #rzPublicLanding .rz-public-cta {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 32px 18px !important;
+    text-align: center !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  }
+
+  #rzPublicLanding .rz-public-cta h2 {
+    font-size: 26px !important;
+    font-weight: 850 !important;
+    margin: 8px 0 16px 0 !important;
+  }
+
+  #rzPublicLanding .rz-public-cta .rz-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+
+  #rzPublicLanding #landingSignupCta {
+    height: 48px !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    border: none !important;
+  }
+
+  #rzPublicLanding #landingAdvertise {
+    height: 44px !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: rgba(255, 255, 255, 0.8) !important;
+    font-size: 13px !important;
+  }
+
+  /* 8. Minimalist Mobile Footer */
+  #rzPublicLanding .rz-public-footer {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 24px 18px 48px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+    text-align: center !important;
+  }
+
+  #rzPublicLanding .rz-public-footer-copy {
+    font-size: 11px !important;
+    color: rgba(255, 255, 255, 0.45) !important;
+  }
+
+  #rzPublicLanding .rz-legal-links {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+  }
+
+  #rzPublicLanding .rz-legal-links a {
+    font-size: 12px !important;
+    color: rgba(255, 255, 255, 0.6) !important;
+    text-decoration: none !important;
+  }
+
+  #rzPublicLanding #landingLegacyInstall {
+    display: none !important;
+  }
+}
