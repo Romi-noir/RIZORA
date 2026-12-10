@@ -92,6 +92,8 @@ async function run() {
   await disabled(call.ctx);
   assert.equal(call.result.status, 503);
   assert.equal(call.result.body.code, "MUSIC_METADATA_COMMERCIAL_APPROVAL_REQUIRED");
+  assert.equal(call.result.body.error, "Track details are not available yet.");
+  assert.doesNotMatch(call.result.body.error, /Audius|Jamendo|LRCLIB|MusicBrainz/i);
 
   const enabled = createMusicSourcesHandler({
     env: { MUSICBRAINZ_COMMERCIAL_USE_APPROVED: "true" },
