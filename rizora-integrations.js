@@ -322,6 +322,64 @@ async function createPrivateUploadIntent({ objectPath }) {
   return { provider: "supabase", bucket, objectPath, uploadUrl, token };
 }
 
+async function createPrivateDownloadUrl(objectPath, expiresIn = 600) {
+  const config = requireSupabaseAdmin();
+  const safePath = String(objectPath || "").trim();
+  if (!safePath || safePath.startsWith("/") || safePath.includes("..") || safePath.includes("\\\\")) {
+    throw integrationError("The private media path is invalid.", 400, "STORAGE_PATH_INVALID");
+  }
+  const seconds = Math.max(60, Math.min(3600, Math.floor(Number(expiresIn) || 600)));
+  const url = config.supabaseUrl + "/storage/v1/object/sign/" +
+    encodeURIComponent(config.supabasePrivateBucket) + "/" + encodeObjectPath(safePath);
+  const result = await providerJson(url, {
+    method: "POST",
+    headers: supabaseHeaders(config, { admin: true }),
+    body: JSON.stringify({ expiresIn: seconds })
+  });
+  let signed = String(result.signedURL || result.signedUrl || result.signed_url || "");
+  if (!signed) throw integrationError("Supabase Storage did not return a signed media URL.", 502, "STORAGE_SIGN_FAILED");
+  if (!/^https?:\\/\\//i.test(signed)) {
+    const relative = signed.startsWith("/storage/v1/") ? signed : "/storage/v1/" + signed.replace(/^\\/+/, "");
+    signed = config.supabaseUrl + relative;
+  }
+  let parsed;
+  try { parsed = new URL(signed); } catch (_) { throw integrationError("Supabase Storage returned an invalid signed media URL.", 502, "STORAGE_SIGN_INVALID"); }
+  if (parsed.origin !== new URL(config.supabaseUrl).origin ||
+      parsed.protocol !== "https:" ||
+      !parsed.pathname.startsWith("/storage/v1/object/sign/") ||
+      !parsed.searchParams.has("token")) {
+    throw integrationError("Supabase Storage returned an untrusted signed media URL.", 502, "STORAGE_SIGN_INVALID");
+  }
+  return parsed.toString();
+}
+
+async function uploadPrivateObject(objectPath, buffer, mimeType) {
+  const config = requireSupabaseAdmin();
+  const safePath = String(objectPath || "").trim();
+  if (!safePath || safePath.startsWith("/") || safePath.includes("..") || safePath.includes("\\\\")) {
+    throw integrationError("The private media path is invalid.", 400, "STORAGE_PATH_INVALID");
+  }
+  if (!Buffer.isBuffer(buffer) || !buffer.length) {
+    throw integrationError("The private media upload is empty.", 400, "STORAGE_FILE_EMPTY");
+  }
+  const url = config.supabaseUrl + "/storage/v1/object/" +
+    encodeURIComponent(config.supabasePrivateBucket) + "/" + encodeObjectPath(safePath);
+  const headers = supabaseHeaders(config, { admin: true });
+  headers["Content-Type"] = String(mimeType || "application/octet-stream");
+  headers["x-upsert"] = "false";
+  const response = await fetch(url, {
+    method: "POST",
+    headers,
+    body: buffer,
+    signal: AbortSignal.timeout(60000)
+  });
+  if (!response.ok) {
+    const status = response.status === 413 ? 413 : response.status >= 500 ? 502 : 503;
+    throw integrationError("Generated media could not be saved to private Supabase Storage.", status, "STORAGE_UPLOAD_FAILED");
+  }
+  return { bucket: config.supabasePrivateBucket, objectPath: safePath };
+}
+
 async function fetchPrivateObject(objectPath, range = "") {
   const config = requireSupabaseAdmin();
   const url = config.supabaseUrl + "/storage/v1/object/" + encodeURIComponent(config.supabasePrivateBucket) + "/" + encodeObjectPath(objectPath);
@@ -368,6 +426,8 @@ module.exports = {
   createCloudinaryUploadIntent,
   verifyCloudinaryUpload,
   createPrivateUploadIntent,
+  createPrivateDownloadUrl,
+  uploadPrivateObject,
   fetchPrivateObject,
   deletePrivateObject,
   deleteCloudinaryObject
