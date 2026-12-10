@@ -8,12 +8,24 @@ let musicBrainzQueue = Promise.resolve();
 let musicBrainzLastRequestAt = 0;
 
 function clean(value, max) {
-  return String(value == null ? "" : value).replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, max || 180);
+  return String(value == null ? "" : value)
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max || 180);
+}
+
+function cleanLyrics(value, max) {
+  return String(value == null ? "" : value)
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
+    .replace(/\r\n?/g, "\n")
+    .trim()
+    .slice(0, max || 120000);
 }
 
 function safeHttpUrl(value) {
   const text = String(value || "").trim();
-  return /^https?:\\/\\//i.test(text) ? text : "";
+  return /^https?:\/\//i.test(text) ? text : "";
 }
 
 function durationLabel(seconds) {
@@ -23,9 +35,8 @@ function durationLabel(seconds) {
 
 function cacheRead(cache, key) {
   const item = cache.get(key);
-  if (!item) return null;
-  if (Date.now() >= item.expiresAt) {
-    cache.delete(key);
+  if (!item || Date.now() >= item.expiresAt) {
+    if (item) cache.delete(key);
     return null;
   }
   return item.value;
@@ -70,10 +81,11 @@ function rateAllowed(ctx, bucket, limit, windowMs) {
 }
 
 async function fetchJson(url, options) {
-  const response = await fetch(url, Object.assign({
+  const config = Object.assign({
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(12000)
-  }, options || {}));
+  }, options || {});
+  const response = await fetch(url, config);
   if (!response.ok) {
     const error = new Error("Upstream request failed.");
     error.status = response.status;
@@ -108,6 +120,7 @@ async function searchAudius(query) {
       downloadUrl: "",
       downloadable: false,
       album: "",
+      releaseDate: "",
       licenseUrl: "",
       duration: durationLabel(duration),
       genre: clean(item.genre, 80),
@@ -172,8 +185,8 @@ async function handleSearch(ctx, url, mode) {
   try {
     let tracks = [];
     if (mode === "jamendo") {
-      if (!process.env.JAMENDO_CLIENT_ID) {
-        ctx.sendError(ctx.res, 503, "RIZORA music search is not fully configured yet.");
+      if (!String(process.env.JAMENDO_CLIENT_ID || "").trim()) {
+        ctx.sendError(ctx.res, 503, "RIZORA music search is not configured yet.");
         return true;
       }
       tracks = await searchJamendo(query);
@@ -206,8 +219,8 @@ function lrclibRecord(record) {
     duration: Math.max(0, Math.floor(Number(record.duration) || 0)),
     instrumental: record.instrumental === true,
     hasWordSync: record.hasWordSync === true,
-    plainLyrics: clean(record.plainLyrics, 120000),
-    syncedLyrics: clean(record.syncedLyrics, 120000)
+    plainLyrics: cleanLyrics(record.plainLyrics, 120000),
+    syncedLyrics: cleanLyrics(record.syncedLyrics, 120000)
   };
 }
 
@@ -231,7 +244,9 @@ async function lookupLyrics(url) {
   if (duration > 0 && duration <= 3600) exact.searchParams.set("duration", String(duration));
   let record = null;
   try {
-    record = await fetchJson(exact, { headers: { Accept: "application/json", "User-Agent": "RIZORA/8.1.0 (https://rizora.com.ng)" } });
+    record = await fetchJson(exact, {
+      headers: { Accept: "application/json", "User-Agent": "RIZORA/8.1.0 (https://rizora.com.ng)" }
+    });
   } catch (error) {
     if (error.status !== 404) throw error;
   }
@@ -240,7 +255,9 @@ async function lookupLyrics(url) {
     search.searchParams.set("track_name", track);
     search.searchParams.set("artist_name", artist);
     if (album) search.searchParams.set("album_name", album);
-    const payload = await fetchJson(search, { headers: { Accept: "application/json", "User-Agent": "RIZORA/8.1.0 (https://rizora.com.ng)" } });
+    const payload = await fetchJson(search, {
+      headers: { Accept: "application/json", "User-Agent": "RIZORA/8.1.0 (https://rizora.com.ng)" }
+    });
     const rows = Array.isArray(payload) ? payload : [];
     const normalize = value => clean(value, 160).toLowerCase();
     record = rows.find(item => normalize(item.trackName || item.name) === normalize(track) && normalize(item.artistName) === normalize(artist))
@@ -274,14 +291,18 @@ function musicBrainzRequest(endpoint) {
 
 function artistCredit(credit) {
   if (!Array.isArray(credit)) return "";
-  return credit.map(item => item && (item.name || (item.artist && item.artist.name)) || "").filter(Boolean).join("");
+  return credit.map(item => item
+    ? (item.name || (item.artist && item.artist.name) || "") + (item.joinphrase || "")
+    : "").filter(Boolean).join("");
 }
 
 function metadataRecord(recording) {
   const releases = Array.isArray(recording.releases) ? recording.releases : [];
   const firstRelease = releases[0] || {};
   const credits = artistCredit(recording["artist-credit"]);
-  const tags = Array.isArray(recording.tags) ? recording.tags.map(tag => clean(tag && tag.name, 50)).filter(Boolean).slice(0, 8) : [];
+  const tags = Array.isArray(recording.tags)
+    ? recording.tags.map(tag => clean(tag && tag.name, 50)).filter(Boolean).slice(0, 8)
+    : [];
   const artistIds = Array.isArray(recording["artist-credit"])
     ? recording["artist-credit"].map(item => item && item.artist && item.artist.id).filter(Boolean)
     : [];
