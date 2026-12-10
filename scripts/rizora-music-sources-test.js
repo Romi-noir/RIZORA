@@ -115,6 +115,16 @@ async function run() {
   assert.match(fetchCalls[0].url, /\/recording\/\?query=Example\+Song&fmt=json&limit=25$/);
   assert.match(fetchCalls[0].headers["User-Agent"], /^RIZORA\//);
 
+  let blockedLyricsFetches = 0;
+  const lyricsLocked = createMusicSourcesHandler({
+    env: {},
+    fetchImpl: async () => { blockedLyricsFetches += 1; throw new Error("Lyrics must stay blocked until approved"); }
+  });
+  call = context("/api/music/lyrics/get?track_name=Example%20Song&artist_name=Example%20Artist");
+  await lyricsLocked(call.ctx);
+  assert.equal(call.result.status, 403);
+  assert.equal(blockedLyricsFetches, 0);
+
   fetchCalls = [];
   const lyricsHandler = createMusicSourcesHandler({
     env: { LRCLIB_USER_AGENT: "RIZORA-test/1.0 (https://rizora.com.ng)", LRCLIB_LYRICS_DISPLAY_APPROVED: "true" },
