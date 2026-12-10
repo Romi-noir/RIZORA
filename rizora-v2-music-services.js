@@ -129,9 +129,13 @@ async function searchAudius(query) {
   });
 }
 
+function jamendoPlayApproved() {
+  return String(process.env.JAMENDO_PLAY_APPROVED || "").toLowerCase() === "true";
+}
+
 async function searchJamendo(query) {
   const clientId = String(process.env.JAMENDO_CLIENT_ID || "").trim();
-  if (!clientId) return [];
+  if (!clientId || !jamendoPlayApproved()) return [];
   const endpoint = new URL("https://api.jamendo.com/v3.0/tracks/");
   endpoint.searchParams.set("client_id", clientId);
   endpoint.searchParams.set("format", "json");
@@ -186,8 +190,8 @@ async function handleSearch(ctx, url, mode) {
   try {
     let tracks = [];
     if (mode === "jamendo") {
-      if (!String(process.env.JAMENDO_CLIENT_ID || "").trim()) {
-        ctx.sendError(ctx.res, 503, "RIZORA music search is not configured yet.");
+      if (!String(process.env.JAMENDO_CLIENT_ID || "").trim() || !jamendoPlayApproved()) {
+        ctx.sendError(ctx.res, 503, "This music catalogue is not enabled for this RIZORA account yet.");
         return true;
       }
       tracks = await searchJamendo(query);
@@ -375,6 +379,10 @@ async function handleRizoraMusicServices(ctx) {
   }
 
   if (path === "/api/music/metadata/search") {
+    if (String(process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED || "").toLowerCase() !== "true") {
+      ctx.sendError(ctx.res, 503, "Track details are not enabled for this RIZORA account yet.");
+      return true;
+    }
     if (!rateAllowed(ctx, "play-metadata", 30, 60000)) {
       ctx.sendError(ctx.res, 429, "Track details are temporarily limited. Try again shortly.");
       return true;
