@@ -846,3 +846,26 @@
 @media (max-width: 640px), ((hover: none) and (pointer: coarse) and (max-width: 980px)) {
   .rzp-transport-buttons { flex-wrap: wrap !important; justify-content: center !important; }
 }
+
+
+/* RIZORA PLAY track information tools */
+.rzp-play-tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}
+.rzp-play-tools button{appearance:none;border:1px solid var(--rzp-border,rgba(255,255,255,.14));border-radius:999px;background:transparent;color:inherit;padding:8px 14px;font:inherit;font-size:12px;font-weight:650;cursor:pointer;transition:border-color .18s ease,background .18s ease}
+.rzp-play-tools button:hover,.rzp-play-tools button:focus-visible{border-color:var(--rzp-accent,#9a7cff);background:rgba(142,103,255,.12);outline:none}
+.rzp-detail-panel{margin:8px 0 14px;padding:14px 16px;border:1px solid var(--rzp-border,rgba(255,255,255,.12));border-radius:16px;background:rgba(128,128,128,.055);color:inherit;max-height:320px;overflow:auto}
+.rzp-detail-panel[hidden]{display:none!important}
+.rzp-detail-empty{margin:0;color:var(--rzp-muted,inherit);opacity:.72;font-size:13px;line-height:1.55}
+.rzp-lyrics-lines{display:grid;gap:5px}
+.rzp-lyric-line{margin:0;padding:4px 8px;border-radius:8px;line-height:1.55;color:inherit;opacity:.68;transition:background .15s ease,color .15s ease,opacity .15s ease}
+.rzp-lyric-line.active{opacity:1;background:rgba(142,103,255,.14);font-weight:700}
+.rzp-detail-content{display:grid;gap:7px;font-size:13px;line-height:1.5}
+.rzp-detail-content>strong{font-size:15px}
+.rzp-detail-content>span{opacity:.7}
+.rzp-detail-content dl{display:grid;gap:6px;margin:6px 0}
+.rzp-detail-content dl div{display:grid;grid-template-columns:minmax(90px,.45fr) 1fr;gap:10px}
+.rzp-detail-content dt{opacity:.65}
+.rzp-detail-content dd{margin:0}
+.rzp-detail-tags{display:flex;flex-wrap:wrap;gap:6px}
+.rzp-detail-tags span,.rzp-preview-only{display:inline-flex;align-items:center;border:1px solid var(--rzp-border,rgba(255,255,255,.12));border-radius:999px;padding:4px 8px;font-size:11px;opacity:.75}
+.rzp-detail-content a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){.rzp-detail-panel{padding:12px;max-height:260px}.rzp-detail-content dl div{grid-template-columns:90px 1fr}}
