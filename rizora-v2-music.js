@@ -2,7 +2,6 @@
 
 const crypto = require("crypto");
 const { STEM_KEYS, createStemPrediction, getStemPrediction, normalizeStemOutputs, downloadStemFile } = require("./rizora-stem-separation");
-const STEM_LIMITS = new Map();
 
 
 function uid(prefix){
@@ -1096,10 +1095,14 @@ if(method==="POST" && path==="/api/music/split"){
  if(!String(media.mimeType||"").toLowerCase().startsWith("audio/")){sendError(res,415,"Choose an audio file to separate.");return true;}
  if(Number(media.bytes||0)>25*1024*1024){sendError(res,413,"Source audio must be 25 MB or smaller.");return true;}
  if(media.provider!=="cloudinary"||!media.remoteUrl){sendError(res,503,"NOIR stem separation currently requires public Cloudinary media storage. Upload the source audio again after Cloudinary media storage is configured.");return true;}
- const now=Date.now(),key=String(user.id),previous=STEM_LIMITS.get(key)||{count:0,resetAt:now+10*60*1000};
- if(now>=previous.resetAt){previous.count=0;previous.resetAt=now+10*60*1000;}
- if(previous.count>=3){sendError(res,429,"You have reached the NOIR stem separation limit. Try again in 10 minutes.");return true;}
- previous.count++;STEM_LIMITS.set(key,previous);
+ const now=Date.now();
+ db.musicStemRateLimits=Array.isArray(db.musicStemRateLimits)?db.musicStemRateLimits:[];
+ let limit=db.musicStemRateLimits.find(entry=>entry&&entry.userId===user.id);
+ if(!limit){limit={userId:user.id,count:0,resetAt:now+10*60*1000};db.musicStemRateLimits.push(limit);}
+ if(now>=Number(limit.resetAt||0)){limit.count=0;limit.resetAt=now+10*60*1000;}
+ if(Number(limit.count||0)>=3){saveDB(db);sendError(res,429,"You have reached the NOIR stem separation limit. Try again in 10 minutes.");return true;}
+ limit.count=Number(limit.count||0)+1;
+ saveDB(db);
  try{
   const prediction=await createStemPrediction(media.remoteUrl);
   const stem={id:uid("stem"),owner:user.id,sourceMediaId:media.id,provider:"replicate",predictionId:prediction.id,model:"htdemucs",parts:STEM_KEYS.slice(),outputs:{},status:prediction.status||"starting",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
