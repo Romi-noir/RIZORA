@@ -186,8 +186,11 @@ async function main() {
     assert.strictEqual(commercialFilter.status, 200);
     assert.strictEqual(commercialFilter.data.tracks.length, 1, "Non-commercial Creative Commons tracks must be excluded from this commercial catalogue.");
     assert.strictEqual(commercialFilter.data.tracks[0].id, "stream_j_jamendo-preview");
-    assert.strictEqual(commercialFilter.data.tracks.some(track => track.id === "stream_a_audius-nc"), false, "Audius alternative non-commercial tracks must not enter the commercial catalogue.");
-    assert.strictEqual(commercialFilter.data.tracks.some(track => track.id === "stream_a_audius-gated"), false, "Audius gated tracks must not be exposed as publicly playable.");
+
+    const audiusRightsFilter = await request("/api/music/search?q=night%20drive%20noncommercial", "127.0.0.78");
+    assert.strictEqual(audiusRightsFilter.status, 200);
+    assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-nc"), false, "Audius tracks under an alternative non-commercial licence must be excluded.");
+    assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-gated"), false, "Gated Audius tracks must not be exposed as public streams.");
 
     const lyricsBlocked = await request("/api/music/lyrics?track=Night%20Drive&artist=Sample%20Artist", "127.0.0.76");
     assert.strictEqual(lyricsBlocked.status, 403, "Full lyrics must remain blocked until display rights are approved.");
