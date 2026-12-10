@@ -82,7 +82,10 @@ async function main() {
     error => error.status === 502
   );
   const audio = await downloadStemFile("https://replicate.delivery/files/vocals.mp3", {
-    fetch: async () => new Response(Buffer.from("mp3-audio"), { headers: { "Content-Type": "audio/mpeg" } })
+    fetch: async (_url, options) => {
+      assert.equal(options.redirect, "error", "Stem downloads must reject redirects to untrusted hosts");
+      return new Response(Buffer.from("mp3-audio"), { headers: { "Content-Type": "audio/mpeg" } });
+    }
   });
   assert.equal(audio.toString(), "mp3-audio");
 
@@ -110,6 +113,18 @@ async function main() {
   assert.equal(post.res.status, 202);
   assert.equal(post.res.data.stem.parts.join(","), "vocals,drums,bass,other");
   assert.equal(db.musicStems.length, 1);
+  assert.equal(db.musicStemRateLimits[0].count, 1, "Per-user stem usage must be persisted");
+
+  const second = makeContext({ url: "/api/music/split", method: "POST", body: { mediaId: "source-media-1" }, user, db, storeGeneratedAudio });
+  await handleRizoraMusic(second.ctx);
+  assert.equal(second.res.status, 202);
+  const third = makeContext({ url: "/api/music/split", method: "POST", body: { mediaId: "source-media-1" }, user, db, storeGeneratedAudio });
+  await handleRizoraMusic(third.ctx);
+  assert.equal(third.res.status, 202);
+  const fourth = makeContext({ url: "/api/music/split", method: "POST", body: { mediaId: "source-media-1" }, user, db, storeGeneratedAudio });
+  await handleRizoraMusic(fourth.ctx);
+  assert.equal(fourth.res.status, 429, "The fourth request in the window must be rate-limited");
+  assert.equal(db.musicStemRateLimits[0].count, 3);
 
   const get = makeContext({ url: "/api/music/stems/" + db.musicStems[0].id, method: "GET", user, db, storeGeneratedAudio });
   assert.equal(await handleRizoraMusic(get.ctx), true);
