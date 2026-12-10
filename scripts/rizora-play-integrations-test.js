@@ -62,6 +62,7 @@ async function main() {
       if (query.includes("noncommercial")) {
         data.push(Object.assign({}, baseTrack, { id: "audius-nc", license: "cc_by_nc" }));
         data.push(Object.assign({}, baseTrack, { id: "audius-gated", is_stream_gated: true }));
+        data.push(Object.assign({}, baseTrack, { id: "audius-no-copyright", copyright_line: null, producer_copyright_line: null }));
       }
       return { ok: true, json: async () => ({ data }) };
     }
@@ -195,6 +196,7 @@ async function main() {
     assert.strictEqual(audiusRightsFilter.status, 200);
     assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-nc"), false, "Audius tracks under an alternative non-commercial licence must be excluded.");
     assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-gated"), false, "Gated Audius tracks must not be exposed as public streams.");
+    assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-no-copyright"), false, "Tracks without a source-provided copyright notice must not be exposed commercially.");
 
     const lyricsBlocked = await request("/api/music/lyrics?track=Night%20Drive&artist=Sample%20Artist", "127.0.0.76");
     assert.strictEqual(lyricsBlocked.status, 403, "Full lyrics must remain blocked until display rights are approved.");
