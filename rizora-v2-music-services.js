@@ -320,7 +320,10 @@ async function handleSearch(ctx, url, mode) {
     } else if (mode === "audius") {
       tracks = await searchAudius(query);
     } else {
-      const results = await Promise.allSettled([searchAudius(query), searchJamendo(query)]);
+      const jobs = [searchAudius(query)];
+      const jamendoReady = !!String(process.env.JAMENDO_CLIENT_ID || "").trim() && jamendoPlayApproved();
+      if (jamendoReady) jobs.push(searchJamendo(query));
+      const results = await Promise.allSettled(jobs);
       results.forEach(result => {
         if (result.status === "fulfilled" && Array.isArray(result.value)) tracks = tracks.concat(result.value);
       });
