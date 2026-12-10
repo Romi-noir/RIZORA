@@ -1,6 +1,8 @@
 "use strict";
 
 const crypto = require("crypto");
+const { STEM_KEYS, createStemPrediction, getStemPrediction, normalizeStemOutputs, downloadStemFile } = require("./rizora-stem-separation");
+const STEM_LIMITS = new Map();
 
 
 function uid(prefix){
@@ -1082,59 +1084,70 @@ if(
 
 
 /*
- STEM SPLITTER AI + NORMAL
+ REAL FOUR-STEM SEPARATION — Replicate Demucs
 */
-if(
- method==="POST" &&
- path==="/api/music/split"
-){
-
+if(method==="POST" && path==="/api/music/split"){
+ const user=getCurrentUser(db,req);
+ if(!user){sendError(res,401,"Sign in to separate a track.");return true;}
  const body=await readBody(req);
-
-
- const stem={
-
- id:uid("stem"),
-
- owner:user.id,
-
- source:
-   body.source || "upload",
-
- mode:
-   body.mode || "ai",
-
-
- parts:[
-   "vocals",
-   "drums",
-   "bass",
-   "melody",
-   "instrumental",
-   "effects"
- ],
-
-
- status:"processing",
-
- createdAt:
-   new Date().toISOString()
-
- };
-
-
- db.musicStems.push(stem);
-
- saveDB(db);
-
-
- return writeJSON({
-   success:true,
-   stem
- });
-
+ const mediaId=String(body.mediaId||"").trim().slice(0,120);
+ const media=(db.rzV2&&Array.isArray(db.rzV2.media)?db.rzV2.media:[]).find(item=>item&&item.id===mediaId&&item.ownerId===user.id);
+ if(!media){sendError(res,404,"Source audio was not found in your secure media library.");return true;}
+ if(!String(media.mimeType||"").toLowerCase().startsWith("audio/")){sendError(res,415,"Choose an audio file to separate.");return true;}
+ if(Number(media.bytes||0)>25*1024*1024){sendError(res,413,"Source audio must be 25 MB or smaller.");return true;}
+ if(media.provider!=="cloudinary"||!media.remoteUrl){sendError(res,503,"NOIR stem separation currently requires public Cloudinary media storage. Upload the source audio again after Cloudinary media storage is configured.");return true;}
+ const now=Date.now(),key=String(user.id),previous=STEM_LIMITS.get(key)||{count:0,resetAt:now+10*60*1000};
+ if(now>=previous.resetAt){previous.count=0;previous.resetAt=now+10*60*1000;}
+ if(previous.count>=3){sendError(res,429,"You have reached the NOIR stem separation limit. Try again in 10 minutes.");return true;}
+ previous.count++;STEM_LIMITS.set(key,previous);
+ try{
+  const prediction=await createStemPrediction(media.remoteUrl);
+  const stem={id:uid("stem"),owner:user.id,sourceMediaId:media.id,provider:"replicate",predictionId:prediction.id,model:"htdemucs",parts:STEM_KEYS.slice(),outputs:{},status:prediction.status||"starting",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+  db.musicStems.push(stem);saveDB(db);
+  sendJSON(res,202,{success:true,stem:{id:stem.id,status:stem.status,parts:stem.parts}});
+ }catch(error){sendError(res,error.status||502,error.message||"NOIR could not start stem separation.");}
+ return true;
 }
 
+const stemStatusMatch=path.match(/^\/api\/music\/stems\/([^/]+)$/);
+if(method==="GET" && stemStatusMatch){
+ const user=getCurrentUser(db,req);
+ if(!user){sendError(res,401,"Sign in to view your separated stems.");return true;}
+ const stem=db.musicStems.find(item=>item&&item.id===stemStatusMatch[1]&&item.owner===user.id);
+ if(!stem){sendError(res,404,"Stem separation job was not found.");return true;}
+ if(!["succeeded","failed","canceled"].includes(stem.status)){
+  try{
+   const prediction=await getStemPrediction(stem.predictionId);
+   stem.status=String(prediction.status||"processing");
+   stem.updatedAt=new Date().toISOString();
+   if(stem.status==="succeeded"){
+    const outputs=normalizeStemOutputs(prediction.output);
+    if(!outputs)throw Object.assign(new Error("The stem provider did not return all four audio stems."),{status:502});
+    for(const part of STEM_KEYS){
+     if(stem.outputs&&stem.outputs[part])continue;
+     const buffer=await downloadStemFile(outputs[part]);
+     const media=await storeGeneratedAudio(db,user.id,buffer,"noir-"+part+"-"+stem.id+".mp3");
+     stem.outputs=stem.outputs||{};
+     stem.outputs[part]={id:media.id,url:media.url,filename:media.filename,mimeType:media.mimeType,bytes:media.bytes};
+     saveDB(db);
+    }
+    stem.status="succeeded";
+    stem.completedAt=new Date().toISOString();
+   }else if(stem.status==="failed"||stem.status==="canceled"){
+    stem.error="The source separation job did not complete. Please try again with another audio file.";
+   }
+   saveDB(db);
+  }catch(error){
+   if(error.status===413||error.status===503||error.status===502){
+    sendError(res,error.status,error.message||"Separated audio could not be saved.");
+    return true;
+   }
+   stem.status="failed";stem.error="NOIR could not retrieve the separated audio files.";stem.updatedAt=new Date().toISOString();saveDB(db);
+  }
+ }
+ sendJSON(res,200,{success:true,stem:{id:stem.id,status:stem.status,parts:stem.parts,outputs:stem.outputs||{},error:stem.error||null,createdAt:stem.createdAt,completedAt:stem.completedAt||null}});
+ return true;
+}
 
 /*
  CREATE SONG ENTRY
