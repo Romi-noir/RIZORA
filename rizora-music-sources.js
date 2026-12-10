@@ -219,7 +219,7 @@ function createMusicSourcesHandler(options = {}) {
 
   async function searchMusicBrainz(query, type) {
     if (!approvedForCommercialMusicBrainz(env)) {
-      const error = new Error("MusicBrainz is disabled until RIZORA's commercial-use arrangement is confirmed.");
+      const error = new Error("Track details are not available yet.");
       error.status = 503;
       error.code = "MUSIC_METADATA_COMMERCIAL_APPROVAL_REQUIRED";
       throw error;
