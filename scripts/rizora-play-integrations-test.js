@@ -27,10 +27,14 @@ async function main() {
   const originalFetch = global.fetch;
   const originalJamendoId = process.env.JAMENDO_CLIENT_ID;
   const originalAudiusKey = process.env.AUDIUS_API_KEY;
+  const originalJamendoApproval = process.env.JAMENDO_PLAY_APPROVED;
+  const originalMusicBrainzApproval = process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED;
   const calls = [];
 
   process.env.JAMENDO_CLIENT_ID = "test-jamendo-client";
   process.env.AUDIUS_API_KEY = "test-audius-key";
+  process.env.JAMENDO_PLAY_APPROVED = "true";
+  process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = "true";
 
   global.fetch = async (input, options) => {
     const url = new URL(String(input));
@@ -165,6 +169,10 @@ async function main() {
     else process.env.JAMENDO_CLIENT_ID = originalJamendoId;
     if (originalAudiusKey === undefined) delete process.env.AUDIUS_API_KEY;
     else process.env.AUDIUS_API_KEY = originalAudiusKey;
+    if (originalJamendoApproval === undefined) delete process.env.JAMENDO_PLAY_APPROVED;
+    else process.env.JAMENDO_PLAY_APPROVED = originalJamendoApproval;
+    if (originalMusicBrainzApproval === undefined) delete process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED;
+    else process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = originalMusicBrainzApproval;
   }
 }
 
