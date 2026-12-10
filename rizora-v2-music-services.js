@@ -136,7 +136,7 @@ async function searchAudius(query) {
 function jamendoLicenseAllowsCommercial(value) {
   const license = safeHttpUrl(value).toLowerCase();
   if (!license) return false;
-  return /creativecommons\\.org\\/licenses\\/(?:by|by-sa|by-nd|zero)\\//i.test(license);
+  return /creativecommons\.org\/licenses\/(?:by|by-sa|by-nd|zero)\//i.test(license);
 }
 
 function jamendoPlayApproved() {
