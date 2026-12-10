@@ -110,7 +110,7 @@ async function run() {
   call = context("/api/music/musicbrainz/search?q=Example%20Song&type=recording");
   await enabled(call.ctx);
   assert.equal(call.result.status, 200);
-  assert.equal(call.result.body.provider, "MusicBrainz");
+  assert.equal(Object.prototype.hasOwnProperty.call(call.result.body, "provider"), false, "Provider names must not leak into RIZORA API responses.");
   assert.equal(call.result.body.results[0].artist, "Example Artist");
   assert.match(fetchCalls[0].url, /\/recording\/\?query=Example\+Song&fmt=json&limit=25$/);
   assert.match(fetchCalls[0].headers["User-Agent"], /^RIZORA\//);
