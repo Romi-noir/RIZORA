@@ -1121,7 +1121,7 @@ if(method==="GET" && stemStatusMatch){
    const providerStatus=String(prediction.status||"processing");
    stem.status=providerStatus==="succeeded"?"saving":providerStatus;
    stem.updatedAt=new Date().toISOString();
-   if(stem.status==="succeeded"){
+   if(providerStatus==="succeeded"){
     const outputs=normalizeStemOutputs(prediction.output);
     if(!outputs)throw Object.assign(new Error("The stem provider did not return all four audio stems."),{status:502});
     for(const part of STEM_KEYS){
