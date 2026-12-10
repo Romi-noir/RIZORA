@@ -170,8 +170,8 @@ html[data-rizora-theme="light"] body :is(.rz-muted,.rz-mini,.rz-public-status,.r
  #rzPublicLanding .rz-public-copy>.rz-kicker{font-size:10px;margin-bottom:12px}
  #rzPublicLanding .rz-public-copy>h1{font-size:clamp(32px,9vw,47px);line-height:1.03;letter-spacing:-.045em;margin:0 0 12px}
  #rzPublicLanding .rz-public-copy>p{font-size:14px;line-height:1.55;margin:0 0 18px;max-width:42ch}
- #rzPublicLanding .rz-public-stage,#rzPublicLanding .rz-public-proof,#rzPublicLanding .rz-public-feature-section,#rzPublicLanding .rz-public-trust,#rzPublicLanding .rz-public-cta,#rzPublicLanding .rz-public-footer{display:none!important}
- #rzPublicLanding .rz-public-carousel{display:block;margin:0 0 17px;width:100%;touch-action:pan-y;outline:none}
+
+ #rzPublicLanding .rz-public-carousel{display:none!important}
  #rzPublicLanding .rz-public-slide-card{min-height:194px;padding:20px;border:1px solid rgba(196,161,255,.22);border-radius:22px;background:radial-gradient(circle at 92% 8%,rgba(157,94,255,.27),transparent 38%),linear-gradient(145deg,#171127,#0d0a15);box-shadow:0 18px 42px rgba(0,0,0,.28);color:#fbf8ff}
  #rzPublicLanding .rz-public-slide-icon{width:40px;height:40px;display:grid;place-items:center;margin-bottom:17px;border-radius:13px;background:linear-gradient(135deg,#8e5bff,#5429b8);color:#fff!important;font-size:22px;font-weight:900;box-shadow:0 8px 22px rgba(116,71,235,.35)}
  #rzPublicLanding .rz-public-slide-eyebrow{font-size:9px;letter-spacing:.18em;font-weight:900;color:#bda0ff}

@@ -2695,6 +2695,8 @@ const PUBLIC_ROOT_FILES = new Set([
   "rizora-brand-system.css",
   "rizora-v2-monochrome.css",
   "rizora-theme.css",
+  "rizora-v2-player-responsive.css",
+  "rizora-v2-landing-mobile.css",
   "rizora-3d-showcase.css",
   "rizora-v2-studio-page.js",
   "rizora-v2-player.js",
