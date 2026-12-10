@@ -28,6 +28,7 @@ async function main() {
   const originalJamendoId = process.env.JAMENDO_CLIENT_ID;
   const originalAudiusKey = process.env.AUDIUS_API_KEY;
   const originalJamendoApproval = process.env.JAMENDO_PLAY_APPROVED;
+  const originalJamendoWhiteLabelApproval = process.env.JAMENDO_WHITELABEL_APPROVED;
   const originalMusicBrainzApproval = process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED;
   const originalLyricsDisplayApproval = process.env.LRCLIB_LYRICS_DISPLAY_APPROVED;
   const calls = [];
@@ -35,6 +36,7 @@ async function main() {
   process.env.JAMENDO_CLIENT_ID = "test-jamendo-client";
   process.env.AUDIUS_API_KEY = "test-audius-key";
   process.env.JAMENDO_PLAY_APPROVED = "false";
+  process.env.JAMENDO_WHITELABEL_APPROVED = "false";
   process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = "false";
   process.env.LRCLIB_LYRICS_DISPLAY_APPROVED = "false";
 
@@ -142,6 +144,10 @@ async function main() {
     assert.strictEqual(metadataBlocked.status, 503, "Commercial metadata lookup must stay disabled until permission is explicit.");
     assert.strictEqual(calls.some(call => call.url.hostname === "api.jamendo.com" || call.url.hostname === "musicbrainz.org"), false, "Disabled services must not receive upstream requests.");
     process.env.JAMENDO_PLAY_APPROVED = "true";
+    const jamendoWhiteLabelBlocked = await request("/api/music/jamendo/search?q=white%20label%20not%20approved", "127.0.0.77");
+    assert.strictEqual(jamendoWhiteLabelBlocked.status, 503, "Commercial approval alone must not enable a catalogue that requires provider attribution.");
+    assert.strictEqual(calls.some(call => call.url.hostname === "api.jamendo.com"), false, "Jamendo must stay disabled without separate white-label approval.");
+    process.env.JAMENDO_WHITELABEL_APPROVED = "true";
     process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = "true";
     const search = await request("/api/music/search?q=night%20drive", "127.0.0.71");
     assert.strictEqual(search.status, 200);
@@ -193,6 +199,8 @@ async function main() {
     else process.env.AUDIUS_API_KEY = originalAudiusKey;
     if (originalJamendoApproval === undefined) delete process.env.JAMENDO_PLAY_APPROVED;
     else process.env.JAMENDO_PLAY_APPROVED = originalJamendoApproval;
+    if (originalJamendoWhiteLabelApproval === undefined) delete process.env.JAMENDO_WHITELABEL_APPROVED;
+    else process.env.JAMENDO_WHITELABEL_APPROVED = originalJamendoWhiteLabelApproval;
     if (originalMusicBrainzApproval === undefined) delete process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED;
     else process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = originalMusicBrainzApproval;
     if (originalLyricsDisplayApproval === undefined) delete process.env.LRCLIB_LYRICS_DISPLAY_APPROVED;
