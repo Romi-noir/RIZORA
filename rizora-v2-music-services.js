@@ -133,6 +133,12 @@ async function searchAudius(query) {
   });
 }
 
+function jamendoLicenseAllowsCommercial(value) {
+  const license = safeHttpUrl(value).toLowerCase();
+  if (!license) return false;
+  return /creativecommons\\.org\\/licenses\\/(?:by|by-sa|by-nd|zero)\\//i.test(license);
+}
+
 function jamendoPlayApproved() {
   return String(process.env.JAMENDO_PLAY_APPROVED || "").toLowerCase() === "true";
 }
@@ -151,7 +157,7 @@ async function searchJamendo(query) {
   endpoint.searchParams.set("include", "licenses musicinfo");
   const payload = await fetchJson(endpoint);
   const rows = Array.isArray(payload.results) ? payload.results : [];
-  return rows.slice(0, 20).filter(item => item && item.id && safeHttpUrl(item.audio)).map(item => {
+  return rows.slice(0, 20).filter(item => item && item.id && safeHttpUrl(item.audio) && jamendoLicenseAllowsCommercial(item.license_ccurl)).map(item => {
     const duration = Math.max(0, Math.floor(Number(item.duration) || 0));
     const tags = item.musicinfo && item.musicinfo.tags ? item.musicinfo.tags : {};
     const genres = Array.isArray(tags.genres) ? tags.genres : [];
