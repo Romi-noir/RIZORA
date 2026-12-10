@@ -1,0 +1,34 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const read=name=>fs.readFileSync(path.join(__dirname,"..",name),"utf8");
+const player=read("rizora-v2-player.js");
+const core=read("rizora-v2.js");
+const musicUi=read("rizora-v2-music-ui.js");
+const music=read("rizora-v2-music.js");
+const layout=read("rizora-v2-layout-repair.css");
+const playerCss=read("rizora-v2-player-responsive.css");
+const landingCss=read("rizora-v2-landing-mobile.css");
+const index=read("index.html");
+const sw=read("service-worker.js");
+
+assert.ok(player.includes("/api/music/audius/search"),"Keep the read-only streaming endpoint wired to the player.");
+assert.ok(music.includes('path==="/api/music/audius/search"')&&music.includes("https://api.audius.co/v1/tracks/search"),"Keep the backend read-only streaming connector functional.");
+assert.ok(player.includes('source==="audius"'),"External streaming records must continue to resolve through the background source flag.");
+for(const [name,source] of [["player",player],["public shell",core],["music studio",musicUi]]){
+  assert.doesNotMatch(source,/Audius results|No Audius tracks|Audius search|Searching RIZORA and Audius|No matching RIZORA or Audius|Playing from Audius|· Audius/i,name+" must not show provider-branded player copy.");
+}
+assert.ok(player.includes("Playing from RIZORA streaming."),"Streaming playback must use RIZORA status copy.");
+assert.ok(player.includes("Search RIZORA releases and music tracks."),"Player search must use RIZORA-branded caption copy.");
+assert.ok(musicUi.includes("Music search and playback are available in RIZORA PLAY."),"Music Studio help copy must use RIZORA branding.");
+assert.ok(layout.includes(".rz-public-carousel{display:none}"),"Keep the landing carousel hidden on larger screens.");
+assert.doesNotMatch(layout,/#rzPublicLanding \.rz-public-stage,#rzPublicLanding \.rz-public-proof,#rzPublicLanding \.rz-public-feature-section,#rzPublicLanding \.rz-public-trust,#rzPublicLanding \.rz-public-cta,#rzPublicLanding \.rz-public-footer\{display:none!important\}/,"Do not hide the landing feature sections or supporting sections.");
+assert.ok(landingCss.includes("#rzPublicLanding .rz-public-feature-section")&&landingCss.includes("display: flex !important"),"Mobile landing feature sections must be visible.");
+assert.ok(landingCss.includes("#rzPublicLanding .rz-public-carousel")&&landingCss.includes("display: none !important"),"Keep the mobile carousel hidden so the four feature tiles can breathe.");
+assert.ok(core.includes('eyebrow:"CREATOR OS"')&&!core.includes('eyebrow:"CREATOR GROWTH"'),"The Creator OS label must not be mislabeled Creator Growth.");
+assert.ok(playerCss.includes(".rzp-shell")&&playerCss.includes(".rzp-track-row")&&playerCss.includes(".rzp-dock"),"Supplied responsive RIZORA PLAY player layouts must be present.");
+assert.ok(index.includes("/rizora-v2-player-responsive.css?v=20261210-rizora-player-responsive")&&index.includes("/rizora-v2-landing-mobile.css?v=20261210-creator-os-mobile-landing"),"Responsive player and mobile landing stylesheets must be linked.");
+assert.ok(index.includes("/rizora-v2-player.js?v=20261210-rizora-streaming-brand")&&index.includes("/rizora-v2.js?v=20261210-creator-os-player-brand"),"Updated player and public shell scripts must be cache-busted.");
+assert.ok(sw.includes("rizora-v2-shell-v86-rizora-play-creator-os")&&sw.includes("rizora-v2-player-responsive.css")&&sw.includes("rizora-v2-landing-mobile.css"),"Service worker must cache the new player/landing assets.");
+console.log("RIZORA player branding and Creator OS landing tests: PASS");
