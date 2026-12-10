@@ -202,10 +202,14 @@ assert(!core.includes('removeAttribute("data-rizora-theme")') && core.includes("
 assert(communityFixes.includes("rizora_app_wallpaper") && communityFixes.includes("Soft texture"),"Global monochrome wallpaper controls are missing.");
 assert(music.includes('path==="/api/music/audius/search"') && music.includes("https://api.audius.co/v1/tracks/search"),"Read-only Audius search is not wired through the backend.");
 assert(player.includes("/api/music/audius/search") && !/spotify/i.test(source+music+player),"Music player must use Audius instead of Spotify.");
-assert(sw.includes("v80-legal-violet-3d") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
+assert(sw.includes("v83-full-release") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
 for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3","rizora-ad-3-orekelewa.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
 assert(player.includes("startsSinceAd>=2") && player.includes("userGetsAdFree") && player.includes("playAd()"),"Non-subscriber audio ad scheduling is missing.");
 assert(player.includes("control.disabled=player.isAd") && core.includes("window.RIZORA_PLAYER.isAd"),"A listener can skip or close the player before a required audio ad finishes.");
+assert(player.includes("function moveQueue") && player.includes("function removeQueue") && player.includes("function clearQueue") && player.includes("function previousTrack"),"Editable queue controls or playback history are missing.");
+assert(player.includes("repeatMode===\"one\"") && player.includes("repeatMode===\"all\"") && player.includes("function toggleShuffle"),"Shuffle and repeat modes are not fully implemented.");
+assert(core.includes("rzpQueueClear") && core.includes("rzpQueueCount") && player.includes("data-rzp-queue-remove") && player.includes("data-rzp-queue-down"),"The player queue controls are not mounted.");
+assert(read("scripts/rizora-player-queue-test.js").includes("RIZORA player queue regression tests"),"Player queue regression tests are missing.");
 assert(read("rizora-v2-ads-ui.js").includes("rizora-video-ad.mp4"),"RIZORA video media ad is not wired into the feed.");
 
 const verifiedPath=/verifiedBadgeUrl/;
@@ -218,6 +222,12 @@ const vercelIgnore=read(".vercelignore").split(/\r?\n/);
 assert(vercelIgnore.includes("sitemap.xml"),"Static sitemap must be excluded so the dynamic sitemap rewrite can run.");
 assert(vercelIgnore.includes("rizora-seo.js"),"Server-only SEO helper must not be deployed as a static frontend asset.");
 assert(vercelIgnore.includes("rizora-csrf.js"),"Server-only CSRF helper must not be deployed as a static frontend asset.");
+const stemEngine=read("rizora-stem-separation.js");
+assert(vercelIgnore.includes("rizora-v2-music.js") && vercelIgnore.includes("rizora-stem-separation.js"),"Server-only music and stem provider modules must not be deployed as public static assets.");
+assert(music.includes("createStemPrediction") && music.includes("getStemPrediction") && music.includes("downloadStemFile") && !music.includes("REPLICATE_API_TOKEN"),"NOIR must use the isolated provider adapter instead of simulating stem output.");
+assert(stemEngine.includes("redirect: \"error\"") && stemEngine.includes("MAX_OUTPUT_BYTES"),"NOIR stem downloads must reject redirects and enforce output size limits.");
+assert(!read("rizora-v2-studio-tools.js").includes("frequency-isolated stems"),"Studio must not describe frequency filters as true source separation.");
+assert(read("scripts/rizora-stem-separation-test.js").includes("RIZORA NOIR real stem separation tests"),"NOIR stem separation regression tests are missing.");
 const render=read("render.yaml");
 assert(envExample.includes("DATABASE_URL="),"DATABASE_URL is missing from .env.example.");
 assert(/- key:\s*DATABASE_URL\s+sync:\s*false/.test(render),"Render must receive the external PostgreSQL URL through a private environment variable.");
