@@ -495,9 +495,9 @@ if(method==="GET"&&path==="/api/music/audius/search"){
    const artwork=item.artwork&&typeof item.artwork==="object"?(item.artwork["480x480"]||item.artwork["150x150"]||item.artwork["1000x1000"]):item.artwork;
    const artist=item.user&&typeof item.user==="object"?(item.user.name||item.user.handle):item.artist_name;
    const duration=Math.max(0,Math.floor(Number(item.duration)||0)),permalink=String(item.permalink||"");
-   return {id:"audius_"+String(item.id),audiusTrackId:String(item.id),title:musicText(item.title,"Untitled track",160),artist:musicText(artist,"Unknown artist",120),artwork:typeof artwork==="string"?artwork:"",audioUrl:"https://api.audius.co/v1/tracks/"+encodeURIComponent(String(item.id))+"/stream?app_name=RIZORA",storeUrl:/^https:\/\/audius\.co\//i.test(permalink)?permalink:"",duration:Math.floor(duration/60)+":"+String(duration%60).padStart(2,"0"),genre:musicText(item.genre,"",80),source:"audius"};
+   return {id:"stream_"+String(item.id),title:musicText(item.title,"Untitled track",160),artist:musicText(artist,"Unknown artist",120),artwork:typeof artwork==="string"?artwork:"",audioUrl:"https://api.audius.co/v1/tracks/"+encodeURIComponent(String(item.id))+"/stream?app_name=RIZORA",storeUrl:/^https:\/\/audius\.co\//i.test(permalink)?permalink:"",duration:Math.floor(duration/60)+":"+String(duration%60).padStart(2,"0"),genre:musicText(item.genre,"",80),source:"external"};
   });
-  sendJSON(res,200,{success:true,provider:"Audius",tracks:tracks});return true;
+  sendJSON(res,200,{success:true,tracks:tracks});return true;
  }catch(_){sendError(res,502,"RIZORA music search is temporarily unavailable.");return true;}
 }
 
