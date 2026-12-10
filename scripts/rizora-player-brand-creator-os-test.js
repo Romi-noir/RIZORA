@@ -14,6 +14,8 @@ const index=read("index.html");
 const sw=read("service-worker.js");
 
 assert.ok(player.includes("/api/music/search"),"Keep the read-only streaming endpoint wired to the player.");
+assert.ok(player.includes("function trackAttributionHtml")&&player.includes("providerTrackUrl")&&player.includes("copyrightNotice")&&player.includes("licenseLabel"),"The player must render provider, creator, copyright, licence and source-track credits returned by the music API.");
+assert.ok(player.includes("trackAttributionHtml(track)"),"Attribution must be shown for search results, queued items and the active track.");
 assert.ok(music.includes('path==="/api/music/audius/search"')&&music.includes("https://api.audius.co/v1/tracks/search"),"Keep the backend read-only streaming connector functional.");
 assert.doesNotMatch(player,/Audius|Jamendo|LRCLIB|MusicBrainz/i,"The public player source must contain no music-provider branding.");
 assert.ok(player.includes('source==="external"')&&player.includes('"/api/music/search?q="'),"All external catalogue streams must use the unified RIZORA API without provider names.");
@@ -34,6 +36,7 @@ assert.ok(landingCss.includes("#rzPublicLanding .rz-public-feature-section")&&la
 assert.ok(landingCss.includes("#rzPublicLanding .rz-public-carousel")&&landingCss.includes("display: none !important"),"Keep the mobile carousel hidden so the four feature tiles can breathe.");
 assert.ok(core.includes('eyebrow:"CREATOR OS"')&&!core.includes('eyebrow:"CREATOR GROWTH"'),"The Creator OS label must not be mislabeled Creator Growth.");
 assert.ok(playerCss.includes(".rzp-shell")&&playerCss.includes(".rzp-track-row")&&playerCss.includes(".rzp-dock"),"Supplied responsive RIZORA PLAY player layouts must be present.");
+assert.ok(playerCss.includes(".rzp-track-credit")&&playerCss.includes(".rzp-track-main-wrap"),"Provider and licence attribution must remain readable in the responsive player.");
 assert.ok(playerCss.includes("#rzsMusicPlayer .rzp-search")&&playerCss.includes("border-radius: 16px !important")&&playerCss.includes("height: 64px !important")&&playerCss.includes("box-shadow: none !important")&&playerCss.includes("#353535"),"RIZORA PLAY search must match the neutral rounded reference without a purple focus ring.");
 assert.ok(core.includes('class="rzp-search"><span class="rzp-search-icon"'),"Search icon should be styled independently from the input text.");
 assert.ok(index.includes("/rizora-v2-player-responsive.css?v=20261210-play-search-neutral")&&index.includes("/rizora-v2-landing-mobile.css?v=20261210-creator-os-mobile-landing"),"Responsive player and mobile landing stylesheets must be linked.");
