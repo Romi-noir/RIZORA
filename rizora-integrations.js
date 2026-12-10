@@ -325,7 +325,7 @@ async function createPrivateUploadIntent({ objectPath }) {
 async function createPrivateDownloadUrl(objectPath, expiresIn = 600) {
   const config = requireSupabaseAdmin();
   const safePath = String(objectPath || "").trim();
-  if (!safePath || safePath.startsWith("/") || safePath.includes("..") || safePath.includes("\\\\")) {
+  if (!safePath || safePath.startsWith("/") || safePath.includes("..") || safePath.includes(String.fromCharCode(92))) {
     throw integrationError("The private media path is invalid.", 400, "STORAGE_PATH_INVALID");
   }
   const seconds = Math.max(60, Math.min(3600, Math.floor(Number(expiresIn) || 600)));
@@ -338,8 +338,8 @@ async function createPrivateDownloadUrl(objectPath, expiresIn = 600) {
   });
   let signed = String(result.signedURL || result.signedUrl || result.signed_url || "");
   if (!signed) throw integrationError("Supabase Storage did not return a signed media URL.", 502, "STORAGE_SIGN_FAILED");
-  if (!/^https?:\\/\\//i.test(signed)) {
-    const relative = signed.startsWith("/storage/v1/") ? signed : "/storage/v1/" + signed.replace(/^\\/+/, "");
+  if (!(signed.startsWith("https://") || signed.startsWith("http://"))) {
+    const relative = signed.startsWith("/storage/v1/") ? signed : "/storage/v1/" + (signed.startsWith("/") ? signed.slice(1) : signed);
     signed = config.supabaseUrl + relative;
   }
   let parsed;
@@ -356,7 +356,7 @@ async function createPrivateDownloadUrl(objectPath, expiresIn = 600) {
 async function uploadPrivateObject(objectPath, buffer, mimeType) {
   const config = requireSupabaseAdmin();
   const safePath = String(objectPath || "").trim();
-  if (!safePath || safePath.startsWith("/") || safePath.includes("..") || safePath.includes("\\\\")) {
+  if (!safePath || safePath.startsWith("/") || safePath.includes("..") || safePath.includes(String.fromCharCode(92))) {
     throw integrationError("The private media path is invalid.", 400, "STORAGE_PATH_INVALID");
   }
   if (!Buffer.isBuffer(buffer) || !buffer.length) {
