@@ -7,8 +7,94 @@
     {id:"rizora_ad_2",title:"RIZORA Audio Ad",artist:"RIZORA",artwork:"/rizora-cover.png",audioUrl:"/assets/ads/rizora-ad-2.mp3",source:"ad"},
     {id:"rizora_ad_3",title:"Orekelewa 💕",artist:"RIZORA",artwork:"/rizora-cover.png",audioUrl:"/assets/ads/rizora-ad-3-orekelewa.mp3",source:"ad"}
   ];
-  var audio=player.audio;
-  audio.preload="metadata";
+  var nativeAudio=player.audio;
+  var enhancedAudio=null;
+  var audio=nativeAudio;
+  var soundContext=null,soundSource=null,soundGraphReady=false,soundGraphFailed=false;
+  player.soundEnhance=(function(){try{return localStorage.getItem("rizora_player_sound_enhance")!=="0";}catch(_){return true;}})();
+  nativeAudio.preload="metadata";
+  if(typeof window.AudioContext==="function"||typeof window.webkitAudioContext==="function"){
+    try{enhancedAudio=new Audio();enhancedAudio.preload="metadata";}catch(_){enhancedAudio=null;}
+  }
+
+  function hasSoundEnhancer(){return !!enhancedAudio&&(typeof window.AudioContext==="function"||typeof window.webkitAudioContext==="function");}
+  function isEnhanceableTrack(track){
+    if(!track||track.source==="audius"||track.source==="ad"||!hasSoundEnhancer())return false;
+    var source=String(track.audioUrl||"");
+    if(/^blob:/i.test(source))return true;
+    try{return new URL(source,location.origin).origin===location.origin;}catch(_){return false;}
+  }
+  function ensureSoundGraph(){
+    if(soundGraphReady)return true;
+    if(soundGraphFailed||!hasSoundEnhancer())return false;
+    try{
+      var AudioContextCtor=window.AudioContext||window.webkitAudioContext;
+      soundContext=new AudioContextCtor();
+      soundSource=soundContext.createMediaElementSource(enhancedAudio);
+      var lowCut=soundContext.createBiquadFilter();
+      lowCut.type="highpass";lowCut.frequency.value=28;lowCut.Q.value=0.707;
+      var bass=soundContext.createBiquadFilter();
+      bass.type="lowshelf";bass.frequency.value=95;bass.gain.value=1.2;
+      var mud=soundContext.createBiquadFilter();
+      mud.type="peaking";mud.frequency.value=260;mud.Q.value=0.9;mud.gain.value=-1.0;
+      var presence=soundContext.createBiquadFilter();
+      presence.type="peaking";presence.frequency.value=3200;presence.Q.value=0.8;presence.gain.value=1.1;
+      var air=soundContext.createBiquadFilter();
+      air.type="highshelf";air.frequency.value=10500;air.gain.value=0.6;
+      var compressor=soundContext.createDynamicsCompressor();
+      compressor.threshold.value=-16;compressor.knee.value=18;compressor.ratio.value=1.35;
+      compressor.attack.value=0.012;compressor.release.value=0.2;
+      var headroom=soundContext.createGain();headroom.gain.value=0.94;
+      soundSource.connect(lowCut);lowCut.connect(bass);bass.connect(mud);mud.connect(presence);
+      presence.connect(air);air.connect(compressor);compressor.connect(headroom);headroom.connect(soundContext.destination);
+      soundGraphReady=true;
+      return true;
+    }catch(_){soundGraphFailed=true;soundContext=null;soundSource=null;return false;}
+  }
+  function audioForTrack(track){
+    return player.soundEnhance&&isEnhanceableTrack(track)&&ensureSoundGraph()?enhancedAudio:nativeAudio;
+  }
+  function selectAudioForTrack(track){
+    var next=audioForTrack(track);
+    if(audio!==next){try{audio.pause();}catch(_){}audio=next;player.audio=audio;}
+    return audio;
+  }
+  function selectNativeAudio(){
+    if(audio!==nativeAudio){try{audio.pause();}catch(_){}audio=nativeAudio;player.audio=audio;}
+    return audio;
+  }
+  async function setSoundEnhance(enabled){
+    player.soundEnhance=!!enabled;
+    try{localStorage.setItem("rizora_player_sound_enhance",player.soundEnhance?"1":"0");}catch(_){}
+    if(player.current&&!player.isAd){
+      var target=audioForTrack(player.current);
+      if(target!==audio){
+        var currentTime=Number(audio.currentTime)||0,wasPlaying=!audio.paused,source=player.current.audioUrl;
+        try{audio.pause();}catch(_){}
+        audio=target;player.audio=audio;audio.src=source;audio.load();
+        try{if(currentTime>0)audio.currentTime=currentTime;}catch(_){}
+        if(wasPlaying){try{if(soundContext&&soundContext.state==="suspended")soundContext.resume().catch(function(){});await audio.play();}catch(_){setStatus("Sound enhancement could not start; retry playback.",true);}}
+      }
+    }
+    renderNow();
+    var track=player.current;
+    if(!player.soundEnhance)setStatus("Original source audio selected.");
+    else if(track&&isEnhanceableTrack(track))setStatus("RIZORA Clarity is on for this track.");
+    else if(track)setStatus("This stream is already playing in its original high-quality format.");
+    else setStatus("RIZORA Clarity is ready for RIZORA releases and local tracks.");
+    return player.soundEnhance;
+  }
+  function renderSoundButton(){
+    var root=activeRoot(),button=root&&root.querySelector("#rzpEnhance");
+    if(!button)return;
+    var available=hasSoundEnhancer(),external=!!(player.current&&!isEnhanceableTrack(player.current));
+    button.disabled=!available||external;
+    button.classList.toggle("active",!!player.soundEnhance&&available&&!external);
+    button.setAttribute("aria-pressed",player.soundEnhance?"true":"false");
+    button.textContent=player.soundEnhance?"✦ Clarity":"◌ Original";
+    button.title=!available?"Audio enhancement is not supported in this browser.":external?"Original high-quality streaming is preserved for this track.":"Toggle gentle RIZORA sound clarity processing.";
+    button.setAttribute("aria-label",button.title);
+  }
 
   function esc(value){return String(value==null?"":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   function url(value){var text=String(value||"").trim();if(/^https?:\/\//i.test(text)||/^blob:/i.test(text))return text;if(/^\/(?!\/)/.test(text)){if(/^\/api\/v2\/media\//i.test(text)&&/^(localhost|127\.0\.0\.1)$/i.test(location.hostname))return API+text;return text;}try{var parsed=new URL(text);if(parsed.hostname==="rizora-guse.onrender.com"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)&&/^\/api\/v2\/media\//i.test(parsed.pathname))return location.origin+parsed.pathname+parsed.search;}catch(e){}return "";}
@@ -124,13 +210,13 @@
     ["#rzpNext","#rzpPrevious"].forEach(function(selector){var control=root.querySelector(selector);if(control)control.disabled=player.isAd;});
     var progress=root.querySelector("#rzpProgress");if(progress)progress.disabled=player.isAd;
     var heart=root.querySelector("#rzpNowLike");if(heart){var liked=!!(track&&!player.isAd&&player.liked.has(String(track.id)));heart.textContent=liked?"♥":"♡";heart.disabled=!track||player.isAd;heart.classList.toggle("liked",liked);}
-    renderTracks();renderQueue();
+    renderTracks();renderQueue();renderSoundButton();
   }
   function userGetsAdFree(){var user=window.RIZORA_CURRENT_USER||{},plan=String(user.plan||"free").toLowerCase();return user.ownerAccount===true||user.premiumPlus===true||plan==="premium"||plan==="premium_plus";}
   function playAd(){
     if(player.isAd||userGetsAdFree()||!player.adDue)return false;
     player.isAd=true;player.activeAd=AUDIO_ADS[player.adIndex%AUDIO_ADS.length];player.adIndex++;
-    renderNow();setStatus("Sponsored message. It will finish before your music continues.");
+    selectNativeAudio();renderNow();setStatus("Sponsored message. It will finish before your music continues.");
     audio.src=player.activeAd.audioUrl;audio.load();audio.play().catch(function(){setStatus("Tap Play to start this sponsored message before your music continues.",true);renderNow();});
     return true;
   }
@@ -139,7 +225,7 @@
     if(player.isAd){if(!player.current||track.id!==player.current.id)player.pendingTrack=track;setStatus("This sponsored message finishes before your selected song.");return;}
     if(player.adDue&&!userGetsAdFree()){player.pendingTrack=track;playAd();return;}
     if(userGetsAdFree()){player.startsSinceAd=0;player.adDue=false;}else{player.startsSinceAd++;if(player.startsSinceAd>=2)player.adDue=true;}
-    if(player.current&&String(player.current.id)!==String(track.id)){player.history.push(player.current);if(player.history.length>100)player.history.shift();}player.current=track;renderNow();audio.src=track.audioUrl;audio.load();try{await audio.play();setStatus(track.source==="audius"?"Playing from RIZORA streaming.":"Playing from your RIZORA library.");}catch(error){setStatus("Tap play again to start audio in this browser.",true);}renderNow();
+    if(player.current&&String(player.current.id)!==String(track.id)){player.history.push(player.current);if(player.history.length>100)player.history.shift();}player.current=track;selectAudioForTrack(track);if(soundContext&&soundContext.state==="suspended")soundContext.resume().catch(function(){});renderNow();audio.src=track.audioUrl;audio.load();try{await audio.play();setStatus(track.source==="audius"?"Playing from RIZORA streaming.":"Playing from your RIZORA library.");}catch(error){setStatus("Tap play again to start audio in this browser.",true);}renderNow();
   }
   function pushQueue(track){if(!track||!track.audioUrl){setStatus("This release has no audio preview to queue.",true);return;}player.queue.push(track);renderQueue();setStatus("Added to your queue.");}
   function nextTrack(options){
@@ -205,26 +291,50 @@
     mount.addEventListener("dragend",function(){dragIndex=null;});
     var progress=mount.querySelector("#rzpProgress"),volume=mount.querySelector("#rzpVolume");
     if(progress)progress.oninput=function(){if(!player.isAd&&audio.duration)audio.currentTime=(Number(progress.value)/100)*audio.duration;};
-    if(volume)volume.oninput=function(){audio.volume=Number(volume.value);};
+    if(volume)volume.oninput=function(){nativeAudio.volume=Number(volume.value);if(enhancedAudio)enhancedAudio.volume=Number(volume.value);};
+    var enhanceButton=mount.querySelector("#rzpEnhance");if(enhanceButton)enhanceButton.onclick=function(){setSoundEnhance(!player.soundEnhance);};
     var upload=mount.querySelector("#rzpLocalFile");
     if(upload)upload.onchange=function(){var file=upload.files&&upload.files[0];if(!file)return;if(!/^audio\//i.test(file.type)){setStatus("Choose an audio file.",true);return;}var fileUrl=URL.createObjectURL(file),track=safeTrack({id:"local_"+Date.now(),title:file.name.replace(/\.[^.]+$/,"") ,artist:"On this device",audioUrl:fileUrl});player.localUrls.push(fileUrl);player.catalog.unshift(track);player.view="all";playTrack(track);};
-    audio.ontimeupdate=function(){var current=activeRoot(),slider=current&&current.querySelector("#rzpProgress"),elapsed=current&&current.querySelector("#rzpElapsed"),duration=current&&current.querySelector("#rzpDuration");if(slider&&audio.duration)slider.value=String(Math.round(audio.currentTime/audio.duration*100));if(elapsed)elapsed.textContent=formatTime(audio.currentTime);if(duration)duration.textContent=formatTime(audio.duration);};
-    audio.onplay=renderNow;audio.onpause=renderNow;audio.onended=handleEnded;audio.onerror=function(){setStatus(player.isAd?"The sponsored message could not play. Tap Play to retry.":"This audio preview could not be played.",true);renderNow();};audio.volume=volume?Number(volume.value):.75;
+    function wireAudioElement(media){
+      if(!media)return;
+      media.ontimeupdate=function(){
+        if(audio!==media)return;
+        var current=activeRoot(),slider=current&&current.querySelector("#rzpProgress"),elapsed=current&&current.querySelector("#rzpElapsed"),duration=current&&current.querySelector("#rzpDuration");
+        if(slider&&media.duration)slider.value=String(Math.round(media.currentTime/media.duration*100));
+        if(elapsed)elapsed.textContent=formatTime(media.currentTime);
+        if(duration)duration.textContent=formatTime(media.duration);
+      };
+      media.onplay=function(){if(audio===media)renderNow();};
+      media.onpause=function(){if(audio===media)renderNow();};
+      media.onended=function(){if(audio===media)handleEnded();};
+      media.onerror=function(){
+        if(audio!==media)return;
+        if(media===enhancedAudio&&player.current&&!player.isAd){
+          try{media.pause();}catch(_){}
+          audio=nativeAudio;player.audio=nativeAudio;nativeAudio.src=player.current.audioUrl;nativeAudio.load();
+          nativeAudio.play().then(function(){setStatus("Playing the original track; sound enhancement is unavailable for this file.");}).catch(function(){setStatus("This audio preview could not be played.",true);});
+          renderNow();return;
+        }
+        setStatus(player.isAd?"The sponsored message could not play. Tap Play to retry.":"This audio preview could not be played.",true);renderNow();
+      };
+    }
+    wireAudioElement(nativeAudio);wireAudioElement(enhancedAudio);
+    nativeAudio.volume=volume?Number(volume.value):.75;if(enhancedAudio)enhancedAudio.volume=nativeAudio.volume;
     renderNow();loadCatalog();
   }
   function disposeLocalMedia(){
     var localIds=new Set(player.catalog.filter(function(track){return String(track.id||"").indexOf("local_")===0;}).map(function(track){return track.id;}));
-    try{audio.pause();}catch(_){}
+    try{nativeAudio.pause();if(enhancedAudio)enhancedAudio.pause();}catch(_){}
     player.catalog=player.catalog.filter(function(track){return !localIds.has(track.id);});
     player.queue=player.queue.filter(function(track){return !localIds.has(track.id);});
     if(player.current&&localIds.has(player.current.id)){player.current=null;player.isAd=false;player.pendingTrack=null;}
-    var source=String(audio.src||"");
-    if(source.indexOf("blob:")===0){audio.removeAttribute("src");audio.load();}
+    [nativeAudio,enhancedAudio].filter(Boolean).forEach(function(media){var source=String(media.src||"");if(source.indexOf("blob:")===0){media.removeAttribute("src");media.load();}});
     player.localUrls.splice(0).forEach(function(url){try{URL.revokeObjectURL(url);}catch(_){}});
     renderNow();
   }
   player.dispose=disposeLocalMedia;
   if(typeof window.addEventListener==="function")window.addEventListener("pagehide",disposeLocalMedia);
+  player.setSoundEnhance=setSoundEnhance;player.hasSoundEnhancer=hasSoundEnhancer;
   player.wire=bind;player.playTrack=playTrack;player.handleEnded=handleEnded;player.nextTrack=nextTrack;player.previousTrack=previousTrack;player.moveQueue=moveQueue;player.removeQueue=removeQueue;player.clearQueue=clearQueue;player.toggleShuffle=toggleShuffle;player.cycleRepeat=cycleRepeat;
   window.RIZORA_PLAYER=player;
 })();
