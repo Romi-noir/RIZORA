@@ -1,0 +1,174 @@
+"use strict";
+
+const assert = require("assert");
+const { handleRizoraMusicServices } = require("../rizora-v2-music-services");
+
+async function request(path, address) {
+  let response;
+  const req = {
+    method: "GET",
+    url: path,
+    headers: {},
+    socket: { remoteAddress: address || "127.0.0.71" }
+  };
+  const handled = await handleRizoraMusicServices({
+    req,
+    res: {},
+    db: {},
+    getCurrentUser: () => null,
+    sendJSON: (_res, status, data) => { response = { status, data }; },
+    sendError: (_res, status, message) => { response = { status, data: { error: message } }; }
+  });
+  assert.strictEqual(handled, true, "The requested RIZORA PLAY service route should be handled.");
+  return response;
+}
+
+async function main() {
+  const originalFetch = global.fetch;
+  const originalJamendoId = process.env.JAMENDO_CLIENT_ID;
+  const originalAudiusKey = process.env.AUDIUS_API_KEY;
+  const calls = [];
+
+  process.env.JAMENDO_CLIENT_ID = "test-jamendo-client";
+  process.env.AUDIUS_API_KEY = "test-audius-key";
+
+  global.fetch = async (input, options) => {
+    const url = new URL(String(input));
+    calls.push({ url, options: options || {} });
+
+    if (url.hostname === "api.audius.co") {
+      assert.strictEqual(options.headers["x-api-key"], "test-audius-key");
+      return {
+        ok: true,
+        json: async () => ({
+          data: [{
+            id: "audius-001",
+            title: "Night Drive",
+            duration: 187,
+            genre: "Electronic",
+            artwork: { "480x480": "https://cdn.example/a.jpg" },
+            user: { name: "Sample Artist" }
+          }]
+        })
+      };
+    }
+
+    if (url.hostname === "api.jamendo.com") {
+      assert.strictEqual(url.searchParams.get("client_id"), "test-jamendo-client");
+      assert.strictEqual(url.searchParams.get("audioformat"), "mp32");
+      const allowed = url.searchParams.get("search").toLowerCase().indexOf("allowed") >= 0;
+      return {
+        ok: true,
+        json: async () => ({
+          results: [{
+            id: allowed ? "jamendo-allowed" : "jamendo-preview",
+            name: allowed ? "Allowed Track" : "Preview Track",
+            artist_name: "Independent Artist",
+            album_name: "First Light",
+            album_image: "https://cdn.example/j.jpg",
+            audio: "https://cdn.jamendo.example/preview.mp3",
+            audiodownload: allowed ? "https://cdn.jamendo.example/download.mp3" : "",
+            audiodownload_allowed: allowed,
+            license_ccurl: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+            duration: 194,
+            releasedate: "2024-06-01",
+            musicinfo: { tags: { genres: ["Electronic"] } }
+          }]
+        })
+      };
+    }
+
+    if (url.hostname === "lrclib.net") {
+      assert.strictEqual(url.pathname, "/api/get");
+      assert.strictEqual(options.headers["User-Agent"], "RIZORA/8.1.0 (https://rizora.com.ng)");
+      return {
+        ok: true,
+        json: async () => ({
+          trackName: "Night Drive",
+          artistName: "Sample Artist",
+          albumName: "First Light",
+          duration: 194,
+          instrumental: false,
+          hasWordSync: false,
+          plainLyrics: "First line\nSecond line",
+          syncedLyrics: "[00:01.20]First line\n[00:03.50]Second line"
+        })
+      };
+    }
+
+    if (url.hostname === "musicbrainz.org") {
+      assert.strictEqual(options.headers["User-Agent"], "RIZORA/8.1.0 (https://rizora.com.ng)");
+      return {
+        ok: true,
+        json: async () => ({
+          recordings: [{
+            id: "recording-id",
+            title: "Night Drive",
+            length: 194000,
+            score: 100,
+            "artist-credit": [{
+              name: "Sample Artist",
+              joinphrase: " feat. ",
+              artist: { id: "artist-id", name: "Sample Artist" }
+            }, {
+              name: "Guest Artist",
+              artist: { id: "guest-id", name: "Guest Artist" }
+            }],
+            releases: [{ id: "release-id", title: "First Light", date: "2024-06-01", country: "US" }],
+            tags: [{ name: "electronic" }, { name: "ambient" }]
+          }]
+        })
+      };
+    }
+
+    throw new Error("Unexpected upstream request: " + url.href);
+  };
+
+  try {
+    const search = await request("/api/music/search?q=night%20drive", "127.0.0.71");
+    assert.strictEqual(search.status, 200);
+    assert.strictEqual(search.data.success, true);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(search.data, "provider"), false);
+    assert.strictEqual(search.data.tracks.length, 2);
+    assert(search.data.tracks.every(track => track.source === "external"));
+    const preview = search.data.tracks.find(track => track.id === "stream_j_jamendo-preview");
+    assert(preview);
+    assert.strictEqual(preview.downloadable, false);
+    assert.strictEqual(preview.downloadUrl, "");
+    assert.strictEqual(preview.audioUrl, "https://cdn.jamendo.example/preview.mp3");
+
+    const allowed = await request("/api/music/jamendo/search?q=allowed%20track", "127.0.0.72");
+    assert.strictEqual(allowed.status, 200);
+    assert.strictEqual(allowed.data.tracks[0].downloadable, true);
+    assert.strictEqual(allowed.data.tracks[0].downloadUrl, "https://cdn.jamendo.example/download.mp3");
+    assert(allowed.data.tracks[0].licenseUrl);
+
+    const lyrics = await request("/api/music/lyrics?track=Night%20Drive&artist=Sample%20Artist&album=First%20Light&duration=194", "127.0.0.73");
+    assert.strictEqual(lyrics.status, 200);
+    assert.strictEqual(lyrics.data.lyrics.plainLyrics, "First line\nSecond line");
+    assert.strictEqual(lyrics.data.lyrics.syncedLyrics, "[00:01.20]First line\n[00:03.50]Second line");
+
+    const metadata = await request("/api/music/metadata/search?title=Night%20Drive&artist=Sample%20Artist", "127.0.0.74");
+    assert.strictEqual(metadata.status, 200);
+    assert.strictEqual(metadata.data.recordings[0].artist, "Sample Artist feat. Guest Artist");
+    assert.strictEqual(metadata.data.recordings[0].release, "First Light");
+    assert.deepStrictEqual(metadata.data.recordings[0].tags, ["electronic", "ambient"]);
+
+    assert(calls.some(call => call.url.hostname === "api.audius.co"));
+    assert(calls.some(call => call.url.hostname === "api.jamendo.com"));
+    assert(calls.some(call => call.url.hostname === "lrclib.net"));
+    assert(calls.some(call => call.url.hostname === "musicbrainz.org"));
+    console.log("RIZORA PLAY unified services checks: PASS");
+  } finally {
+    global.fetch = originalFetch;
+    if (originalJamendoId === undefined) delete process.env.JAMENDO_CLIENT_ID;
+    else process.env.JAMENDO_CLIENT_ID = originalJamendoId;
+    if (originalAudiusKey === undefined) delete process.env.AUDIUS_API_KEY;
+    else process.env.AUDIUS_API_KEY = originalAudiusKey;
+  }
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
