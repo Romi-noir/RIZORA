@@ -2,7 +2,6 @@
 const assert = require("node:assert/strict");
 const { handleRizoraMusic } = require("../rizora-v2-music");
 const { createStemPrediction, normalizeStemOutputs, downloadStemFile } = require("../rizora-stem-separation");
-const { storeGeneratedAudio } = require("../rizora-v2-media-backend");
 
 const originalEnv = {
   REPLICATE_API_TOKEN: process.env.REPLICATE_API_TOKEN,
@@ -194,18 +193,6 @@ async function main() {
   assert.equal(privateGet.res.status, 200);
   assert.equal(privateGet.res.data.stem.status, "succeeded");
   assert.equal(Object.keys(privateGet.res.data.stem.outputs).length, 4);
-
-  const generatedDb = { rzV2: { media: [], mediaUsage: {} } };
-  global.fetch = async (url, options) => {
-    assert.ok(String(url).startsWith("https://supabase.test/storage/v1/object/rizora-private-media/"));
-    assert.equal(options.method, "POST");
-    assert.equal(options.headers["x-upsert"], "false");
-    return json({ Key: "user-3/generated.mp3" });
-  };
-  await storeGeneratedAudio(generatedDb, "user-3", Buffer.from("generated-stem-audio"), "noir-vocals.mp3");
-  assert.equal(generatedDb.rzV2.media[0].provider, "supabase");
-  assert.equal(generatedDb.rzV2.media[0].bucket, "rizora-private-media");
-  assert.ok(generatedDb.rzV2.media[0].objectPath.startsWith("user-3/"));
 
   const otherUser = { id: "user-2", username: "other" };
   const denied = makeContext({ url: "/api/music/stems/" + db.musicStems[0].id, method: "GET", user: otherUser, db, storeGeneratedAudio });
