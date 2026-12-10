@@ -48,3 +48,6 @@ rizora-v2-media-backend.js
 rizora-v2-business.js
 rizora-paystack.js
 rizora-csrf.js
+
+rizora-v2-music.js
+rizora-stem-separation.js
