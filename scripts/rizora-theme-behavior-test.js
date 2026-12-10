@@ -22,6 +22,8 @@ const themeCss=fs.readFileSync(path.join(__dirname,'../rizora-theme.css'),'utf8'
 for(const token of ['--rzt-bg-rgb','--rzt-fg-rgb','--rzt-muted','--rzt-border','--rzt-card']){
   assert.ok(themeCss.includes(token),'theme token '+token+' must be defined');
 }
+assert.ok(!themeCss.includes(".rz-public-feature b){background:var(--rzt-glass-strong)"),"Landing feature action labels must not receive filled glass-button styling.");
+assert.ok(/#rzPublicLanding \.rz-public-feature > b\{[^}]*background:transparent !important/s.test(themeCss),"Landing feature action labels must remain transparent text actions.");
 
 // These overlays and panels must inherit the active theme rather than force dark-only colours.
 const themeSurfaceChecks=[
