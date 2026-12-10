@@ -817,3 +817,32 @@
     margin: 0 !important;
   }
 }
+
+/* Optional RIZORA Clarity toggle */
+.rzp-transport-buttons #rzpEnhance {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 32px !important;
+  padding: 6px 10px !important;
+  border: 1px solid var(--rzt-border, rgba(255,255,255,.18)) !important;
+  border-radius: 999px !important;
+  color: var(--rzt-muted, rgba(255,255,255,.72)) !important;
+  background: transparent !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  letter-spacing: .02em !important;
+  white-space: nowrap !important;
+}
+.rzp-transport-buttons #rzpEnhance.active {
+  color: #d8b4fe !important;
+  border-color: rgba(168,85,247,.62) !important;
+  background: rgba(168,85,247,.13) !important;
+}
+.rzp-transport-buttons #rzpEnhance:disabled {
+  opacity: .42 !important;
+  cursor: not-allowed !important;
+}
+@media (max-width: 640px), ((hover: none) and (pointer: coarse) and (max-width: 980px)) {
+  .rzp-transport-buttons { flex-wrap: wrap !important; justify-content: center !important; }
+}
