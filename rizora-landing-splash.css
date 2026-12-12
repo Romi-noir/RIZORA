@@ -1,0 +1,23 @@
+/* RIZORA landing-entry splash: root-page hard loads only. */
+.rz-landing-splash{
+  position:fixed;inset:0;z-index:2147483100;display:grid;place-items:center;
+  min-height:100vh;min-height:100dvh;overflow:hidden;isolation:isolate;
+  background:#05040a;opacity:1;visibility:visible;pointer-events:auto;
+  transition:opacity .38s ease,visibility 0s linear 0s;
+}
+html:not([data-rizora-landing-splash="true"]) .rz-landing-splash{display:none!important}
+html[data-rizora-landing-splash="true"] #rizoraBoot{display:none!important}
+.rz-landing-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .38s ease,visibility 0s linear .38s}
+.rz-landing-splash::before{
+  content:"";position:absolute;width:min(70vw,440px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,rgba(112,26,255,.14),rgba(43,10,111,.06) 48%,transparent 72%);
+  filter:blur(18px);pointer-events:none;
+}
+.rz-landing-splash img{
+  position:relative;z-index:1;display:block;width:clamp(164px,28vw,224px);
+  height:auto;max-width:72vw;object-fit:contain;filter:drop-shadow(0 0 22px rgba(117,30,255,.28));
+  animation:rzLandingMarkEnter .72s cubic-bezier(.2,.8,.2,1) both,rzLandingMarkPulse 2.8s ease-in-out .72s infinite;
+}
+@keyframes rzLandingMarkEnter{0%{opacity:0;transform:scale(.88)}100%{opacity:1;transform:scale(1)}}
+@keyframes rzLandingMarkPulse{0%,100%{filter:drop-shadow(0 0 18px rgba(117,30,255,.2))}50%{filter:drop-shadow(0 0 30px rgba(154,59,255,.4))}}
+@media(prefers-reduced-motion:reduce){.rz-landing-splash,.rz-landing-splash img{animation:none!important;transition:opacity .16s ease,visibility 0s linear 0s}}

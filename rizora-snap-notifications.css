@@ -1,0 +1,27 @@
+/* RIZORA floating notification pills. */
+.rz-snap-banner-host{position:fixed;top:max(14px,env(safe-area-inset-top));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:2147482000;pointer-events:none;padding:0 16px}
+.rz-snap-pill{pointer-events:auto;position:relative;display:flex;align-items:center;gap:12px;width:100%;max-width:440px;padding:10px 14px;border-radius:24px;background:rgba(18,18,22,.94);backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 38px rgba(0,0,0,.55),0 0 0 1px rgba(168,85,247,.18),inset 0 1px 0 rgba(255,255,255,.14);color:#fff;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transform-origin:top center;animation:rzSnapDrop .38s cubic-bezier(.175,.885,.32,1.275) forwards;transition:transform .22s cubic-bezier(.4,0,.2,1),opacity .2s ease}
+.rz-snap-pill:active{transform:scale(.97)}
+.rz-snap-pill:focus-visible{outline:2px solid #b56cff;outline-offset:3px}
+.rz-snap-pill.is-dismissing{animation:rzSnapFlyUp .25s cubic-bezier(.4,0,.2,1) forwards}
+.rz-snap-avatar-wrap{position:relative;width:44px;height:44px;flex-shrink:0}
+.rz-snap-avatar-img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#1e1e24;border:1.5px solid rgba(255,255,255,.2)}
+.rz-snap-type-badge{position:absolute;bottom:-2px;right:-3px;width:19px;height:19px;border-radius:5px;display:flex;align-items:center;justify-content:center;border:2px solid #121216;box-shadow:0 2px 6px rgba(0,0,0,.5);font-size:10px}
+.rz-snap-type-badge.photo-snap{background:#ff0044;box-shadow:0 0 10px rgba(255,0,68,.6)}
+.rz-snap-type-badge.video-snap{background:#9d4edd;box-shadow:0 0 10px rgba(157,78,221,.6)}
+.rz-snap-type-badge.chat-msg{background:#0084ff;border-radius:50%}
+.rz-snap-type-badge.screenshot-alert{background:#ffb703;color:#000;border-radius:50%}
+.rz-snap-type-badge.recording-alert{background:#e63946;color:#fff;border-radius:50%;animation:rzSnapPulseRecord 1.2s infinite ease-in-out}
+.rz-snap-type-badge.streak-alert{background:#fb8500;border-radius:50%}
+.rz-snap-text-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rz-snap-header-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rz-snap-sender{font-size:13.5px;font-weight:700;color:#fff;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rz-snap-timestamp{font-size:11px;font-weight:500;color:rgba(255,255,255,.45);flex-shrink:0}
+.rz-snap-message-preview{font-size:12.5px;color:rgba(255,255,255,.82);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rz-snap-action-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);color:#fff;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:21px;line-height:1;transition:all .15s ease}
+.rz-snap-action-btn:hover{background:rgba(168,85,247,.28);border-color:rgba(168,85,247,.5);transform:scale(1.06)}
+.rz-snap-drag-handle{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:26px;height:3px;border-radius:2px;background:rgba(255,255,255,.18)}
+@keyframes rzSnapDrop{0%{opacity:0;transform:translateY(-38px) scale(.92)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes rzSnapFlyUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-44px) scale(.94)}}
+@keyframes rzSnapPulseRecord{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.2);opacity:.7}}
+@media(prefers-reduced-motion:reduce){.rz-snap-pill,.rz-snap-pill.is-dismissing{animation:none;transition:opacity .15s ease}}
