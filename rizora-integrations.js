@@ -179,6 +179,12 @@ async function updateSupabasePassword(accessToken, password) {
   return supabaseAuthRequest("/user", { password }, { method: "PUT", accessToken });
 }
 
+async function updateSupabaseUserPasswordById(userId, password) {
+  const id = String(userId || "").trim();
+  if (!id) throw integrationError("A verified Supabase user ID is required for password migration.", 400, "AUTH_ID_REQUIRED");
+  return supabaseAuthRequest("/admin/users/" + encodeURIComponent(id), { password: String(password || "") }, { method: "PUT", admin: true });
+}
+
 async function verifyTurnstile(token, remoteIp) {
   const config = integrationsConfig();
   const hasSiteKey = Boolean(config.turnstileSiteKey);
@@ -421,6 +427,7 @@ module.exports = {
   createLegacySupabaseUser,
   requestPasswordRecovery,
   updateSupabasePassword,
+  updateSupabaseUserPasswordById,
   verifyTurnstile,
   cloudinarySignature,
   createCloudinaryUploadIntent,
