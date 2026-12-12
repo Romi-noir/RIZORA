@@ -15,8 +15,10 @@ const index=read("index.html");
 const sw=read("service-worker.js");
 
 assert.ok(player.includes("/api/music/search"),"Keep the read-only streaming endpoint wired to the player.");
-assert.ok(player.includes("function trackAttributionHtml")&&player.includes("providerTrackUrl")&&player.includes("copyrightNotice")&&player.includes("licenseLabel"),"The player must render provider, creator, copyright, licence and source-track credits returned by the music API.");
-assert.ok(player.includes("trackAttributionHtml(track)"),"Attribution must be shown for search results, queued items and the active track.");
+assert.ok(player.includes("function trackAttributionHtml")&&player.includes("providerTrackUrl")&&player.includes("copyrightNotice")&&player.includes("licenseLabel"),"Track credits, source backlinks and licence details must remain available.");
+assert.ok(player.includes('<details class="rzp-track-credit"><summary>Credits &amp; licensing</summary>')&&player.includes("var license=trackAttributionHtml(track)"),"Credits must be tucked into a collapsed disclosure in track details, not displayed in the normal player.");
+assert.doesNotMatch(player.slice(player.indexOf("function renderTracks"),player.indexOf("function shuffleArray")),/trackAttributionHtml\(track\)/,"Search results and queue rows must not show provider or licence attribution inline.");
+assert.doesNotMatch(player.slice(player.indexOf("function renderNow"),player.indexOf("function userGetsAdFree")),/trackAttributionHtml\(track\)/,"The now-playing and dock rows must not show provider or licence attribution inline.");
 assert.ok(music.includes("handleRizoraMusicServices")&&musicServices.includes('path === "/api/music/audius/search"')&&musicServices.includes("https://api.audius.co/v1/tracks/search"),"Keep one normalized, rights-aware Audius search handler for the player and legacy API route.");
 assert.doesNotMatch(player,/Audius|Jamendo|LRCLIB|MusicBrainz/i,"The public player source must contain no music-provider branding.");
 assert.ok(player.includes('source==="external"')&&player.includes('"/api/music/search?q="'),"All external catalogue streams must use the unified RIZORA API without provider names.");
