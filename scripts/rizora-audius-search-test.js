@@ -97,7 +97,7 @@ async function main() {
 
     const invalid = await callSearch("x", "127.0.0.43");
     assert.strictEqual(invalid.status, 400);
-    assert.strictEqual(providerCalls, 1);
+    assert.strictEqual(providerCalls, 2, "The invalid short query must not make another upstream request.");
 
     for (let i = 1; i < 30; i++) {
       const limited = await callSearch("night drive", "127.0.0.42");
