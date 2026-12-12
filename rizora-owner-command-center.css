@@ -1,0 +1,72 @@
+/* ==========================================================================
+   RIZORA — OWNER COMMAND CENTER (SUPER ADMIN SUITE)
+   Designed for RoMi NoIr · CREATOR OS
+   ========================================================================== */
+
+.rz-cmd-suite{display:flex;flex-direction:column;gap:20px;width:100%;max-width:1320px;margin:0 auto;padding:16px 12px 60px;color:var(--rzt-text,#fff);box-sizing:border-box}
+.rz-cmd-hero{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;padding:22px 24px;background:linear-gradient(135deg,rgba(30,20,50,.6),rgba(18,18,22,.85));border:1px solid rgba(168,85,247,.28);border-radius:18px;backdrop-filter:blur(24px);box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.rz-cmd-hero-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;background:rgba(168,85,247,.18);border:1px solid rgba(168,85,247,.35);color:#d8b4fe;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px}
+.rz-cmd-hero-title{margin:0;font-size:clamp(22px,3vw,28px);font-weight:800;letter-spacing:-.5px;color:#fff}
+.rz-cmd-hero-sub{margin:4px 0 0;font-size:13px;color:rgba(255,255,255,.65)}
+.rz-cmd-hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rz-cmd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.rz-cmd-kpi{padding:16px;background:var(--rzt-card-bg,#141417);border:1px solid var(--rzt-card-border,rgba(255,255,255,.08));border-radius:14px;display:flex;flex-direction:column;gap:4px;transition:transform .2s ease,border-color .2s ease}
+.rz-cmd-kpi:hover{transform:translateY(-2px);border-color:rgba(168,85,247,.35)}
+.rz-cmd-kpi-label{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.55)}
+.rz-cmd-kpi-value{font-size:26px;font-weight:850;color:#fff;letter-spacing:-.5px}
+.rz-cmd-kpi-sub{font-size:11px;color:#a855f7;font-weight:550}
+.rz-cmd-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;border-bottom:1px solid rgba(255,255,255,.08);scrollbar-width:none}
+.rz-cmd-tabs::-webkit-scrollbar{display:none}
+.rz-cmd-tab{padding:9px 16px;border-radius:10px;background:transparent;border:1px solid transparent;color:rgba(255,255,255,.65);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .18s ease}
+.rz-cmd-tab:hover{color:#fff;background:rgba(255,255,255,.05)}
+.rz-cmd-tab.is-active{color:#fff;background:rgba(168,85,247,.16);border-color:rgba(168,85,247,.4);font-weight:700}
+.rz-cmd-panel{display:none;flex-direction:column;gap:18px}
+.rz-cmd-panel.is-active{display:flex}
+.rz-cmd-box{background:var(--rzt-card-bg,#141417);border:1px solid var(--rzt-card-border,rgba(255,255,255,.08));border-radius:16px;padding:20px;min-width:0}
+.rz-cmd-box-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.rz-cmd-box-title{margin:0;font-size:16px;font-weight:750;display:flex;align-items:center;gap:8px}
+.rz-cmd-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.rz-cmd-input,.rz-cmd-select{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 14px;color:#fff;font-size:13px;outline:none;min-width:220px;flex:1}
+.rz-cmd-input:focus,.rz-cmd-select:focus{border-color:#a855f7;background:rgba(255,255,255,.06)}
+.rz-cmd-select{min-width:150px;flex:0 1 190px;cursor:pointer}
+.rz-cmd-select option{background:#17171c;color:#fff}
+.rz-cmd-table-wrap{width:100%;overflow-x:auto;border-radius:12px;border:1px solid rgba(255,255,255,.06)}
+.rz-cmd-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;min-width:680px}
+.rz-cmd-table th{background:rgba(255,255,255,.03);padding:12px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.5);border-bottom:1px solid rgba(255,255,255,.08)}
+.rz-cmd-table td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle}
+.rz-cmd-table tr:hover td{background:rgba(255,255,255,.02)}
+.rz-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;text-transform:uppercase}
+.rz-pill.active{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
+.rz-pill.warned{background:rgba(234,179,8,.15);color:#facc15;border:1px solid rgba(234,179,8,.3)}
+.rz-pill.suspended{background:rgba(249,115,22,.15);color:#fb923c;border:1px solid rgba(249,115,22,.3)}
+.rz-pill.banned{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+.rz-pill.verified{background:rgba(168,85,247,.18);color:#c084fc;border:1px solid rgba(168,85,247,.35)}
+.rz-btn-sm{padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#fff;transition:all .15s ease}
+.rz-btn-sm:hover{background:rgba(255,255,255,.12)}
+.rz-btn-sm.primary{background:#a855f7;border-color:#a855f7;color:#fff}
+.rz-btn-sm.primary:hover{background:#9333ea}
+.rz-btn-sm.warning{background:rgba(234,179,8,.18);border-color:#facc15;color:#facc15}
+.rz-btn-sm.danger{background:rgba(239,68,68,.18);border-color:#f87171;color:#f87171}
+.rz-btn-sm.danger:hover{background:#ef4444;color:#fff}
+.rz-ads-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.rz-ad-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.rz-ad-preview{width:100%;height:120px;border-radius:8px;object-fit:cover;background:#1e1e24}
+.rz-cmd-modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(10px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px}
+.rz-cmd-modal{width:min(520px,100%);background:#141418;border:1px solid rgba(168,85,247,.35);border-radius:18px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:14px}
+.rz-cmd-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rz-cmd-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:rgba(255,255,255,.7)}
+.rz-cmd-form input,.rz-cmd-form select,.rz-cmd-form textarea{width:100%;min-width:0;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.13);border-radius:9px;padding:10px;color:#fff;font:inherit;box-sizing:border-box}
+.rz-cmd-form textarea{min-height:76px;resize:vertical}
+.rz-cmd-form option{background:#17171c;color:#fff}
+.rz-cmd-form .span-2{grid-column:1/-1}
+.rz-cmd-note{font-size:12px;line-height:1.55;color:rgba(255,255,255,.55)}
+.rz-cmd-empty{padding:22px;text-align:center;border:1px dashed rgba(255,255,255,.13);border-radius:12px;color:rgba(255,255,255,.58);font-size:13px}
+.rz-cmd-status{min-height:18px;font-size:12px;color:#c4b5fd}
+.rz-cmd-actions{display:flex;gap:6px;flex-wrap:wrap}
+.rz-cmd-action-select{max-width:130px;min-width:100px;background:#1c1c23;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px}
+.rz-cmd-integration{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.rz-cmd-integration:last-child{border-bottom:0}
+.rz-cmd-integration small{display:block;color:rgba(255,255,255,.52);margin-top:3px}
+.rz-cmd-hero .rz-btn-sm:disabled,.rz-cmd-suite button:disabled{opacity:.5;cursor:wait}
+@media(max-width:680px){.rz-cmd-suite{padding:10px 8px 36px;gap:14px}.rz-cmd-hero{padding:18px}.rz-cmd-box{padding:14px}.rz-cmd-form{grid-template-columns:1fr}.rz-cmd-form .span-2{grid-column:auto}.rz-cmd-hero-actions{width:100%}.rz-cmd-hero-actions button{flex:1}}
+@media(prefers-reduced-motion:reduce){.rz-cmd-suite *{transition:none!important;scroll-behavior:auto!important}}
