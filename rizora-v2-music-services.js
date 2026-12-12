@@ -116,7 +116,14 @@ function audiusLicenseDetails(item) {
     "cc0": "https://creativecommons.org/publicdomain/zero/1.0/",
     "cc-zero": "https://creativecommons.org/publicdomain/zero/1.0/"
   };
-  if (ccUrls[slug]) return { label: slug === "cc0" || slug === "cc-zero" ? "CC0" : "Creative Commons license", url: ccUrls[slug] };
+  if (ccUrls[slug]) {
+    let label = "Creative Commons license";
+    if (slug === "cc0" || slug === "cc-zero") label = "CC0";
+    else if (slug.indexOf("cc-by-sa") === 0 || slug.indexOf("attribution-cc-by-sa") === 0) label = "CC BY-SA 4.0";
+    else if (slug.indexOf("cc-by-nd") === 0 || slug.indexOf("attribution-cc-by-nd") === 0) label = "CC BY-ND 4.0";
+    else if (slug.indexOf("cc-by") === 0 || slug.indexOf("attribution-cc-by") === 0) label = "CC BY 4.0";
+    return { label: label, url: ccUrls[slug] };
+  }
   if (slug === "oml" || slug === "open-music-license") return { label: "Open Music License (OML)", url: AUDIUS_OML_URL };
   return null;
 }
