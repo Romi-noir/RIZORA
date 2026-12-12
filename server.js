@@ -5300,8 +5300,23 @@ if(
       );
     }
 
-    let validPassword = false;
     const providerAuthEnabled = integrationStatus().auth;
+    const supabaseAuthCaptchaEnabled = /^(1|true|yes)$/i.test(
+      String(process.env.SUPABASE_AUTH_CAPTCHA_ENABLED || "").trim()
+    );
+    // Turnstile tokens are single-use. By default, RIZORA verifies the token
+    // directly with Cloudflare, then calls Supabase without reusing that token.
+    // Enable SUPABASE_AUTH_CAPTCHA_ENABLED only when Supabase uses this same widget.
+    if (!(providerAuthEnabled && user.supabaseId && supabaseAuthCaptchaEnabled)) {
+      try {
+        await verifyTurnstile(body.turnstileToken, getRequestIP(req));
+      } catch (error) {
+        sendError(res, error.status || 503, error.message || "Complete the Cloudflare security check and try again.");
+        return;
+      }
+    }
+
+    let validPassword = false;
     if (providerAuthEnabled) {
       if (user.supabaseId) {
         try {
@@ -5316,9 +5331,20 @@ if(
             sendError(res, 409, "Add an email address or phone number before using password sign-in.");
             return;
           }
-          const providerSession = await signInWithPassword(providerIdentity, password, body.turnstileToken);
+          const providerSession = await signInWithPassword(providerIdentity, password, supabaseAuthCaptchaEnabled ? body.turnstileToken : undefined);
           const providerUser = providerSession.user || providerSession;
-          if (providerUser.id === user.supabaseId) validPassword = true;
+          if (providerUser.id === user.supabaseId) {
+            validPassword = true;
+          } else if (providerUser.id && authProviderIdentityMatchesUser(providerUser, providerIdentity)) {
+            // Repair a stale local provider ID only after Supabase verified the
+            // password and the returned email/phone exactly matches this account.
+            user.supabaseId = String(providerUser.id);
+            user.authProvider = "supabase";
+            user.authLinkPending = false;
+            bootstrapChanged = true;
+            audit(db, "supabase_identity_relinked", user, { provider: "supabase" });
+            validPassword = true;
+          }
         } catch (error) {
           if (/captcha|turnstile/i.test(String(error.providerCode || ""))) {
             sendError(res, 403, error.message || "Supabase rejected the Cloudflare security token. Reload and complete the security check again.");
@@ -5330,12 +5356,6 @@ if(
           }
         }
       } else {
-        try {
-          await verifyTurnstile(body.turnstileToken,getRequestIP(req));
-        } catch(error) {
-          sendError(res,error.status||503,error.message||"Complete the Cloudflare security check and try again.");
-          return;
-        }
         validPassword = await verifyPassword(password, user.passwordHash);
         if (validPassword) {
           if (user.email && user.emailVerified === false) return sendError(res, 403, "Please verify your email before logging in.");
@@ -5364,12 +5384,6 @@ if(
         }
       }
     } else {
-      try {
-        await verifyTurnstile(body.turnstileToken,getRequestIP(req));
-      } catch(error) {
-        sendError(res,error.status||503,error.message||"Complete the Cloudflare security check and try again.");
-        return;
-      }
       validPassword = await verifyPassword(password, user.passwordHash);
     }
 
