@@ -185,6 +185,7 @@ async function main() {
     assert.strictEqual(ccLicensed.data.tracks[0].providerTrackUrl, "https://audius.co/sample-artist/cc-licensed-track");
     assert.strictEqual(ccLicensed.data.tracks[0].artistProfileUrl, "https://audius.co/sample-artist");
     assert.strictEqual(ccLicensed.data.tracks[0].licenseUrl, "https://creativecommons.org/licenses/by/4.0/");
+    assert.strictEqual(ccLicensed.data.tracks[0].licenseLabel, "CC BY 4.0");
     assert.strictEqual(ccLicensed.data.tracks[0].copyrightNotice, "");
     const audiusAlias = await request("/api/music/audius/search?q=night%20drive", "127.0.0.79");
     assert.strictEqual(audiusAlias.status, 200);
