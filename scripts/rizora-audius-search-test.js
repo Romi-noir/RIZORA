@@ -90,6 +90,7 @@ async function main() {
     assert.strictEqual(ccLicensed.data.tracks[0].providerTrackUrl, "https://audius.co/artist/cc-licensed-track");
     assert.strictEqual(ccLicensed.data.tracks[0].artistProfileUrl, "https://audius.co/artist");
     assert.strictEqual(ccLicensed.data.tracks[0].licenseUrl, "https://creativecommons.org/licenses/by/4.0/");
+    assert.strictEqual(ccLicensed.data.tracks[0].licenseLabel, "CC BY 4.0");
     assert.strictEqual(ccLicensed.data.tracks[0].copyrightNotice, "");
     assert(providerUrl.startsWith("https://api.audius.co/v1/tracks/search?"));
     assert.strictEqual(providerHeaders["x-api-key"], "test-audius-key");
