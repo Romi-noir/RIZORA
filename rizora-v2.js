@@ -991,9 +991,19 @@ async function openChat(target){
     var streakCount=Number(d.streak&&d.streak.count||0),streakMarkup=streakCount?'<span class="rz-chat-streak" title="Both of you exchanged messages on '+streakCount+' consecutive days">🔥 '+streakCount+' day'+(streakCount===1?'':'s')+'</span>':'';
     var presence=window.RizoraPresence?window.RizoraPresence.formatPresence(d.user.lastActiveAt,d.otherUserIsTyping===true):{text:"Offline",className:"",isOnline:false,isTyping:false};
     var presenceMarkup=presence.isTyping?'typing<span class="rz-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>':esc(presence.text);
-    $("chatBox").innerHTML='<section class="rz-card rz-chat-thread" aria-label="Chat with '+esc(d.user.displayName)+'"><header class="rz-chat-title"><div class="rz-presence-wrap">'+avatar(d.user)+'<span id="rzChatHeaderPresenceDot" class="rz-presence-dot '+(presence.isOnline?'online':'')+'"></span></div><div class="rz-chat-person"><h3>'+esc(d.user.displayName)+'</h3><div class="rz-mini">@'+esc(d.user.publicUsername||d.user.username)+'</div><div id="rzChatStatusSubtitle" class="rz-chat-status '+esc(presence.className)+'">'+presenceMarkup+'</div></div>'+streakMarkup+'</header><div class="rz-chat-history" role="log" aria-live="polite" aria-relevant="additions text">'+(messageHtml||'<div class="rz-chat-empty">Say hello and start your conversation.</div>')+'</div><form id="messageForm" data-chat-target="'+esc(target)+'" class="rz-chat-composer"><div id="rzChatReplyPreview" class="rz-chat-reply-preview" hidden><div class="rz-chat-reply-preview-copy"><strong id="rzChatReplyAuthor"></strong><span id="rzChatReplyText"></span></div><button type="button" id="rzChatReplyCancel" class="rz-chat-reply-cancel" aria-label="Cancel reply">×</button></div><textarea id="messageText" class="rz-input" rows="1" maxlength="2000" placeholder="Write a message" aria-label="Write a message"></textarea><button type="submit" class="rz-btn primary">Send</button></form></section>';
+    var alertPermissionMarkup=typeof window.Notification!=="undefined"&&window.Notification.permission==="default"&&window.RizoraSnapNotifications?'<button id="rzEnableSnapAlerts" type="button" class="rz-snap-enable-alerts">Enable alerts</button>':"";
+    $("chatBox").innerHTML='<section class="rz-card rz-chat-thread" aria-label="Chat with '+esc(d.user.displayName)+'"><header class="rz-chat-title"><div class="rz-presence-wrap">'+avatar(d.user)+'<span id="rzChatHeaderPresenceDot" class="rz-presence-dot '+(presence.isOnline?'online':'')+'"></span></div><div class="rz-chat-person"><h3>'+esc(d.user.displayName)+'</h3><div class="rz-mini">@'+esc(d.user.publicUsername||d.user.username)+'</div><div id="rzChatStatusSubtitle" class="rz-chat-status '+esc(presence.className)+'">'+presenceMarkup+'</div></div>'+streakMarkup+alertPermissionMarkup+'</header><div class="rz-chat-history" role="log" aria-live="polite" aria-relevant="additions text">'+(messageHtml||'<div class="rz-chat-empty">Say hello and start your conversation.</div>')+'</div><form id="messageForm" data-chat-target="'+esc(target)+'" class="rz-chat-composer"><div id="rzChatReplyPreview" class="rz-chat-reply-preview" hidden><div class="rz-chat-reply-preview-copy"><strong id="rzChatReplyAuthor"></strong><span id="rzChatReplyText"></span></div><button type="button" id="rzChatReplyCancel" class="rz-chat-reply-cancel" aria-label="Cancel reply">×</button></div><textarea id="messageText" class="rz-input" rows="1" maxlength="2000" placeholder="Write a message" aria-label="Write a message"></textarea><button type="submit" class="rz-btn primary">Send</button></form></section>';
     var history=$("chatBox").querySelector(".rz-chat-history"),messageForm=$("messageForm"),replyPreview=$("rzChatReplyPreview"),replyAuthor=$("rzChatReplyAuthor"),replyText=$("rzChatReplyText");
     if(window.RizoraPresence){window.RizoraPresence.startChatSync(target);window.RizoraPresence.bindTypingListener($("messageText"),target);}
+    var alertButton=$("rzEnableSnapAlerts");
+    if(alertButton)alertButton.onclick=async function(){
+      alertButton.disabled=true;
+      try{
+        var permission=await window.RizoraSnapNotifications.requestSystemPermission();
+        if(permission==="granted"){alertButton.remove();toast("RIZORA notifications enabled.");}
+        else{alertButton.disabled=false;toast("Notification permission was not granted.");}
+      }catch(_){alertButton.disabled=false;toast("Notifications could not be enabled in this browser.");}
+    };
     if(history)history.scrollTop=history.scrollHeight;
     function clearReplyTarget(){
       messageForm.removeAttribute("data-rz-reply-to");
@@ -1398,6 +1408,7 @@ function wire(){
 }
 function renderView(){view();wire();}
 async function load(){
+  if(state.view!=="messages"&&window.RizoraPresence)window.RizoraPresence.stopChatSync();
   try{if(!state.user){var me=await api("/api/auth/me");state.user=me.user;}var x=await api("/api/v2/me");state.user=x.user;state.profile=x.profile;window.RIZORA_CURRENT_USER=state.user;state.points=Number(x.user.points||0);if(window.RizoraPresence)window.RizoraPresence.startHeartbeat();}catch(e){if(e&&e.status===401){state.user=null;window.RIZORA_CURRENT_USER=null;auth();}else{toast("RIZORA is reconnecting. Your session is still protected.");}return false;}
   try{if(state.view==="home"||state.view==="admin"){var updateResponse=await api("/api/v2/updates");state.updates=updateResponse.updates||[];}}catch(e){state.updates=[];}
   try{if(state.view==="home"){var ob=await api("/api/v2/onboarding");state.onboarding=Array.isArray(ob.tasks)?ob.tasks:[];}}catch(e){state.onboarding=[];}
