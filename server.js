@@ -9,7 +9,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { createCsrfToken, csrfTokenForRequest, requiresCsrf, validateCsrfRequest } = require("./rizora-csrf");
 const { validatePaystackPayment, verifyPaystackSignature } = require("./rizora-paystack");
-const { authContactForUser } = require("./rizora-auth-identity");
+const { authContactForUser, authProviderIdentityMatchesUser } = require("./rizora-auth-identity");
 require("dotenv").config();
 const { Pool } = require("pg");
 const { OAuth2Client } =
