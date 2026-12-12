@@ -169,7 +169,7 @@ async function handleRizoraPlatform(ctx){
     return true;
   }
 
-  var presenceRoute=path.match(/^\\/api\\/v2\\/presence\\/([^/]+)$/);
+  var presenceRoute=path.match(/^\/api\/v2\/presence\/([^/]+)$/);
   if(presenceRoute&&method==="GET"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
     var presenceTarget=db.users.find(function(candidate){
@@ -184,7 +184,7 @@ async function handleRizoraPlatform(ctx){
     return true;
   }
 
-  var typingRoute=path.match(/^\\/api\\/v2\\/messages\\/([^/]+)\\/typing$/);
+  var typingRoute=path.match(/^\/api\/v2\/messages\/([^/]+)\/typing$/);
   if(typingRoute&&method==="POST"){
     if(!user||!activePlatformUser(user)){ctx.sendError(res,403,"Authentication required.");return true;}
     var typingTarget=db.users.find(function(candidate){return candidate.id===typingRoute[1]||String(candidate.username||"").toLowerCase()===typingRoute[1].toLowerCase()||String(candidate.publicUsername||"").toLowerCase()===typingRoute[1].toLowerCase();});
