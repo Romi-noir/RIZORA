@@ -3,7 +3,7 @@
   "use strict";
   var HEARTBEAT_MS=30000,CHAT_POLL_MS=3500;
   var heartbeatTimer=null,activeChatPoller=null,currentTargetUser=null,typingTimeout=null;
-  var typingTarget="",typingActive=false,started=false;
+  var typingTarget="",typingActive=false,started=false,lastTypingState=false;
   function callApi(path,options){
     if(typeof window.RIZORA_API_CALL==="function")return window.RIZORA_API_CALL(path,options||{});
     return fetch(path,Object.assign({credentials:"include"},options||{})).then(function(response){return response.json().then(function(data){if(!response.ok){var error=new Error(data.error||"RIZORA request failed.");error.status=response.status;throw error;}return data;});});
@@ -34,7 +34,7 @@
   }
   function renderTicks(message,isOwn){
     if(!isOwn)return "";
-    var state=message&&message.read===true?"read":message&&message.delivered===true?"delivered":"sent";
+    var state=message&&message.read===true?"read":message&&(message.delivered===true||message.deliveredAt)?"delivered":"sent";
     var label=state==="read"?"Read":state==="delivered"?"Delivered":"Sent";
     return '<span class="rz-ticks '+state+'" title="'+label+'" aria-label="'+label+'">'+(state==="sent"?"✓":"✓✓")+'</span>';
   }
@@ -77,6 +77,8 @@
       if(!data||data.success!==true)return;
       var presence=formatPresence(data.lastActiveAt,data.otherUserIsTyping===true);
       renderStatus(document.getElementById("rzChatStatusSubtitle"),presence);
+      if(presence.isTyping&&!lastTypingState&&window.RizoraSnapNotifications)window.RizoraSnapNotifications.notifyTyping(target,"",target);
+      lastTypingState=presence.isTyping;
       var dot=document.getElementById("rzChatHeaderPresenceDot");
       if(dot)dot.classList.toggle("online",presence.isOnline);
       var statusById=Object.create(null);
@@ -96,13 +98,13 @@
     }catch(_){}
   }
   function startChatSync(target){
-    currentTargetUser=String(target||"");
+    currentTargetUser=String(target||"");lastTypingState=false;
     if(activeChatPoller)clearInterval(activeChatPoller);
     if(currentTargetUser){syncChatroom(currentTargetUser);activeChatPoller=setInterval(function(){syncChatroom(currentTargetUser);},CHAT_POLL_MS);}
   }
   function stopChatSync(){
     var previous=typingTarget;
-    currentTargetUser=null;
+    currentTargetUser=null;lastTypingState=false;
     if(activeChatPoller)clearInterval(activeChatPoller);
     activeChatPoller=null;
     if(typingTimeout)clearTimeout(typingTimeout);
