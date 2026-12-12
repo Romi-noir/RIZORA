@@ -27,7 +27,7 @@ jobs:
           cache: npm
 
       - name: Apply non-breaking dependency security fixes
-        run: npm audit fix --package-lock-only --ignore-scripts --no-fund
+        run: npm audit fix --ignore-scripts --no-fund
 
       - name: Install from refreshed lockfile
         run: npm ci --ignore-scripts
