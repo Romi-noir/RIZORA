@@ -61,10 +61,10 @@ function usersPanel(){
 function verificationPanel(){
   var items=state.verification.filter(function(r){return r.status==="pending";});
   var html=items.map(function(r){
-    var user=r.user||{};
-    return '<article class="rz-ad-card"><strong>'+esc(user.displayName||user.username||"Creator")+'</strong><span class="rz-cmd-note">@'+esc(user.username||"unknown")+'</span><span class="rz-cmd-note">Submitted '+esc(date(r.createdAt))+'</span><p class="rz-cmd-note">'+esc(r.note||"No additional note.")+'</p><div class="rz-cmd-actions"><button class="rz-btn-sm primary" data-cmd-verify="'+esc(r.userId||user.id||"")+'">Approve verification</button></div></article>';
+    var proof=safeUrl(r.proofUrl);
+    return '<article class="rz-ad-card"><strong>'+esc(r.displayName||r.username||"Creator")+'</strong><span class="rz-cmd-note">@'+esc(r.username||"unknown")+'</span><span class="rz-cmd-note">Submitted '+esc(date(r.createdAt))+'</span><p class="rz-cmd-note">'+esc(r.reason||"No additional note.")+'</p>'+(proof?'<a class="rz-btn-sm" href="'+esc(proof)+'" target="_blank" rel="noopener noreferrer">Open proof</a>':'')+'<div class="rz-cmd-actions"><button class="rz-btn-sm primary" data-cmd-verify="'+esc(r.id||"")+'">Approve verification</button><button class="rz-btn-sm danger" data-cmd-reject="'+esc(r.id||"")+'">Reject</button></div></article>';
   }).join("");
-  return '<section class="rz-cmd-panel is-active" data-cmd-panel="verification"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Verification review queue</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+(html?'<div class="rz-ads-grid">'+html+'</div>':'<div class="rz-cmd-empty">No pending verification requests.</div>')+'<p class="rz-cmd-note">Only approve identities that have been reviewed against RIZORA’s verification criteria. The action is recorded in the audit log.</p></div></section>';
+  return '<section class="rz-cmd-panel is-active" data-cmd-panel="verification"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Verification review queue</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+(html?'<div class="rz-ads-grid">'+html+'</div>':'<div class="rz-cmd-empty">No pending verification requests.</div>')+'<p class="rz-cmd-note">Only approve identities that have been reviewed against RIZORA’s verification criteria. Each decision is recorded in the audit log.</p></div></section>';
 }
 function adsPanel(){
   var rows=state.ads.map(function(ad){
@@ -138,11 +138,12 @@ function bind(){
       runAction(button,function(){return api("/api/v2/admin/users/"+encodeURIComponent(userId)+"/status",{method:"POST",body:JSON.stringify({action:action,reason:reason||""})});});
     });
   });
-  state.root.querySelectorAll("[data-cmd-verify]").forEach(function(button){
+  state.root.querySelectorAll("[data-cmd-verify],[data-cmd-reject]").forEach(function(button){
     button.addEventListener("click",function(){
-      var userId=button.getAttribute("data-cmd-verify");
-      if(!userId||!window.confirm("Approve verification for this creator?"))return;
-      runAction(button,function(){return api("/api/superadmin/verification/grant",{method:"POST",body:JSON.stringify({userId:userId})});});
+      var requestId=button.getAttribute("data-cmd-verify")||button.getAttribute("data-cmd-reject");
+      var action=button.hasAttribute("data-cmd-reject")?"reject":"approve";
+      if(!requestId||!window.confirm((action==="approve"?"Approve":"Reject")+" this verification request?"))return;
+      runAction(button,function(){return api("/api/superadmin/verification/action",{method:"POST",body:JSON.stringify({requestId:requestId,action:action})});});
     });
   });
   var form=state.root.querySelector("[data-cmd-ad-form]");
