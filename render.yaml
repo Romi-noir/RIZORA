@@ -44,6 +44,16 @@ services:
       # Optional key for higher read-only Audius search limits.
       - key: AUDIUS_API_KEY
         sync: false
+      # Jamendo uses the Client ID only; keep credentials server-side.
+      - key: JAMENDO_CLIENT_ID
+        sync: false
+      # Never enable Jamendo or metadata/lyrics use without confirming the applicable rights.
+      - key: JAMENDO_PLAY_APPROVED
+        value: "false"
+      - key: MUSICBRAINZ_COMMERCIAL_USE_APPROVED
+        value: "false"
+      - key: LRCLIB_LYRICS_DISPLAY_APPROVED
+        value: "false"
       # ElevenLabs powers voice, voice isolation, voiceover and music only.
       - key: ELEVENLABS_API_KEY
         sync: false
