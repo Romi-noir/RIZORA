@@ -74,6 +74,10 @@ function explicitlyFalse(value) {
 
 const AUDIUS_OML_URL = "https://openaudiofoundation.org/open-music-license.pdf";
 
+function audiusCommercialUseEnabled() {
+  return /^(1|true|yes|approved)$/i.test(String(process.env.AUDIUS_COMMERCIAL_USE || "").trim());
+}
+
 function audiusLicenseDetails(item) {
   const raw = item && (
     item.alternative_license_uri || item.alternativeLicenseUri ||
@@ -87,10 +91,11 @@ function audiusLicenseDetails(item) {
   if (!text) return { label: "Open Music License (OML)", url: AUDIUS_OML_URL };
 
   const lower = text.toLowerCase();
-  if (/non[\s_-]*commercial|by[\s_-]*nc|cc[\s_-]*by[\s_-]*nc/.test(lower)) return null;
+  const nonCommercial = /non[\s_-]*commercial|by[\s_-]*nc|cc[\s_-]*by[\s_-]*nc/.test(lower);
+  if (nonCommercial && audiusCommercialUseEnabled()) return null;
 
   if (/^https?:\/\//i.test(text)) {
-    if (/creativecommons\.org\/(?:licenses\/(?:by(?:-sa|-nd)?|zero)\/|publicdomain\/zero\/)/i.test(text)) {
+    if (/creativecommons\.org\/(?:licenses\/(?:by(?:-nc)?(?:-sa|-nd)?|zero)\/|publicdomain\/zero\/)/i.test(text)) {
       return { label: "Creative Commons license", url: safeHttpUrl(text) };
     }
     if (/openaudiofoundation\.org\/.*open-music-license/i.test(text) || /open.?music.?license/i.test(text)) {
@@ -113,37 +118,59 @@ function audiusLicenseDetails(item) {
     "cc-by-nd-4-0": "https://creativecommons.org/licenses/by-nd/4.0/",
     "attribution-cc-by-nd": "https://creativecommons.org/licenses/by-nd/4.0/",
     "attribution-cc-by-nd-4-0": "https://creativecommons.org/licenses/by-nd/4.0/",
+    "cc-by-nc": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "cc-by-nc-4-0": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "attribution-cc-by-nc": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "attribution-cc-by-nc-4-0": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "cc-by-nc-sa": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "cc-by-nc-sa-4-0": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution-cc-by-nc-sa": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution-cc-by-nc-sa-4-0": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "cc-by-nc-nd": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+    "cc-by-nc-nd-4-0": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+    "attribution-cc-by-nc-nd": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+    "attribution-cc-by-nc-nd-4-0": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
     "cc0": "https://creativecommons.org/publicdomain/zero/1.0/",
     "cc-zero": "https://creativecommons.org/publicdomain/zero/1.0/"
   };
   if (ccUrls[slug]) {
     let label = "Creative Commons license";
     if (slug === "cc0" || slug === "cc-zero") label = "CC0";
-    else if (slug.indexOf("cc-by-sa") === 0 || slug.indexOf("attribution-cc-by-sa") === 0) label = "CC BY-SA 4.0";
-    else if (slug.indexOf("cc-by-nd") === 0 || slug.indexOf("attribution-cc-by-nd") === 0) label = "CC BY-ND 4.0";
-    else if (slug.indexOf("cc-by") === 0 || slug.indexOf("attribution-cc-by") === 0) label = "CC BY 4.0";
+    else if (slug.includes("cc-by-nc-sa") || slug.includes("attribution-cc-by-nc-sa")) label = "CC BY-NC-SA 4.0";
+    else if (slug.includes("cc-by-nc-nd") || slug.includes("attribution-cc-by-nc-nd")) label = "CC BY-NC-ND 4.0";
+    else if (slug.includes("cc-by-nc") || slug.includes("attribution-cc-by-nc")) label = "CC BY-NC 4.0";
+    else if (slug.includes("cc-by-sa") || slug.includes("attribution-cc-by-sa")) label = "CC BY-SA 4.0";
+    else if (slug.includes("cc-by-nd") || slug.includes("attribution-cc-by-nd")) label = "CC BY-ND 4.0";
+    else if (slug.includes("cc-by") || slug.includes("attribution-cc-by")) label = "CC BY 4.0";
     return { label: label, url: ccUrls[slug] };
   }
-  if (slug === "oml" || slug === "open-music-license") return { label: "Open Music License (OML)", url: AUDIUS_OML_URL };
+  if (slug === "oml" || slug === "open-music-license" || slug === "all-rights-reserved") return { label: "Open Music License (OML)", url: AUDIUS_OML_URL };
   return null;
 }
 
 function audiusCopyrightNotice(item) {
-  return clean(
-    item && (
-      item.copyright_line || item.copyrightLine ||
-      item.producer_copyright_line || item.producerCopyrightLine
-    ),
-    240
+  const raw = item && (
+    item.copyright_line || item.copyrightLine ||
+    item.producer_copyright_line || item.producerCopyrightLine
   );
+  if (raw && typeof raw === "object") {
+    const owner = clean(raw.text || raw.owner || raw.name || raw.value || "", 180);
+    const year = clean(raw.year || "", 8);
+    return owner ? owner + (year ? " · " + year : "") : "";
+  }
+  return clean(raw, 240);
 }
 
 function audiusTrackHasRequiredCredits(item, license) {
   if (!license) return false;
-  // OML commercial playback requires a copyright notice reflecting the rights owner.
-  // Alternative CC licences require creator/source/licence attribution, which RIZORA
-  // supplies through the artist, direct track link and canonical licence link.
-  if (license.label === "Open Music License (OML)") return !!audiusCopyrightNotice(item);
+  // The OML grants Music Players the right to stream by default. Its additional
+  // copyright-owner notice requirement applies when RIZORA is used commercially.
+  // In non-commercial mode, the creator name, direct track link and OML link are
+  // still rendered in the player. Commercial mode fails closed without a real
+  // rights-owner notice supplied by Audius.
+  if (license.label === "Open Music License (OML)" && audiusCommercialUseEnabled()) {
+    return !!audiusCopyrightNotice(item);
+  }
   return true;
 }
 
@@ -235,13 +262,13 @@ async function fetchJson(url, options) {
 async function searchAudius(query) {
   const endpoint = new URL("https://api.audius.co/v1/tracks/search");
   endpoint.searchParams.set("query", query);
-  endpoint.searchParams.set("limit", "20");
+  endpoint.searchParams.set("limit", "100");
   endpoint.searchParams.set("app_name", "RIZORA");
   const apiKey = String(process.env.AUDIUS_API_KEY || "").trim();
   const headers = apiKey ? { "x-api-key": apiKey } : {};
   const payload = await fetchJson(endpoint, { headers });
   const rows = Array.isArray(payload.data) ? payload.data : [];
-  return rows.slice(0, 20).filter(item =>
+  return rows.slice(0, 100).filter(item =>
     item && item.id &&
     audiusTrackIsStreamable(item, apiKey) &&
     safeAudiusUrl(item.permalink) &&
@@ -348,7 +375,7 @@ async function handleSearch(ctx, url, mode) {
     ctx.sendError(ctx.res, 429, "Music search is taking a short break. Try again in a minute.");
     return true;
   }
-  const cacheKey = mode + "|" + query.toLowerCase();
+  const cacheKey = mode + "|" + (audiusCommercialUseEnabled() ? "commercial" : "noncommercial") + "|" + query.toLowerCase();
   const cached = cacheRead(SEARCH_CACHE, cacheKey);
   if (cached) {
     ctx.sendJSON(ctx.res, 200, { success: true, tracks: cached });

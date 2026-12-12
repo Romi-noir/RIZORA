@@ -41,9 +41,16 @@ services:
         sync: false
       - key: TURNSTILE_SECRET_KEY
         sync: false
+      # RIZORA verifies Turnstile server-side by default. Enable only if Supabase Auth
+      # CAPTCHA is also configured to accept this same Cloudflare Turnstile widget.
+      - key: SUPABASE_AUTH_CAPTCHA_ENABLED
+        value: "false"
       # Optional key for higher read-only Audius search limits.
       - key: AUDIUS_API_KEY
         sync: false
+      # Set true before RIZORA monetizes Audius playback; OML then requires source copyright-owner notices.
+      - key: AUDIUS_COMMERCIAL_USE
+        value: "false"
       # Jamendo uses the Client ID only; keep credentials server-side.
       - key: JAMENDO_CLIENT_ID
         sync: false

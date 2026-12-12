@@ -234,10 +234,15 @@
   }
   function visibleTracks(){
     var rows=player.catalog.slice();
-    if(player.query)rows=rows.concat(player.externalCatalog);
+    if(player.query){
+      // The catalogue has already matched title, tags, description and metadata.
+      // Only filter local RIZORA releases here; a second title/artist-only filter
+      // was hiding valid provider matches whose query appeared in tags or metadata.
+      rows=rows.filter(function(item){return [item.title,item.artist,item.genre].join(" ").toLowerCase().indexOf(player.query)!==-1;});
+      rows=rows.concat(player.externalCatalog);
+    }
     if(player.view==="liked")rows=rows.filter(function(item){return player.liked.has(String(item.id));});
     else if(player.view==="albums"){var seen={};rows=rows.filter(function(item){var key=String(item.artist||"")+"|"+String(item.artwork||"");if(seen[key])return false;seen[key]=true;return true;});}
-    if(player.query)rows=rows.filter(function(item){return [item.title,item.artist,item.genre].join(" ").toLowerCase().indexOf(player.query)!==-1;});
     return rows;
   }
   function renderTracks(){

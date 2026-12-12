@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const integrations = require("../rizora-integrations");
 const crypto = require("node:crypto");
 const { validatePaystackPayment, verifyPaystackSignature } = require("../rizora-paystack");
-const { authContactForUser } = require("../rizora-auth-identity");
+const { authContactForUser, authProviderIdentityMatchesUser } = require("../rizora-auth-identity");
 
 const ENV_KEYS = [
   "NODE_ENV",
@@ -51,6 +51,18 @@ async function main() {
     phone: "+2348012345678"
   });
   assert.equal(authContactForUser({ username: "creator" }), null);
+  assert.equal(authProviderIdentityMatchesUser(
+    { id: "new-supabase-id", email: "Creator@Example.test" },
+    { email: "creator@example.test", phone: "" }
+  ), true);
+  assert.equal(authProviderIdentityMatchesUser(
+    { id: "new-supabase-id", email: "other@example.test" },
+    { email: "creator@example.test", phone: "" }
+  ), false);
+  assert.equal(authProviderIdentityMatchesUser(
+    { id: "new-supabase-id", phone: "+2348012345678" },
+    { email: "", phone: "+2348012345678" }
+  ), true);
   setEnv();
   const status = integrations.integrationStatus();
   assert.equal(status.auth, true);
