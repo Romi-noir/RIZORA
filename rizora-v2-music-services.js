@@ -144,7 +144,7 @@ function audiusLicenseDetails(item) {
     else if (slug.includes("cc-by") || slug.includes("attribution-cc-by")) label = "CC BY 4.0";
     return { label: label, url: ccUrls[slug] };
   }
-  if (slug === "oml" || slug === "open-music-license") return { label: "Open Music License (OML)", url: AUDIUS_OML_URL };
+  if (slug === "oml" || slug === "open-music-license" || slug === "all-rights-reserved") return { label: "Open Music License (OML)", url: AUDIUS_OML_URL };
   return null;
 }
 
