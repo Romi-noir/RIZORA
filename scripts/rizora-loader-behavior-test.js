@@ -6,12 +6,21 @@ const root = path.resolve(__dirname, "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 const html = read("index.html");
 const css = read("rizora-loader.css");
+const landingCss = read("rizora-landing-splash.css");
+const landingJs = read("rizora-landing-splash.js");
 const reactants = read("rizora-ui-reactants.css");
 const js = read("rizora-loader.js");
 const sw = read("service-worker.js");
 const server = read("server.js");
 const audit = read("scripts/rizora-predeploy-audit.js");
 
+assert.ok(html.includes('data-rizora-landing-splash') && html.includes('id="rzLandingSplash"'));
+assert.ok(html.includes('/assets/rizora-landing-splash.webp'));
+assert.ok(html.includes('/rizora-landing-splash.css?v=20261212-tiktok-entry'));
+assert.ok(html.includes('/rizora-landing-splash.js?v=20261212-tiktok-entry'));
+assert.ok(landingCss.includes('html[data-rizora-landing-splash="true"] #rizoraBoot'));
+assert.ok(landingJs.includes("RIZORA_LANDING_SPLASH_READY") && landingJs.includes("MutationObserver"));
+assert.ok(js.includes("window.RizoraLoader") && html.includes('id="rizoraBoot"'), "The original app loader must remain intact.");
 assert.ok(html.includes('href="/rizora-loader.css?v=20261209-creator-os"'));
 assert.ok(html.includes('href="/rizora-ui-reactants.css?v=20261209-creator-os"'));
 assert.ok(html.includes('src="/assets/rizora-r-emblem.svg"'));
@@ -33,7 +42,7 @@ assert.ok(js.includes("MutationObserver"));
 assert.ok(js.includes(".rz-public-shell, .rz-auth, .rz-top"));
 assert.ok(js.includes("7500"));
 assert.ok(js.includes('var LOGO = "/assets/rizora-r-emblem.svg"'));
-assert.ok(sw.includes("rizora-v2-shell-v89-rizora-play-search-neutral"));
+assert.ok(sw.includes("rizora-v2-shell-v90-landing-splash-chatroom"));
 for (const asset of ["/rizora-loader.css","/rizora-ui-reactants.css","/rizora-loader.js","/assets/rizora-r-emblem.svg"]) {
   assert.ok(sw.includes(asset), "Missing service-worker asset: " + asset);
 }
