@@ -24,7 +24,7 @@ assert.ok(loader.includes("window.RizoraLoader")&&loader.includes("setButtonLoad
 assert.ok(chatCss.includes(".rz-presence-dot.online")&&chatCss.includes(".rz-typing-dots"),"Presence and typing indicators must be styled.");
 assert.ok(chatCss.includes(".rz-ticks.read{color:#b56cff"),"Read receipts must use RIZORA purple, not blue.");
 assert.ok(chatJs.includes("message.deliveredAt")&&chatJs.includes('var value=state==="sent"?"✓":"✓✓";'),"Delivered and read receipt states must be rendered.");
-assert.ok(chatJs.includes("message.deliveredAt")&&chatJs.includes('var value=state==="sent"?"✓":"✓✓";'),"Delivered and read receipt states must be rendered.");
+
 assert.ok(platform.includes('/api/v2/presence/heartbeat')&&platform.includes("presenceRoute")&&platform.includes("typingRoute"),"Backend presence and typing routes must exist.");
 assert.ok(platform.includes("deliveredAt=now")&&platform.includes("m.readAt=readAt"),"Backend must persist delivery and read timestamps.");
 assert.ok(platform.includes('notifyPlatform(db,recipient.id,"New message",preview,"message"'),"New DM notifications must identify their type and sender.");
