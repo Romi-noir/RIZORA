@@ -26,11 +26,19 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Pin compatible rimraf security patch
+        run: npm pkg set overrides.rimraf=6.1.4
+
       - name: Apply non-breaking dependency security fixes
         run: npm audit fix --ignore-scripts --no-fund
 
       - name: Install from refreshed lockfile
         run: npm ci --ignore-scripts
+
+      - name: Verify resolved build-tool versions
+        run: |
+          npm ls rimraf glob minimatch
+          npx cap --version
 
       - name: Verify the complete dependency tree
         run: npm audit
@@ -44,12 +52,12 @@ jobs:
       - name: Commit lockfile refresh
         shell: bash
         run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "package-lock.json already contains all compatible security fixes"
+          if git diff --quiet -- package.json package-lock.json; then
+            echo "Dependency manifest and lockfile already contain the compatible security fixes"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
+          git add package.json package-lock.json
           git commit -m "chore: apply compatible dependency security fixes [skip dependency refresh]"
           git push
