@@ -62,7 +62,15 @@ async function main() {
         user: { name: "Sample Artist", permalink: "/sample-artist" }
       };
       const data = [baseTrack];
-      if (query.includes("cclicensed")) {
+      if (query.includes("allrights")) {
+        data.splice(0, data.length, Object.assign({}, baseTrack, {
+          id: "audius-all-rights-reserved",
+          title: "All Rights Reserved Default",
+          license: "All rights reserved",
+          copyright_line: null,
+          producer_copyright_line: null
+        }));
+      } else if (query.includes("cclicensed")) {
         data.splice(0, data.length, Object.assign({}, baseTrack, {
           id: "audius-cc-licensed",
           title: "CC Licensed Track",
@@ -222,12 +230,19 @@ async function main() {
     assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-no-copyright"), true, "The OML's additional copyright-line requirement is conditional on commercial use.");
     assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-gated"), false, "Gated Audius tracks must never be exposed as public streams.");
     assert.strictEqual(audiusRightsFilter.data.tracks.find(track => track.id === "stream_a_audius-nc").licenseUrl, "https://creativecommons.org/licenses/by-nc/4.0/");
+    const allRightsDefault = await request("/api/music/audius/search?q=allrights", "127.0.0.86");
+    assert.strictEqual(allRightsDefault.status, 200);
+    assert.strictEqual(allRightsDefault.data.tracks.length, 1, "Audius' All Rights Reserved in-app label still uses OML for default API streaming.");
+    assert.strictEqual(allRightsDefault.data.tracks[0].licenseLabel, "Open Music License (OML)");
     process.env.AUDIUS_COMMERCIAL_USE = "true";
     const audiusCommercialRights = await request("/api/music/audius/search?q=licensecheck", "127.0.0.85");
     assert.strictEqual(audiusCommercialRights.status, 200);
     assert.strictEqual(audiusCommercialRights.data.tracks.some(track => track.id === "stream_a_audius-nc"), false, "CC BY-NC content must be hidden when Audius playback is commercial.");
     assert.strictEqual(audiusCommercialRights.data.tracks.some(track => track.id === "stream_a_audius-no-copyright"), false, "Commercial OML playback requires a source-provided rights-owner notice.");
     assert.strictEqual(audiusCommercialRights.data.tracks.some(track => track.id === "stream_a_audius-001"), true, "Commercial OML tracks with a source-provided rights-owner notice remain available.");
+    const allRightsCommercial = await request("/api/music/audius/search?q=allrights", "127.0.0.87");
+    assert.strictEqual(allRightsCommercial.status, 200);
+    assert.strictEqual(allRightsCommercial.data.tracks.length, 0, "Commercial OML playback requires a source-provided rights-owner notice even for All Rights Reserved defaults.");
 
     const lyricsBlocked = await request("/api/music/lyrics?track=Night%20Drive&artist=Sample%20Artist", "127.0.0.76");
     assert.strictEqual(lyricsBlocked.status, 403, "Full lyrics must remain blocked until display rights are approved.");
