@@ -104,7 +104,7 @@ async function main() {
     }
     const rateLimited = await callSearch("night drive", "127.0.0.42");
     assert.strictEqual(rateLimited.status, 429);
-    assert.strictEqual(providerCalls, 1, "Repeated Audius searches should use the shared short-lived search cache.");
+    assert.strictEqual(providerCalls, 2, "Only the original and the separate CC-licensed search should reach Audius; repeated searches should use cache.");
     console.log("RIZORA Audius search checks: PASS");
   } finally {
     global.fetch = originalFetch;
