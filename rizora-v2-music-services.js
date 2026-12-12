@@ -55,6 +55,15 @@ function safeProviderUrl(value, domains) {
   }
 }
 
+function safeAudiusUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const candidate = raw.startsWith("/") && !raw.startsWith("//")
+    ? "https://audius.co" + raw
+    : raw;
+  return safeProviderUrl(candidate, "audius.co");
+}
+
 function truthyFlag(value) {
   return value === true || value === 1 || /^(1|true|yes)$/i.test(String(value == null ? "" : value).trim());
 }
@@ -94,14 +103,27 @@ function audiusLicenseDetails(item) {
   const ccUrls = {
     "cc-by": "https://creativecommons.org/licenses/by/4.0/",
     "cc-by-4-0": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution-cc-by": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution-cc-by-4-0": "https://creativecommons.org/licenses/by/4.0/",
     "cc-by-sa": "https://creativecommons.org/licenses/by-sa/4.0/",
     "cc-by-sa-4-0": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution-cc-by-sa": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution-cc-by-sa-4-0": "https://creativecommons.org/licenses/by-sa/4.0/",
     "cc-by-nd": "https://creativecommons.org/licenses/by-nd/4.0/",
     "cc-by-nd-4-0": "https://creativecommons.org/licenses/by-nd/4.0/",
+    "attribution-cc-by-nd": "https://creativecommons.org/licenses/by-nd/4.0/",
+    "attribution-cc-by-nd-4-0": "https://creativecommons.org/licenses/by-nd/4.0/",
     "cc0": "https://creativecommons.org/publicdomain/zero/1.0/",
     "cc-zero": "https://creativecommons.org/publicdomain/zero/1.0/"
   };
-  if (ccUrls[slug]) return { label: slug === "cc0" || slug === "cc-zero" ? "CC0" : "Creative Commons license", url: ccUrls[slug] };
+  if (ccUrls[slug]) {
+    let label = "Creative Commons license";
+    if (slug === "cc0" || slug === "cc-zero") label = "CC0";
+    else if (slug.indexOf("cc-by-sa") === 0 || slug.indexOf("attribution-cc-by-sa") === 0) label = "CC BY-SA 4.0";
+    else if (slug.indexOf("cc-by-nd") === 0 || slug.indexOf("attribution-cc-by-nd") === 0) label = "CC BY-ND 4.0";
+    else if (slug.indexOf("cc-by") === 0 || slug.indexOf("attribution-cc-by") === 0) label = "CC BY 4.0";
+    return { label: label, url: ccUrls[slug] };
+  }
   if (slug === "oml" || slug === "open-music-license") return { label: "Open Music License (OML)", url: AUDIUS_OML_URL };
   return null;
 }
@@ -114,6 +136,15 @@ function audiusCopyrightNotice(item) {
     ),
     240
   );
+}
+
+function audiusTrackHasRequiredCredits(item, license) {
+  if (!license) return false;
+  // OML commercial playback requires a copyright notice reflecting the rights owner.
+  // Alternative CC licences require creator/source/licence attribution, which RIZORA
+  // supplies through the artist, direct track link and canonical licence link.
+  if (license.label === "Open Music License (OML)") return !!audiusCopyrightNotice(item);
+  return true;
 }
 
 function audiusTrackIsStreamable(item, apiKey) {
@@ -213,9 +244,8 @@ async function searchAudius(query) {
   return rows.slice(0, 20).filter(item =>
     item && item.id &&
     audiusTrackIsStreamable(item, apiKey) &&
-    safeProviderUrl(item.permalink, "audius.co") &&
-    audiusLicenseDetails(item) &&
-    audiusCopyrightNotice(item)
+    safeAudiusUrl(item.permalink) &&
+    audiusTrackHasRequiredCredits(item, audiusLicenseDetails(item))
   ).map(item => {
     const artwork = item.artwork && typeof item.artwork === "object"
       ? (item.artwork["480x480"] || item.artwork["150x150"] || item.artwork["1000x1000"])
@@ -240,8 +270,11 @@ async function searchAudius(query) {
       licenseLabel: license.label,
       copyrightNotice: copyrightNotice,
       providerName: "Audius",
-      providerTrackUrl: safeProviderUrl(item.permalink, "audius.co"),
-      artistProfileUrl: safeProviderUrl(item.user && item.user.permalink, "audius.co"),
+      providerTrackUrl: safeAudiusUrl(item.permalink),
+      artistProfileUrl: safeAudiusUrl(item.user && item.user.permalink)
+        || (/^[A-Za-z0-9._-]+$/.test(clean(item.user && item.user.handle, 80))
+          ? "https://audius.co/" + encodeURIComponent(clean(item.user.handle, 80))
+          : ""),
       duration: durationLabel(duration),
       genre: clean(item.genre, 80),
       source: "external"

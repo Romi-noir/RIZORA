@@ -51,14 +51,24 @@ async function main() {
         duration: 187,
         genre: "Electronic",
         artwork: { "480x480": "https://cdn.example/a.jpg" },
-        permalink: "https://audius.co/sample-artist/night-drive",
+        permalink: "/sample-artist/night-drive",
         is_streamable: true,
         is_stream_gated: false,
         license: "open_music_license",
         copyright_line: "© Sample Artist",
-        user: { name: "Sample Artist", permalink: "https://audius.co/sample-artist" }
+        user: { name: "Sample Artist", permalink: "/sample-artist" }
       };
       const data = [baseTrack];
+      if (query.includes("cclicensed")) {
+        data.splice(0, data.length, Object.assign({}, baseTrack, {
+          id: "audius-cc-licensed",
+          title: "CC Licensed Track",
+          permalink: "/sample-artist/cc-licensed-track",
+          license: "Attribution CC BY",
+          copyright_line: null,
+          producer_copyright_line: null
+        }));
+      }
       if (query.includes("noncommercial")) {
         data.push(Object.assign({}, baseTrack, { id: "audius-nc", license: "cc_by_nc" }));
         data.push(Object.assign({}, baseTrack, { id: "audius-gated", is_stream_gated: true }));
@@ -169,6 +179,14 @@ async function main() {
     assert.strictEqual(audiusTrack.copyrightNotice, "© Sample Artist");
     assert.strictEqual(audiusTrack.licenseLabel, "Open Music License (OML)");
     assert.match(audiusTrack.licenseUrl, /open-music-license\.pdf$/);
+    const ccLicensed = await request("/api/music/audius/search?q=cclicensed", "127.0.0.84");
+    assert.strictEqual(ccLicensed.status, 200);
+    assert.strictEqual(ccLicensed.data.tracks.length, 1, "A commercially usable CC track with a relative Audius permalink should be discoverable without inventing a copyright notice.");
+    assert.strictEqual(ccLicensed.data.tracks[0].providerTrackUrl, "https://audius.co/sample-artist/cc-licensed-track");
+    assert.strictEqual(ccLicensed.data.tracks[0].artistProfileUrl, "https://audius.co/sample-artist");
+    assert.strictEqual(ccLicensed.data.tracks[0].licenseUrl, "https://creativecommons.org/licenses/by/4.0/");
+    assert.strictEqual(ccLicensed.data.tracks[0].licenseLabel, "CC BY 4.0");
+    assert.strictEqual(ccLicensed.data.tracks[0].copyrightNotice, "");
     const audiusAlias = await request("/api/music/audius/search?q=night%20drive", "127.0.0.79");
     assert.strictEqual(audiusAlias.status, 200);
     assert.strictEqual(audiusAlias.data.tracks[0].providerName, "Audius");
