@@ -1,0 +1,168 @@
+(function(){
+"use strict";
+var api=function(path,options){
+  if(typeof window.RIZORA_API_CALL!=="function")return Promise.reject(new Error("RIZORA API is still loading. Refresh and try again."));
+  return window.RIZORA_API_CALL(path,options||{});
+};
+var state={root:null,tab:"overview",dashboard:null,verification:[],ads:[],providers:null,query:"",status:"all",busy:false};
+function esc(value){return String(value==null?"":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function n(value){var x=Number(value||0);return Number.isFinite(x)?x.toLocaleString():"0";}
+function date(value){var d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString();}
+function toast(message){if(typeof window.RIZORA_TOAST==="function")window.RIZORA_TOAST(message);else if(typeof window.RIZORA_POPUP==="function")window.RIZORA_POPUP("RIZORA",message,"info");}
+function safeUrl(value){
+  var raw=String(value||"").trim();if(!raw)return "";
+  if(/^\/(?!\/)/.test(raw)&&!raw.includes("\\"))return raw;
+  try{var u=new URL(raw);if(u.protocol==="https:"&&!u.username&&!u.password)return u.href;}catch(_){}
+  return "";
+}
+function setStatus(message){var el=state.root&&state.root.querySelector("[data-cmd-status]");if(el)el.textContent=message||"";}
+function canManage(){return Boolean(window.state&&window.state.user&&window.state.user.role==="super_admin");}
+function kpi(label,value,sub){return '<article class="rz-cmd-kpi"><span class="rz-cmd-kpi-label">'+esc(label)+'</span><strong class="rz-cmd-kpi-value">'+esc(value)+'</strong><span class="rz-cmd-kpi-sub">'+esc(sub||"Live platform data")+'</span></article>';}
+function tabButton(id,label){return '<button type="button" class="rz-cmd-tab '+(state.tab===id?"is-active":"")+'" data-cmd-tab="'+id+'" aria-selected="'+(state.tab===id?"true":"false")+'">'+esc(label)+'</button>';}
+function statusPill(value){
+  var v=String(value||"active").toLowerCase(),cls=v==="active"?"active":v==="suspended"?"suspended":v==="blocked"||v==="banned"?"banned":"warned";
+  return '<span class="rz-pill '+cls+'">'+esc(v.replace(/_/g," "))+'</span>';
+}
+function overview(){
+  var d=state.dashboard||{},stats=d.stats||{},users=d.users||[],ads=state.ads||[];
+  var active=users.filter(function(u){return u.status==="active";}).length;
+  var review=state.verification.filter(function(x){return x.status==="pending";}).length;
+  var activeAds=ads.filter(function(x){return x.active!==false;}).length;
+  return '<section class="rz-cmd-panel is-active" data-cmd-panel="overview">'+
+    '<div class="rz-cmd-kpis">'+kpi("Total creators",n(stats.totalUsers||users.length),"Registered accounts")+kpi("Active accounts",n(active),"Current active status")+kpi("Referrals",n(stats.totalReferrals||((d.referrals||[]).length)),"Referral records")+kpi("Pending verification",n(review),"Awaiting review")+kpi("Active ad campaigns",n(activeAds),"Creator-approved placements")+'</div>'+
+    '<div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Platform control overview</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh data</button></div><p class="rz-cmd-note">This command center reads RIZORA’s saved backend records. Account changes, ad creation and verification reviews are submitted to protected server routes; this screen does not grant permissions by itself.</p>'+
+    '<div class="rz-cmd-integration"><div><strong>Authentication</strong><small>Supabase password and one-time-code sign-in</small></div>'+statusPill(state.providers&&state.providers.auth?"active":"unavailable")+'</div>'+
+    '<div class="rz-cmd-integration"><div><strong>Cloudflare challenge</strong><small>Required in production; not disabled by this dashboard</small></div>'+statusPill(state.providers&&state.providers.challenge?"active":"unavailable")+'</div>'+
+    '<div class="rz-cmd-integration"><div><strong>Private media storage</strong><small>Secure uploads use the configured private provider</small></div>'+statusPill(state.providers&&state.providers.privateStorage?"active":"unavailable")+'</div>'+
+    '<div class="rz-cmd-integration"><div><strong>Optional third-party catalogues</strong><small>Jamendo, commercial music and restricted sources remain off until the required rights and provider access are documented.</small></div>'+statusPill("warned")+'</div></div>'+
+    '<div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Recent activity</h3><button class="rz-btn-sm" data-cmd-open-tab="audit">Open audit log</button></div>'+recentAudit(d.audit||[])+'</div></section>';
+}
+function recentAudit(rows){
+  rows=(rows||[]).slice(0,6);
+  if(!rows.length)return '<div class="rz-cmd-empty">No audit events have been recorded yet.</div>';
+  return '<div class="rz-cmd-table-wrap"><table class="rz-cmd-table"><thead><tr><th>Event</th><th>Actor</th><th>Time</th></tr></thead><tbody>'+rows.map(function(x){return '<tr><td>'+esc(x.action||x.event||"Platform activity")+'</td><td>'+esc(x.actorUsername||x.actor||x.username||"System")+'</td><td>'+esc(date(x.createdAt||x.timestamp))+'</td></tr>';}).join("")+'</tbody></table></div>';
+}
+function usersPanel(){
+  var rows=(state.dashboard&&state.dashboard.users)||[];
+  var query=state.query.toLowerCase(),filter=state.status;
+  rows=rows.filter(function(u){
+    var hay=[u.username,u.displayName,u.email,u.id].join(" ").toLowerCase();
+    return (!query||hay.includes(query))&&(filter==="all"||String(u.status||"active")===filter);
+  });
+  var body=rows.map(function(u){
+    var safeId=esc(u.id),username=esc(u.username||"unknown"),role=esc(u.role||"user");
+    return '<tr><td><strong>'+esc(u.displayName||u.username)+'</strong><div class="rz-cmd-note">@'+username+'</div></td><td>'+statusPill(u.status)+'</td><td>'+role+'</td><td>'+n(u.warningCount)+'</td><td>'+esc(date(u.createdAt))+'</td><td><div class="rz-cmd-actions"><button class="rz-btn-sm warning" data-cmd-user-action="warn" data-user-id="'+safeId+'">Warn</button><button class="rz-btn-sm warning" data-cmd-user-action="suspend" data-user-id="'+safeId+'">Suspend</button><button class="rz-btn-sm danger" data-cmd-user-action="ban" data-user-id="'+safeId+'">Ban</button><button class="rz-btn-sm primary" data-cmd-user-action="activate" data-user-id="'+safeId+'">Activate</button></div></td></tr>';
+  }).join("");
+  return '<section class="rz-cmd-panel is-active" data-cmd-panel="users"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Creator accounts</h3><span class="rz-cmd-note">'+n(rows.length)+' matching accounts</span></div>'+
+    '<div class="rz-cmd-bar"><input class="rz-cmd-input" data-cmd-search placeholder="Search username, name, email or ID" value="'+esc(state.query)+'"><select class="rz-cmd-select" data-cmd-status><option value="all" '+(filter==="all"?"selected":"")+'>All statuses</option><option value="active" '+(filter==="active"?"selected":"")+'>Active</option><option value="suspended" '+(filter==="suspended"?"selected":"")+'>Suspended</option><option value="blocked" '+(filter==="blocked"?"selected":"")+'>Blocked</option></select><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+
+    (body?'<div class="rz-cmd-table-wrap"><table class="rz-cmd-table"><thead><tr><th>Creator</th><th>Status</th><th>Role</th><th>Warnings</th><th>Joined</th><th>Moderation</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="rz-cmd-empty">No accounts match this search.</div>')+
+    '<p class="rz-cmd-note">Warning records the reason and notifies the creator. Three warnings automatically suspend an account. Ban and suspension can be reversed with Activate. Protected owner accounts cannot be moderated here.</p></div></section>';
+}
+function verificationPanel(){
+  var items=state.verification.filter(function(r){return r.status==="pending";});
+  var html=items.map(function(r){
+    var user=r.user||{};
+    return '<article class="rz-ad-card"><strong>'+esc(user.displayName||user.username||"Creator")+'</strong><span class="rz-cmd-note">@'+esc(user.username||"unknown")+'</span><span class="rz-cmd-note">Submitted '+esc(date(r.createdAt))+'</span><p class="rz-cmd-note">'+esc(r.note||"No additional note.")+'</p><div class="rz-cmd-actions"><button class="rz-btn-sm primary" data-cmd-verify="'+esc(r.userId||user.id||"")+'">Approve verification</button></div></article>';
+  }).join("");
+  return '<section class="rz-cmd-panel is-active" data-cmd-panel="verification"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Verification review queue</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+(html?'<div class="rz-ads-grid">'+html+'</div>':'<div class="rz-cmd-empty">No pending verification requests.</div>')+'<p class="rz-cmd-note">Only approve identities that have been reviewed against RIZORA’s verification criteria. The action is recorded in the audit log.</p></div></section>';
+}
+function adsPanel(){
+  var rows=state.ads.map(function(ad){
+    var media=ad.videoUrl||ad.imageUrl||ad.mediaUrl||"";
+    var preview=media?'<img class="rz-ad-preview" src="'+esc(safeUrl(media))+'" alt="" loading="lazy">':'<div class="rz-ad-preview" aria-hidden="true"></div>';
+    return '<article class="rz-ad-card">'+preview+'<strong>'+esc(ad.title||"Untitled campaign")+'</strong><span class="rz-cmd-note">'+esc(ad.brand||ad.advertiserName||"Advertiser")+' · '+esc(ad.placement||"feed_banner")+'</span><span class="rz-cmd-note">Impressions: '+n(ad.impressions)+' · Clicks: '+n(ad.clicks)+'</span>'+statusPill(ad.active===false?"suspended":"active")+'</article>';
+  }).join("");
+  return '<section class="rz-cmd-panel is-active" data-cmd-panel="ads"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Create an in-app campaign</h3></div>'+
+    '<form class="rz-cmd-form" data-cmd-ad-form><label>Campaign title<input name="title" maxlength="120" required></label><label>Brand / advertiser<input name="brand" maxlength="80" required></label><label>Placement<select name="placement"><option value="feed_banner">Feed banner</option><option value="feed_video">Feed video</option><option value="creator_card">Creator card</option></select></label><label>Media type<select name="mediaType"><option value="image">Image</option><option value="video">Video</option></select></label><label class="span-2">Media URL<input name="mediaUrl" type="url" maxlength="1200" placeholder="https://… or uploaded RIZORA media URL"></label><label class="span-2">Destination URL<input name="destinationUrl" type="url" maxlength="1200" placeholder="https://…" required></label><label class="span-2">Description<textarea name="description" maxlength="500"></textarea></label><label>Call-to-action label<input name="ctaLabel" maxlength="40" value="Learn More"></label><div class="span-2"><button class="rz-btn-sm primary" type="submit">Create campaign</button></div></form><p class="rz-cmd-note">External media and destinations must use HTTPS. This creates a campaign record; third-party ad-network approval and any advertiser billing must be handled separately.</p><div class="rz-cmd-status" data-cmd-status role="status" aria-live="polite"></div></div><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Campaign inventory</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+(rows?'<div class="rz-ads-grid">'+rows+'</div>':'<div class="rz-cmd-empty">No campaigns have been created.</div>')+'</div></section>';
+}
+function auditPanel(){
+  var rows=(state.dashboard&&state.dashboard.audit)||[];
+  return '<section class="rz-cmd-panel is-active" data-cmd-panel="audit"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Security and moderation audit</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+(rows.length?'<div class="rz-cmd-table-wrap"><table class="rz-cmd-table"><thead><tr><th>Action</th><th>Actor</th><th>Target</th><th>Details</th><th>Time</th></tr></thead><tbody>'+rows.slice(0,200).map(function(x){return '<tr><td>'+esc(x.action||x.event||"Event")+'</td><td>'+esc(x.actorUsername||x.actor||"System")+'</td><td>'+esc(x.targetUsername||x.targetUserId||"—")+'</td><td>'+esc(JSON.stringify(x.metadata||x.details||{}).slice(0,220))+'</td><td>'+esc(date(x.createdAt||x.timestamp))+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="rz-cmd-empty">No audit events are available.</div>')+'</div></section>';
+}
+function integrationsPanel(){
+  var p=state.providers||{};
+  var items=[
+    ["Supabase authentication",p.auth,"Used for account password and verification-code authentication."],
+    ["Password migration",p.passwordMigration,"Service-role access required for legacy account migration."],
+    ["Private media storage",p.privateStorage,"Secure media is stored in the private provider bucket."],
+    ["Public Cloudinary storage",p.publicStorage,"Optional public media provider; not required for sign-in."],
+    ["Cloudflare Turnstile",p.challenge,"Production sign-in remains protected by the configured challenge."]
+  ];
+  return '<section class="rz-cmd-panel is-active" data-cmd-panel="integrations"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Connected services</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+items.map(function(x){return '<div class="rz-cmd-integration"><div><strong>'+esc(x[0])+'</strong><small>'+esc(x[2])+'</small></div>'+statusPill(x[1]?"active":"warned")+'</div>';}).join("")+'<p class="rz-cmd-note">Optional providers that require separate licensing, API approval, commercial rights or account access are intentionally disabled until those permissions are confirmed. The command center does not circumvent provider controls, CAPTCHA, payment rules or access restrictions.</p></div></section>';
+}
+function render(){
+  if(!state.root)return;
+  if(!canManage()){state.root.innerHTML='<div class="rz-cmd-empty">Super Admin access is required.</div>';return;}
+  var d=state.dashboard||{},tabs=[["overview","Overview"],["users","Creators"],["verification","Verification"],["ads","Ads"],["audit","Audit log"],["integrations","Integrations"]];
+  var panel=state.tab==="overview"?overview():state.tab==="users"?usersPanel():state.tab==="verification"?verificationPanel():state.tab==="ads"?adsPanel():state.tab==="audit"?auditPanel():integrationsPanel();
+  state.root.innerHTML='<div class="rz-cmd-suite"><header class="rz-cmd-hero"><div><span class="rz-cmd-hero-badge">✦ Owner control · Super Admin</span><h2 class="rz-cmd-hero-title">RIZORA Command Center</h2><p class="rz-cmd-hero-sub">CREATOR OS · Executive operations for RoMi Noir</p></div><div class="rz-cmd-hero-actions"><span class="rz-cmd-note">Signed in as @'+esc(window.state.user.username||"owner")+'</span><button type="button" class="rz-btn-sm" data-cmd-refresh>Refresh all</button></div></header>'+
+    '<nav class="rz-cmd-tabs" aria-label="Owner command center tabs">'+tabs.map(function(t){return tabButton(t[0],t[1]);}).join("")+'</nav>'+panel+'<div class="rz-cmd-status" data-cmd-status role="status" aria-live="polite"></div></div>';
+  bind();
+}
+async function load(){
+  if(!canManage())throw new Error("Super Admin access is required.");
+  setStatus("Refreshing saved platform data…");
+  var results=await Promise.all([
+    api("/api/superadmin/dashboard"),
+    api("/api/superadmin/verification"),
+    api("/api/v2/ads?admin=1"),
+    api("/api/auth/provider-config")
+  ]);
+  state.dashboard=results[0]||{};
+  state.verification=Array.isArray(results[1].requests)?results[1].requests:[];
+  state.ads=Array.isArray(results[2].ads)?results[2].ads:[];
+  state.providers=(results[3]&&results[3].providers)||{};
+  render();
+  setStatus("Live data refreshed.");
+}
+async function runAction(button,fn){
+  if(state.busy)return;
+  state.busy=true;button.disabled=true;
+  try{await fn();await load();toast("Saved successfully.");}
+  catch(error){setStatus(error.message||"The action could not be completed.");toast(error.message||"The action could not be completed.");}
+  finally{state.busy=false;if(button.isConnected)button.disabled=false;}
+}
+function bind(){
+  if(!state.root)return;
+  state.root.querySelectorAll("[data-cmd-tab]").forEach(function(button){button.addEventListener("click",function(){state.tab=button.getAttribute("data-cmd-tab");render();});});
+  state.root.querySelectorAll("[data-cmd-open-tab]").forEach(function(button){button.addEventListener("click",function(){state.tab=button.getAttribute("data-cmd-open-tab");render();});});
+  state.root.querySelectorAll("[data-cmd-refresh]").forEach(function(button){button.addEventListener("click",function(){load().catch(function(e){setStatus(e.message);});});});
+  var search=state.root.querySelector("[data-cmd-search]");if(search)search.addEventListener("input",function(){state.query=search.value;var start=search.selectionStart;render();var next=state.root.querySelector("[data-cmd-search]");if(next){next.focus();next.setSelectionRange(start,start);}});
+  var status=state.root.querySelector("[data-cmd-status]");if(status)status.addEventListener("change",function(){state.status=status.value;render();});
+  state.root.querySelectorAll("[data-cmd-user-action]").forEach(function(button){
+    button.addEventListener("click",function(){
+      var action=button.getAttribute("data-cmd-user-action"),userId=button.getAttribute("data-user-id");
+      var reason=action==="warn"?window.prompt("Reason for this official warning:"):"Owner moderation action: "+action;
+      if(action==="warn"&&!reason)return;
+      if(action!=="warn"&&!window.confirm("Confirm "+action+" for this account?"))return;
+      runAction(button,function(){return api("/api/v2/admin/users/"+encodeURIComponent(userId)+"/status",{method:"POST",body:JSON.stringify({action:action,reason:reason||""})});});
+    });
+  });
+  state.root.querySelectorAll("[data-cmd-verify]").forEach(function(button){
+    button.addEventListener("click",function(){
+      var userId=button.getAttribute("data-cmd-verify");
+      if(!userId||!window.confirm("Approve verification for this creator?"))return;
+      runAction(button,function(){return api("/api/superadmin/verification/grant",{method:"POST",body:JSON.stringify({userId:userId})});});
+    });
+  });
+  var form=state.root.querySelector("[data-cmd-ad-form]");
+  if(form)form.addEventListener("submit",function(event){
+    event.preventDefault();var fd=new FormData(form),values={};
+    fd.forEach(function(value,key){values[key]=String(value||"").trim();});
+    var media=values.mediaUrl;
+    if(media&&!safeUrl(media)){setStatus("Media URL must be a valid HTTPS URL or same-site path.");return;}
+    if(!safeUrl(values.destinationUrl)){setStatus("Destination must be a valid HTTPS URL or same-site path.");return;}
+    var submit=form.querySelector('button[type="submit"]');
+    runAction(submit,function(){return api("/api/v2/ads",{method:"POST",body:JSON.stringify(values)});}).then(function(){state.tab="ads";}).catch(function(){});
+  });
+}
+function mount(selector){
+  var node=document.querySelector(selector||"#rzAdminRootMount");
+  if(!node)return false;
+  state.root=node;
+  if(!canManage()){render();return false;}
+  load().catch(function(error){node.innerHTML='<div class="rz-cmd-empty">'+esc(error.message||"The command center could not load. Try refreshing.")+'</div>';});
+  return true;
+}
+window.RizoraOwnerCommandCenter={mount:mount,refresh:load};
+})();
