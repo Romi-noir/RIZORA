@@ -27,6 +27,7 @@ async function main() {
   const originalFetch = global.fetch;
   const originalJamendoId = process.env.JAMENDO_CLIENT_ID;
   const originalAudiusKey = process.env.AUDIUS_API_KEY;
+  const originalAudiusCommercialUse = process.env.AUDIUS_COMMERCIAL_USE;
   const originalJamendoApproval = process.env.JAMENDO_PLAY_APPROVED;
   const originalMusicBrainzApproval = process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED;
   const originalLyricsDisplayApproval = process.env.LRCLIB_LYRICS_DISPLAY_APPROVED;
@@ -34,6 +35,7 @@ async function main() {
 
   process.env.JAMENDO_CLIENT_ID = "test-jamendo-client";
   process.env.AUDIUS_API_KEY = "test-audius-key";
+  process.env.AUDIUS_COMMERCIAL_USE = "false";
   process.env.JAMENDO_PLAY_APPROVED = "false";
   process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = "false";
   process.env.LRCLIB_LYRICS_DISPLAY_APPROVED = "false";
@@ -44,6 +46,7 @@ async function main() {
 
     if (url.hostname === "api.audius.co") {
       assert.strictEqual(options.headers["x-api-key"], "test-audius-key");
+      assert.strictEqual(url.searchParams.get("limit"), "100", "Audius should search beyond its first page so filtered results are not needlessly sparse.");
       const query = url.searchParams.get("query").toLowerCase();
       const baseTrack = {
         id: "audius-001",
@@ -69,7 +72,7 @@ async function main() {
           producer_copyright_line: null
         }));
       }
-      if (query.includes("noncommercial")) {
+      if (query.includes("licensecheck") || query.includes("noncommercial")) {
         data.push(Object.assign({}, baseTrack, { id: "audius-nc", license: "cc_by_nc" }));
         data.push(Object.assign({}, baseTrack, { id: "audius-gated", is_stream_gated: true }));
         data.push(Object.assign({}, baseTrack, { id: "audius-no-copyright", copyright_line: null, producer_copyright_line: null }));
@@ -213,11 +216,18 @@ async function main() {
     assert.strictEqual(commercialFilter.data.tracks.length, 1, "Non-commercial Creative Commons tracks must be excluded from this commercial catalogue.");
     assert.strictEqual(commercialFilter.data.tracks[0].id, "stream_j_jamendo-preview");
 
-    const audiusRightsFilter = await request("/api/music/search?q=night%20drive%20noncommercial", "127.0.0.78");
+    const audiusRightsFilter = await request("/api/music/audius/search?q=licensecheck", "127.0.0.78");
     assert.strictEqual(audiusRightsFilter.status, 200);
-    assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-nc"), false, "Audius tracks under an alternative non-commercial licence must be excluded.");
-    assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-gated"), false, "Gated Audius tracks must not be exposed as public streams.");
-    assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-no-copyright"), false, "Tracks without a source-provided copyright notice must not be exposed commercially.");
+    assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-nc"), true, "Non-commercial mode may surface CC BY-NC content with its exact licence attribution.");
+    assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-no-copyright"), true, "The OML's additional copyright-line requirement is conditional on commercial use.");
+    assert.strictEqual(audiusRightsFilter.data.tracks.some(track => track.id === "stream_a_audius-gated"), false, "Gated Audius tracks must never be exposed as public streams.");
+    assert.strictEqual(audiusRightsFilter.data.tracks.find(track => track.id === "stream_a_audius-nc").licenseUrl, "https://creativecommons.org/licenses/by-nc/4.0/");
+    process.env.AUDIUS_COMMERCIAL_USE = "true";
+    const audiusCommercialRights = await request("/api/music/audius/search?q=licensecheck", "127.0.0.85");
+    assert.strictEqual(audiusCommercialRights.status, 200);
+    assert.strictEqual(audiusCommercialRights.data.tracks.some(track => track.id === "stream_a_audius-nc"), false, "CC BY-NC content must be hidden when Audius playback is commercial.");
+    assert.strictEqual(audiusCommercialRights.data.tracks.some(track => track.id === "stream_a_audius-no-copyright"), false, "Commercial OML playback requires a source-provided rights-owner notice.");
+    assert.strictEqual(audiusCommercialRights.data.tracks.some(track => track.id === "stream_a_audius-001"), true, "Commercial OML tracks with a source-provided rights-owner notice remain available.");
 
     const lyricsBlocked = await request("/api/music/lyrics?track=Night%20Drive&artist=Sample%20Artist", "127.0.0.76");
     assert.strictEqual(lyricsBlocked.status, 403, "Full lyrics must remain blocked until display rights are approved.");
@@ -245,6 +255,8 @@ async function main() {
     else process.env.JAMENDO_CLIENT_ID = originalJamendoId;
     if (originalAudiusKey === undefined) delete process.env.AUDIUS_API_KEY;
     else process.env.AUDIUS_API_KEY = originalAudiusKey;
+    if (originalAudiusCommercialUse === undefined) delete process.env.AUDIUS_COMMERCIAL_USE;
+    else process.env.AUDIUS_COMMERCIAL_USE = originalAudiusCommercialUse;
     if (originalJamendoApproval === undefined) delete process.env.JAMENDO_PLAY_APPROVED;
     else process.env.JAMENDO_PLAY_APPROVED = originalJamendoApproval;
     if (originalMusicBrainzApproval === undefined) delete process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED;
