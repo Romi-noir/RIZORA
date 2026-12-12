@@ -43,8 +43,16 @@ const db =
     )
   );
 
-const newPassword =
-  "RomiRIZORA@2026!";
+const newPassword = String(process.env.RIZORA_RESET_ADMIN_PASSWORD || "").trim();
+
+if (!newPassword) {
+  console.error("Set RIZORA_RESET_ADMIN_PASSWORD before running this local recovery script.");
+  process.exit(1);
+}
+if (newPassword.length < 12 || !/[a-z]/.test(newPassword) || !/[A-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+  console.error("The temporary password must be at least 12 characters and include uppercase, lowercase and a number.");
+  process.exit(1);
+}
 
 const admins = [
   "romi",
@@ -113,12 +121,7 @@ console.log(
 console.log(
   `Admins updated: ${changed}`
 );
-console.log(
-  "New password:"
-);
-console.log(
-  newPassword
-);
+console.log("Temporary admin password was applied. Sign in and rotate it again.");
 console.log(
   "================================"
 );
