@@ -308,7 +308,7 @@ async function handleRizoraPlatform(ctx){
     var streak=recordChatStreak(db,user.id,recipient.id);
     var senderProfile=currentProfile(db,user);
     var preview=isViewOnce?(messageType==="video"?"Sent you a video Snap":"Sent you a photo Snap"):messageType==="voice"?"Sent you a voice message":messageType==="image"?"Sent you a photo":messageType==="video"?"Sent you a video":messageType==="file"?"Sent you an attachment":mt.slice(0,120);
-    notifyPlatform(db,recipient.id,"New message",preview,"message",{senderId:user.id,senderUsername:user.publicUsername||user.username,senderDisplayName:senderProfile.displayName,senderAvatarUrl:senderProfile.avatarUrl});
+    notifyPlatform(db,recipient.id,"New message",preview,"message",{senderId:user.id,senderUsername:user.publicUsername||user.username,senderDisplayName:senderProfile.displayName,senderAvatarUrl:senderProfile.avatarUrl,isViewOnce:isViewOnce===true,isVideoSnap:isViewOnce===true&&messageType==="video"});
     ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,streak:streak});return true;
   }
 
