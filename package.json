@@ -1,6 +1,6 @@
 {
   "name": "rizora",
-  "version": "7.0.0",
+  "version": "8.1.0",
   "description": "RIZORA Creator Growth Platform",
   "main": "server.js",
   "scripts": {
