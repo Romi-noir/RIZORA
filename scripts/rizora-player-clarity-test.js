@@ -36,12 +36,16 @@ vm.runInNewContext(source,context,{filename:"rizora-v2-player.js"});
 const player=window.RIZORA_PLAYER;
 const nativeAudio=player.audio;
 const external={id:"external",title:"External",artist:"Artist",audioUrl:"https://stream.example/track.mp3",source:"audius"};
+const unifiedExternal={id:"unified-external",title:"Unified external",artist:"Artist",audioUrl:"https://stream.example/unified.mp3",source:"external"};
 const owned={id:"owned",title:"RIZORA release",artist:"Artist",audioUrl:"/api/v2/media/media_owned.mp3",source:"rizora"};
 (async()=>{
   assert.equal(player.soundEnhance,true,"Clarity should be enabled by default unless the listener has disabled it.");
   await player.playTrack(external);
   assert.equal(player.audio,nativeAudio,"External streaming should stay on the native path.");
   assert.equal(FakeAudioContext.instances.length,0,"External streaming must not be routed through a cross-origin audio graph.");
+  await player.playTrack(unifiedExternal);
+  assert.equal(player.audio,nativeAudio,"Unified external catalogue streams must retain native playback.");
+  assert.equal(FakeAudioContext.instances.length,0,"Unified external streams must also bypass Web Audio processing.");
   await player.playTrack(owned);
   const enhanced=player.audio;
   assert.notEqual(enhanced,nativeAudio,"RIZORA-hosted audio should use the enhancement audio element.");
@@ -57,7 +61,7 @@ const owned={id:"owned",title:"RIZORA release",artist:"Artist",audioUrl:"/api/v2
   assert.equal(saved.rizora_player_sound_enhance,"1","The enabled preference should persist.");
   assert.ok(core.includes('id="rzpEnhance"'),"The player UI must expose the Clarity control.");
   assert.ok(css.includes("#rzpEnhance.active"),"The active state must be styled.");
-  assert.ok(index.includes("/rizora-v2-player.js?v=20261210-rizora-clarity-enhancer"),"The updated player script must be cache-busted.");
-  assert.ok(sw.includes("rizora-v2-shell-v87-rizora-clarity-audio"),"The service worker shell cache must be refreshed.");
+  assert.ok(index.includes("/rizora-v2-player.js?v=20261210-play-lyrics-metadata"),"The updated player script must be cache-busted.");
+  assert.ok(sw.includes("rizora-v2-shell-v89-rizora-play-search-neutral"),"The service worker shell cache must be refreshed.");
   console.log("RIZORA Clarity audio tests: PASS");
 })().catch(error=>{console.error(error);process.exitCode=1;});

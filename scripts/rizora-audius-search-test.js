@@ -47,7 +47,15 @@ async function main() {
             genre: "Electronic",
             permalink: "https://audius.co/artist/night-drive",
             artwork: { "480x480": "https://cdn.audius.co/artwork.jpg" },
-            user: { name: "Sample Artist" }
+            is_streamable: true,
+            is_stream_gated: false,
+            is_unlisted: false,
+            license: "open_music_license",
+            copyright_line: "© Sample Artist",
+            user: {
+              name: "Sample Artist",
+              permalink: "https://audius.co/artist"
+            }
           }
         ]
       })
@@ -57,13 +65,20 @@ async function main() {
   try {
     const result = await callSearch("night drive", "127.0.0.42");
     assert.strictEqual(result.status, 200);
-    assert.strictEqual(result.data.provider, "Audius");
-    assert.strictEqual(result.data.tracks[0].source, "audius");
-    assert.strictEqual(result.data.tracks[0].title, "Night Drive");
-    assert.strictEqual(result.data.tracks[0].artist, "Sample Artist");
-    assert.strictEqual(result.data.tracks[0].duration, "3:07");
-    assert.strictEqual(result.data.tracks[0].audioUrl, "https://api.audius.co/v1/tracks/track-123/stream?app_name=RIZORA");
-    assert.strictEqual(result.data.tracks[0].storeUrl, "https://audius.co/artist/night-drive");
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(result.data, "provider"), false);
+    const track = result.data.tracks[0];
+    assert(track, "The Audius route should return the streamable, rights-cleared track.");
+    assert.strictEqual(track.source, "external");
+    assert.strictEqual(track.providerName, "Audius");
+    assert.strictEqual(track.title, "Night Drive");
+    assert.strictEqual(track.artist, "Sample Artist");
+    assert.strictEqual(track.duration, "3:07");
+    assert.strictEqual(track.audioUrl, "https://api.audius.co/v1/tracks/track-123/stream?app_name=RIZORA");
+    assert.strictEqual(track.providerTrackUrl, "https://audius.co/artist/night-drive");
+    assert.strictEqual(track.artistProfileUrl, "https://audius.co/artist");
+    assert.strictEqual(track.copyrightNotice, "© Sample Artist");
+    assert.strictEqual(track.licenseLabel, "Open Music License (OML)");
+    assert.strictEqual(track.licenseUrl, "https://openaudiofoundation.org/open-music-license.pdf");
     assert(providerUrl.startsWith("https://api.audius.co/v1/tracks/search?"));
     assert.strictEqual(providerHeaders["x-api-key"], "test-audius-key");
 
@@ -77,7 +92,7 @@ async function main() {
     }
     const rateLimited = await callSearch("night drive", "127.0.0.42");
     assert.strictEqual(rateLimited.status, 429);
-    assert.strictEqual(providerCalls, 30);
+    assert.strictEqual(providerCalls, 1, "Repeated Audius searches should use the shared short-lived search cache.");
     console.log("RIZORA Audius search checks: PASS");
   } finally {
     global.fetch = originalFetch;
