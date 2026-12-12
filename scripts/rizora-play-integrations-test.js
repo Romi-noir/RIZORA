@@ -80,7 +80,7 @@ async function main() {
         album_image: "https://cdn.example/j.jpg",
         shareurl: "https://www.jamendo.com/track/1848357",
         shorturl: "https://jamen.do/t/1848357",
-        audio: "https://cdn.jamendo.example/preview.mp3",
+        audio: query.indexOf("insecure") >= 0 ? "http://cdn.jamendo.example/insecure.mp3" : "https://cdn.jamendo.example/preview.mp3",
         audiodownload: allowed ? "https://cdn.jamendo.example/download.mp3" : "",
         audiodownload_allowed: allowed,
         license_ccurl: "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -147,11 +147,14 @@ async function main() {
 
   try {
     const jamendoBlocked = await request("/api/music/jamendo/search?q=blocked", "127.0.0.70");
-    assert.strictEqual(jamendoBlocked.status, 503, "The licensed catalog must stay disabled until commercial/branding approval is explicit.");
+    assert.strictEqual(jamendoBlocked.status, 503, "The Jamendo catalogue must stay disabled until applicable commercial-use permission is confirmed.");
     const metadataBlocked = await request("/api/music/metadata/search?title=blocked", "127.0.0.69");
     assert.strictEqual(metadataBlocked.status, 503, "Commercial metadata lookup must stay disabled until permission is explicit.");
     assert.strictEqual(calls.some(call => call.url.hostname === "api.jamendo.com" || call.url.hostname === "musicbrainz.org"), false, "Disabled services must not receive upstream requests.");
     process.env.JAMENDO_PLAY_APPROVED = "true";
+    const insecureJamendoAudio = await request("/api/music/jamendo/search?q=insecure%20audio", "127.0.0.77");
+    assert.strictEqual(insecureJamendoAudio.status, 200);
+    assert.strictEqual(insecureJamendoAudio.data.tracks.length, 0, "Jamendo audio URLs must use HTTPS.");
     process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED = "true";
     const search = await request("/api/music/search?q=night%20drive", "127.0.0.71");
     assert.strictEqual(search.status, 200);
