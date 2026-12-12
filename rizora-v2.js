@@ -1436,7 +1436,8 @@ async function refreshUnreadNotifications(){
     if(state.snapNotificationBaseline&&window.RizoraSnapNotifications){
       next.forEach(function(item){
         if(!item||item.type!=="message"||item.read===true||!item.id||state.snapSeenNotificationIds.indexOf(String(item.id))>=0)return;
-        window.RizoraSnapNotifications.notifyNewMessage(item.senderDisplayName||item.senderUsername||"RIZORA Creator",item.senderAvatarUrl||"",item.senderUsername||item.senderId||"",item.message||"Sent you a message");
+        if(item.isViewOnce===true)window.RizoraSnapNotifications.notifyNewSnap(item.senderDisplayName||item.senderUsername||"RIZORA Creator",item.isVideoSnap===true,item.senderAvatarUrl||"",item.senderUsername||item.senderId||"");
+        else window.RizoraSnapNotifications.notifyNewMessage(item.senderDisplayName||item.senderUsername||"RIZORA Creator",item.senderAvatarUrl||"",item.senderUsername||item.senderId||"",item.message||"Sent you a message");
       });
     }
     state.snapSeenNotificationIds=next.map(function(item){return String(item.id||"");}).filter(Boolean).slice(0,200);
@@ -1474,7 +1475,7 @@ async function boot(){
     // Logged-out visitors stay on the public landing screen.
   }
 }
-setInterval(function(){if(document.visibilityState==="visible")refreshUnreadNotifications();},12000);
+setInterval(function(){refreshUnreadNotifications();},15000);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")refreshUnreadNotifications();});
 })();
 
