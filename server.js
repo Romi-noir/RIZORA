@@ -5369,7 +5369,7 @@ if(
             user.authLinkPending = true;
             audit(db, "legacy_password_login_fallback", user, { provider: "supabase" });
             try {
-              await updateSupabaseUserPasswordById(user.supabaseId, password);
+              await updateSupabaseUserPasswordById(user.supabaseId, password, authContactForUser(user));
               user.authLinkPending = false;
               audit(db, "legacy_password_migrated_to_supabase", user, { provider: "supabase" });
             } catch (migrationError) {
