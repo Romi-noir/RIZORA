@@ -108,12 +108,15 @@
   function safeTrack(item){return {id:String(item.id||"track_"+Date.now()+"_"+Math.random()),title:String(item.title||"Untitled release"),artist:String(item.artist||"Unknown artist"),album:String(item.album||""),releaseDate:String(item.releaseDate||""),artwork:url(item.artwork),audioUrl:url(item.audioUrl),downloadUrl:url(item.downloadUrl),downloadable:typeof item.downloadable==="boolean"?item.downloadable:undefined,licenseUrl:url(item.licenseUrl),licenseLabel:String(item.licenseLabel||""),providerName:String(item.providerName||""),providerTrackUrl:url(item.providerTrackUrl),artistProfileUrl:url(item.artistProfileUrl),copyrightNotice:String(item.copyrightNotice||""),genre:String(item.genre||""),duration:item.duration||"",source:String(item.source||"")};}
 
   function trackAttributionHtml(track){
-    if(!track||!track.providerName)return "";
+    if(!track)return "";
     var parts=[];
-    if(track.providerTrackUrl)parts.push('<a href="'+esc(track.providerTrackUrl)+'" target="_blank" rel="noopener noreferrer">Provided by '+esc(track.providerName)+'</a>');
+    if(track.artist)parts.push('<span>Artist: '+esc(track.artist)+'</span>');
+    if(track.providerName)parts.push('<span>Audio provider: '+esc(track.providerName)+'</span>');
     if(track.copyrightNotice)parts.push('<span>'+esc(track.copyrightNotice)+'</span>');
+    if(track.providerTrackUrl)parts.push('<a href="'+esc(track.providerTrackUrl)+'" target="_blank" rel="noopener noreferrer">Original track</a>');
+    if(track.artistProfileUrl)parts.push('<a href="'+esc(track.artistProfileUrl)+'" target="_blank" rel="noopener noreferrer">Artist profile</a>');
     if(track.licenseLabel&&track.licenseUrl)parts.push('<a href="'+esc(track.licenseUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(track.licenseLabel)+'</a>');
-    return parts.length?'<span class="rzp-track-credit">'+parts.join(' <span aria-hidden="true">·</span> ')+'</span>':"";
+    return parts.length?'<details class="rzp-track-credit"><summary>Credits &amp; licensing</summary><div class="rzp-track-credit-body">'+parts.join("")+'</div></details>':"";
   }
 
 
@@ -254,7 +257,7 @@
       var canDownload=track.downloadable===true?!!track.downloadUrl:track.downloadable===false?false:!!track.audioUrl;
       var downloadHref=track.downloadable===true?track.downloadUrl:track.audioUrl;
       var action=!canDownload?'<span class="rzp-preview-only">Preview</span>':guestDownload?'<button type="button" class="rzp-guest-download" data-rzp-guest-download="'+esc(id)+'">Create account to download</button>':'<a class="rzp-download" href="'+esc(downloadHref)+'" download>Download</a>';
-      return '<article class="rzp-track-row '+(player.current&&String(player.current.id)===id?"playing":"")+'"><div class="rzp-track-main-wrap"><button type="button" class="rzp-track-main" data-rzp-play="'+esc(id)+'"><span class="rzp-track-art">'+cover+'</span><span class="rzp-track-copy"><strong>'+esc(track.title||"Untitled release")+'</strong><small>'+esc(track.artist||"Unknown artist")+'</small></span><span class="rzp-track-length">'+esc(track.duration||"—")+'</span></button>'+trackAttributionHtml(track)+'</div>'+action+'<button type="button" class="rzp-heart '+(isLiked?"liked":"")+'" data-rzp-like="'+esc(id)+'" aria-label="'+(isLiked?"Remove from Liked Songs":"Add to Liked Songs")+'" aria-pressed="'+(isLiked?"true":"false")+'">'+(isLiked?"♥":"♡")+'</button><button type="button" class="rzp-queue-add" data-rzp-queue-add="'+esc(id)+'" aria-label="Add to queue">＋</button></article>';
+      return '<article class="rzp-track-row '+(player.current&&String(player.current.id)===id?"playing":"")+'"><div class="rzp-track-main-wrap"><button type="button" class="rzp-track-main" data-rzp-play="'+esc(id)+'"><span class="rzp-track-art">'+cover+'</span><span class="rzp-track-copy"><strong>'+esc(track.title||"Untitled release")+'</strong><small>'+esc(track.artist||"Unknown artist")+'</small></span><span class="rzp-track-length">'+esc(track.duration||"—")+'</span></button>'+'</div>'+action+'<button type="button" class="rzp-heart '+(isLiked?"liked":"")+'" data-rzp-like="'+esc(id)+'" aria-label="'+(isLiked?"Remove from Liked Songs":"Add to Liked Songs")+'" aria-pressed="'+(isLiked?"true":"false")+'">'+(isLiked?"♥":"♡")+'</button><button type="button" class="rzp-queue-add" data-rzp-queue-add="'+esc(id)+'" aria-label="Add to queue">＋</button></article>';
     }).join("");
   }
   function renderQueue(){
@@ -264,7 +267,7 @@
     if(clear)clear.disabled=!player.queue.length;
     list.innerHTML=player.queue.length?player.queue.map(function(track,index){
       var active=player.current&&String(player.current.id)===String(track.id);
-      return '<article class="rzp-queue-track '+(active?'selected':'')+'" data-rzp-queue-row="'+index+'" draggable="true"><div class="rzp-queue-main-wrap"><button type="button" class="rzp-queue-play" data-rzp-queue-play="'+index+'" aria-label="Play '+esc(track.title)+'"><span class="rzp-track-art">'+art(track)+'</span><span class="rzp-queue-copy"><strong>'+esc(track.title||"Untitled release")+'</strong><small>'+esc(track.artist||"Unknown artist")+'</small></span></button>'+trackAttributionHtml(track)+'</div><span class="rzp-queue-actions"><button type="button" data-rzp-queue-up="'+index+'" aria-label="Move up" '+(index===0?'disabled':'')+'>↑</button><button type="button" data-rzp-queue-down="'+index+'" aria-label="Move down" '+(index===player.queue.length-1?'disabled':'')+'>↓</button><button type="button" data-rzp-queue-remove="'+index+'" aria-label="Remove from queue">×</button></span></article>';
+      return '<article class="rzp-queue-track '+(active?'selected':'')+'" data-rzp-queue-row="'+index+'" draggable="true"><div class="rzp-queue-main-wrap"><button type="button" class="rzp-queue-play" data-rzp-queue-play="'+index+'" aria-label="Play '+esc(track.title)+'"><span class="rzp-track-art">'+art(track)+'</span><span class="rzp-queue-copy"><strong>'+esc(track.title||"Untitled release")+'</strong><small>'+esc(track.artist||"Unknown artist")+'</small></span></button>'+'</div><span class="rzp-queue-actions"><button type="button" data-rzp-queue-up="'+index+'" aria-label="Move up" '+(index===0?'disabled':'')+'>↑</button><button type="button" data-rzp-queue-down="'+index+'" aria-label="Move down" '+(index===player.queue.length-1?'disabled':'')+'>↓</button><button type="button" data-rzp-queue-remove="'+index+'" aria-label="Remove from queue">×</button></span></article>';
     }).join(""):'<p class="rzp-empty">Your queue is clear. Add a track with ＋.</p>';
     var activeRow=list.querySelector(".rzp-queue-track.selected");
     if(activeRow&&typeof activeRow.scrollIntoView==="function")activeRow.scrollIntoView({block:"nearest",behavior:"smooth"});
@@ -309,11 +312,11 @@
     if(typeof document!=="undefined")document.querySelectorAll("#rzPublicMusic [data-rz-guest-close]").forEach(function(control){control.disabled=player.isAd;});
     if(cover)cover.innerHTML=track?art(track):'<span aria-hidden="true">♫</span>';
     if(title)title.textContent=track?track.title||"Untitled release":"Choose a track";
-    if(artist)artist.innerHTML=player.isAd?"Sponsored · RIZORA":track?esc(track.artist||"Unknown artist")+trackAttributionHtml(track):"Music Studio player";
+    if(artist)artist.innerHTML=player.isAd?"Sponsored · RIZORA":track?esc(track.artist||"Unknown artist"):"Music Studio player";
     var dockCover=root.querySelector("#rzpDockArt"),dockTitle=root.querySelector("#rzpDockTitle"),dockArtist=root.querySelector("#rzpDockArtist");
     if(dockCover)dockCover.innerHTML=track?art(track):'<span aria-hidden="true">♫</span>';
     if(dockTitle)dockTitle.textContent=track?track.title||"Untitled release":"Choose a track";
-    if(dockArtist)dockArtist.innerHTML=player.isAd?"RIZORA Sponsored Message":track?esc(track.artist||"RIZORA creator")+trackAttributionHtml(track):"RIZORA Music";
+    if(dockArtist)dockArtist.innerHTML=player.isAd?"RIZORA Sponsored Message":track?esc(track.artist||"RIZORA creator"):"RIZORA Music";
     var play=root.querySelector("#rzpPlayPause");if(play){play.textContent=player.isAd?"▶":audio.paused?"▶":"Ⅱ";play.setAttribute("aria-label",player.isAd?"Play sponsored message":audio.paused?"Play":"Pause");play.disabled=player.isAd&&!audio.paused;play.classList.toggle("active",!audio.paused&&!player.isAd);}
     ["#rzpNext","#rzpPrevious"].forEach(function(selector){var control=root.querySelector(selector);if(control)control.disabled=player.isAd;});
     var progress=root.querySelector("#rzpProgress");if(progress)progress.disabled=player.isAd;
