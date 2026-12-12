@@ -740,6 +740,8 @@ function safeUser(user) {
     accountType:
       user.accountType || null,
 
+    warningCount: Number(user.warningCount || 0),
+    lastWarningAt: user.lastWarningAt || null,
     twoFactorEnabled:
       user.twoFactorEnabled === true
   };
