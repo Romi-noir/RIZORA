@@ -1421,7 +1421,7 @@ async function load(){
     try{var lives=await api("/api/v2/live/discover");state.live=Array.isArray(lives.lives)?lives.lives:[];state.liveError="";}catch(e){state.live=[];state.liveError=e.message||"Unable to load live rooms.";}
   }
   try{if(state.view==="official"){var of=await api("/api/official/profiles");state.official=of.profiles||[];}}catch(e){}
-  try{if(state.view==="admin"&&state.user.role==="super_admin"){state.admin=await api("/api/superadmin/dashboard");}}catch(e){} try{if(state.view==="admin"&&state.user.role==="super_admin"){var vr=await api("/api/superadmin/verification/requests");state.adminVerification=vr.requests||[];}}catch(e){} try{if(state.view==="admin"&&state.user.role==="super_admin"){var sr=await api("/api/social/tasks/review-queue");state.adminSocialReviews=sr.reviews||[];}}catch(e){state.adminSocialReviews=[];}
+  try{if(state.view==="admin"&&state.user.role==="super_admin"){state.admin=await api("/api/superadmin/dashboard");}}catch(e){} try{if(state.view==="admin"&&state.user.role==="super_admin"){var vr=await api("/api/superadmin/verification");state.adminVerification=vr.requests||[];}}catch(e){} try{if(state.view==="admin"&&state.user.role==="super_admin"){var sr=await api("/api/social/tasks/review-queue");state.adminSocialReviews=sr.reviews||[];}}catch(e){state.adminSocialReviews=[];}
   shell();
   return true;
 }
