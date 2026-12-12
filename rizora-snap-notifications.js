@@ -77,7 +77,7 @@
     if(!("Notification" in window)||Notification.permission!=="granted")return;
     var title=safeText(payload&&payload.title,"RIZORA",80),body=safeText(payload&&payload.body,"You have a new notification.",220),icon=safeImage(payload&&payload.icon),tag=safeText(payload&&payload.tag,"rizora-notification",100);
     try{
-      if("serviceWorker" in navigator){navigator.serviceWorker.ready.then(function(reg){reg.showNotification(title,{body:body,icon:icon,badge:"/rizora-icon-32.png",tag:tag,renotify:true,data:{url:"/messages"}});}).catch(function(){});}
+      if("serviceWorker" in navigator){navigator.serviceWorker.ready.then(function(reg){reg.showNotification(title,{body:body,icon:icon,badge:"/rizora-icon-32.png",tag:tag,renotify:true,data:{url:"/?open=messages"}});}).catch(function(){});}
       else new Notification(title,{body:body,icon:icon,tag:tag});
     }catch(_){}
   }
