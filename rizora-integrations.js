@@ -1,5 +1,7 @@
 "use strict";
 
+const { authProviderIdentityMatchesUser } = require("./rizora-auth-identity");
+
 const crypto = require("crypto");
 
 const PRIVATE_BUCKET_DEFAULT = "rizora-private-media";
@@ -179,9 +181,19 @@ async function updateSupabasePassword(accessToken, password) {
   return supabaseAuthRequest("/user", { password }, { method: "PUT", accessToken });
 }
 
-async function updateSupabaseUserPasswordById(userId, password) {
+async function updateSupabaseUserPasswordById(userId, password, identity) {
   const id = String(userId || "").trim();
   if (!id) throw integrationError("A verified Supabase user ID is required for password migration.", 400, "AUTH_ID_REQUIRED");
+  if (!identity || (!identity.email && !identity.phone)) {
+    throw integrationError("A verified email or phone is required to check the linked provider identity.", 409, "AUTH_IDENTITY_REQUIRED");
+  }
+  // Never mutate a provider account using a stale local ID. First read the
+  // record with service-role access and require an exact contact match.
+  const lookup = await supabaseAuthRequest("/admin/users/" + encodeURIComponent(id), undefined, { method: "GET", admin: true });
+  const providerUser = lookup.user || lookup;
+  if (!authProviderIdentityMatchesUser(providerUser, identity)) {
+    throw integrationError("The linked provider ID does not match this RIZORA account. Use a verified sign-in code to relink it.", 409, "AUTH_IDENTITY_MISMATCH");
+  }
   return supabaseAuthRequest("/admin/users/" + encodeURIComponent(id), { password: String(password || "") }, { method: "PUT", admin: true });
 }
 
