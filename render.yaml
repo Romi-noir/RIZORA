@@ -44,6 +44,9 @@ services:
       # Optional key for higher read-only Audius search limits.
       - key: AUDIUS_API_KEY
         sync: false
+      # Set true before RIZORA monetizes Audius playback; OML then requires source copyright-owner notices.
+      - key: AUDIUS_COMMERCIAL_USE
+        value: "false"
       # Jamendo uses the Client ID only; keep credentials server-side.
       - key: JAMENDO_CLIENT_ID
         sync: false
