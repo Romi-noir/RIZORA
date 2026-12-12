@@ -235,7 +235,7 @@
   function visibleTracks(){
     var rows=player.catalog.slice();
     if(player.query){
-      // Audius has already matched title, tags, description and provider metadata.
+      // The catalogue has already matched title, tags, description and metadata.
       // Only filter local RIZORA releases here; a second title/artist-only filter
       // was hiding valid provider matches whose query appeared in tags or metadata.
       rows=rows.filter(function(item){return [item.title,item.artist,item.genre].join(" ").toLowerCase().indexOf(player.query)!==-1;});
