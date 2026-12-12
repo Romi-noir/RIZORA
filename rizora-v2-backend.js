@@ -188,11 +188,11 @@ async function handleRizoraV2(ctx){
     if(!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super Admin access is required.");return true;}
     var targetId=decodeURIComponent(moderationRoute[1]),target=db.users.find(function(item){return item.id===targetId;});
     if(!target){ctx.sendError(res,404,"Creator account was not found.");return true;}
-    if(target.id===user.id||String(target.role||"")==="super_admin"){ctx.sendError(res,403,"A protected Super Admin account cannot be moderated here.");return true;}
+    if(target.id===user.id||String(target.role||"")==="super_admin"||ctx.isSuperAdmin(target)){ctx.sendError(res,403,"A protected Super Admin account cannot be moderated here.");return true;}
     var moderationBody=await body(req),action=String(moderationBody.action||"").toLowerCase();
     var reason=ctx.cleanString(moderationBody.reason,300);
     if(!["warn","suspend","ban","activate"].includes(action)){ctx.sendError(res,400,"Choose warn, suspend, ban or activate.");return true;}
-    target.warningCount=Number(target.warningCount||0);
+    target.warningCount=Math.max(0,Math.min(3,Number(target.warningCount)||0));
     if(action==="warn"){
       target.warningCount=Math.min(3,target.warningCount+1);
       target.lastWarningReason=reason||"Community standards review.";
