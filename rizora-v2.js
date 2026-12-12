@@ -3,7 +3,7 @@
 var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,"");
 function normalizeMediaUrl(value){var raw=String(value||"").trim();try{var parsed=new URL(raw,API);if(parsed.hostname==="rizora-guse.onrender.com"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)&&/^\/api\/v2\/media\//i.test(parsed.pathname))return location.origin+parsed.pathname+parsed.search;}catch(_){}return raw;}
 window.RIZORA_CURRENT_USER=null;
-var state={user:null,profile:null,view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
+var state={user:null,profile:null,view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
 state.updates=[];state.referralLink="";
 window.state=state;
 
@@ -969,7 +969,7 @@ async function openChat(target){
       if(m.mediaUrl&&!m.isViewOnce){
         audio='<audio controls preload="metadata" style="width:100%;margin-top:8px" data-rz-media-src="'+esc(m.mediaUrl)+'"></audio>';
       }
-      var own=m.fromUserId===state.user.id,when=chatTime(m.createdAt,false),receipt=own?'<span class="rz-message-receipt" aria-label="'+(m.read?'Read':'Sent')+'">'+(m.read?'✓✓ Read':'✓ Sent')+'</span>':'';
+      var own=m.fromUserId===state.user.id,when=chatTime(m.createdAt,false),receipt=own?(window.RizoraPresence?window.RizoraPresence.renderTicks(m,true):'<span class="rz-ticks '+(m.read?'read':m.deliveredAt?'delivered':'sent')+'">'+(m.read||m.deliveredAt?'✓✓':'✓')+'</span>'):'';
       var quoted=m.replyTo?messagesById[String(m.replyTo)]:null;
       var quotedText=quoted?(String(quoted.text||"").trim()||({image:"Photo",video:"Video",voice:"Voice message",file:"Attachment"}[quoted.messageType]||"Message")):"";
       var quoteMarkup=quoted?'<div class="rz-chat-reply-quote"><strong>'+esc(quoted.fromUserId===state.user.id?"You":(d.user&&d.user.displayName||"Creator"))+'</strong><span>'+esc(quotedText.slice(0,140))+'</span></div>':"";
@@ -986,11 +986,14 @@ async function openChat(target){
           viewOnceMarkup='<div class="rz-view-once-card rz-view-once-ended"><strong>Snap unavailable</strong></div>';
         }
       }
-      return '<article class="rz-message-bubble '+(own?'rz-message-own':'rz-message-theirs')+'" aria-label="'+(own?'You':esc(d.user&&d.user.displayName||d.user&&d.user.username||"Creator"))+' at '+esc(when)+'">'+quoteMarkup+viewOnceMarkup+(m.messageType==="voice"?'<span class="rz-message-kind">Voice message</span>':"")+(m.text?'<div class="rz-message-text">'+esc(m.text)+'</div>':"")+audio+'<div class="rz-message-meta"><time>'+esc(when)+'</time>'+replyButton+receipt+'</div></article>';
+      return '<article class="rz-message-bubble '+(own?'rz-message-own':'rz-message-theirs')+'" data-msg-id="'+esc(m.id)+'" aria-label="'+(own?'You':esc(d.user&&d.user.displayName||d.user&&d.user.username||"Creator"))+' at '+esc(when)+'">'+quoteMarkup+viewOnceMarkup+(m.messageType==="voice"?'<span class="rz-message-kind">Voice message</span>':"")+(m.text?'<div class="rz-message-text">'+esc(m.text)+'</div>':"")+audio+'<div class="rz-message-meta"><time>'+esc(when)+'</time>'+replyButton+receipt+'</div></article>';
     }).join("");
     var streakCount=Number(d.streak&&d.streak.count||0),streakMarkup=streakCount?'<span class="rz-chat-streak" title="Both of you exchanged messages on '+streakCount+' consecutive days">🔥 '+streakCount+' day'+(streakCount===1?'':'s')+'</span>':'';
-    $("chatBox").innerHTML='<section class="rz-card rz-chat-thread" aria-label="Chat with '+esc(d.user.displayName)+'"><header class="rz-chat-title">'+avatar(d.user)+'<div class="rz-chat-person"><h3>'+esc(d.user.displayName)+'</h3><div class="rz-mini">@'+esc(d.user.publicUsername||d.user.username)+'</div></div>'+streakMarkup+'</header><div class="rz-chat-history" role="log" aria-live="polite" aria-relevant="additions text">'+(messageHtml||'<div class="rz-chat-empty">Say hello and start your conversation.</div>')+'</div><form id="messageForm" data-chat-target="'+esc(target)+'" class="rz-chat-composer"><div id="rzChatReplyPreview" class="rz-chat-reply-preview" hidden><div class="rz-chat-reply-preview-copy"><strong id="rzChatReplyAuthor"></strong><span id="rzChatReplyText"></span></div><button type="button" id="rzChatReplyCancel" class="rz-chat-reply-cancel" aria-label="Cancel reply">×</button></div><textarea id="messageText" class="rz-input" rows="1" maxlength="2000" placeholder="Write a message" aria-label="Write a message"></textarea><button type="submit" class="rz-btn primary">Send</button></form></section>';
+    var presence=window.RizoraPresence?window.RizoraPresence.formatPresence(d.user.lastActiveAt,d.otherUserIsTyping===true):{text:"Offline",className:"",isOnline:false,isTyping:false};
+    var presenceMarkup=presence.isTyping?'typing<span class="rz-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>':esc(presence.text);
+    $("chatBox").innerHTML='<section class="rz-card rz-chat-thread" aria-label="Chat with '+esc(d.user.displayName)+'"><header class="rz-chat-title"><div class="rz-presence-wrap">'+avatar(d.user)+'<span id="rzChatHeaderPresenceDot" class="rz-presence-dot '+(presence.isOnline?'online':'')+'"></span></div><div class="rz-chat-person"><h3>'+esc(d.user.displayName)+'</h3><div class="rz-mini">@'+esc(d.user.publicUsername||d.user.username)+'</div><div id="rzChatStatusSubtitle" class="rz-chat-status '+esc(presence.className)+'">'+presenceMarkup+'</div></div>'+streakMarkup+'</header><div class="rz-chat-history" role="log" aria-live="polite" aria-relevant="additions text">'+(messageHtml||'<div class="rz-chat-empty">Say hello and start your conversation.</div>')+'</div><form id="messageForm" data-chat-target="'+esc(target)+'" class="rz-chat-composer"><div id="rzChatReplyPreview" class="rz-chat-reply-preview" hidden><div class="rz-chat-reply-preview-copy"><strong id="rzChatReplyAuthor"></strong><span id="rzChatReplyText"></span></div><button type="button" id="rzChatReplyCancel" class="rz-chat-reply-cancel" aria-label="Cancel reply">×</button></div><textarea id="messageText" class="rz-input" rows="1" maxlength="2000" placeholder="Write a message" aria-label="Write a message"></textarea><button type="submit" class="rz-btn primary">Send</button></form></section>';
     var history=$("chatBox").querySelector(".rz-chat-history"),messageForm=$("messageForm"),replyPreview=$("rzChatReplyPreview"),replyAuthor=$("rzChatReplyAuthor"),replyText=$("rzChatReplyText");
+    if(window.RizoraPresence){window.RizoraPresence.startChatSync(target);window.RizoraPresence.bindTypingListener($("messageText"),target);}
     if(history)history.scrollTop=history.scrollHeight;
     function clearReplyTarget(){
       messageForm.removeAttribute("data-rz-reply-to");
@@ -1059,6 +1062,7 @@ async function openChat(target){
   }catch(err){toast(err.message);}
 }
 window.RIZORA_OPEN_CHAT=openChat;
+window.RIZORA_OPEN_MESSAGES=function(){state.view="messages";load();};
 
 function boostsView(){
   var rows=(state.boosts||[]).map(function(b){
@@ -1394,7 +1398,7 @@ function wire(){
 }
 function renderView(){view();wire();}
 async function load(){
-  try{if(!state.user){var me=await api("/api/auth/me");state.user=me.user;}var x=await api("/api/v2/me");state.user=x.user;state.profile=x.profile;window.RIZORA_CURRENT_USER=state.user;state.points=Number(x.user.points||0);}catch(e){if(e&&e.status===401){state.user=null;window.RIZORA_CURRENT_USER=null;auth();}else{toast("RIZORA is reconnecting. Your session is still protected.");}return false;}
+  try{if(!state.user){var me=await api("/api/auth/me");state.user=me.user;}var x=await api("/api/v2/me");state.user=x.user;state.profile=x.profile;window.RIZORA_CURRENT_USER=state.user;state.points=Number(x.user.points||0);if(window.RizoraPresence)window.RizoraPresence.startHeartbeat();}catch(e){if(e&&e.status===401){state.user=null;window.RIZORA_CURRENT_USER=null;auth();}else{toast("RIZORA is reconnecting. Your session is still protected.");}return false;}
   try{if(state.view==="home"||state.view==="admin"){var updateResponse=await api("/api/v2/updates");state.updates=updateResponse.updates||[];}}catch(e){state.updates=[];}
   try{if(state.view==="home"){var ob=await api("/api/v2/onboarding");state.onboarding=Array.isArray(ob.tasks)?ob.tasks:[];}}catch(e){state.onboarding=[];}
   try{if(state.view==="home"){var f=await api("/api/v2/feed?tab="+state.feedTab+"&limit=20");state.feed=f.posts||[];}}catch(e){}
@@ -1428,10 +1432,19 @@ async function load(){
 async function refreshUnreadNotifications(){
   if(!state.user)return;
   try{
-    var result=await api("/api/v2/notifications");state.notifications=result.notifications||[];state.unreadNotificationCount=state.notifications.filter(function(item){return item.read!==true;}).length;
+    var result=await api("/api/v2/notifications"),next=Array.isArray(result.notifications)?result.notifications:[];
+    if(state.snapNotificationBaseline&&window.RizoraSnapNotifications){
+      next.forEach(function(item){
+        if(!item||item.type!=="message"||item.read===true||!item.id||state.snapSeenNotificationIds.indexOf(String(item.id))>=0)return;
+        window.RizoraSnapNotifications.notifyNewMessage(item.senderDisplayName||item.senderUsername||"RIZORA Creator",item.senderAvatarUrl||"",item.senderUsername||item.senderId||"",item.message||"Sent you a message");
+      });
+    }
+    state.snapSeenNotificationIds=next.map(function(item){return String(item.id||"");}).filter(Boolean).slice(0,200);
+    state.snapNotificationBaseline=true;
+    state.notifications=next;state.unreadNotificationCount=state.notifications.filter(function(item){return item.read!==true;}).length;
     var count=state.unreadNotificationCount;
     [[document.getElementById("rzTopNotifications"),"Notifications"],[document.querySelector('.rz-mobile-nav [data-nav="notifications"]'),"Notifications"]].forEach(function(entry){var button=entry[0];if(!button)return;button.setAttribute("aria-label",entry[1]+(count?" ("+count+" unread)":""));var badge=button.querySelector(".rz-notification-count");if(count){if(!badge){badge=document.createElement("span");badge.className="rz-notification-count";badge.setAttribute("aria-hidden","true");var target=button.closest(".rz-mobile-nav")?button.querySelector("span"):button;(target||button).appendChild(badge);}badge.textContent=count>99?"99+":String(count);}else if(badge)badge.remove();});
-  }catch(_){ }
+  }catch(_){}
 }
 async function verification(){
   var overlay=document.createElement("div");overlay.className="rz-overlay";
@@ -1442,6 +1455,7 @@ boot();
 async function boot(){
   if(navigator.serviceWorker)navigator.serviceWorker.register("/service-worker.js").catch(function(){});
   var routePath=String(location.pathname||"/").replace(new RegExp("/+$"),"").toLowerCase();
+  var openMessages=new URLSearchParams(location.search||"").get("open")==="messages";
   if(routePath==="/signup"){state.authMode="signup";auth();return;}
   if(routePath==="/login"){state.authMode="login";auth();return;}
   // Render the public landing screen immediately. The backend auth check must not block
@@ -1451,13 +1465,16 @@ async function boot(){
     var m=await api("/api/auth/me");
     if(m&&m.user){
       state.user=m.user;
+      if(openMessages)state.view="messages";
       await load();
+    }else if(openMessages){
+      location.replace("/login");
     }
   }catch(e){
     // Logged-out visitors stay on the public landing screen.
   }
 }
-setInterval(function(){if(document.visibilityState==="visible")refreshUnreadNotifications();},45000);
+setInterval(function(){if(document.visibilityState==="visible")refreshUnreadNotifications();},12000);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")refreshUnreadNotifications();});
 })();
 
