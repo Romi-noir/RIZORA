@@ -13,6 +13,7 @@ function ensure(db){
   db.rzV2=db.rzV2||{};
   db.rzV2.posts=db.rzV2.posts||[];
   db.rzV2.updates=db.rzV2.updates||[];
+  db.rzV2.ads=Array.isArray(db.rzV2.ads)?db.rzV2.ads:[];
   db.rzV2.comments=db.rzV2.comments||[];
   db.rzV2.commentLikes=Array.isArray(db.rzV2.commentLikes)?db.rzV2.commentLikes:[];
   db.rzV2.likes=db.rzV2.likes||[];
@@ -139,6 +140,84 @@ function active(user){return !!user&&user.status==="active"&&user.postingRestric
 async function handleRizoraV2(ctx){
   ensure(ctx.db);
   var db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req),url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();
+
+  function safeCampaignUrl(value) {
+    var raw=String(value||"").trim();
+    if(!raw)return "";
+    if(/^\/(?!\/)/.test(raw)&&raw.indexOf("\\")<0)return raw.slice(0,1200);
+    try{var parsed=new URL(raw);if(parsed.protocol==="https:"&&!parsed.username&&!parsed.password)return parsed.href.slice(0,1200);}catch(_){}
+    return "";
+  }
+
+  if(method==="GET"&&path==="/api/v2/ads"){
+    var adminAds=url.searchParams.get("admin")==="1";
+    if(adminAds&&!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super Admin access is required.");return true;}
+    var ads=(db.rzV2.ads||[]).filter(function(ad){return adminAds||ad.active===true;}).slice().sort(function(a,b){return Date.parse(b.createdAt||"")-Date.parse(a.createdAt||"");}).slice(0,200);
+    ctx.sendJSON(res,200,{success:true,ads:ads});
+    return true;
+  }
+
+  if(method==="POST"&&path==="/api/v2/ads"){
+    if(!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super Admin access is required.");return true;}
+    var adBody=await body(req),adTitle=ctx.cleanString(adBody.title,120),adBrand=ctx.cleanString(adBody.brand,80);
+    if(!adTitle||!adBrand){ctx.sendError(res,400,"Campaign title and advertiser name are required.");return true;}
+    var mediaUrl=safeCampaignUrl(adBody.mediaUrl),destinationUrl=safeCampaignUrl(adBody.destinationUrl);
+    if(adBody.mediaUrl&&!mediaUrl){ctx.sendError(res,400,"Media URL must use HTTPS or a same-site path.");return true;}
+    if(!destinationUrl){ctx.sendError(res,400,"Destination URL must use HTTPS or a same-site path.");return true;}
+    var mediaType=String(adBody.mediaType||"image").toLowerCase()==="video"?"video":"image";
+    var placement=String(adBody.placement||"feed_banner").toLowerCase();
+    if(!["feed_banner","feed_video","creator_card"].includes(placement)){ctx.sendError(res,400,"Choose a supported ad placement.");return true;}
+    var ad={
+      id:ctx.uid("ad_"),title:adTitle,brand:adBrand,advertiserName:adBrand,
+      description:ctx.cleanString(adBody.description,500),
+      placement:placement,mediaUrl:mediaUrl,
+      imageUrl:mediaType==="image"?mediaUrl:"",
+      videoUrl:mediaType==="video"?mediaUrl:"",
+      destinationUrl:destinationUrl,
+      ctaLabel:ctx.cleanString(adBody.ctaLabel,40)||"Learn More",
+      impressions:0,clicks:0,active:true,createdBy:user.id,
+      createdAt:new Date().toISOString()
+    };
+    db.rzV2.ads.unshift(ad);db.rzV2.ads=db.rzV2.ads.slice(0,500);
+    ctx.audit(db,"ad_campaign_created",user,{adId:ad.id,title:ad.title,placement:ad.placement});
+    ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,ad:ad});return true;
+  }
+
+  var moderationRoute=path.match(/^\/api\/v2\/admin\/users\/([^/]+)\/status$/);
+  if(method==="POST"&&moderationRoute){
+    if(!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super Admin access is required.");return true;}
+    var targetId=decodeURIComponent(moderationRoute[1]),target=db.users.find(function(item){return item.id===targetId;});
+    if(!target){ctx.sendError(res,404,"Creator account was not found.");return true;}
+    if(target.id===user.id||String(target.role||"")==="super_admin"){ctx.sendError(res,403,"A protected Super Admin account cannot be moderated here.");return true;}
+    var moderationBody=await body(req),action=String(moderationBody.action||"").toLowerCase();
+    var reason=ctx.cleanString(moderationBody.reason,300);
+    if(!["warn","suspend","ban","activate"].includes(action)){ctx.sendError(res,400,"Choose warn, suspend, ban or activate.");return true;}
+    target.warningCount=Number(target.warningCount||0);
+    if(action==="warn"){
+      target.warningCount=Math.min(3,target.warningCount+1);
+      target.lastWarningReason=reason||"Community standards review.";
+      target.lastWarningAt=new Date().toISOString();
+      if(target.warningCount>=3){target.status="suspended";target.suspensionReason=target.lastWarningReason;}
+    }else if(action==="suspend"){
+      target.status="suspended";target.suspensionReason=reason||"Suspended by RIZORA moderation.";
+    }else if(action==="ban"){
+      target.status="blocked";target.suspensionReason=reason||"Blocked by RIZORA moderation.";
+    }else{
+      target.status="active";target.postingRestricted=false;
+      delete target.suspensionReason;delete target.postingRestrictionReason;
+    }
+    db.notifications=db.notifications||[];
+    db.notifications.push({
+      id:ctx.uid("notif_"),userId:target.id,
+      title:action==="warn"?"Official account warning":action==="activate"?"Account restored":"Account status updated",
+      message:reason||("A RIZORA moderator changed your account status to "+target.status+"."),
+      type:"system",read:false,createdAt:new Date().toISOString()
+    });
+    ctx.audit(db,"owner_user_moderation",user,{targetUserId:target.id,targetUsername:target.username,action:action,status:target.status,warningCount:target.warningCount,reason:reason});
+    ctx.saveDB(db);
+    ctx.sendJSON(res,200,{success:true,user:{id:target.id,username:target.username,displayName:target.displayName||target.username,status:target.status,warningCount:target.warningCount}});
+    return true;
+  }
 
   if(method==="GET"&&path==="/api/v2/me"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
