@@ -55,6 +55,15 @@ function safeProviderUrl(value, domains) {
   }
 }
 
+function safeAudiusUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const candidate = raw.startsWith("/") && !raw.startsWith("//")
+    ? "https://audius.co" + raw
+    : raw;
+  return safeProviderUrl(candidate, "audius.co");
+}
+
 function truthyFlag(value) {
   return value === true || value === 1 || /^(1|true|yes)$/i.test(String(value == null ? "" : value).trim());
 }
@@ -94,10 +103,16 @@ function audiusLicenseDetails(item) {
   const ccUrls = {
     "cc-by": "https://creativecommons.org/licenses/by/4.0/",
     "cc-by-4-0": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution-cc-by": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution-cc-by-4-0": "https://creativecommons.org/licenses/by/4.0/",
     "cc-by-sa": "https://creativecommons.org/licenses/by-sa/4.0/",
     "cc-by-sa-4-0": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution-cc-by-sa": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution-cc-by-sa-4-0": "https://creativecommons.org/licenses/by-sa/4.0/",
     "cc-by-nd": "https://creativecommons.org/licenses/by-nd/4.0/",
     "cc-by-nd-4-0": "https://creativecommons.org/licenses/by-nd/4.0/",
+    "attribution-cc-by-nd": "https://creativecommons.org/licenses/by-nd/4.0/",
+    "attribution-cc-by-nd-4-0": "https://creativecommons.org/licenses/by-nd/4.0/",
     "cc0": "https://creativecommons.org/publicdomain/zero/1.0/",
     "cc-zero": "https://creativecommons.org/publicdomain/zero/1.0/"
   };
@@ -114,6 +129,15 @@ function audiusCopyrightNotice(item) {
     ),
     240
   );
+}
+
+function audiusTrackHasRequiredCredits(item, license) {
+  if (!license) return false;
+  // OML commercial playback requires a copyright notice reflecting the rights owner.
+  // Alternative CC licences require creator/source/licence attribution, which RIZORA
+  // supplies through the artist, direct track link and canonical licence link.
+  if (license.label === "Open Music License (OML)") return !!audiusCopyrightNotice(item);
+  return true;
 }
 
 function audiusTrackIsStreamable(item, apiKey) {
