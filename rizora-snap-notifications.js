@@ -84,7 +84,7 @@
   var api={
     showBanner:showBanner,
     notifyNewMessage:function(sender,avatarUrl,target,preview){return showBanner({type:"chat",sender:sender,avatar:avatarUrl,preview:preview||"Sent you a message",target:target});},
-    notifyNewSnap:function(sender,hasVideo,avatarUrl,snapId){return showBanner({type:hasVideo?"video":"photo",sender:sender,avatar:avatarUrl,preview:hasVideo?"New video Snap · Tap to view":"New photo Snap · Tap to view",onOpen:function(){if(typeof window.RIZORA_OPEN_CHAT==="function"&&snapId)window.RIZORA_OPEN_CHAT(snapId);}});},
+    notifyNewSnap:function(sender,hasVideo,avatarUrl,target){return showBanner({type:hasVideo?"video":"photo",sender:sender,avatar:avatarUrl,preview:hasVideo?"New video Snap · Tap to view":"New photo Snap · Tap to view",target:target});},
     notifyScreenshot:function(sender,targetName,avatarUrl){return showBanner({type:"screenshot",sender:"Screenshot detected",avatar:avatarUrl,preview:safeText(sender,"A creator",80)+" captured "+safeText(targetName,"your chat",80)+".",duration:7000});},
     notifyScreenRecording:function(sender,avatarUrl){return showBanner({type:"recording",sender:"Screen recording",avatar:avatarUrl,preview:safeText(sender,"A creator",80)+" started screen recording.",duration:7000});},
     notifyStreakAlert:function(friendName,days,hours,avatarUrl){return showBanner({type:"streak",sender:"Streak expiring soon",avatar:avatarUrl,preview:"Send a Snap to @"+safeText(friendName,"friend",80)+" to keep your "+Math.max(0,Number(days)||0)+"-day streak ("+Math.max(1,Number(hours)||2)+"h left).",duration:8000});},
