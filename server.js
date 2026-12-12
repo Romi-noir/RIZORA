@@ -2708,6 +2708,7 @@ const PUBLIC_ROOT_FILES = new Set([
   "rizora-v2-community-fixes.js",
   "rizora-3d-showcase.js",
   "rizora-v2-tagging.js",
+  "rizora-owner-command-center.css", "rizora-owner-command-center.js",
   "rizora-v2.css", "rizora-v2.js", "rizora-v2-ads-ui.js", "rizora-v2-business.css", "rizora-v2-business-ui.js",
   "rizora-v2-comments.css", "rizora-v2-comments-ui.js", "rizora-v2-downloads.css", "rizora-v2-downloads.js",
   "rizora-v2-enterprise.css", "rizora-v2-enterprise-ui.js", "rizora-v2-events.css", "rizora-v2-events-ui.js",
