@@ -5274,6 +5274,7 @@ if(
           normalizeUsername(
             item.username
           ) === identifier ||
+          normalizeUsername(item.publicUsername) === identifier ||
           normalizeEmail(
             item.email
           ) === identifier ||
