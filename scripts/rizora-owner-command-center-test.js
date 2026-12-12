@@ -30,17 +30,17 @@ assert.match(backend, /target\.warningCount>=3/);
 assert.match(backend, /A protected Super Admin account cannot be moderated/);
 
 assert.match(app, /window\.RizoraOwnerCommandCenter\.mount\("#rzAdminRootMount"\)/);
-assert.match(app, /api\("\/api\/superadmin\/verification\/requests"\)/);
+assert.match(app, /api\("\/api\/superadmin\/verification"\)/);
 assert.match(index, /rizora-owner-command-center\.css/);
 assert.match(index, /rizora-owner-command-center\.js/);
 assert.match(command, /api\("\/api\/v2\/ads\?admin=1"\)/);
 assert.match(command, /\/api\/v2\/admin\/users\//);
-assert.match(command, /\\/api\\/superadmin\\/verification\\/action/);
+assert.match(command, /api\("\/api\/superadmin\/verification\/grant"/);
 assert.match(command, /\/api\/superadmin\/dashboard/);
 assert.match(styles, /\.rz-cmd-suite/);
 
 assert.match(reset, /process\.env\.RIZORA_RESET_ADMIN_PASSWORD/);
-assert.doesNotMatch(reset, /RomiRIZORA@2026!/);
+assert.doesNotMatch(reset, /const newPassword\s*=\s*["']/);
 assert.doesNotMatch(reset, /console\.log\(\s*newPassword/);
 
 console.log("RIZORA owner command center and login migration tests passed.");
