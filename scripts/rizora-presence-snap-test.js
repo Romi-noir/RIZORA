@@ -19,11 +19,11 @@ const server=read("server.js");
 assert.ok(index.includes('data-rizora-landing-splash')&&index.includes('id="rzLandingSplash"'),"The root landing page must have its own splash.");
 assert.ok(index.includes("/assets/rizora-landing-splash.webp"),"The uploaded RIZORA emblem must be the root splash image.");
 assert.ok(landingCss.includes('html[data-rizora-landing-splash="true"] #rizoraBoot'),"The original loader should be hidden only while the root splash is active.");
-assert.ok(landingJs.includes("MutationObserver")&&landingJs.includes("7500"),"Landing splash must dismiss on render and fail open.");
+assert.ok(landingJs.includes("MutationObserver")&&landingJs.includes("7600"),"Landing splash must dismiss on render and fail open.");
 assert.ok(loader.includes("window.RizoraLoader")&&loader.includes("setButtonLoading"),"Reusable app action loader must remain unchanged and available.");
 assert.ok(chatCss.includes(".rz-presence-dot.online")&&chatCss.includes(".rz-typing-dots"),"Presence and typing indicators must be styled.");
 assert.ok(chatCss.includes(".rz-ticks.read{color:#b56cff"),"Read receipts must use RIZORA purple, not blue.");
-assert.ok(chatJs.includes("message.deliveredAt")&&chatJs.includes('var value=state==="sent"?"✓":"✓✓";'),"Delivered and read receipt states must be rendered.");
+assert.ok(chatJs.includes("message.deliveredAt")&&chatJs.includes('var value=status==="sent"?"✓":"✓✓";'),"Delivered and read receipt states must be rendered.");
 
 assert.ok(platform.includes('/api/v2/presence/heartbeat')&&platform.includes("presenceRoute")&&platform.includes("typingRoute"),"Backend presence and typing routes must exist.");
 assert.ok(platform.includes("deliveredAt=now")&&platform.includes("m.readAt=readAt"),"Backend must persist delivery and read timestamps.");
