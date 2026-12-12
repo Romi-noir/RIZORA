@@ -20,3 +20,6 @@
 .rz-ticks.read{color:#b56cff!important;text-shadow:0 0 7px rgba(181,108,255,.5)}
 .rz-chat-title .rz-presence-wrap>img{display:block}
 @media(prefers-reduced-motion:reduce){.rz-presence-dot.online,.rz-typing-dots span{animation:none!important}}
+
+.rz-snap-enable-alerts{border:1px solid rgba(181,108,255,.35);background:rgba(181,108,255,.09);color:#d7b9ff;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.rz-snap-enable-alerts:disabled{opacity:.55;cursor:wait}
