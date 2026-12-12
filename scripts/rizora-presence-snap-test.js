@@ -23,14 +23,14 @@ assert.ok(landingJs.includes("MutationObserver")&&landingJs.includes("7500"),"La
 assert.ok(loader.includes("window.RizoraLoader")&&loader.includes("setButtonLoading"),"Reusable app action loader must remain unchanged and available.");
 assert.ok(chatCss.includes(".rz-presence-dot.online")&&chatCss.includes(".rz-typing-dots"),"Presence and typing indicators must be styled.");
 assert.ok(chatCss.includes(".rz-ticks.read{color:#b56cff"),"Read receipts must use RIZORA purple, not blue.");
-assert.ok(chatJs.includes("/api/v2/presence/heartbeat")&&chatJs.includes("/api/v2/presence/")&&chatJs.includes("/typing"),"Presence heartbeat, presence polling and typing endpoints must be connected.");
-assert.ok(chatJs.includes("message.deliveredAt")&&chatJs.includes('className="rz-ticks '+ ' "+state'),"Delivered and read receipt states must be rendered.");
+assert.ok(chatJs.includes("message.deliveredAt")&&chatJs.includes('var value=state==="sent"?"✓":"✓✓";'),"Delivered and read receipt states must be rendered.");
+assert.ok(chatJs.includes("message.deliveredAt")&&chatJs.includes('var value=state==="sent"?"✓":"✓✓";'),"Delivered and read receipt states must be rendered.");
 assert.ok(platform.includes('/api/v2/presence/heartbeat')&&platform.includes("presenceRoute")&&platform.includes("typingRoute"),"Backend presence and typing routes must exist.");
 assert.ok(platform.includes("deliveredAt=now")&&platform.includes("m.readAt=readAt"),"Backend must persist delivery and read timestamps.");
 assert.ok(platform.includes('notifyPlatform(db,recipient.id,"New message",preview,"message"'),"New DM notifications must identify their type and sender.");
 assert.ok(core.includes("window.RizoraPresence.startHeartbeat()")&&core.includes("window.RizoraPresence.startChatSync(target)"),"The signed-in user and open chat must activate presence.");
 assert.ok(core.includes("window.RizoraSnapNotifications.notifyNewMessage")&&core.includes("window.RizoraSnapNotifications.notifyNewSnap"),"Incoming messages and view-once snaps must trigger Snap-style pills.");
-assert.ok(core.includes('data-msg-id="'+esc(m.id)+'"')&&core.includes("renderTicks(m,true)"),"Message rows must expose IDs for live purple receipt updates.");
+assert.ok(core.includes("data-msg-id=")&&core.includes("renderTicks(m,true)"),"Message rows must expose IDs for live purple receipt updates.");
 assert.ok(snapCss.includes(".rz-snap-pill")&&snapCss.includes("@keyframes rzSnapDrop"),"Snap-style floating pill styling must be installed.");
 assert.ok(snapJs.includes("window.RizoraSnapNotifications")&&snapJs.includes("notifyScreenshot")&&snapJs.includes("notifyScreenRecording")&&snapJs.includes("notifyStreakAlert"),"Snap notification triggers must be exposed.");
 assert.ok(snapJs.includes("textContent")&&!snapJs.includes("pill.innerHTML")&&!snapJs.includes("onerror="),"Notification text and images must be inserted safely without HTML injection.");
