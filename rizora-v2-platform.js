@@ -11,6 +11,7 @@ function ensurePlatform(db) {
   db.rzV2.communityPosts = db.rzV2.communityPosts || [];
   db.rzV2.messages = db.rzV2.messages || [];
   db.rzV2.chatStreaks = db.rzV2.chatStreaks || {};
+  db.rzV2.chatTyping = db.rzV2.chatTyping || {};
   db.rzV2.viewOnceTokens = db.rzV2.viewOnceTokens || {};
   db.rzV2.opportunities = db.rzV2.opportunities || [];
   db.rzV2.opportunityApplications = db.rzV2.opportunityApplications || [];
@@ -33,9 +34,12 @@ function currentProfile(db,user){
   var p=db.creatorProfiles[user.id]||{};
   return {id:user.id,username:user.username,displayName:user.displayName||user.username,publicUsername:user.publicUsername||user.username,avatarUrl:p.avatarUrl||user.avatarUrl||"",bio:p.bio||user.bio||"",verified:user.verified===true||user.verificationStatus==="verified"};
 }
-function notifyPlatform(db,userId,title,message){
+function notifyPlatform(db,userId,title,message,type,metadata){
   db.notifications=db.notifications||[];
-  db.notifications.push({id:"notif_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),userId:userId,title:title,message:message,type:"platform",read:false,createdAt:new Date().toISOString()});
+  db.notifications.push(Object.assign({},metadata||{}, {
+    id:"notif_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+    userId:userId,title:title,message:message,type:type||"platform",read:false,createdAt:new Date().toISOString()
+  }));
 }
 function chatStreakKey(a,b){return [String(a),String(b)].sort().join(":");}
 function utcDayDistance(from,to){
@@ -141,6 +145,11 @@ async function handleRizoraPlatform(ctx){
 
   if(path==="/api/v2/messages"&&method==="GET"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
+    var now=new Date().toISOString(),deliveryChanged=false;
+    db.rzV2.messages.forEach(function(message){
+      if(message.toUserId===user.id&&!message.deliveredAt){message.deliveredAt=now;deliveryChanged=true;}
+    });
+    if(deliveryChanged)ctx.saveDB(db);
     var map={};
     db.rzV2.messages.filter(function(m){return m.fromUserId===user.id||m.toUserId===user.id;}).forEach(function(m){
       var other=m.fromUserId===user.id?m.toUserId:m.fromUserId;
@@ -149,6 +158,43 @@ async function handleRizoraPlatform(ctx){
     });
     var conversations=Object.keys(map).map(function(id){var target=db.users.find(function(u){return u.id===id;});return target?Object.assign(map[id],{user:currentProfile(db,target)}):null;}).filter(Boolean).sort(function(a,b){return new Date(b.lastAt)-new Date(a.lastAt);});
     ctx.sendJSON(res,200,{success:true,conversations:conversations});return true;
+  }
+
+  if(path==="/api/v2/presence/heartbeat"&&method==="POST"){
+    if(!user||!activePlatformUser(user)){ctx.sendError(res,401,"Authentication required.");return true;}
+    user.lastActiveAt=new Date().toISOString();
+    user.isOnline=true;
+    ctx.saveDB(db);
+    ctx.sendJSON(res,200,{success:true,lastActiveAt:user.lastActiveAt});
+    return true;
+  }
+
+  var presenceRoute=path.match(/^\\/api\\/v2\\/presence\\/([^/]+)$/);
+  if(presenceRoute&&method==="GET"){
+    if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
+    var presenceTarget=db.users.find(function(candidate){
+      return candidate.id===presenceRoute[1]||String(candidate.username||"").toLowerCase()===presenceRoute[1].toLowerCase()||String(candidate.publicUsername||"").toLowerCase()===presenceRoute[1].toLowerCase();
+    });
+    if(!presenceTarget){ctx.sendError(res,404,"Creator not found.");return true;}
+    var typingState=db.rzV2.chatTyping[presenceTarget.id]||null;
+    var typingAge=typingState?Date.now()-Date.parse(typingState.updatedAt||""):Infinity;
+    var otherUserIsTyping=!!(typingState&&typingState.active===true&&typingState.conversationId===user.id&&typingAge>=0&&typingAge<5000);
+    var receipts=db.rzV2.messages.filter(function(message){return message.fromUserId===user.id&&message.toUserId===presenceTarget.id;}).slice(-200).map(function(message){return {id:message.id,delivered:!!(message.deliveredAt||message.read===true),read:message.read===true};});
+    ctx.sendJSON(res,200,{success:true,lastActiveAt:presenceTarget.lastActiveAt||null,otherUserIsTyping:otherUserIsTyping,messages:receipts});
+    return true;
+  }
+
+  var typingRoute=path.match(/^\\/api\\/v2\\/messages\\/([^/]+)\\/typing$/);
+  if(typingRoute&&method==="POST"){
+    if(!user||!activePlatformUser(user)){ctx.sendError(res,403,"Authentication required.");return true;}
+    var typingTarget=db.users.find(function(candidate){return candidate.id===typingRoute[1]||String(candidate.username||"").toLowerCase()===typingRoute[1].toLowerCase()||String(candidate.publicUsername||"").toLowerCase()===typingRoute[1].toLowerCase();});
+    if(!typingTarget||typingTarget.id===user.id){ctx.sendError(res,404,"Creator not found.");return true;}
+    var typingBody;
+    try{typingBody=await readBodyPlatform(req);}catch(error){ctx.sendError(res,400,error.message);return true;}
+    db.rzV2.chatTyping[user.id]={conversationId:typingTarget.id,active:typingBody.active===true,updatedAt:new Date().toISOString()};
+    ctx.saveDB(db);
+    ctx.sendJSON(res,200,{success:true,active:typingBody.active===true});
+    return true;
   }
 
   var viewOnceRoute=path.match(/^\/api\/v2\/messages\/([^/]+)\/([^/]+)\/(open|close)$/);
@@ -205,7 +251,14 @@ async function handleRizoraPlatform(ctx){
         String(u.publicUsername||"").toLowerCase()===thread[1].toLowerCase();
     });
     if(!otherUser){ctx.sendError(res,404,"Creator not found.");return true;}
-    db.rzV2.messages.forEach(function(m){if(m.fromUserId===otherUser.id&&m.toUserId===user.id)m.read=true;});ctx.saveDB(db);
+    var readAt=new Date().toISOString(),readChanged=false;
+    db.rzV2.messages.forEach(function(m){
+      if(m.fromUserId===otherUser.id&&m.toUserId===user.id){
+        if(!m.deliveredAt){m.deliveredAt=readAt;readChanged=true;}
+        if(m.read!==true){m.read=true;m.readAt=readAt;readChanged=true;}
+      }
+    });
+    if(readChanged)ctx.saveDB(db);
     var conversationKey=chatStreakKey(user.id,otherUser.id),streak=chatStreakSnapshot(db.rzV2.chatStreaks[conversationKey]||{},new Date().toISOString().slice(0,10));
     var threadMessages=db.rzV2.messages.filter(function(m){return (m.fromUserId===user.id&&m.toUserId===otherUser.id)||(m.fromUserId===otherUser.id&&m.toUserId===user.id);}).slice(-200).map(function(message){
       var safe=Object.assign({},message);
@@ -253,7 +306,10 @@ async function handleRizoraPlatform(ctx){
     }
     db.rzV2.messages.push({id:"msg_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fromUserId:user.id,toUserId:recipient.id,text:mt,mediaUrl:attachedMedia?attachedMedia.url:"",mediaId:attachedMedia?attachedMedia.id:"",mimeType:attachedMedia?attachedMedia.mimeType:"",messageType:messageType,replyTo:replyMessage?replyMessage.id:null,isViewOnce:isViewOnce,viewOnceOpenedAt:null,viewOnceClosedAt:null,viewOnceTokenKey:null,read:false,createdAt:new Date().toISOString()});
     var streak=recordChatStreak(db,user.id,recipient.id);
-    notifyPlatform(db,recipient.id,"New message","@"+user.username+" sent you a message.");ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,streak:streak});return true;
+    var senderProfile=currentProfile(db,user);
+    var preview=isViewOnce?(messageType==="video"?"Sent you a video Snap":"Sent you a photo Snap"):messageType==="voice"?"Sent you a voice message":messageType==="image"?"Sent you a photo":messageType==="video"?"Sent you a video":messageType==="file"?"Sent you an attachment":mt.slice(0,120);
+    notifyPlatform(db,recipient.id,"New message",preview,"message",{senderId:user.id,senderUsername:user.publicUsername||user.username,senderDisplayName:senderProfile.displayName,senderAvatarUrl:senderProfile.avatarUrl});
+    ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,streak:streak});return true;
   }
 
   if(path==="/api/v2/opportunities"&&method==="GET"){
