@@ -1,0 +1,22 @@
+/* RIZORA presence, typing and delivery/read ticks. */
+.rz-presence-wrap{position:relative;display:inline-flex;flex:0 0 auto}
+.rz-presence-dot{position:absolute;right:1px;bottom:1px;width:10px;height:10px;border-radius:50%;border:2px solid var(--rzt-card,#17131e);background:#64748b;z-index:2;transition:background .25s ease,box-shadow .25s ease}
+.rz-presence-dot.online{background:#10b981;box-shadow:0 0 8px rgba(16,185,129,.65);animation:rzPulseGreen 2.2s infinite ease-in-out}
+@keyframes rzPulseGreen{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(16,185,129,.45)}50%{transform:scale(1.12);box-shadow:0 0 0 4px rgba(16,185,129,0)}}
+.rz-chat-person{min-width:0;flex:1;display:flex;flex-direction:column}
+.rz-chat-person h3{margin:0;font-size:15px;font-weight:700;color:var(--rzt-text,#fff);line-height:1.25}
+.rz-chat-status{display:flex;align-items:center;gap:5px;min-height:15px;margin-top:2px;color:var(--rzt-muted,#9690a1);font-size:12px;font-weight:500;transition:color .25s ease}
+.rz-chat-status.is-active{color:#10b981;font-weight:650}
+.rz-chat-status.is-typing{color:#b56cff;font-weight:650;font-style:italic}
+.rz-typing-dots{display:inline-flex;align-items:center;gap:2px;margin-left:2px}
+.rz-typing-dots span{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.4;animation:rzWave 1.2s infinite ease-in-out}
+.rz-typing-dots span:nth-child(2){animation-delay:.2s}
+.rz-typing-dots span:nth-child(3){animation-delay:.4s}
+@keyframes rzWave{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+.rz-message-meta{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:11px;color:rgba(255,255,255,.55)}
+.rz-ticks{display:inline-flex;align-items:center;line-height:1;vertical-align:middle;font-weight:800;letter-spacing:-1.5px;font-size:13px;transition:color .2s ease,text-shadow .2s ease}
+.rz-ticks.sent{color:#92909b}
+.rz-ticks.delivered{color:#aaa6b2}
+.rz-ticks.read{color:#b56cff!important;text-shadow:0 0 7px rgba(181,108,255,.5)}
+.rz-chat-title .rz-presence-wrap>img{display:block}
+@media(prefers-reduced-motion:reduce){.rz-presence-dot.online,.rz-typing-dots span{animation:none!important}}
