@@ -13,8 +13,11 @@ const playerCss=read("rizora-v2-player-responsive.css");
 const landingCss=read("rizora-v2-landing-mobile.css");
 const index=read("index.html");
 const sw=read("service-worker.js");
+const server=read("server.js");
 
 assert.ok(player.includes("/api/music/search"),"Keep the read-only streaming endpoint wired to the player.");
+assert.match(server,/if \(!\(providerAuthEnabled && user\.supabaseId && supabaseAuthCaptchaEnabled\)\) \{\s*try \{\s*await verifyTurnstile\(body\.turnstileToken, getRequestIP\(req\)\);/,"Password login must verify the single-use Cloudflare token directly unless Supabase CAPTCHA is explicitly enabled for the same widget.");
+assert.match(server,/signInWithPassword\(providerIdentity, password, supabaseAuthCaptchaEnabled \? body\.turnstileToken : undefined\)/,"Do not forward Cloudflare's single-use token to Supabase when Supabase CAPTCHA is disabled.");
 assert.ok(player.includes("function trackAttributionHtml")&&player.includes("providerTrackUrl")&&player.includes("copyrightNotice")&&player.includes("licenseLabel"),"Track credits, source backlinks and licence details must remain available.");
 assert.ok(player.includes('<details class="rzp-track-credit"><summary>Credits &amp; licensing</summary>')&&player.includes("var license=trackAttributionHtml(track)"),"Credits must be tucked into a collapsed disclosure in track details, not displayed in the normal player.");
 assert.doesNotMatch(player.slice(player.indexOf("function renderTracks"),player.indexOf("function shuffleArray")),/trackAttributionHtml\(track\)/,"Search results and queue rows must not show provider or licence attribution inline.");
