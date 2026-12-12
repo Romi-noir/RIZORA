@@ -237,9 +237,8 @@ async function searchAudius(query) {
   return rows.slice(0, 20).filter(item =>
     item && item.id &&
     audiusTrackIsStreamable(item, apiKey) &&
-    safeProviderUrl(item.permalink, "audius.co") &&
-    audiusLicenseDetails(item) &&
-    audiusCopyrightNotice(item)
+    safeAudiusUrl(item.permalink) &&
+    audiusTrackHasRequiredCredits(item, audiusLicenseDetails(item))
   ).map(item => {
     const artwork = item.artwork && typeof item.artwork === "object"
       ? (item.artwork["480x480"] || item.artwork["150x150"] || item.artwork["1000x1000"])
@@ -264,8 +263,11 @@ async function searchAudius(query) {
       licenseLabel: license.label,
       copyrightNotice: copyrightNotice,
       providerName: "Audius",
-      providerTrackUrl: safeProviderUrl(item.permalink, "audius.co"),
-      artistProfileUrl: safeProviderUrl(item.user && item.user.permalink, "audius.co"),
+      providerTrackUrl: safeAudiusUrl(item.permalink),
+      artistProfileUrl: safeAudiusUrl(item.user && item.user.permalink)
+        || (/^[A-Za-z0-9._-]+$/.test(clean(item.user && item.user.handle, 80))
+          ? "https://audius.co/" + encodeURIComponent(clean(item.user.handle, 80))
+          : ""),
       duration: durationLabel(duration),
       genre: clean(item.genre, 80),
       source: "external"
