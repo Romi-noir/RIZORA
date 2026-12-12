@@ -35,7 +35,7 @@ assert.match(index, /rizora-owner-command-center\.css/);
 assert.match(index, /rizora-owner-command-center\.js/);
 assert.match(command, /api\("\/api\/v2\/ads\?admin=1"\)/);
 assert.match(command, /\/api\/v2\/admin\/users\//);
-assert.match(command, /\/api\/superadmin\/verification\/grant/);
+assert.match(command, /\\/api\\/superadmin\\/verification\\/action/);
 assert.match(command, /\/api\/superadmin\/dashboard/);
 assert.match(styles, /\.rz-cmd-suite/);
 
