@@ -1082,30 +1082,15 @@ function officialView(){
   return card("OFFICIAL","<h2>Verified RIZORA identities</h2><p class='rz-muted'>Official platform and verified creator profiles.</p><div class='rz-feed'>"+rows+"</div>");
 }
 function adminView(){
-  if(!state.user||state.user.role!=="super_admin")return card("ACCESS","<h2>Super Admin</h2><p class='rz-muted'>This area is only available to super admins.</p>");
-  var a=state.admin&&state.admin.stats||{};
-  var users=(state.admin&&state.admin.users)||[];
-  var rows=users.slice().reverse().slice(0,20).map(function(u){
-    var action=u.status==="active"?"":"<button class='rz-btn' data-recover='"+esc(u.id)+"'>Recover</button>",badgeOptions=[["","Automatic"],["early","Purple · early member"],["premium","Blue · Premium"],["premium_plus","Black · Premium+"]].map(function(option){return '<option value="'+option[0]+'" '+(String(u.verificationBadgeType||"")===option[0]?"selected":"")+'>'+option[1]+'</option>';}).join("");
-    return '<div class="rz-card rz-admin-user"><strong>'+esc(u.displayName||u.username)+'</strong><div class="rz-mini">@'+esc(u.username)+' · '+esc(u.status||"active")+' · '+esc(u.role||"user")+'</div><div class="rz-admin-badge-controls"><label>Profile badge<select class="rz-input" data-badge-select aria-label="Profile badge for '+esc(u.username)+'">'+badgeOptions+'</select></label><button type="button" class="rz-btn" data-badge-user="'+esc(u.id)+'">Assign badge</button>'+action+'</div></div>';
-  }).join("");
-  if(!rows)rows="<div class='rz-empty'>No users returned.</div>";
-  var pending=(state.adminVerification||[]).filter(function(r){return r.status==="pending";}).map(function(r){
-    var requestId=r.id||"";
-    return '<div class="rz-card"><strong>'+esc((r.user&&r.user.displayName)||"Creator")+'</strong><div class="rz-mini">@'+esc((r.user&&r.user.username)||"unknown")+'</div><button class="rz-btn primary" data-grant="'+esc(requestId)+'">Grant verification</button></div>';
-  }).join("");
-  if(!pending)pending="<div class='rz-empty'>No pending verification requests.</div>";
-  var socialReviews=(state.adminSocialReviews||[]).map(function(r){var proof=r.proofMedia&&r.proofMedia.url?'<a class="rz-btn" href="'+esc(r.proofMedia.url)+'" target="_blank" rel="noopener noreferrer">Open screenshot</a><img class="rz-review-proof" src="'+esc(r.proofMedia.url)+'" alt="Submitted task proof">':'<p class="rz-error">Screenshot file is unavailable.</p>';return '<article class="rz-card"><strong>'+esc(r.taskTitle||"Social mission")+'</strong><div class="rz-mini">'+esc(r.user&&r.user.displayName||r.user&&r.user.username||"Creator")+' · +'+Number(r.reward||0)+' points · '+new Date(r.createdAt).toLocaleString()+'</div>'+proof+'<div class="rz-actions"><button type="button" class="rz-btn primary" data-social-review="'+esc(r.id)+'" data-decision="approve">Approve reward</button><button type="button" class="rz-btn" data-social-review="'+esc(r.id)+'" data-decision="reject">Request clearer proof</button></div></article>';}).join("");
-  if(!socialReviews)socialReviews="<div class='rz-empty'>No task proofs are waiting for review.</div>";
-  var recentUpdates=(state.updates||[]).slice(0,8).map(function(item){var media=item.mediaUrl?'<a class="rz-btn" href="'+esc(normalizeMediaUrl(item.mediaUrl))+'" target="_blank" rel="noopener noreferrer">Open attachment</a>':'';return '<div class="rz-suite-history-row"><strong>'+esc(item.title)+'</strong><span>'+esc(item.message||"")+'</span><time>'+esc(postTime(item.createdAt))+'</time>'+media+'</div>';}).join("")||'<div class="rz-empty">No updates published yet.</div>';
-  return '<div class="rz-grid"><div class="rz-card rz-span-12"><div class="rz-kicker">SUPER ADMIN COMMAND CENTER</div><h2>RIZORA control surface</h2><p class="rz-muted">Live platform data, verification, profile badges and account recovery. Profile badges do not change plan access.</p></div>'+
-    '<div class="rz-card rz-span-4"><div class="rz-kicker">TOTAL USERS</div><div class="rz-stat">'+Number(a.totalUsers||users.length||0)+'</div></div>'+
-    '<div class="rz-card rz-span-4"><div class="rz-kicker">REFERRALS</div><div class="rz-stat">'+Number(a.totalReferrals||((state.admin&&state.admin.referrals)||[]).length||0)+'</div></div>'+
-    '<div class="rz-card rz-span-4"><div class="rz-kicker">AUDIT LOGS</div><div class="rz-stat">'+Number(((state.admin&&state.admin.audit)||[]).length||0)+'</div></div>'+
-    '<div class="rz-card rz-span-12"><div class="rz-section-title"><h3>Task proof review</h3><span class="rz-mini">Rewards stay on hold until a reviewer approves the screenshot.</span></div><div class="rz-feed">'+socialReviews+'</div></div>'+
-    '<div class="rz-card rz-span-6"><div class="rz-section-title"><h3>Verification queue</h3><button id="adminRefresh" class="rz-btn">Refresh</button></div><div class="rz-feed">'+pending+'</div></div>'+
-    '<div class="rz-card rz-span-6"><div class="rz-section-title"><h3>Recent users</h3></div><div class="rz-feed">'+rows+'</div></div>'+
-    '<div class="rz-card rz-span-12"><div class="rz-kicker">PUBLISH TO EVERY HOME</div><h3>RIZORA updates</h3><p class="rz-muted">Share platform news with text, an image, or a video. Published updates appear on Home and in users’ notification inboxes.</p><form id="rzPlatformUpdateForm" class="rz-platform-update-form"><label>Title<input class="rz-input" name="title" maxlength="140" required></label><label>Message<textarea class="rz-textarea" name="message" maxlength="3000" placeholder="Write an update"></textarea></label><label>Image or video<input id="rzPlatformUpdateFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"></label><small id="rzPlatformUpdateStatus" class="rz-mini" role="status" aria-live="polite"></small><button class="rz-btn primary" type="submit">Publish update</button></form><h4>Recent updates</h4><div class="rz-feed">'+recentUpdates+'</div></div></div>';
+  if(!state.user||state.user.role!=="super_admin"){
+    return card("ACCESS","<h2>Super Admin</h2><p class='rz-muted'>This area is reserved for authorised RIZORA owners.</p>");
+  }
+  setTimeout(function(){
+    if(window.RizoraOwnerCommandCenter&&typeof window.RizoraOwnerCommandCenter.mount==="function"){
+      window.RizoraOwnerCommandCenter.mount("#rzAdminRootMount");
+    }
+  },0);
+  return '<div id="rzAdminRootMount" aria-live="polite"><div class="rz-cmd-empty">Loading owner command center…</div></div>';
 }
 
 
@@ -1436,7 +1421,7 @@ async function load(){
     try{var lives=await api("/api/v2/live/discover");state.live=Array.isArray(lives.lives)?lives.lives:[];state.liveError="";}catch(e){state.live=[];state.liveError=e.message||"Unable to load live rooms.";}
   }
   try{if(state.view==="official"){var of=await api("/api/official/profiles");state.official=of.profiles||[];}}catch(e){}
-  try{if(state.view==="admin"&&state.user.role==="super_admin"){state.admin=await api("/api/superadmin/dashboard");}}catch(e){} try{if(state.view==="admin"&&state.user.role==="super_admin"){var vr=await api("/api/superadmin/verification/requests");state.adminVerification=vr.requests||[];}}catch(e){} try{if(state.view==="admin"&&state.user.role==="super_admin"){var sr=await api("/api/social/tasks/review-queue");state.adminSocialReviews=sr.reviews||[];}}catch(e){state.adminSocialReviews=[];}
+  try{if(state.view==="admin"&&state.user.role==="super_admin"){state.admin=await api("/api/superadmin/dashboard");}}catch(e){} try{if(state.view==="admin"&&state.user.role==="super_admin"){var vr=await api("/api/superadmin/verification");state.adminVerification=vr.requests||[];}}catch(e){} try{if(state.view==="admin"&&state.user.role==="super_admin"){var sr=await api("/api/social/tasks/review-queue");state.adminSocialReviews=sr.reviews||[];}}catch(e){state.adminSocialReviews=[];}
   shell();
   return true;
 }

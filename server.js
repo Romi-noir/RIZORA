@@ -33,6 +33,7 @@ const {
   verifyAuthOtp,
   verifyTurnstile,
   updateSupabasePassword,
+  updateSupabaseUserPasswordById,
   signInWithPassword,
   signInWithIdToken,
   createLegacySupabaseUser,
@@ -739,6 +740,8 @@ function safeUser(user) {
     accountType:
       user.accountType || null,
 
+    warningCount: Number(user.warningCount || 0),
+    lastWarningAt: user.lastWarningAt || null,
     twoFactorEnabled:
       user.twoFactorEnabled === true
   };
@@ -2705,6 +2708,7 @@ const PUBLIC_ROOT_FILES = new Set([
   "rizora-v2-community-fixes.js",
   "rizora-3d-showcase.js",
   "rizora-v2-tagging.js",
+  "rizora-owner-command-center.css", "rizora-owner-command-center.js",
   "rizora-v2.css", "rizora-v2.js", "rizora-v2-ads-ui.js", "rizora-v2-business.css", "rizora-v2-business-ui.js",
   "rizora-v2-comments.css", "rizora-v2-comments-ui.js", "rizora-v2-downloads.css", "rizora-v2-downloads.js",
   "rizora-v2-enterprise.css", "rizora-v2-enterprise-ui.js", "rizora-v2-events.css", "rizora-v2-events-ui.js",
@@ -5273,6 +5277,7 @@ if(
           normalizeUsername(
             item.username
           ) === identifier ||
+          normalizeUsername(item.publicUsername) === identifier ||
           normalizeEmail(
             item.email
           ) === identifier ||
@@ -5353,6 +5358,26 @@ if(
           if (!error.providerStatus || ![400, 401, 422].includes(error.providerStatus)) {
             sendError(res, error.status || 502, "Supabase sign-in is temporarily unavailable. Try a verification code instead.");
             return;
+          }
+          // A legacy RIZORA password may be valid even when the linked Supabase
+          // password was never migrated. Verify the old hash before allowing the
+          // internal session, then update Supabase through its admin API where
+          // service-role access is configured. Provider outages never use this path.
+          const legacyPasswordValid = await verifyPassword(password, user.passwordHash);
+          if (legacyPasswordValid) {
+            validPassword = true;
+            user.authLinkPending = true;
+            audit(db, "legacy_password_login_fallback", user, { provider: "supabase" });
+            try {
+              await updateSupabaseUserPasswordById(user.supabaseId, password, authContactForUser(user));
+              user.authLinkPending = false;
+              audit(db, "legacy_password_migrated_to_supabase", user, { provider: "supabase" });
+            } catch (migrationError) {
+              audit(db, "legacy_password_migration_deferred", user, {
+                provider: "supabase",
+                providerStatus: Number(migrationError.providerStatus || 0) || null
+              });
+            }
           }
         }
       } else {
