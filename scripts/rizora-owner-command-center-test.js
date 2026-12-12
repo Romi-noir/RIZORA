@@ -20,7 +20,9 @@ assert.match(server, /!\[400, 401, 422\]\.includes\(error\.providerStatus\)/);
 assert.match(server, /verifyPassword\(password, user\.passwordHash\)/);
 assert.match(server, /legacy_password_login_fallback/);
 assert.match(server, /normalizeUsername\(item\.publicUsername\) === identifier/);
-assert.match(integrations, /supabaseAuthRequest\("\/admin\/users\/".*method: "PUT", admin: true/);
+assert.match(integrations, /method: "GET", admin: true/);
+assert.match(integrations, /authProviderIdentityMatchesUser\(providerUser, identity\)/);
+assert.match(integrations, /method: "PUT", admin: true/);
 
 assert.match(backend, /path==="\/api\/v2\/ads"/);
 assert.match(backend, /if\(adminAds&&!ctx\.isSuperAdmin\(user\)\)/);
