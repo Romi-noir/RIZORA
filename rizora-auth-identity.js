@@ -11,4 +11,15 @@ function authContactForUser(user) {
   return null;
 }
 
-module.exports = { authContactForUser };
+function authProviderIdentityMatchesUser(providerUser, identity) {
+  if (!providerUser || !identity) return false;
+  if (identity.email) {
+    return String(providerUser.email || "").trim().toLowerCase() === String(identity.email).trim().toLowerCase();
+  }
+  if (identity.phone) {
+    return String(providerUser.phone || "").trim() === String(identity.phone).trim();
+  }
+  return false;
+}
+
+module.exports = { authContactForUser, authProviderIdentityMatchesUser };
