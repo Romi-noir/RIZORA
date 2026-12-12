@@ -31,9 +31,15 @@ function cleanLyrics(value, max) {
 
 function safeHttpUrl(value) {
   const text = String(value || "").trim();
-  return /^https?:\/\//i.test(text) ? text : "";
+  if (!text) return "";
+  try {
+    const parsed = new URL(text);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return "";
+    return parsed.toString();
+  } catch (_) {
+    return "";
+  }
 }
-
 function safeProviderUrl(value, domains) {
   const text = safeHttpUrl(value);
   if (!text) return "";
