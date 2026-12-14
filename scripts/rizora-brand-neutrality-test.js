@@ -39,6 +39,7 @@ assert.ok(handles.includes("https://www.instagram.com/rizora.hq") &&
   "The official RIZORA handles remain available.");
 assert.ok(!handles.includes("@rizora.com.ng"), "The stale Instagram handle is not displayed.");
 
+assert.doesNotMatch(musicUi, /ACE-Step|ACE_STEP_API_URL/i, "Studio UI must not expose provider branding or configuration keys.");
 assert.doesNotMatch(studioPage, /Audius tracks/i,
   "RIZORA PLAY search copy must remain provider-neutral.");
 for (const oldLabel of [
