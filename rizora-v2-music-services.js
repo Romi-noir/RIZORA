@@ -614,7 +614,7 @@ async function handleRizoraMusicServices(ctx) {
   if (path === "/api/music/jamendo/search") return handleSearch(ctx, url, "jamendo");
   if (path === "/api/music/audius/search" || path === "/api/music/audius/search-unified") return handleSearch(ctx, url, "audius");
 
-  if (path === "/api/music/audius/trending") {
+  if (path === "/api/music/trending") {
     const time = clean(url.searchParams.get("time") || "week", 12);
     const genre = clean(url.searchParams.get("genre"), 80);
     if (!["week", "month", "year", "allTime"].includes(time)) {
