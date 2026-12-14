@@ -382,7 +382,8 @@ window.RIZORA_CSRF_HEADERS=async function(extra){var h=Object.assign({},extra||{
 window.RIZORA_GOTO=function(view){state.view=String(view||"home");if(state.view==="flow")state.view="discover";shell();load();};
 
 function landing(){
-  if(document.body){document.body.classList.remove("rz-public-music-open","rz-auth-page");}
+  if(document.body){document.body.classList.remove("rz-public-music-open","rz-auth-page","rz-app-open");}
+  if(document.documentElement)document.documentElement.classList.remove("rz-app-open");
   document.body.innerHTML='<div class="rz-public-shell" id="rzPublicLanding"><header class="rz-public-nav rz-shell"><button class="rz-public-brand" id="publicBrand" type="button"><img src="/rizora-mark.webp" alt="RIZORA"><span><strong>RIZORA</strong><small>CREATOR OS</small></span></button><div class="rz-public-nav-actions"><span class="rz-public-status"><i></i> Built for creators</span><button id="landingLogin" class="rz-btn">Log in</button><button id="landingSignup" class="rz-btn primary">Start creating</button></div></header><main><section class="rz-public-hero rz-shell"><div class="rz-public-copy"><div class="rz-kicker">RIZORA / CREATOR OS</div><h1>Build your <em>creative world</em> in one place.</h1><p>Publish, grow, think, share and connect from one calm workspace designed around your momentum.</p><div id="rzPublicCarousel" class="rz-public-carousel" role="region" aria-roledescription="carousel" aria-label="Explore RIZORA features"><div class="rz-public-slide-card"><span id="rzPublicSlideIcon" class="rz-public-slide-icon" aria-hidden="true">✦</span><span id="rzPublicSlideEyebrow" class="rz-public-slide-eyebrow">NOIR ®</span><h2 id="rzPublicSlideTitle">Ideas into action</h2><p id="rzPublicSlideCopy">An AI creative partner for your next idea, image, voice or video.</p></div><div class="rz-public-slide-footer"><div id="rzPublicSlideDots" class="rz-public-slide-dots" role="tablist" aria-label="Feature slides"></div><div class="rz-public-slide-controls"><button type="button" id="rzPublicSlideBack" aria-label="Previous feature">Back</button><button type="button" id="rzPublicSlideSkip">Skip</button><button type="button" id="rzPublicSlideNext" aria-label="Next feature">Next</button></div></div><span id="rzPublicSlideLive" class="rz-sr-only" aria-live="polite"></span></div><div class="rz-actions rz-public-actions"><button id="landingSignupHero" class="rz-btn primary">Start creating <span aria-hidden="true">&rarr;</span></button><button id="landingMusicHero" class="rz-btn">Listen to music</button></div><div class="rz-public-proof"><span><b>AI</b><small>ideas & strategy</small></span><span><b>MUSIC</b><small>make & release</small></span><span><b>GROWTH</b><small>missions & analytics</small></span><span><b>COMMUNITY</b><small>people & live</small></span></div></div><div class="rz-public-stage"><div class="rz-stage-glow"></div><div class="rz-stage-orbit rz-stage-orbit-a"></div><div class="rz-stage-orbit rz-stage-orbit-b"></div><div class="rz-stage-window"><div class="rz-stage-window-top"><span class="rz-stage-dot"></span><span class="rz-stage-dot"></span><span class="rz-stage-dot"></span><span class="rz-stage-window-label">RIZORA COMMAND CENTER</span></div><div class="rz-stage-window-body"><div class="rz-stage-greeting"><div><span class="rz-kicker">TODAY</span><strong>Move one idea forward.</strong></div><span class="rz-stage-live">CREATOR HOME</span></div><div class="rz-stage-focus"><div class="rz-stage-focus-icon">✦</div><div><strong>Creator focus</strong><span>Turn your next thought into a release, post or plan.</span></div><button class="rz-stage-mini-button" id="landingInstall" type="button">Install</button></div><div class="rz-stage-cards"><div><span>NOIR ®</span><strong>Ready when you are.</strong><small>Ideas · hooks · strategy</small></div><div><span>MUSIC STUDIO</span><strong>Make it move.</strong><small>Tracks · voice · audio</small></div><div><span>GROWTH</span><strong>Build momentum</strong><small>Missions · analytics · boosts</small></div></div></div></div></div></section><section id="rzShowcase" class="rz-showcase-section" style="display:none!important" aria-label="RIZORA Creator Growth feature showcase"><header class="rz-showcase-nav"><div class="rz-showcase-brand"><span class="rz-showcase-dot" aria-hidden="true"></span><span>RIZORA / CREATOR OS</span></div><div class="rz-showcase-actions"><button type="button" id="rzShowcaseLogin" class="rz-pill-btn">Log in</button><button type="button" id="rzShowcaseSignup" class="rz-pill-btn rz-pill-primary">Launch Studio <span aria-hidden="true">→</span></button></div></header><div class="rz-showcase-sticky"><div class="rz-showcase-scene" aria-hidden="true"><div class="rz-3d-rig" id="rz3dRig"><div class="rz-device-slab rz-slab-left" id="rzSlabA"><div class="rz-screen-content rz-screen-core active" id="rzScreenCore"><div class="rz-showcase-mark-wrap"><img data-rz-showcase-logo alt="" class="rz-3d-mark"><span class="rz-mark-fallback">R</span></div><span class="rz-screen-meta">RIZORA CREATOR OS</span><div class="rz-screen-tags"><span>HOME</span><span>DISCOVER</span><span>MESSAGES</span><span>LIVE</span></div></div><div class="rz-slab-glare"></div></div><div class="rz-device-hinge"><span class="rz-hinge-accent"></span></div><div class="rz-device-slab rz-slab-right" id="rzSlabB"><div class="rz-screen-content rz-screen-daw" id="rzScreenDAW"><div class="rz-daw-bars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="rz-screen-tags"><span>TRACKS</span><span>VOICE</span><span>EDIT</span></div><span class="rz-screen-label">MUSIC STUDIO · AUDIO TOOLS</span></div><div class="rz-screen-content rz-screen-noir" id="rzScreenNoir"><span class="rz-noir-orbit"></span><span class="rz-noir-pulse"></span><div class="rz-screen-tags"><span>CHAT</span><span>DOCUMENTS</span><span>VOICE</span></div><span class="rz-screen-label">NOIR ® AI · CREATOR TOOLS</span></div><div class="rz-screen-content rz-screen-growth" id="rzScreenGrowth"><strong class="rz-growth-metric">GROWTH</strong><span class="rz-growth-track"><span></span></span><div class="rz-screen-tags"><span>MISSIONS</span><span>ANALYTICS</span><span>REFERRALS</span><span>BOOSTS</span></div><span class="rz-screen-label">CREATOR GROWTH TOOLS</span></div><div class="rz-slab-glare"></div></div></div></div><div class="rz-showcase-copy-stage"><article class="rz-step-copy active" data-step="0"><span class="rz-badge">01 / CREATOR HOME</span><h2>Your creator identity and community, together.</h2><p>Manage your profile, publish posts, browse Discover, follow creators, and open messages and live rooms from the RIZORA workspace.</p></article><article class="rz-step-copy" data-step="1"><span class="rz-badge">02 / MUSIC STUDIO</span><h2>Make and shape your sound.</h2><p>Use RIZORA Studio for music creation, voice tools, audio editing and release preparation.</p></article><article class="rz-step-copy" data-step="2"><span class="rz-badge">03 / NOIR ® AI</span><h2>Think, plan and create with NOIR.</h2><p>Chat with your AI copilot, work with text and document context, and use creator-focused prompts and voice tools.</p></article><article class="rz-step-copy" data-step="3"><span class="rz-badge">04 / CREATOR GROWTH</span><h2>See your progress and keep moving.</h2><p>Complete growth missions, review analytics, manage referrals and explore creator boosts from one place.</p></article></div><div class="rz-showcase-scroll"><span class="rz-scroll-dot" aria-hidden="true"></span><span id="rzScrollLabel">SCROLL TO EXPLORE</span></div><span class="rz-showcase-stage-count" id="rzShowcaseStageCount">01 / 04</span></div></section><section class="rz-public-feature-section rz-shell"><div class="rz-public-section-heading"><div><div class="rz-kicker">ONE WORKSPACE</div><h2>Everything your next chapter needs.</h2></div><p>Every feature has a place, every place has a purpose, and the whole system keeps your creative energy moving.</p></div><div class="rz-public-feature-grid"><button class="rz-public-feature rz-public-feature-ai" data-public-action="ai"><span class="rz-public-feature-number">01</span><strong>Think with NOIR ®</strong><small>Get creator-aware ideas, hooks, content direction, analysis and voice playback without losing your own point of view.</small><b>Open intelligence <span aria-hidden="true">&rarr;</span></b></button><button class="rz-public-feature rz-public-feature-music" data-public-action="music"><span class="rz-public-feature-number">02</span><strong>Make and release music</strong><small>Create music and voiceovers, polish audio, and prepare release drafts in one workspace.</small><b>Enter Music Studio <span aria-hidden="true">&rarr;</span></b></button><button class="rz-public-feature rz-public-feature-grow" data-public-action="grow"><span class="rz-public-feature-number">03</span><strong>Turn consistency into growth</strong><small>Use missions, Boosts, referrals, analytics, collaborations and experiments to build real momentum.</small><b>Build momentum <span aria-hidden="true">&rarr;</span></b></button><button class="rz-public-feature rz-public-feature-community" data-public-action="community"><span class="rz-public-feature-number">04</span><strong>Find your people</strong><small>Post, message, go live, join communities, discover opportunities and keep your audience close.</small><b>Find your circle <span aria-hidden="true">&rarr;</span></b></button></div></section><section class="rz-public-trust rz-shell"><div><div class="rz-kicker">OFFICIAL SIGNAL</div><h2>Built by a creator, for creators.</h2><p>RIZORA is the Creator OS from RoMi Noir: a social, intelligence, music and growth platform built to help you make the work and move it forward.</p></div><div class="rz-public-trust-card"><img src="/assets/rizora_verified_badge.svg" alt="RIZORA Verified"><div><strong>RIZORA · @rizora</strong><span>Official verified platform account</span></div></div><div class="rz-public-trust-card"><img src="/assets/rizora_verified_badge.svg" alt="RIZORA Verified Creator"><div><strong>RoMi · @romi.noir</strong><span>Founder · artist · developer · creator</span></div></div></section><section class="rz-public-cta rz-shell"><div><div class="rz-kicker">YOUR NEXT MOVE</div><h2>Make something worth coming back to.</h2><p>Open your Creator OS and keep the whole journey in one place.</p></div><div class="rz-actions"><button id="landingSignupCta" class="rz-btn primary">Create your account</button><button id="landingAdvertise" class="rz-btn">Work with RIZORA</button></div></section></main><footer class="rz-public-footer rz-shell"><span class="rz-public-footer-copy">© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</span><nav class="rz-legal-links" aria-label="Legal information"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/copyright">Copyright</a></nav><button id="landingLegacyInstall" class="rz-btn" type="button">Install RIZORA</button></footer></div>';
   loadDesktopShowcase();
   var guestMarkup='<div id="rzPublicMusic" class="rz-public-music" hidden><div class="rz-public-music-backdrop" data-rz-guest-close></div><section class="rz-public-music-dialog" role="dialog" aria-modal="true" aria-labelledby="rzPublicMusicTitle" tabindex="-1"><header class="rz-public-music-heading"><div><span class="rz-kicker">RIZORA / LISTEN</span><h2 id="rzPublicMusicTitle">RIZORA PLAY</h2><p>Search RIZORA releases and tracks here. Create an account to download RIZORA releases.</p></div><button type="button" class="rz-btn" data-rz-guest-close aria-label="Close music player">Close</button></header><div id="rzsMusicPlayer" class="rzp-shell" data-rzp-guest-mode="1"><header class="rzp-top"><div><span class="rzp-brand">RIZORA PLAY ®</span><h3>Feel the vibe. Own the sound.</h3></div><label class="rzp-search"><span class="rzp-search-icon" aria-hidden="true">⌕</span><input id="rzpSearch" type="search" placeholder="Search songs, artists or albums" aria-label="Search songs, artists or albums"></label></header><p class="rzp-search-caption">Search RIZORA releases, streaming tracks and artists from one bar.</p><div class="rzp-layout"><aside class="rzp-library"><div class="rzp-side-title"><strong>Your Library</strong></div><button type="button" class="rzp-library-item active" data-rzp-view="all"><span>♫</span><span><b>RIZORA Catalog</b><small>Public releases</small></span></button><button type="button" class="rzp-library-item" data-rzp-view="liked"><span>♥</span><span><b>Liked Songs</b><small>Saved on this device</small></span></button><button type="button" class="rzp-library-item" data-rzp-view="albums"><span>▦</span><span><b>Albums</b><small>Browse artwork</small></span></button></aside><main class="rzp-center"><div class="rzp-playlist-hero"><div class="rzp-playlist-art" aria-hidden="true">♫</div><div><span>RIZORA PLAY</span><h4>Listen before you join</h4><p>Full RIZORA release downloads are available after you create an account.</p></div></div><div class="rzp-center-heading"><div><span>YOUR LISTENING ROOM</span><h4>Track list</h4></div><button type="button" id="rzpRetry" class="rzp-refresh">Refresh</button></div><div id="rzpStatus" class="rzp-status" role="status" aria-live="polite"></div><div id="rzpTrackList" class="rzp-track-list"><div class="rzp-empty">Loading RIZORA music…</div></div><div class="rzp-play-tools" aria-label="Track tools"><button type="button" id="rzpLyrics">Lyrics</button><button type="button" id="rzpMetadata">Track details</button></div><section id="rzpLyricsPanel" class="rzp-detail-panel" hidden aria-live="polite"></section><section id="rzpMetadataPanel" class="rzp-detail-panel" hidden aria-live="polite"></section></main><aside class="rzp-queue"><div class="rzp-side-title"><div><span>UP NEXT</span><strong>Queue <small id="rzpQueueCount">0</small></strong></div><button type="button" id="rzpQueueClear" class="rzp-queue-clear" disabled>Clear</button></div><div class="rzp-now"><div id="rzpNowArt" class="rzp-now-art"><span>♫</span></div><div><small>NOW PLAYING</small><strong id="rzpNowTitle">Choose a track</strong><span id="rzpNowArtist">RIZORA player</span></div><button type="button" id="rzpNowLike" class="rzp-heart" aria-label="Like current track" disabled>♡</button></div><div id="rzpQueueList" class="rzp-queue-list"><p class="rzp-empty">Your queue is clear. Add a track with ＋.</p></div></aside></div><footer class="rzp-dock"><div class="rzp-dock-track"><div id="rzpDockArt" class="rzp-dock-art"><span>♫</span></div><div><strong id="rzpDockTitle">Choose a track</strong><small id="rzpDockArtist">RIZORA PLAY</small></div></div><div class="rzp-transport"><div class="rzp-transport-buttons"><button type="button" id="rzpShuffle" aria-label="Shuffle">⤨</button><button type="button" id="rzpPrevious" aria-label="Previous track">|◀</button><button type="button" id="rzpPlayPause" class="rzp-play" aria-label="Play">▶</button><button type="button" id="rzpNext" aria-label="Next track">▶|</button><button type="button" id="rzpRepeat" aria-label="Repeat" aria-pressed="false">↻</button><button type="button" id="rzpEnhance" class="rzp-clarity" aria-label="Toggle RIZORA Clarity" aria-pressed="true" title="Toggle gentle RIZORA sound clarity processing">✦ Clarity</button></div><div class="rzp-progress-row"><span id="rzpElapsed">0:00</span><input type="range" id="rzpProgress" min="0" max="100" value="0" aria-label="Track position"><span id="rzpDuration">0:00</span></div></div><label class="rzp-volume">◖ <input type="range" id="rzpVolume" min="0" max="1" step="0.01" value="0.75" aria-label="Volume"></label></footer></div></section></div>';
@@ -420,11 +421,21 @@ function landing(){
 }
 function auth(){
   var mode=state.authMode==="signup"?"signup":"login",otpMode=false,pending=null,countdown=0,countdownTimer=null,turnstileToken="",turnstileWidget=null,challengeRequired=true;
+  document.body.classList.remove("rz-app-open");document.documentElement.classList.remove("rz-app-open");
   document.body.classList.add("rz-auth-page");
   window.RIZORA_TURNSTILE_TOKEN="";
   var recoveryParams=new URLSearchParams(String(location.hash||"").replace(/^#/,"")),recoveryToken=recoveryParams.get("access_token"),isRecovery=recoveryParams.get("type")==="recovery"&&!!recoveryToken;
   document.body.innerHTML='<div class="rz-auth"><div class="rz-auth-card"><a id="backLanding" class="rz-auth-link" href="/">Back</a><div class="rz-brand"><img src="/rizora-mark.webp" alt="RIZORA"><div>RIZORA<small>CREATOR OS</small></div></div><h1 id="authHeading">'+(isRecovery?'Choose a new password':'Everything for creators.')+'</h1><p id="authIntro" class="rz-muted">'+(isRecovery?'Secure your RIZORA account.':'Social. Growth. AI. Community.')+'</p><div id="authTabs" class="rz-auth-switch">'+(mode==="login"?'Don’t have an account? <a id="tabSignup" class="rz-auth-link" href="#signup">Sign up</a>':'Already have an account? <a id="tabLogin" class="rz-auth-link" href="#login">Log in</a>')+'</div><form id="authForm"><div id="loginBox"><div class="rz-field"><label class="rz-label" for="loginChannel">Continue with</label><select id="loginChannel" class="rz-input"><option value="email">Email</option><option value="sms">Phone number</option></select></div><div class="rz-field"><label id="loginIdentifierLabel" class="rz-label" for="identifier">Email address</label><input id="identifier" class="rz-input" type="text" autocomplete="username" placeholder="Your username, email or phone number" required></div><div id="passwordGroup" class="rz-field"><label class="rz-label" for="password">Password</label><div style="display:flex;gap:8px;align-items:center"><input id="password" class="rz-input" type="password" autocomplete="current-password" required style="flex:1"><button type="button" class="rz-eye" data-rz-password-toggle="password" data-rz-password-label="password" aria-label="Show password" title="Show password" aria-pressed="false">'+passwordEyeMarkup(false)+'</button></div></div><div id="loginLinks" class="rz-auth-links"><a id="loginCode" class="rz-auth-link" href="#code">Use a sign-in code</a><a id="forgotPassword" class="rz-auth-link" href="#forgot-password">Forgot password?</a></div></div><div id="signupBox" hidden></div><section id="forgotPasswordBox" class="rz-forgot-box" hidden><h2>Forgot password?</h2><p class="rz-muted">Enter the email address on your RIZORA account and we’ll send a reset link.</p><div class="rz-field"><label class="rz-label" for="resetEmail">Email address</label><input id="resetEmail" class="rz-input" type="email" autocomplete="email" placeholder="name@example.com" required></div><button id="sendResetLink" type="button" class="rz-btn primary" style="width:100%">Send Reset Link</button><a id="backToLogin" class="rz-auth-link" href="#login">Back to Login</a></section><section id="otpBox" class="rz-otp-box" hidden><p id="otpDestination" class="rz-muted" role="status" aria-live="polite"></p><div class="rz-otp-grid" aria-label="Enter the verification code">'+[0,1,2,3,4,5].map(function(i){return '<input class="rz-input" data-otp-index="'+i+'" inputmode="numeric" maxlength="1" autocomplete="'+(i===0?'one-time-code':'off')+'" aria-label="Verification digit '+(i+1)+'">';}).join("")+'</div><div id="resetPasswordFields" hidden><div class="rz-field"><label class="rz-label" for="resetPassword">New password</label><input id="resetPassword" class="rz-input" type="password" autocomplete="new-password"></div><div class="rz-field"><label class="rz-label" for="resetPasswordConfirm">Confirm new password</label><input id="resetPasswordConfirm" class="rz-input" type="password" autocomplete="new-password"></div></div><button id="verifyOtp" type="button" class="rz-btn primary" style="width:100%">Verify code</button><div class="rz-auth-links"><span class="rz-muted">Didn’t get code?</span> <a id="resendOtp" class="rz-auth-link is-disabled" href="#resend" aria-disabled="true" tabindex="-1">Resend code in 00:30</a> · <a id="changeContact" class="rz-auth-link" href="#change-details">Change details</a></div></section><div id="turnstileWidget" class="rz-turnstile" aria-label="Cloudflare security check"></div><div id="turnstileStatus" class="rz-mini" role="status" aria-live="polite">Loading Cloudflare security check…</div><button id="turnstileRetry" type="button" class="rz-auth-link" hidden>Retry Cloudflare check</button><button id="authSubmit" class="rz-btn primary" style="width:100%">Log in</button><div id="authDivider" class="rz-divider">OR</div><div id="socialAuthButtons"><div id="googleButton"></div></div><div id="authStatus" class="rz-mini" role="status" aria-live="polite"></div><div id="authError" class="rz-error" role="alert"></div></form></div><footer class="rz-site-footer rz-auth-footer"><span class="rz-auth-footer-copy">© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</span><nav class="rz-auth-footer-links" aria-label="Legal information"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/copyright">Copyright</a></nav></footer></div>';
   bindPasswordToggles(document.getElementById("authForm"));
+  function setAuthControls(sectionId,enabled){
+    var section=$(sectionId);if(!section)return;
+    section.querySelectorAll("input,select,textarea,button").forEach(function(control){control.disabled=!enabled;});
+  }
+  setAuthControls("loginBox",mode==="login");
+  setAuthControls("signupBox",false);
+  setAuthControls("forgotPasswordBox",false);
+  setAuthControls("otpBox",false);
+  setAuthControls("resetPasswordFields",false);
   $("backLanding").onclick=function(event){event.preventDefault();landing();};
   if($("tabLogin"))$("tabLogin").onclick=function(event){event.preventDefault();state.authMode="login";auth();};
   if($("tabSignup"))$("tabSignup").onclick=function(event){event.preventDefault();state.authMode="signup";auth();};
@@ -434,14 +445,15 @@ function auth(){
     $("authSubmit").textContent="Update password";$("authForm").onsubmit=async function(event){event.preventDefault();var password=$("recoveryPassword").value;if(password!==$("recoveryPasswordConfirm").value){$("authError").textContent="Passwords do not match.";return;}if(password.length<8||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)){$("authError").textContent="Use at least 8 characters with uppercase, lowercase and a number.";return;}try{await api("/api/auth/reset-password",{method:"POST",body:JSON.stringify({accessToken:recoveryToken,password:password})});history.replaceState(null,"",location.pathname);toast("Password updated. Sign in with your new password.");state.authMode="login";auth();}catch(error){$("authError").textContent=error.message||"The reset link has expired. Request a new one.";}};return;
   }
   if(mode==="signup"){
-    $("loginBox").hidden=true;$("authDivider").hidden=false;$("socialAuthButtons").hidden=false;
+    $("loginBox").hidden=true;setAuthControls("loginBox",false);$("authDivider").hidden=false;$("socialAuthButtons").hidden=false;
     $("signupBox").hidden=false;
     $("signupBox").innerHTML='<div class="rz-field"><label class="rz-label" for="username">Username</label><input id="username" class="rz-input" autocomplete="username" maxlength="30" required></div><div class="rz-field"><label class="rz-label" for="displayName">Display name</label><input id="displayName" class="rz-input" maxlength="80" autocomplete="name"></div><div class="rz-field"><label class="rz-label" for="signupChannel">Sign up with</label><select id="signupChannel" class="rz-input"><option value="email">Email</option><option value="sms">Phone number</option></select></div><div id="signupEmailWrap" class="rz-field"><label class="rz-label" for="email">Email address</label><input id="email" class="rz-input" type="email" autocomplete="email" placeholder="name@example.com"></div><div id="signupPhoneWrap" class="rz-field" hidden><label class="rz-label" for="phone">Phone number</label><input id="phone" class="rz-input" type="tel" inputmode="tel" pattern="\\+[1-9][0-9]{7,14}" maxlength="16" autocomplete="tel" placeholder="+2348012345678"><small class="rz-mini">Include your country calling code. Your number stays private.</small></div><div class="rz-field"><label class="rz-label" for="signupPassword">Password</label><div style="display:flex;gap:8px;align-items:center"><input id="signupPassword" class="rz-input" type="password" autocomplete="new-password" required style="flex:1"><button type="button" class="rz-eye" data-rz-password-toggle="signupPassword" data-rz-password-label="password" aria-label="Show password" title="Show password" aria-pressed="false">'+passwordEyeMarkup(false)+'</button></div></div><div class="rz-field"><label class="rz-label" for="confirmPassword">Confirm password</label><input id="confirmPassword" class="rz-input" type="password" autocomplete="new-password" required></div><p class="rz-auth-legal">By continuing, you agree to <a class="rz-auth-link" href="/terms">Terms</a> and <a class="rz-auth-link" href="/privacy">Privacy</a>.</p>';
     bindPasswordToggles(document.getElementById("signupBox"));
+    setAuthControls("signupBox",true);
     $("signupChannel").onchange=function(){var phone=this.value==="sms";$("signupEmailWrap").hidden=phone;$("signupPhoneWrap").hidden=!phone;$("email").required=!phone;$("phone").required=phone;};
     $("signupChannel").onchange();$("authSubmit").textContent="Send verification code";
   }else{
-    $("signupBox").hidden=true;
+    $("signupBox").hidden=true;setAuthControls("signupBox",false);setAuthControls("loginBox",true);
     var usernameOption=document.createElement("option");usernameOption.value="username";usernameOption.textContent="Username";$("loginChannel").insertBefore(usernameOption,$("loginChannel").firstChild);$("loginChannel").value="username";$("loginChannel").onchange=function(){var phone=this.value==="sms",username=this.value==="username",field=$("identifier");field.type=phone?"tel":username?"text":"email";field.inputMode=phone?"tel":username?"text":"email";field.placeholder=phone?"+2348012345678":username?"Your RIZORA username":"name@example.com";$("loginIdentifierLabel").textContent=phone?"Phone number (include country code)":username?"Username":"Email address";if(phone){field.setAttribute("pattern","\\+[1-9][0-9]{7,14}");field.maxLength=16;}else{field.removeAttribute("pattern");field.maxLength=100;}};
     $("loginChannel").onchange();
   }
@@ -560,24 +572,201 @@ function auth(){
   var loginPhoneInput=$("identifier");if(loginPhoneInput)loginPhoneInput.addEventListener("input",function(){if($("loginChannel").value==="sms")sanitizePhoneInput(loginPhoneInput);});
   function currentContact(){var channel=mode==="signup"?$("signupChannel").value:$("loginChannel").value;var value=mode==="signup"?($("signupChannel").value==="sms"?$("phone").value:$("email").value):$("identifier").value;return{channel:channel,username:mode!=="signup"&&channel==="username"?String(value||"").trim().replace(/^@/,"").toLowerCase():"",phone:channel==="sms"?String(value||"").trim():"",email:channel==="email"?String(value||"").trim().toLowerCase():""};}
   async function requestCode(intent){
-    $("authError").textContent="";$("authStatus").textContent="";if(!ensureChallenge())return;var contact=currentContact();
-    if(!contact.phone&&!contact.email&&!contact.username){$("authError").textContent=contact.channel==="username"?"Enter your username.":contact.channel==="sms"?"Enter your phone number.":"Enter your email address.";return;}
+    $("authError").textContent="";
+    $("authStatus").textContent="";
+    if(!ensureChallenge())return;
+    var contact=currentContact();
+    if(!contact.phone&&!contact.email&&!contact.username){
+      $("authError").textContent=contact.channel==="username"?"Enter your username.":contact.channel==="sms"?"Enter your phone number.":"Enter your email address.";
+      return;
+    }
     var payload=Object.assign({intent:intent,channel:contact.channel,turnstileToken:turnstileToken},contact);
-    if(intent==="signup"){payload.username=$("username").value;payload.displayName=$("displayName").value;payload.password=$("signupPassword").value;payload.confirmPassword=$("confirmPassword").value;}
-    try{var result=await api("/api/auth/otp/send",{method:"POST",body:JSON.stringify(payload)});pending={intent:intent,channel:contact.channel,email:contact.email,phone:contact.phone,username:mode==="signup"?$("username").value:contact.username,displayName:mode==="signup"?$("displayName").value:"",password:intent==="signup"?$("signupPassword").value:"",confirmPassword:intent==="signup"?$("confirmPassword").value:""};$("loginBox").hidden=true;$("signupBox").hidden=true;$("authSubmit").hidden=true;$("authDivider").hidden=true;$("socialAuthButtons").hidden=true;$("otpBox").hidden=false;if(intent==="password_reset")$("resetPasswordFields").hidden=false;$("otpDestination").textContent=result.message||"Enter the verification code we sent.";$("authStatus").textContent="Codes expire after a short time. If you do not see it, check your spam folder.";resetChallenge();startCountdown();var first=$("otpBox").querySelector('[data-otp-index="0"]');if(first)first.focus();}catch(error){$("authError").textContent=error.message||"The code could not be sent. Try again.";resetChallenge();}
+    if(intent==="signup"){
+      payload.username=$("username").value.trim();
+      payload.displayName=$("displayName").value.trim();
+      payload.password=$("signupPassword").value;
+      payload.confirmPassword=$("confirmPassword").value;
+      if(payload.password!==payload.confirmPassword){$("authError").textContent="Passwords do not match.";return;}
+      if(payload.password.length<8||!/[a-z]/.test(payload.password)||!/[A-Z]/.test(payload.password)||!/[0-9]/.test(payload.password)){
+        $("authError").textContent="Use at least 8 characters with uppercase, lowercase and a number.";
+        return;
+      }
+    }
+    var submitButton=$("authSubmit");
+    if(submitButton){submitButton.disabled=true;submitButton.textContent="Sending code…";}
+    try{
+      var result=await api("/api/auth/otp/send",{method:"POST",body:JSON.stringify(payload)});
+      pending={
+        intent:intent,channel:contact.channel,email:contact.email,phone:contact.phone,
+        username:mode==="signup"?$("username").value.trim():contact.username,
+        displayName:mode==="signup"?$("displayName").value.trim():"",
+        password:intent==="signup"?$("signupPassword").value:"",
+        confirmPassword:intent==="signup"?$("confirmPassword").value:""
+      };
+      $("loginBox").hidden=true;setAuthControls("loginBox",false);
+      $("signupBox").hidden=true;setAuthControls("signupBox",false);
+      $("forgotPasswordBox").hidden=true;setAuthControls("forgotPasswordBox",false);
+      $("authTabs").hidden=true;
+      $("authSubmit").hidden=true;$("authDivider").hidden=true;$("socialAuthButtons").hidden=true;
+      $("otpBox").hidden=false;setAuthControls("otpBox",true);
+      if(intent==="password_reset"){
+        $("resetPasswordFields").hidden=false;setAuthControls("resetPasswordFields",true);
+        $("resetPassword").required=true;$("resetPasswordConfirm").required=true;
+        $("otpDestination").textContent="Enter the code we emailed, then choose your new password.";
+      }else{
+        $("resetPasswordFields").hidden=true;setAuthControls("resetPasswordFields",false);
+        $("resetPassword").required=false;$("resetPasswordConfirm").required=false;
+        $("otpDestination").textContent=result.message||"Enter the verification code we sent.";
+      }
+      $("authStatus").textContent="The code expires in 10 minutes. Complete the Cloudflare check again before verifying.";
+      resetChallenge();startCountdown();
+      var first=$("otpBox").querySelector('[data-otp-index="0"]');if(first)first.focus();
+    }catch(error){
+      $("authError").textContent=error.message||"The code could not be sent. Try again.";
+      resetChallenge();
+    }finally{
+      if(submitButton&&!submitButton.hidden){
+        submitButton.disabled=false;
+        submitButton.textContent=mode==="signup"?"Send verification code":otpMode?"Send sign-in code":"Log in";
+      }
+    }
   }
   function startCountdown(){if(countdownTimer)clearInterval(countdownTimer);countdown=30;var button=$("resendOtp");function update(){var waiting=countdown>0;button.textContent=waiting?"Resend code in 00:"+String(countdown).padStart(2,"0"):"Resend code";button.classList.toggle("is-disabled",waiting);button.setAttribute("aria-disabled",waiting?"true":"false");button.tabIndex=waiting?-1:0;}update();countdownTimer=setInterval(function(){countdown=Math.max(0,countdown-1);update();if(!countdown){clearInterval(countdownTimer);countdownTimer=null;}},1000);}
   var otpInputs=Array.prototype.slice.call(document.querySelectorAll("[data-otp-index]"));
   otpInputs.forEach(function(input,index){input.addEventListener("input",function(){var digits=String(input.value||"").replace(/\D/g,"");if(digits.length>1){digits.slice(0,6-index).split("").forEach(function(digit,offset){if(otpInputs[index+offset])otpInputs[index+offset].value=digit;});var next=otpInputs[Math.min(5,index+digits.length)];if(next)next.focus();}else{input.value=digits.slice(-1);if(input.value&&otpInputs[index+1])otpInputs[index+1].focus();}});input.addEventListener("keydown",function(event){if(event.key==="Backspace"&&!input.value&&otpInputs[index-1])otpInputs[index-1].focus();});input.addEventListener("paste",function(event){var text=(event.clipboardData||window.clipboardData).getData("text").replace(/\D/g,"").slice(0,6);if(!text)return;event.preventDefault();text.split("").forEach(function(digit,i){if(otpInputs[i])otpInputs[i].value=digit;});otpInputs[Math.min(5,text.length-1)].focus();});});
-  async function verifyCode(){if(!pending)return;$("authError").textContent="";var code=otpInputs.map(function(input){return input.value;}).join("");if(!/^\d{6}$/.test(code)){$("authError").textContent="Enter all six digits from your message.";return;}var payload={intent:pending.intent,channel:pending.channel,email:pending.email,phone:pending.phone,code:code,username:pending.username,displayName:pending.displayName,password:pending.password,confirmPassword:pending.confirmPassword};if(pending.intent==="password_reset"){payload.password=$("resetPassword").value;payload.confirmPassword=$("resetPasswordConfirm").value;}
-    try{var result=await api("/api/auth/otp/verify",{method:"POST",body:JSON.stringify(payload)});if(result.token){await finishAuth(result,pending.intent);return;}$("authStatus").textContent=result.message||"Code verified.";}catch(error){$("authError").textContent=error.message||"That code did not work. Try again.";}}
+  async function verifyCode(){
+    if(!pending)return;
+    $("authError").textContent="";
+    if(!ensureChallenge())return;
+    var code=otpInputs.map(function(input){return input.value;}).join("");
+    if(!/^\d{6}$/.test(code)){
+      $("authError").textContent="Enter all six digits from your message.";
+      return;
+    }
+    var payload={
+      intent:pending.intent,channel:pending.channel,email:pending.email,phone:pending.phone,
+      code:code,username:pending.username,displayName:pending.displayName,
+      password:pending.password,confirmPassword:pending.confirmPassword,
+      turnstileToken:turnstileToken
+    };
+    if(pending.intent==="password_reset"){
+      payload.password=$("resetPassword").value;
+      payload.confirmPassword=$("resetPasswordConfirm").value;
+      if(payload.password!==payload.confirmPassword){$("authError").textContent="Passwords do not match.";return;}
+      if(payload.password.length<8||!/[a-z]/.test(payload.password)||!/[A-Z]/.test(payload.password)||!/[0-9]/.test(payload.password)){
+        $("authError").textContent="Use at least 8 characters with uppercase, lowercase and a number.";
+        return;
+      }
+    }
+    var verifyButton=$("verifyOtp");
+    if(verifyButton){verifyButton.disabled=true;verifyButton.textContent="Verifying…";}
+    try{
+      var result=await api("/api/auth/otp/verify",{method:"POST",body:JSON.stringify(payload)});
+      resetChallenge();
+      if(result.token){await finishAuth(result,pending.intent);return;}
+      $("authStatus").textContent=result.message||"Code verified.";
+    }catch(error){
+      $("authError").textContent=error.message||"That code did not work. Try again.";
+      resetChallenge();
+    }finally{
+      if(verifyButton){verifyButton.disabled=false;verifyButton.textContent="Verify code";}
+    }
+  }
   async function finishAuth(result,intent){if(result.token)setRizoraAuthToken(result.token);state.user=result.user;window.RIZORA_CURRENT_USER=state.user;try{sessionStorage.removeItem("rz_premium_suggestion_dismissed");}catch(_){}var loaded=await load();if(loaded!==true)throw new Error("Your sign-in succeeded, but RIZORA could not restore the session. Refresh and try again.");if(intent==="signup"){if(window.RIZORA_POPUP)window.RIZORA_POPUP("Welcome to RIZORA","@"+(state.user.publicUsername||state.user.username)+" is now live.","success");else toast("Welcome to RIZORA.");}else if(intent==="password_reset")toast("Password updated. You are signed in.");else toast("Welcome back to RIZORA.");}
-  $("verifyOtp").onclick=verifyCode;$("resendOtp").onclick=function(event){event.preventDefault();if(countdown===0&&pending)requestCode(pending.intent);};$("changeContact").onclick=function(event){event.preventDefault();if(countdownTimer)clearInterval(countdownTimer);pending=null;$("otpBox").hidden=true;$("loginBox").hidden=mode==="signup";$("signupBox").hidden=mode!=="signup";$("authSubmit").hidden=false;$("authDivider").hidden=false;$("socialAuthButtons").hidden=false;otpInputs.forEach(function(input){input.value="";});$("authStatus").textContent="";};
-  if(mode==="signup")$("authForm").onsubmit=function(event){event.preventDefault();requestCode("signup");};
-  else{
-    $("loginCode").onclick=function(event){event.preventDefault();otpMode=!otpMode;$("passwordGroup").hidden=otpMode;$("forgotPassword").hidden=otpMode;$("loginCode").textContent=otpMode?"Use password instead":"Use a sign-in code";$("authSubmit").textContent=otpMode?"Send sign-in code":"Log in";};
-    $("forgotPassword").onclick=function(event){event.preventDefault();$("authHeading").textContent="Reset your password";$("authIntro").textContent="We’ll send a secure password reset link to your email.";$("authTabs").hidden=true;$("loginBox").hidden=true;$("signupBox").hidden=true;$("forgotPasswordBox").hidden=false;$("authSubmit").hidden=true;$("authDivider").hidden=true;$("socialAuthButtons").hidden=true;$("authError").textContent="";$("authStatus").textContent="";$("resetEmail").value=currentContact().email||"";$("resetEmail").focus();$("resetEmail").onkeydown=function(key){if(key.key==="Enter"){key.preventDefault();$("sendResetLink").click();}};};$("backToLogin").onclick=function(event){event.preventDefault();$("forgotPasswordBox").hidden=true;$("authTabs").hidden=false;$("loginBox").hidden=false;$("authSubmit").hidden=false;$("authDivider").hidden=false;$("socialAuthButtons").hidden=false;$("authHeading").textContent="Everything for creators.";$("authIntro").textContent="Social. Growth. AI.";$("authError").textContent="";$("authStatus").textContent="";};$("sendResetLink").onclick=async function(){var email=String($("resetEmail").value||"").trim().toLowerCase();$("authError").textContent="";$("authStatus").textContent="";if(!ensureChallenge())return;if(!email){$("authError").textContent="Enter the email address on your account.";$("resetEmail").focus();return;}try{await api("/api/auth/forgot-password",{method:"POST",body:JSON.stringify({email:email,turnstileToken:turnstileToken})});$("authStatus").textContent="Check your email for a secure password reset link. If the address matches an account, the message is on its way.";resetChallenge();}catch(error){$("authError").textContent=error.message||"The reset link could not be sent.";resetChallenge();}};
-    $("authForm").onsubmit=async function(event){event.preventDefault();if(otpMode){requestCode("login");return;}$("authError").textContent="";try{if(!ensureChallenge())return;var contact=currentContact(),payload={identifier:contact.username||contact.phone||contact.email,password:$("password").value,turnstileToken:turnstileToken};var twoFactor=$("twoFactorCode");if(twoFactor)payload.twoFactorCode=twoFactor.value;var result=await api("/api/auth/login",{method:"POST",body:JSON.stringify(payload)});await finishAuth(result,"login");}catch(error){if(error.code==="TWO_FACTOR_REQUIRED"||error.code==="TWO_FACTOR_INVALID"){if(!$("twoFactorCode")){var wrap=document.createElement("div");wrap.className="rz-field";wrap.id="twoFactorWrap";wrap.innerHTML='<label class="rz-label">Authenticator code</label><input id="twoFactorCode" class="rz-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" required>';$("password").parentElement.after(wrap);}$("authError").textContent=error.code==="TWO_FACTOR_INVALID"?"That authenticator code is invalid. Try again.":"Enter the 6-digit authenticator code to continue.";$("twoFactorCode").focus();}else $("authError").textContent=error.message||"Sign-in failed. Try again.";resetChallenge();}};
+  $("verifyOtp").onclick=verifyCode;$("resendOtp").onclick=function(event){event.preventDefault();if(countdown===0&&pending)requestCode(pending.intent);};$("changeContact").onclick=function(event){
+    event.preventDefault();if(countdownTimer)clearInterval(countdownTimer);pending=null;
+    $("otpBox").hidden=true;setAuthControls("otpBox",false);
+    $("resetPasswordFields").hidden=true;setAuthControls("resetPasswordFields",false);
+    $("resetPassword").required=false;$("resetPasswordConfirm").required=false;
+    $("authTabs").hidden=false;
+    $("loginBox").hidden=mode==="signup";setAuthControls("loginBox",mode==="login");
+    $("signupBox").hidden=mode!=="signup";setAuthControls("signupBox",mode==="signup");
+    $("forgotPasswordBox").hidden=true;setAuthControls("forgotPasswordBox",false);
+    $("authSubmit").hidden=false;$("authSubmit").disabled=false;
+    $("authSubmit").textContent=mode==="signup"?"Send verification code":otpMode?"Send sign-in code":"Log in";
+    $("authDivider").hidden=false;$("socialAuthButtons").hidden=false;
+    $("passwordGroup").hidden=otpMode;$("password").required=!otpMode;$("password").disabled=otpMode;
+    $("authError").textContent="";$("authStatus").textContent="";
+    otpInputs.forEach(function(input){input.value="";});
+  };
+  if(mode==="signup"){
+    $("authForm").onsubmit=function(event){event.preventDefault();requestCode("signup");};
+  }else{
+    $("loginCode").onclick=function(event){
+      event.preventDefault();otpMode=!otpMode;
+      $("passwordGroup").hidden=otpMode;$("password").required=!otpMode;$("password").disabled=otpMode;
+      $("forgotPassword").hidden=otpMode;
+      $("loginCode").textContent=otpMode?"Use password instead":"Use a sign-in code";
+      $("authSubmit").textContent=otpMode?"Send sign-in code":"Log in";
+    };
+    $("forgotPassword").onclick=function(event){
+      event.preventDefault();
+      $("authHeading").textContent="Reset your password";
+      $("authIntro").textContent="We’ll send a one-time code to your RIZORA account email.";
+      $("authTabs").hidden=true;
+      $("loginBox").hidden=true;setAuthControls("loginBox",false);
+      $("signupBox").hidden=true;setAuthControls("signupBox",false);
+      $("forgotPasswordBox").hidden=false;setAuthControls("forgotPasswordBox",true);
+      $("authSubmit").hidden=true;$("authDivider").hidden=true;$("socialAuthButtons").hidden=true;
+      $("authError").textContent="";$("authStatus").textContent="";
+      $("resetEmail").value=currentContact().email||"";
+      $("resetEmail").focus();
+    };
+    $("backToLogin").onclick=function(event){
+      event.preventDefault();
+      $("forgotPasswordBox").hidden=true;setAuthControls("forgotPasswordBox",false);
+      $("authTabs").hidden=false;
+      $("loginBox").hidden=false;setAuthControls("loginBox",true);
+      $("signupBox").hidden=true;setAuthControls("signupBox",false);
+      $("authSubmit").hidden=false;$("authSubmit").disabled=false;
+      $("authDivider").hidden=false;$("socialAuthButtons").hidden=false;
+      $("authHeading").textContent="Everything for creators.";
+      $("authIntro").textContent="Social. Growth. AI. Community.";
+      $("authError").textContent="";$("authStatus").textContent="";
+    };
+    $("sendResetLink").onclick=function(event){
+      event.preventDefault();
+      var email=String($("resetEmail").value||"").trim().toLowerCase();
+      $("authError").textContent="";$("authStatus").textContent="";
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+        $("authError").textContent="Enter a valid email address.";
+        $("resetEmail").focus();return;
+      }
+      $("loginChannel").value="email";$("loginChannel").onchange();
+      $("identifier").value=email;
+      requestCode("password_reset");
+    };
+    $("authForm").onsubmit=async function(event){
+      event.preventDefault();
+      if(otpMode){requestCode("login");return;}
+      $("authError").textContent="";
+      if(!ensureChallenge())return;
+      var submitButton=$("authSubmit");
+      if(submitButton){submitButton.disabled=true;submitButton.textContent="Signing in…";}
+      try{
+        var contact=currentContact();
+        var payload={identifier:contact.username||contact.phone||contact.email,password:$("password").value,turnstileToken:turnstileToken};
+        var twoFactor=$("twoFactorCode");if(twoFactor)payload.twoFactorCode=twoFactor.value;
+        var result=await api("/api/auth/login",{method:"POST",body:JSON.stringify(payload)});
+        resetChallenge();
+        await finishAuth(result,"login");
+      }catch(error){
+        if(error.code==="TWO_FACTOR_REQUIRED"||error.code==="TWO_FACTOR_INVALID"){
+          if(!$("twoFactorCode")){
+            var wrap=document.createElement("div");wrap.className="rz-field";wrap.id="twoFactorWrap";
+            wrap.innerHTML='<label class="rz-label">Authenticator code</label><input id="twoFactorCode" class="rz-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" required>';
+            $("password").parentElement.after(wrap);
+          }
+          $("authError").textContent=error.code==="TWO_FACTOR_INVALID"?"That authenticator code is invalid. Try again.":"Enter the 6-digit authenticator code to continue.";
+          $("twoFactorCode").focus();
+        }else{
+          $("authError").textContent=error.message||"Sign-in failed. Try again.";
+          resetChallenge();
+        }
+      }finally{
+        if(submitButton){submitButton.disabled=false;submitButton.textContent=otpMode?"Send sign-in code":"Log in";}
+      }
+    };
   }
   googleButton();
 }
@@ -618,6 +807,7 @@ function googleButton(){
 }
 function shell(){
   document.body.classList.remove("rz-auth-page");
+  document.body.classList.add("rz-app-open");document.documentElement.classList.add("rz-app-open");
   function navIcon(name){var icons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',studio:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',flow:'<rect x="3" y="3" width="18" height="18" rx="6"/><path d="M12 7v10M7 12h10"/>',discover:'<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.6 5-5 2.6 2.6-5z"/>',live:'<circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8m12.8-12.8a9 9 0 0 1 0 12.8M2.8 2.8a13 13 0 0 0 0 18.4m18.4-18.4a13 13 0 0 1 0 18.4"/>',notifications:'<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',messages:'<path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 9 9 0 0 1-4-.9L4 20l1.1-3.7A7.3 7.3 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5s8 3.1 8 7z"/>',grow:'<path d="M4 19V5m0 14h17M7 15l4-4 3 2 6-7"/>',ai:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',lock:'<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'};return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[name]||icons.home)+'</svg>';}
   var desktopItems=[
     {id:"home",label:"Home",icon:"home",group:"WORKSPACE"},

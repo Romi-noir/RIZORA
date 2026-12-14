@@ -10,22 +10,10 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "type": "image/png",
-      "sizes": "32x32",
-      "purpose": "any",
-      "src": "/rizora-icon-32.png"
-    },
-    {
-      "type": "image/png",
-      "sizes": "128x128",
-      "purpose": "any",
-      "src": "/rizora-icon-128.png"
-    },
-    {
-      "type": "image/webp",
+      "src": "/rizora-mark.webp",
       "sizes": "512x512",
-      "purpose": "any",
-      "src": "/rizora-mark.webp"
+      "type": "image/webp",
+      "purpose": "any"
     }
   ],
   "id": "/",

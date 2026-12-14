@@ -62,3 +62,13 @@ select option,select optgroup{background:var(--panel,#141414);color:var(--text,#
  display:inline-flex;align-items:center;justify-content:center;margin-left:auto;
  color:#c084fc;opacity:.95;flex:none;
 }
+
+/* RIZORA app viewport: navigation changes the active feature; window scroll stays locked. */
+html.rz-app-open,html.rz-app-open body{height:100%!important;min-height:0!important;overflow:hidden!important;}
+body.rz-app-open{display:flex!important;flex-direction:column!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;}
+body.rz-app-open>.rz-top{flex:0 0 70px!important;height:70px!important;min-height:70px!important;position:relative!important;top:auto!important;}
+body.rz-app-open>.rz-social-main{flex:1 1 auto!important;min-height:0!important;height:calc(100dvh - 70px)!important;max-height:calc(100dvh - 70px)!important;overflow:hidden!important;min-width:0!important;margin-top:0!important;margin-bottom:0!important;}
+body.rz-app-open>.rz-social-main>.rz-content{min-height:0!important;height:100%!important;max-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:contain;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch;}
+body.rz-app-open>.rz-social-main>.rz-x-sidebar,body.rz-app-open>.rz-social-main>.rz-right-rail{min-height:0!important;max-height:100%!important;overflow-y:auto!important;overscroll-behavior:contain;}
+body.rz-app-open>.rz-site-footer{display:none!important;}
+@media(max-width:760px){body.rz-app-open>.rz-social-main{height:calc(100dvh - 70px)!important;max-height:calc(100dvh - 70px)!important;grid-template-columns:minmax(0,1fr)!important;overflow:hidden!important;}body.rz-app-open>.rz-social-main>.rz-content{width:100%;height:100%!important;padding-bottom:100px!important;}}
