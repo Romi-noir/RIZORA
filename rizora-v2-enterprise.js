@@ -152,7 +152,7 @@ function latestPremiumSubscription(db,userId,predicate){
 
 async function paystackRequest(path, options) {
   const secret = String(process.env.PAYSTACK_SECRET_KEY || "").trim();
-  if (!secret) throw new Error("Paystack is not configured on the server.");
+  if (!secret) throw new Error("Secure payments are not configured on the RIZORA server.");
   const response = await fetch("https://api.paystack.co" + path, Object.assign({
     headers: {
       "Authorization": "Bearer " + secret,
@@ -400,7 +400,7 @@ async function handleRizoraEnterprise(ctx) {
   const premiumVerifyMatch=path.match(/^\/api\/v2\/premium\/verify\/([^/]+)$/);
   if(premiumVerifyMatch&&method==="GET"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
-    if(!paystackConfigured()){ctx.sendError(res,503,"Paystack is not configured on the RIZORA server yet.");return true;}
+    if(!paystackConfigured()){ctx.sendError(res,503,"Secure payments are not configured on the RIZORA server yet.");return true;}
     const reference=decodeURIComponent(premiumVerifyMatch[1]);
     const sub=db.rzV2.premiumSubscriptions.find(function(x){return x.reference===reference&&x.userId===user.id;});
     if(!sub){ctx.sendError(res,404,"Premium payment reference not found.");return true;}
@@ -428,13 +428,13 @@ async function handleRizoraEnterprise(ctx) {
 
   if(path==="/api/v2/premium/subscribe"&&method==="POST"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
-    if(!paystackConfigured()){ctx.sendError(res,503,"Paystack is not configured on the RIZORA server yet.");return true;}
+    if(!paystackConfigured()){ctx.sendError(res,503,"Secure payments are not configured on the RIZORA server yet.");return true;}
     let b={};try{b=await readBody(req,50000);}catch(e){ctx.sendError(res,400,e.message);return true;}
     const requestedPlan=String(b.plan||"premium").trim().toLowerCase()==="premium_plus"?"premium_plus":"premium";
     const active=latestPremiumSubscription(db,user.id,premiumSubscriptionIsEntitled);
     if(active){ctx.sendError(res,409,active.plan===requestedPlan?"This Premium tier is already active.":"Your current Premium subscription is still active. Disable renewal and wait for the paid period to end before switching tiers.");return true;}
     const pending=latestPremiumSubscription(db,user.id,function(x){return String(x.status||"").toLowerCase()==="pending";});
-    if(pending){const age=Date.now()-(Date.parse(pending.createdAt||"")||0);if(age<30*60*1000){ctx.sendError(res,409,"A Premium checkout is already pending. Complete the payment or return here after Paystack redirects you.");return true;}pending.status="expired";pending.updatedAt=new Date().toISOString();ctx.saveDB(db);}
+    if(pending){const age=Date.now()-(Date.parse(pending.createdAt||"")||0);if(age<30*60*1000){ctx.sendError(res,409,"A Premium checkout is already pending. Complete the payment or return here after checkout redirects you.");return true;}pending.status="expired";pending.updatedAt=new Date().toISOString();ctx.saveDB(db);}
     const planCode=String((requestedPlan==="premium_plus"?process.env.PAYSTACK_PREMIUM_PLUS_PLAN_CODE:process.env.PAYSTACK_PREMIUM_PLAN_CODE)||"").trim();
     const defaultAmountKobo=requestedPlan==="premium_plus"?1400000:400000;
     const amountEnv=requestedPlan==="premium_plus"?process.env.RIZORA_PREMIUM_PLUS_INITIAL_AMOUNT:process.env.RIZORA_PREMIUM_INITIAL_AMOUNT;
@@ -455,7 +455,7 @@ async function handleRizoraEnterprise(ctx) {
   const premiumCancelPath="/api/v2/premium/cancel";
   if(path===premiumCancelPath&&method==="POST"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
-    if(!paystackConfigured()){ctx.sendError(res,503,"Paystack is not configured on the RIZORA server yet.");return true;}
+    if(!paystackConfigured()){ctx.sendError(res,503,"Secure payments are not configured on the RIZORA server yet.");return true;}
     const sub=latestPremiumSubscription(db,user.id,premiumSubscriptionIsEntitled);
     if(!sub){ctx.sendError(res,404,"No active Premium subscription was found.");return true;}
     if(sub.status==="non-renewing"){ctx.sendJSON(res,200,{success:true,status:sub.status});return true;}
@@ -536,7 +536,7 @@ async function handleRizoraEnterprise(ctx) {
 
   if (path === "/api/v2/memberships/tiers" && method === "POST") {
     if (!user) { ctx.sendError(res, 401, "Authentication required."); return true; }
-    if (!paystackConfigured()) { ctx.sendError(res, 503, "Paystack is not configured on the RIZORA server yet."); return true; }
+    if (!paystackConfigured()) { ctx.sendError(res, 503, "Secure payments are not configured on the RIZORA server yet."); return true; }
     const b = await readBody(req, 120000);
     const name = safeString(b.name, 100);
     const description = safeString(b.description, 600);
@@ -586,7 +586,7 @@ async function handleRizoraEnterprise(ctx) {
   const tierJoin = path.match(/^\/api\/v2\/memberships\/tiers\/([^/]+)\/join$/);
   if (tierJoin && method === "POST") {
     if (!user) { ctx.sendError(res, 401, "Authentication required."); return true; }
-    if (!paystackConfigured()) { ctx.sendError(res, 503, "Paystack is not configured on the RIZORA server yet."); return true; }
+    if (!paystackConfigured()) { ctx.sendError(res, 503, "Secure payments are not configured on the RIZORA server yet."); return true; }
     const tier = db.rzV2.creatorMembershipTiers.find(t => t.id === tierJoin[1] && t.status === "active");
     if (!tier) { ctx.sendError(res, 404, "Membership tier not found."); return true; }
     if (tier.creatorId === user.id) { ctx.sendError(res, 400, "You cannot subscribe to your own membership tier."); return true; }
@@ -649,7 +649,7 @@ async function handleRizoraEnterprise(ctx) {
   const membershipCancel=path.match(/^\/api\/v2\/memberships\/([^/]+)\/cancel$/);
   if(membershipCancel&&method==="POST"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
-    if(!paystackConfigured()){ctx.sendError(res,503,"Paystack is not configured on the RIZORA server yet.");return true;}
+    if(!paystackConfigured()){ctx.sendError(res,503,"Secure payments are not configured on the RIZORA server yet.");return true;}
     const membership=db.rzV2.creatorMemberships.find(m=>m.id===membershipCancel[1]&&m.memberId===user.id);
     if(!membership){ctx.sendError(res,404,"Membership not found.");return true;}
     if(!membership.subscriptionCode||!membership.emailToken){ctx.sendError(res,409,"The subscription is not active enough to cancel yet.");return true;}
@@ -950,7 +950,7 @@ async function handleRizoraEnterprise(ctx) {
 
   if (path === "/api/v2/payments/initialize" && method === "POST") {
     if (!user) { ctx.sendError(res, 401, "Authentication required."); return true; }
-    if (!paystackConfigured()) { ctx.sendError(res, 503, "Paystack is not configured on the RIZORA server yet."); return true; }
+    if (!paystackConfigured()) { ctx.sendError(res, 503, "Secure payments are not configured on the RIZORA server yet."); return true; }
     const b = await readBody(req, 100000);
     const amountNaira = Number(b.amountNaira);
     if (!Number.isFinite(amountNaira) || amountNaira <= 0 || amountNaira > 10000000) { ctx.sendError(res, 400, "Enter a valid amount."); return true; }
@@ -992,7 +992,7 @@ async function handleRizoraEnterprise(ctx) {
   const verifyMatch = path.match(/^\/api\/v2\/payments\/verify\/([^/]+)$/);
   if (verifyMatch && method === "GET") {
     if (!user) { ctx.sendError(res, 401, "Authentication required."); return true; }
-    if (!paystackConfigured()) { ctx.sendError(res, 503, "Paystack is not configured on the RIZORA server yet."); return true; }
+    if (!paystackConfigured()) { ctx.sendError(res, 503, "Secure payments are not configured on the RIZORA server yet."); return true; }
     const reference = decodeURIComponent(verifyMatch[1]);
     const record = transactionForUser(db, user.id, reference);
     if (!record) { ctx.sendError(res, 404, "Payment reference not found."); return true; }
