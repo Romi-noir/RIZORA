@@ -37,7 +37,7 @@ function normalizeBaseUrl(value) {
 function buildCreatorSitemap(baseUrl, users) {
   const base = normalizeBaseUrl(baseUrl);
   const seen = new Set();
-  const urls = [`${base}/`];
+  const urls = [`${base}/`, `${base}/info`, `${base}/romi-noir`];
 
   for (const user of Array.isArray(users) ? users : []) {
     if (!user || (user.status && String(user.status).toLowerCase() !== "active")) continue;
@@ -135,7 +135,7 @@ ${avatarMarkup}<div class="identity"><h1 itemprop="name">${escapeHtml(displayNam
 <p class="handle" itemprop="alternateName">@${escapeHtml(handle)}</p>${bioMarkup}
 <div class="stats"><strong>${followers.toLocaleString("en-US")}</strong> followers</div>
 </article></main>
-<footer><strong>New features are coming</strong>© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</footer>
+<footer>© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</footer>
 </body>
 </html>`;
 }

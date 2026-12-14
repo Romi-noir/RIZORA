@@ -30,6 +30,22 @@
       "destination": "/copyright.html"
     },
     {
+      "source": "/info",
+      "destination": "/info.html"
+    },
+    {
+      "source": "/info/",
+      "destination": "/info.html"
+    },
+    {
+      "source": "/romi-noir",
+      "destination": "/romi-noir.html"
+    },
+    {
+      "source": "/romi-noir/",
+      "destination": "/romi-noir.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "https://rizora-guse.onrender.com/sitemap.xml"
     },
