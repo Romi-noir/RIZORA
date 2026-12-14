@@ -97,7 +97,7 @@ async function premium(){
      var billingStatus="";
      if(p.active){
        billingStatus=card("BILLING",
-         '<p class="rz-muted">Current plan: <b>'+esc((p.plan||"premium").replace("_"," "))+'</b>+' - Status: '+esc(p.status||"active")+'</p>'+
+          '<p class="rz-muted">Current plan: <b>'+esc((p.plan||"premium").replace("_"," "))+'</b> - Status: '+esc(p.status||"active")+'</p>'+
          (p.canCancel?
            '<button id="rzPremiumCancel" class="rz-btn">Cancel renewal</button>':
            '<p class="rz-mini">Cancellation becomes available once the recurring subscription credentials are received.</p>')
