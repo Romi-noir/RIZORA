@@ -21,11 +21,11 @@ assert.ok(html.includes('/rizora-landing-splash.js?v=20261212-tiktok-entry'));
 assert.ok(landingCss.includes('html[data-rizora-landing-splash="true"] #rizoraBoot'));
 assert.ok(landingJs.includes("RIZORA_LANDING_SPLASH_READY") && landingJs.includes("MutationObserver"));
 assert.ok(js.includes("window.RizoraLoader") && html.includes('id="rizoraBoot"'), "The original app loader must remain intact.");
-assert.ok(html.includes('href="/rizora-loader.css?v=20261209-creator-os"'));
+assert.ok(html.includes('href="/rizora-loader.css?v=20261214-zoom-dismiss"'));
 assert.ok(html.includes('href="/rizora-ui-reactants.css?v=20261209-creator-os"'));
 assert.ok(html.includes('src="/assets/rizora-r-emblem.svg"'));
 assert.ok(html.includes('<div class="rz-boot-sub">CREATOR OS</div>'));
-assert.ok(html.includes('<script src="/rizora-loader.js?v=20261209-creator-os" defer></script>'));
+assert.ok(html.includes('<script src="/rizora-loader.js?v=20261214-zoom-dismiss" defer></script>'));
 assert.ok(!html.includes("CREATE. GROW ONLY"));
 assert.ok(!html.includes("/rizora-logo.png"));
 assert.ok(css.includes('[data-phase="loading"]'));
@@ -40,9 +40,9 @@ assert.ok(js.includes("window.RizoraLoader"));
 assert.ok(js.includes("show: show") && js.includes("hide: hide") && js.includes("markup: markup") && js.includes("setButtonLoading: setButtonLoading"));
 assert.ok(js.includes("MutationObserver"));
 assert.ok(js.includes(".rz-public-shell, .rz-auth, .rz-top"));
-assert.ok(js.includes("7500"));
+assert.ok(js.includes("8000"));
 assert.ok(js.includes('var LOGO = "/assets/rizora-r-emblem.svg"'));
-assert.ok(sw.includes("rizora-v2-shell-v90-landing-splash-chatroom"));
+assert.ok(sw.includes("rizora-v2-shell-v91-pitch-auth-brand-seo-locks"));
 for (const asset of ["/rizora-loader.css","/rizora-ui-reactants.css","/rizora-loader.js","/assets/rizora-r-emblem.svg"]) {
   assert.ok(sw.includes(asset), "Missing service-worker asset: " + asset);
 }
@@ -50,6 +50,6 @@ for (const asset of ['"rizora-loader.css"','"rizora-loader.js"','"rizora-ui-reac
   assert.ok(server.includes(asset), "Missing backend static allowlist asset: " + asset);
 }
 assert.ok(server.includes('normalized.startsWith("assets/")'));
-assert.ok(audit.includes("v90-landing-splash-chatroom") && audit.includes("rizora-r-emblem.svg"));
+assert.ok(audit.includes("v91-pitch-auth-brand-seo-locks") && audit.includes("rizora-r-emblem.svg"));
 assert.ok(audit.includes("CREATE\\.\\s*GROW\\s*ONLY"));
 console.log("RIZORA loader behavior: PASS");

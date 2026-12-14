@@ -22,10 +22,10 @@
       "src": "/rizora-icon-128.png"
     },
     {
-      "type": "image/png",
+      "type": "image/webp",
       "sizes": "512x512",
-      "purpose": "any maskable",
-      "src": "/rizora-cover.png"
+      "purpose": "any",
+      "src": "/rizora-mark.webp"
     }
   ],
   "id": "/",

@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en" class="dark" data-rizora-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RIZORA Info Hub — Official Platform Information & Creator OS</title>
+  <meta name="description" content="RIZORA Info Hub: official information about RIZORA Creator OS, creator tools, Music Studio, NOIR AI, community and its founder RoMi Noir.">
+  <link rel="canonical" href="https://rizora.com.ng/info">
+  <meta name="keywords" content="RIZORA Info, RIZORA information, rizorainfo, RIZORA Creator OS, RIZORA Music Studio, NOIR AI, RoMi Noir, rominoir">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta property="og:title" content="RIZORA Info Hub — Official Platform Information & Creator OS">
+  <meta property="og:description" content="Official information about RIZORA Creator OS, Music Studio, NOIR AI, creator growth, community and RoMi Noir.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://rizora.com.ng/info">
+  <meta property="og:image" content="https://rizora.com.ng/rizora-mark.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0f0f0f">
+  <link rel="icon" type="image/png" sizes="32x32" href="/rizora-icon-32.png">
+  <link rel="stylesheet" href="/rizora-theme.css">
+
+  <style>
+    :root {
+      --rz-bg: #0f0f0f;
+      --rz-card: rgba(26, 26, 26, 0.72);
+      --rz-border: rgba(255, 255, 255, 0.08);
+      --rz-border-hover: rgba(168, 85, 247, 0.35);
+      --rz-text: #ffffff;
+      --rz-muted: #a3a3a3;
+      --rz-purple: #9333ea;
+      --rz-purple-glow: rgba(147, 51, 234, 0.22);
+      --rz-glass: blur(16px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--rz-bg);
+      color: var(--rz-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Top Sticky Brand Navigation */
+    .rz-info-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: var(--rz-glass);
+      -webkit-backdrop-filter: var(--rz-glass);
+      background: rgba(15, 15, 15, 0.75);
+      border-bottom: 1px solid var(--rz-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+    }
+    .rz-info-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+    }
+    .rz-info-brand img { width: 34px; height: 34px; object-fit: contain; }
+    .rz-info-brand-title { font-weight: 800; font-size: 16px; letter-spacing: 0.12em; }
+    .rz-info-brand-slogan { font-size: 10px; color: var(--rz-purple); letter-spacing: 0.18em; font-weight: 700; }
+
+    .rz-header-cta {
+      display: flex;
+      gap: 12px;
+    }
+    .rz-btn-glass {
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--rz-border);
+      transition: all 0.2s ease;
+    }
+    .rz-btn-glass:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+    .rz-btn-purple {
+      background: linear-gradient(135deg, #a855f7, #7e22ce);
+      border: none;
+      color: #fff;
+      box-shadow: 0 4px 18px var(--rz-purple-glow);
+    }
+    .rz-btn-purple:hover {
+      box-shadow: 0 6px 24px rgba(168, 85, 247, 0.4);
+      transform: translateY(-1px);
+    }
+
+    /* Common Card Styles */
+    .rz-card {
+      background: var(--rz-card);
+      backdrop-filter: var(--rz-glass);
+      -webkit-backdrop-filter: var(--rz-glass);
+      border: 1px solid var(--rz-border);
+      border-radius: 20px;
+      padding: 24px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .rz-card:hover {
+      border-color: var(--rz-border-hover);
+    }
+
+    /* ====================================================================== */
+    /* PC / DESKTOP LAYOUT (min-width: 901px)                                  */
+    /* ====================================================================== */
+    @media (min-width: 901px) {
+      .rz-mobile-only { display: none !important; }
+      .rz-info-layout {
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 40px 32px 100px;
+        gap: 40px;
+      }
+      /* Sticky Sidebar */
+      .rz-info-sidebar {
+        position: sticky;
+        top: 90px;
+        height: fit-content;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .rz-sidebar-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        color: var(--rz-muted);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.2s;
+      }
+      .rz-sidebar-link:hover, .rz-sidebar-link.active {
+        background: rgba(147, 51, 234, 0.12);
+        color: #fff;
+        border-left: 3px solid var(--rz-purple);
+      }
+      .rz-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .rz-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+    }
+
+    /* ====================================================================== */
+    /* MOBILE / PHONE LAYOUT (max-width: 900px)                                */
+    /* ====================================================================== */
+    @media (max-width: 900px) {
+      .rz-pc-only { display: none !important; }
+      .rz-info-layout {
+        padding: 20px 16px 120px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+      /* Thumb Horizontal Jump Strip */
+      .rz-mobile-pills {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 12px 4px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .rz-mobile-pills::-webkit-scrollbar { display: none; }
+      .rz-pill {
+        white-space: nowrap;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--rz-border);
+        color: var(--rz-muted);
+        padding: 8px 14px;
+        border-radius: 9999px;
+        font-size: 12px;
+        text-decoration: none;
+      }
+      .rz-pill.active {
+        background: var(--rz-purple);
+        color: #fff;
+        border-color: var(--rz-purple);
+      }
+      .rz-grid-2, .rz-grid-3 {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      /* Mobile Floating Dock */
+      .rz-mobile-dock {
+        position: fixed;
+        bottom: 16px;
+        left: 16px;
+        right: 16px;
+        z-index: 60;
+        background: rgba(20, 20, 20, 0.88);
+        backdrop-filter: var(--rz-glass);
+        -webkit-backdrop-filter: var(--rz-glass);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 9999px;
+        padding: 10px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6);
+      }
+      .rz-dock-item {
+        color: #fff;
+        text-decoration: none;
+        font-size: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        opacity: 0.75;
+      }
+      .rz-dock-item.active { opacity: 1; color: var(--rz-purple); }
+    }
+
+    /* Content Typography & Sections */
+    .rz-hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      background: rgba(147, 51, 234, 0.16);
+      border: 1px solid rgba(147, 51, 234, 0.3);
+      color: #c084fc;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .rz-hero-title {
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      line-height: 1.1;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+    .rz-hero-title span {
+      background: linear-gradient(135deg, #fff 40%, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .rz-hero-desc {
+      color: var(--rz-muted);
+      font-size: clamp(15px, 2vw, 18px);
+      max-width: 780px;
+      margin-bottom: 32px;
+    }
+
+    /* Handle Cards */
+    .rz-handle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--rz-border);
+      border-radius: 14px;
+      text-decoration: none;
+      color: #fff;
+      transition: all 0.2s;
+    }
+    .rz-handle-card:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: var(--rz-purple);
+      transform: translateX(4px);
+    }
+    .rz-handle-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .rz-handle-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      color: #c084fc;
+    }
+    .rz-handle-name { font-weight: 700; font-size: 14px; }
+    .rz-handle-sub { font-size: 12px; color: var(--rz-muted); }
+
+    /* Footer */
+    .rz-info-footer {
+      border-top: 1px solid var(--rz-border);
+      padding: 36px 24px;
+      text-align: center;
+      color: var(--rz-muted);
+      font-size: 13px;
+    }
+    .rz-info-footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 14px;
+    }
+    .rz-info-footer-links a { color: var(--rz-muted); text-decoration: none; }
+    .rz-info-footer-links a:hover { color: #fff; }
+  </style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://rizora.com.ng/#organization","name":"RIZORA","url":"https://rizora.com.ng/","logo":"https://rizora.com.ng/rizora-mark.webp","sameAs":["https://www.tiktok.com/@official_rizora.hq","https://www.instagram.com/rizora.hq","https://x.com/Rizora_hq"]},{"@type":"WebPage","@id":"https://rizora.com.ng/info#webpage","name":"RIZORA Info Hub","url":"https://rizora.com.ng/info","description":"Official information about RIZORA Creator OS, creator tools, Music Studio, NOIR AI and community.","about":{"@id":"https://rizora.com.ng/#organization"}},{"@type":"Person","@id":"https://rizora.com.ng/romi-noir#person","name":"RoMi Noir","alternateName":["Ajiboye Hallelujah Oluwaromi","romi.noir","rominoir"],"url":"https://rizora.com.ng/romi-noir","jobTitle":"Founder & Creator of RIZORA","worksFor":{"@id":"https://rizora.com.ng/#organization"}}]}</script>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="rz-info-header">
+    <a href="/" class="rz-info-brand">
+      <img src="/rizora-mark.webp" style="background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;object-fit:contain" alt="RIZORA mark">
+      <div>
+        <div class="rz-info-brand-title">RIZORA</div>
+        <div class="rz-info-brand-slogan">CREATOR OS</div>
+      </div>
+    </a>
+    <div class="rz-header-cta">
+      <a href="/login" class="rz-btn-glass">Log in</a>
+      <a href="/signup" class="rz-btn-glass rz-btn-purple">Start creating &rarr;</a>
+    </div>
+  </header>
+
+  <!-- Mobile Quick Jump Pills -->
+  <div class="rz-mobile-only" style="padding: 10px 16px 0;">
+    <div class="rz-mobile-pills">
+      <a href="#overview" class="rz-pill active">Overview</a>
+      <a href="#pillars" class="rz-pill">Features</a>
+      <a href="#handles" class="rz-pill">Official Handles</a>
+      <a href="#founder" class="rz-pill">Founder</a>
+      <a href="#tech" class="rz-pill">Tech Stack</a>
+      <a href="#legal" class="rz-pill">Legal</a>
+    </div>
+  </div>
+
+  <!-- Main Info Shell -->
+  <div class="rz-info-layout">
+
+    <!-- PC Sticky Sidebar -->
+    <aside class="rz-info-sidebar rz-pc-only">
+      <div style="font-size: 11px; letter-spacing: 0.16em; color: var(--rz-muted); padding: 0 16px 8px; font-weight: 700;">NAVIGATION</div>
+      <a href="#overview" class="rz-sidebar-link active">✦ Overview & Mission</a>
+      <a href="#pillars" class="rz-sidebar-link">⚙ Ecosystem Pillars</a>
+      <a href="#handles" class="rz-sidebar-link">🌐 Official Handles</a>
+      <a href="#founder" class="rz-sidebar-link">👑 Founder: RoMi NoIr</a>
+      <a href="#tech" class="rz-sidebar-link">⚡ Architecture</a>
+      <a href="#legal" class="rz-sidebar-link">⚖ Legal & Security</a>
+      <div style="margin-top: 24px; padding: 16px; border: 1px solid var(--rz-border); border-radius: 14px; background: rgba(255,255,255,0.02);">
+        <strong style="font-size: 13px; display: block; margin-bottom: 4px;">Founder Profile</strong>
+        <p style="font-size: 11px; color: var(--rz-muted); margin-bottom: 10px;">Official public profile of RoMi Noir, founder and creator of RIZORA.</p>
+        <a href="/romi-noir" class="rz-btn-glass" style="display: block; text-align: center; font-size: 12px;">View Founder Profile &rarr;</a>
+      </div>
+    </aside>
+
+    <!-- Content Center -->
+    <main style="display: flex; flex-direction: column; gap: 48px;">
+
+      <!-- SECTION 1: HERO & MISSION -->
+      <section id="overview">
+        <div class="rz-hero-badge">OFFICIAL KNOWLEDGE BASE</div>
+        <h1 class="rz-hero-title">The Unified <span>Creator OS</span>.</h1>
+        <p class="rz-hero-desc">
+          RIZORA (rizora.com.ng) is a next-generation platform engineered to combine music production, AI intelligence, viral discover feeds, ephemeral messaging, and creator monetization into a singular, high-velocity operating system.
+        </p>
+
+        <div class="rz-grid-3">
+          <div class="rz-card">
+            <div style="color: var(--rz-purple); font-size: 24px; margin-bottom: 8px;">01</div>
+            <strong style="font-size: 16px; display: block; margin-bottom: 6px;">Zero Fragmentation</strong>
+            <p style="font-size: 13px; color: var(--rz-muted);">No switching between DAW, video editor, link-in-bio, and chat. Everything runs unified.</p>
+          </div>
+          <div class="rz-card">
+            <div style="color: #38bdf8; font-size: 24px; margin-bottom: 8px;">02</div>
+            <strong style="font-size: 16px; display: block; margin-bottom: 6px;">Creator First</strong>
+            <p style="font-size: 13px; color: var(--rz-muted);">Real organic reach, verified badge tiers, daily streaks, and full copyright ownership of assets.</p>
+          </div>
+          <div class="rz-card">
+            <div style="color: #4ade80; font-size: 24px; margin-bottom: 8px;">03</div>
+            <strong style="font-size: 16px; display: block; margin-bottom: 6px;">Web Native & Edge</strong>
+            <p style="font-size: 13px; color: var(--rz-muted);">Runs in any modern browser, installable as a PWA, backed by low-latency edge nodes.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: 4 CORE ECOSYSTEM PILLARS -->
+      <section id="pillars">
+        <div style="margin-bottom: 24px;">
+          <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 8px;">The 4 Core Engines</h2>
+          <p style="color: var(--rz-muted); font-size: 14px;">Every creative dimension engineered into modular, interconnected tools.</p>
+        </div>
+
+        <div class="rz-grid-2">
+          <!-- Pillar 1 -->
+          <div class="rz-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+              <span style="font-size: 11px; font-weight: 800; color: #c084fc; letter-spacing: 0.12em;">AI SUITE</span>
+              <span style="background: rgba(147, 51, 234, 0.2); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #d8b4fe;">NOIR ®</span>
+            </div>
+            <h3 style="font-size: 18px; margin-bottom: 8px;">NOIR ® Intelligence & Stems</h3>
+            <p style="color: var(--rz-muted); font-size: 13px; margin-bottom: 16px;">
+              Creator-aware AI partner for instant hooks, script doctoring, audio stem separation (Vocals, Drums, Bass, Melodic), and voice generation.
+            </p>
+            <ul style="font-size: 12px; color: #e5e5e5; list-style: none; display: flex; flex-direction: column; gap: 6px;">
+              <li>✓ 4-Track AI Stem Split & WAV Mixdown</li>
+              <li>✓ Context-aware viral hook generator</li>
+              <li>✓ Multi-format file attachments tray</li>
+            </ul>
+          </div>
+
+          <!-- Pillar 2 -->
+          <div class="rz-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+              <span style="font-size: 11px; font-weight: 800; color: #38bdf8; letter-spacing: 0.12em;">AUDIO ENGINE</span>
+              <span style="background: rgba(56, 189, 248, 0.2); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #7dd3fc;">DAW STUDIO</span>
+            </div>
+            <h3 style="font-size: 18px; margin-bottom: 8px;">BandLab-Style DAW & Audius</h3>
+            <p style="color: var(--rz-muted); font-size: 13px; margin-bottom: 16px;">
+              Full in-browser digital audio workstation. 16-step drum sequencer, 808 sub synth, vocal DSP rack (compression, tube warmth, delay), and Audius catalog streaming.
+            </p>
+            <ul style="font-size: 12px; color: #e5e5e5; list-style: none; display: flex; flex-direction: column; gap: 6px;">
+              <li>✓ Web Audio API real-time 60FPS DSP</li>
+              <li>✓ Integrated master WAV export</li>
+              <li>✓ Spotify-inspired docked music player</li>
+            </ul>
+          </div>
+
+          <!-- Pillar 3 -->
+          <div class="rz-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+              <span style="font-size: 11px; font-weight: 800; color: #f43f5e; letter-spacing: 0.12em;">VIRAL FEED</span>
+              <span style="background: rgba(244, 63, 94, 0.2); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #fda4af;">DISCOVER</span>
+            </div>
+            <h3 style="font-size: 18px; margin-bottom: 8px;">Discover Video Feed & Outro</h3>
+            <p style="color: var(--rz-muted); font-size: 13px; margin-bottom: 16px;">
+              TikTok-style vertical snap video reel with interactive comments, share dialogs, double-tap hearts, and automatic RIZORA copyright outro watermarks.
+            </p>
+            <ul style="font-size: 12px; color: #e5e5e5; list-style: none; display: flex; flex-direction: column; gap: 6px;">
+              <li>✓ Dynamic @creator watermark protection</li>
+              <li>✓ Instant haptic reactions & double-tap</li>
+              <li>✓ High-contrast creator badges</li>
+            </ul>
+          </div>
+
+          <!-- Pillar 4 -->
+          <div class="rz-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+              <span style="font-size: 11px; font-weight: 800; color: #22c55e; letter-spacing: 0.12em;">COMMUNICATION</span>
+              <span style="background: rgba(34, 197, 94, 0.2); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #86efac;">HYBRID CHAT</span>
+            </div>
+            <h3 style="font-size: 18px; margin-bottom: 8px;">Snapchat + WhatsApp Hybrid</h3>
+            <p style="color: var(--rz-muted); font-size: 13px; margin-bottom: 16px;">
+              Next-gen messaging combining WhatsApp utilities (blue read receipts, audio waveforms, call stage) with Snapchat features (view-once media, screenshot alert, streaks).
+            </p>
+            <ul style="font-size: 12px; color: #e5e5e5; list-style: none; display: flex; flex-direction: column; gap: 6px;">
+              <li>✓ Blue double-tick read receipts</li>
+              <li>✓ View-Once self-destructing snaps</li>
+              <li>✓ Real-time active / typing heartbeat</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: OFFICIAL HANDLES -->
+      <section id="handles">
+        <div style="margin-bottom: 24px;">
+          <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 8px;">Official RIZORA Handles</h2>
+          <p style="color: var(--rz-muted); font-size: 14px;">Verify you are connecting with genuine RIZORA communication channels.</p>
+        </div>
+
+        <div style="display: grid; gap: 12px;">
+          <a href="https://rizora.com.ng" target="_blank" class="rz-handle-card">
+            <div class="rz-handle-left">
+              <div class="rz-handle-icon">🌐</div>
+              <div>
+                <div class="rz-handle-name">Official Website</div>
+                <div class="rz-handle-sub">rizora.com.ng</div>
+              </div>
+            </div>
+            <span style="color: var(--rz-purple); font-size: 13px;">Visit &rarr;</span>
+          </a>
+
+          <a href="https://www.instagram.com/rizora.com.ng" target="_blank" rel="noopener noreferrer" class="rz-handle-card">
+            <div class="rz-handle-left">
+              <div class="rz-handle-icon">📸</div>
+              <div>
+                <div class="rz-handle-name">Instagram</div>
+                <div class="rz-handle-sub">@rizora.com.ng</div>
+              </div>
+            </div>
+            <span style="color: var(--rz-purple); font-size: 13px;">Follow &rarr;</span>
+          </a>
+
+          <a href="https://www.tiktok.com/@official_rizora.hq" target="_blank" rel="noopener noreferrer" class="rz-handle-card">
+            <div class="rz-handle-left">
+              <div class="rz-handle-icon">🎵</div>
+              <div>
+                <div class="rz-handle-name">TikTok HQ</div>
+                <div class="rz-handle-sub">@official_rizora.hq</div>
+              </div>
+            </div>
+            <span style="color: var(--rz-purple); font-size: 13px;">Follow &rarr;</span>
+          </a>
+
+          <a href="https://x.com/Rizora_hq" target="_blank" rel="noopener noreferrer" class="rz-handle-card">
+            <div class="rz-handle-left">
+              <div class="rz-handle-icon">✖</div>
+              <div>
+                <div class="rz-handle-name">X (formerly Twitter)</div>
+                <div class="rz-handle-sub">@Rizora_hq</div>
+              </div>
+            </div>
+            <span style="color: var(--rz-purple); font-size: 13px;">Follow &rarr;</span>
+          </a>
+
+          <a href="mailto:official@rizora.com.ng" class="rz-handle-card">
+            <div class="rz-handle-left">
+              <div class="rz-handle-icon">✉</div>
+              <div>
+                <div class="rz-handle-name">Official Inquiries & Support</div>
+                <div class="rz-handle-sub">official@rizora.com.ng</div>
+              </div>
+            </div>
+            <span style="color: var(--rz-purple); font-size: 13px;">Email &rarr;</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- SECTION 4: FOUNDER SPOTLIGHT -->
+      <section id="founder" class="rz-card" style="border: 1px solid rgba(168, 85, 247, 0.4); background: radial-gradient(circle at top right, rgba(147, 51, 234, 0.15), rgba(20,20,20,0.8));">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px;">
+          <div>
+            <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: var(--rz-purple);">FOUNDER & ARCHITECT</span>
+            <h2 style="font-size: 28px; font-weight: 850; margin-top: 4px;">RoMi NoIr</h2>
+            <p style="font-size: 13px; color: var(--rz-muted);">Ajiboye Hallelujah Oluwaromi</p>
+          </div>
+          <a href="/romi-noir" class="rz-btn-glass rz-btn-purple">Access Founder Portal &rarr;</a>
+        </div>
+
+        <p style="font-size: 14px; color: #d4d4d4; line-height: 1.7; margin-bottom: 20px;">
+          RoMi Noir is an artist, software engineer, and digital creator building tools that bridge creative expression with real organic creator growth. RIZORA is designed and owned by RoMi Noir as the primary operating system for the next generation of online creators.
+        </p>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          <a href="https://www.tiktok.com/@romi.noir" target="_blank" class="rz-btn-glass">TikTok: @romi.noir</a>
+          <a href="https://www.instagram.com/rominoir01" target="_blank" class="rz-btn-glass">Instagram: @rominoir01</a>
+          <a href="https://x.com/RoMiNoir01" target="_blank" class="rz-btn-glass">X: @RoMiNoir01</a>
+          <a href="https://github.com/Romi-noir" target="_blank" class="rz-btn-glass">GitHub: Romi-noir</a>
+          <a href="/creator/romi.noir/" class="rz-btn-glass">Creator Profile &rarr;</a>
+        </div>
+      </section>
+
+      <!-- SECTION 5: TECHNICAL SPECS -->
+      <section id="tech">
+        <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 8px;">Technical Infrastructure</h2>
+        <p style="color: var(--rz-muted); font-size: 14px; margin-bottom: 20px;">Built for zero downtime and low-latency audio processing.</p>
+
+        <div class="rz-grid-2">
+          <div class="rz-card">
+            <strong style="font-size: 15px; display: block; margin-bottom: 6px;">Hosting & Edge Delivery</strong>
+            <p style="font-size: 13px; color: var(--rz-muted);">Vercel Edge Network for lightning static assets, coupled with dedicated Render Node.js microservices.</p>
+          </div>
+          <div class="rz-card">
+            <strong style="font-size: 15px; display: block; margin-bottom: 6px;">Database & Auth Redundancy</strong>
+            <p style="font-size: 13px; color: var(--rz-muted);">Supabase for rapid auth, session security, support tickets and reports, with Neon Cloud PostgreSQL backup.</p>
+          </div>
+          <div class="rz-card">
+            <strong style="font-size: 15px; display: block; margin-bottom: 6px;">Media CDN & Storage</strong>
+            <p style="font-size: 13px; color: var(--rz-muted);">Cloudinary global media network delivering optimized WebP/MP4 streams with real-time watermark stamping.</p>
+          </div>
+          <div class="rz-card">
+            <strong style="font-size: 15px; display: block; margin-bottom: 6px;">DSP Audio Processing</strong>
+            <p style="font-size: 13px; color: var(--rz-muted);">Native Web Audio API pipeline with 32-bit floating point precision, multi-track gain staging and buffer WAV encoding.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: LEGAL & SAFETY -->
+      <section id="legal" class="rz-card">
+        <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 12px;">Legal, Compliance & Security</h2>
+        <p style="font-size: 13px; color: var(--rz-muted); margin-bottom: 18px;">
+          RIZORA operates under strict copyright protection, DMCA enforcement, and data privacy safeguards.
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+          <a href="/terms" class="rz-btn-glass">Terms of Service</a>
+          <a href="/privacy" class="rz-btn-glass">Privacy Policy</a>
+          <a href="/copyright" class="rz-btn-glass">Copyright & Trademarks</a>
+          <a href="/verification" class="rz-btn-glass">Verification Criteria</a>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Mobile Floating Quick Dock -->
+  <div class="rz-mobile-dock rz-mobile-only">
+    <a href="#overview" class="rz-dock-item active">
+      <span style="font-size: 16px;">✦</span>
+      <span>Home</span>
+    </a>
+    <a href="#pillars" class="rz-dock-item">
+      <span style="font-size: 16px;">⚙</span>
+      <span>Features</span>
+    </a>
+    <a href="#handles" class="rz-dock-item">
+      <span style="font-size: 16px;">🌐</span>
+      <span>Handles</span>
+    </a>
+    <a href="/romi-noir" class="rz-dock-item">
+      <span style="font-size: 16px;">👑</span>
+      <span>RoMi</span>
+    </a>
+  </div>
+
+  <!-- Footer -->
+  <footer class="rz-info-footer">
+    <div>© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</div>
+    <div class="rz-info-footer-links">
+      <a href="/">Home</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/copyright">Copyright</a>
+      <a href="mailto:official@rizora.com.ng">Contact</a>
+    </div>
+  </footer>
+
+</body>
+</html>

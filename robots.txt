@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /info
+Allow: /romi-noir
 Disallow: /api/
 Disallow: /login
 Disallow: /signup

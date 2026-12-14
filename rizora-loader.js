@@ -106,7 +106,7 @@
   var reduceMotion = !!(window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var startedAt = Date.now();
-  var minDuration = reduceMotion ? 300 : 1600;
+  var minDuration = reduceMotion ? 350 : 1600;
   var bootFinished = false;
   var dismissalScheduled = false;
   var observer = null;
@@ -151,7 +151,7 @@
   if (!reduceMotion) {
     phaseTimer = window.setTimeout(function () {
       if (!bootFinished && boot && boot.isConnected) boot.dataset.phase = "loading";
-    }, 950);
+    }, 1050);
   }
 
   if (typeof window.MutationObserver === "function") {
@@ -167,6 +167,6 @@
   window.addEventListener("load", checkReady, { once: true });
 
   /* Fail open if the application bundle fails or a network asset hangs. */
-  failSafeTimer = window.setTimeout(function () { finishBoot(true); }, 7500);
+  failSafeTimer = window.setTimeout(function () { finishBoot(true); }, 8000);
   window.RIZORA_LOADER_READY = function () { finishBoot(false); };
 })();
