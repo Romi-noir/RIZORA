@@ -75,8 +75,9 @@ assert.ok(!musicServices.includes('providerName: "Audius"') &&
 
 const boostSelect = core.match(/<select id='boostPlatform' class='rz-input'>([\s\S]*?)<\/select>/);
 assert.ok(boostSelect, "Creator Boost channel selector remains available.");
-assert.doesNotMatch(boostSelect[1], /TikTok|Instagram|YouTube|Facebook|<option>x<\/option>/i,
-  "Creator Boost uses generic channel labels.");
+const boostLabels = boostSelect[1].replace(/value='[^']*'/g, "");
+assert.doesNotMatch(boostLabels, /TikTok|Instagram|YouTube|Facebook|<option>x<\/option>/i,
+  "Creator Boost uses generic visible channel labels.");
 assert.ok(boostSelect[1].includes("value='tiktok'") &&
           boostSelect[1].includes("value='instagram'") &&
           boostSelect[1].includes("value='youtube'"),
