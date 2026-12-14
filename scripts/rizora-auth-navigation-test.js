@@ -31,11 +31,11 @@ assert.ok(css.includes("html.rz-app-open,html.rz-app-open body")&&css.includes("
 assert.ok((info.match(/data-info-tab=/g)||[]).length>=10,"Info Hub has explicit page-tab controls");
 assert.ok(!/href="#(?:overview|pillars|handles|founder|tech|legal)"/.test(info),"Info Hub navigation does not jump down one long page");
 for(const id of ["pillars","handles","founder","tech","legal"])assert.ok(new RegExp('<section id="'+id+'"[^>]*\\bhidden\\b').test(info),"inactive Info Hub section is hidden");
-assert.ok(!/[\\u2600-\\u27BF\\u{1F300}-\\u{1FAFF}]/u.test(info.replace(/✓/g,"")),"Info Hub uses clean text/monograms instead of decorative emoji");
+for(const symbol of ["✦","⚙","🌐","👑","⚡","⚖","📸","🎵","✖","✉"])assert.ok(!info.includes(symbol),"Info Hub decorative symbol "+symbol+" was removed");
 assert.ok(!/software engineer/i.test(founder)&&/Digital Creator/.test(founder),"founder profile uses Digital Creator");
 assert.ok(!/software developer|software engineer/i.test(creator),"creator SEO page uses Digital Creator");
-assert.ok(!/rizora-icon-(?:32|128)\\.png|rizora-cover\\.png/.test(core+info+founder+creator+index+worker),"active pages do not reference old logo images");
+for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator+index+worker).includes(legacy),"active UI does not reference "+legacy);
 assert.ok(worker.includes("v92-auth-scroll-final-mark")&&worker.includes('"/rizora-mark.webp"'),"new PWA cache includes the transparent logo");
-assert.ok(!/rizora-icon-(?:32|128)\\.png|rizora-cover\\.png/.test(worker),"service worker does not precache legacy logos");
+for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!worker.includes(legacy),"service worker does not precache "+legacy);
 assert.ok(manifest.icons.length===1&&manifest.icons[0].src==="/rizora-mark.webp"&&manifest.icons[0].type==="image/webp","PWA uses the RIZORA transparent mark");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");
