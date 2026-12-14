@@ -185,7 +185,7 @@ async function main() {
     assert(search.data.tracks.every(track => track.source === "external"));
     const audiusTrack = search.data.tracks.find(track => track.id === "stream_a_audius-001");
     assert(audiusTrack);
-    assert.strictEqual(audiusTrack.providerName, "Audius");
+    assert.strictEqual(audiusTrack.providerName, "External audio catalogue");
     assert.strictEqual(audiusTrack.providerTrackUrl, "https://audius.co/sample-artist/night-drive");
     assert.strictEqual(audiusTrack.copyrightNotice, "© Sample Artist");
     assert.strictEqual(audiusTrack.licenseLabel, "Open Music License (OML)");
@@ -200,14 +200,14 @@ async function main() {
     assert.strictEqual(ccLicensed.data.tracks[0].copyrightNotice, "");
     const audiusAlias = await request("/api/music/audius/search?q=night%20drive", "127.0.0.79");
     assert.strictEqual(audiusAlias.status, 200);
-    assert.strictEqual(audiusAlias.data.tracks[0].providerName, "Audius");
+    assert.strictEqual(audiusAlias.data.tracks[0].providerName, "External audio catalogue");
     assert.strictEqual(audiusAlias.data.tracks[0].providerTrackUrl, "https://audius.co/sample-artist/night-drive");
     const preview = search.data.tracks.find(track => track.id === "stream_j_jamendo-preview");
     assert(preview);
     assert.strictEqual(preview.downloadable, false);
     assert.strictEqual(preview.downloadUrl, "");
     assert.strictEqual(preview.audioUrl, "https://cdn.jamendo.example/preview.mp3");
-    assert.strictEqual(preview.providerName, "Jamendo");
+    assert.strictEqual(preview.providerName, "External audio catalogue");
     assert.strictEqual(preview.providerTrackUrl, "https://www.jamendo.com/track/1848357");
     assert.strictEqual(preview.licenseLabel, "CC BY-SA 4.0");
     assert.strictEqual(preview.licenseUrl, "https://creativecommons.org/licenses/by-sa/4.0/");
@@ -217,7 +217,7 @@ async function main() {
     assert.strictEqual(allowed.data.tracks[0].downloadable, true);
     assert.strictEqual(allowed.data.tracks[0].downloadUrl, "https://cdn.jamendo.example/download.mp3");
     assert(allowed.data.tracks[0].licenseUrl);
-    assert.strictEqual(allowed.data.tracks[0].providerName, "Jamendo");
+    assert.strictEqual(allowed.data.tracks[0].providerName, "External audio catalogue");
     assert.strictEqual(allowed.data.tracks[0].providerTrackUrl, "https://www.jamendo.com/track/1848357");
     const commercialFilter = await request("/api/music/jamendo/search?q=night%20drive%20noncommercial", "127.0.0.75");
     assert.strictEqual(commercialFilter.status, 200);
