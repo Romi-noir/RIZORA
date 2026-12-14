@@ -21,7 +21,7 @@ for (const file of rootAssets) {
   assert.ok(fs.existsSync(path.join(root, file)), 'Referenced static asset must exist: ' + file);
   assert.ok(allowlist.has(file), 'Render static allowlist must include referenced asset: ' + file);
 }
-for (const file of ['rizora-v2-studio.css','rizora-v2-studio-page.css','rizora-v2-studio-tools.css','rizora-v2-studio-daw.css','rizora-v2-studio-page.js','rizora-v2-studio-tools.js','rizora-v2-studio-daw.js','rizora-theme.css','rizora-theme.js','rizora-3d-showcase.css','rizora-3d-showcase.js']) {
+for (const file of ['info.html','romi-noir.html','rizora-mark.webp','rizora-v2-studio.css','rizora-v2-studio-page.css','rizora-v2-studio-tools.css','rizora-v2-studio-daw.css','rizora-v2-studio-page.js','rizora-v2-studio-tools.js','rizora-v2-studio-daw.js','rizora-theme.css','rizora-theme.js','rizora-3d-showcase.css','rizora-3d-showcase.js']) {
   assert.ok(allowlist.has(file), 'Render must serve the Studio/theme/3D asset: ' + file);
 }
 assert.ok(!worker.includes('rizora-3d-showcase.js') && !worker.includes('rizora-3d-showcase.css'),
