@@ -82,7 +82,7 @@ async function main() {
     assert.equal(track.id, "stream_a_audius-trending-001");
     assert.equal(track.title, "Purple Horizon");
     assert.equal(track.artist, "Sample Artist");
-    assert.equal(track.providerName, "Audius");
+    assert.equal(track.providerName, "External audio catalogue");
     assert.equal(track.source, "external");
     assert.equal(track.downloadable, false);
     assert.match(track.audioUrl, /api\.audius\.co\/v1\/tracks\/audius-trending-001\/stream/);
