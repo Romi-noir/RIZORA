@@ -109,7 +109,7 @@ async function premium(){
          '<div class="rz-suite-card"><div class="rz-kicker">'+premiumLabel+'</div><h3>'+premiumPrice(p.plans&&p.plans.premium&&p.plans.premium.priceNaira,4000)+'</h3><p class="rz-muted">Advanced creator intelligence, analytics and Pro tools.</p>'+premiumAction+(!premiumReady&&!p.active?'<small class="rz-mini">Billing setup pending</small>':"")+'</div>'+
          '<div class="rz-suite-card"><div class="rz-kicker">'+plusLabel+'</div><h3>'+premiumPrice(p.plans&&p.plans.premium_plus&&p.plans.premium_plus.priceNaira,14000)+'</h3><p class="rz-muted">Everything in Premium, with the expanded premium tier for your creator workflow.</p>'+plusAction+(!plusReady&&!isPlus?'<small class="rz-mini">Billing setup pending</small>':"")+'</div>'+
        '</div>'+
-       '<p class="rz-mini">Secure checkout is handled through RIZORA's configured payment service. Premium and Premium+ remain visible after subscription so the upgrade path is never removed.</p>'+
+       '<p class="rz-mini">Secure checkout is handled by the payment service configured for RIZORA. Premium and Premium+ remain visible after subscription so the upgrade path is never removed.</p>'+
        billingStatus
      );
      actions.innerHTML=bill;
