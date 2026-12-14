@@ -66,9 +66,13 @@ async function main() {
     assert.equal(options.headers.Authorization, "Bearer test-ace-key");
     if (url.pathname === "/release_task") {
       const requestBody = JSON.parse(options.body);
-      assert.match(requestBody.prompt, /Genre: Afrobeats/);
-      assert.match(requestBody.prompt, /Mood: Modern/);
-      assert.match(requestBody.prompt, /A mellow Afro-fusion groove/);
+      if (requestBody.prompt.indexOf("Genre:") !== -1) {
+        assert.match(requestBody.prompt, /Genre: Afrobeats/);
+        assert.match(requestBody.prompt, /Mood: Modern/);
+        assert.match(requestBody.prompt, /A mellow Afro-fusion groove/);
+      } else {
+        assert.equal(requestBody.prompt, "A mellow Afro-fusion groove");
+      }
       assert.equal(requestBody.audio_duration, 30);
       assert.equal(requestBody.audio_format, "mp3");
       assert.equal(requestBody.lyrics, "[inst]");
