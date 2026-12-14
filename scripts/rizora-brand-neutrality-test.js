@@ -77,7 +77,7 @@ assert.ok(boostSelect[1].includes("value='tiktok'") &&
           boostSelect[1].includes("value='instagram'") &&
           boostSelect[1].includes("value='youtube'"),
   "Creator Boost retains compatible internal platform values.");
-assert.doesNotMatch(core, /Cloudflare security check|Turnstile site key|Cloudflare dashboard|RIZORA Render service/i,
+assert.doesNotMatch(core, /Cloudflare security check|Cloudflare check|Turnstile site key|Cloudflare dashboard|RIZORA Render service/i,
   "Visible security-verification messages must use RIZORA-neutral wording.");
 
 assert.doesNotMatch(suite, /placeholder="TikTok|placeholder="TikTok \/ Instagram|TikTok \/ CapCut/i,
