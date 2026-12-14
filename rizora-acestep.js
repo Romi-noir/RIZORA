@@ -1,11 +1,11 @@
 "use strict";
 
 /**
- * RIZORA ACE-Step 1.5 adapter.
+ * RIZORA RIZORA Studio Engine adapter.
  *
- * ACE-Step runs as a separately hosted/private service. This module deliberately
+ * RIZORA Studio Engine runs as a separately hosted/private service. This module deliberately
  * has no localhost fallback: a local address on Render/Vercel would point at the
- * web container itself, not the creator's workstation or ACE-Step host.
+ * web container itself, not the creator's workstation or RIZORA Studio Engine host.
  *
  * Native API flow:
  *   POST /release_task
@@ -49,15 +49,15 @@ async function readJsonResponse(response) {
   try {
     payload = await response.json();
   } catch (_) {
-    throw aceError(502, "ACE-Step returned an unreadable response.");
+    throw aceError(502, "RIZORA Studio Engine returned an unreadable response.");
   }
   if (!response.ok) {
-    if (response.status === 401 || response.status === 403) throw aceError(503, "ACE-Step rejected its configured API credentials.");
-    if (response.status === 429) throw aceError(429, "ACE-Step is busy. Try again shortly.");
-    throw aceError(502, "ACE-Step could not complete the music request.");
+    if (response.status === 401 || response.status === 403) throw aceError(503, "RIZORA Studio Engine rejected its configured API credentials.");
+    if (response.status === 429) throw aceError(429, "RIZORA Studio Engine is busy. Try again shortly.");
+    throw aceError(502, "RIZORA Studio Engine could not complete the music request.");
   }
-  if (payload && payload.error) throw aceError(502, "ACE-Step could not complete the music request.");
-  if (payload && Number(payload.code) >= 400) throw aceError(502, "ACE-Step could not complete the music request.");
+  if (payload && payload.error) throw aceError(502, "RIZORA Studio Engine could not complete the music request.");
+  if (payload && Number(payload.code) >= 400) throw aceError(502, "RIZORA Studio Engine could not complete the music request.");
   return payload && Object.prototype.hasOwnProperty.call(payload, "data") ? payload.data : payload;
 }
 
@@ -68,8 +68,8 @@ function createAceStepClient(options) {
   const headers = aceHeaders(env);
 
   async function postJson(path, body, timeoutMs) {
-    if (!baseUrl) throw aceError(503, "ACE-Step is not connected to RIZORA yet.");
-    if (typeof fetchImpl !== "function") throw aceError(503, "The ACE-Step connection is not available in this runtime.");
+    if (!baseUrl) throw aceError(503, "RIZORA Studio Engine is not connected to RIZORA yet.");
+    if (typeof fetchImpl !== "function") throw aceError(503, "The RIZORA Studio Engine connection is not available in this runtime.");
     let response;
     try {
       response = await fetchImpl(new URL(path, baseUrl), {
@@ -79,7 +79,7 @@ function createAceStepClient(options) {
         signal: AbortSignal.timeout(timeoutMs || 30000)
       });
     } catch (_) {
-      throw aceError(503, "RIZORA could not reach ACE-Step. Check its private service URL.");
+      throw aceError(503, "RIZORA could not reach RIZORA Studio Engine. Check its private service URL.");
     }
     return readJsonResponse(response);
   }
@@ -94,7 +94,7 @@ function createAceStepClient(options) {
     };
     const data = await postJson("/release_task", payload, 30000);
     const taskId = String(data && (data.task_id || data.taskId) || "").trim();
-    if (!taskId || taskId.length > 180) throw aceError(502, "ACE-Step did not return a valid generation task.");
+    if (!taskId || taskId.length > 180) throw aceError(502, "RIZORA Studio Engine did not return a valid generation task.");
     return taskId;
   }
 
@@ -102,14 +102,14 @@ function createAceStepClient(options) {
     const data = await postJson("/query_result", { task_id_list: [taskId] }, 20000);
     const rows = Array.isArray(data) ? data : Array.isArray(data && data.data) ? data.data : data ? [data] : [];
     const row = rows.find(item => item && String(item.task_id || item.taskId || "") === String(taskId)) || rows[0];
-    if (!row) throw aceError(502, "ACE-Step did not return the generation task status.");
+    if (!row) throw aceError(502, "RIZORA Studio Engine did not return the generation task status.");
     return row;
   }
 
   async function fetchGeneratedAudio(fileValue) {
-    if (!baseUrl) throw aceError(503, "ACE-Step is not connected to RIZORA yet.");
+    if (!baseUrl) throw aceError(503, "RIZORA Studio Engine is not connected to RIZORA yet.");
     const file = String(fileValue || "").trim();
-    if (!file) throw aceError(502, "ACE-Step completed without an audio file.");
+    if (!file) throw aceError(502, "RIZORA Studio Engine completed without an audio file.");
     const dataUri = file.match(/^data:audio\/(?:mpeg|mp3);base64,([A-Za-z0-9+/=\s]+)$/i);
     if (dataUri) {
       const buffer = Buffer.from(dataUri[1].replace(/\s+/g, ""), "base64");
@@ -121,10 +121,10 @@ function createAceStepClient(options) {
     try {
       audioUrl = new URL(file, baseUrl);
     } catch (_) {
-      throw aceError(502, "ACE-Step returned an invalid audio path.");
+      throw aceError(502, "RIZORA Studio Engine returned an invalid audio path.");
     }
     if (audioUrl.origin !== baseUrl || audioUrl.pathname !== "/v1/audio" || !audioUrl.searchParams.get("path")) {
-      throw aceError(502, "ACE-Step returned an unsupported audio location.");
+      throw aceError(502, "RIZORA Studio Engine returned an unsupported audio location.");
     }
 
     let response;
@@ -135,12 +135,12 @@ function createAceStepClient(options) {
         signal: AbortSignal.timeout(60000)
       });
     } catch (_) {
-      throw aceError(503, "RIZORA could not retrieve the generated audio from ACE-Step.");
+      throw aceError(503, "RIZORA could not retrieve the generated audio from RIZORA Studio Engine.");
     }
-    if (!response.ok) throw aceError(502, "RIZORA could not retrieve the generated audio from ACE-Step.");
+    if (!response.ok) throw aceError(502, "RIZORA could not retrieve the generated audio from RIZORA Studio Engine.");
     const mime = String(response.headers && response.headers.get("content-type") || "").toLowerCase();
     if (mime && !mime.startsWith("audio/") && !mime.includes("application/octet-stream")) {
-      throw aceError(502, "ACE-Step returned an unsupported audio format.");
+      throw aceError(502, "RIZORA Studio Engine returned an unsupported audio format.");
     }
     const buffer = Buffer.from(await response.arrayBuffer());
     if (!buffer.length || buffer.length > MAX_AUDIO_BYTES) throw aceError(413, "The generated audio exceeded RIZORA's file limit.");
@@ -182,10 +182,10 @@ function mediaStorageReady(ctx) {
 function parseResult(value) {
   if (typeof value === "string") {
     const raw = value.trim();
-    try { value = JSON.parse(raw); } catch (_) { throw aceError(502, "ACE-Step returned an incomplete audio result."); }
+    try { value = JSON.parse(raw); } catch (_) { throw aceError(502, "RIZORA Studio Engine returned an incomplete audio result."); }
   }
   if (Array.isArray(value)) value = value[0];
-  if (!value || typeof value !== "object") throw aceError(502, "ACE-Step returned an incomplete audio result.");
+  if (!value || typeof value !== "object") throw aceError(502, "RIZORA Studio Engine returned an incomplete audio result.");
   return value;
 }
 
@@ -236,7 +236,7 @@ async function handleRizoraAceStep(ctx) {
       configured: client.configured,
       storageReady,
       enabled: client.configured && storageReady,
-      provider: "ACE-Step 1.5",
+      provider: "RIZORA Studio Engine",
       durationOptionsSeconds: [30, 60, 120, 180, 300, 600]
     });
     return true;
@@ -270,7 +270,7 @@ async function handleRizoraAceStep(ctx) {
       return true;
     }
     if (!client.configured) {
-      sendError(res, 503, "ACE-Step is not connected to RIZORA yet. Add its private service URL in the backend environment.");
+      sendError(res, 503, "RIZORA Studio Engine is not connected to RIZORA yet. Add its private service URL in the backend environment.");
       return true;
     }
     if (!storageReady || typeof storeGeneratedAudio !== "function") {
@@ -278,7 +278,7 @@ async function handleRizoraAceStep(ctx) {
       return true;
     }
     if (!rateAllowed(user.id)) {
-      sendError(res, 429, "ACE-Step generation is limited to 3 tracks per hour. Try again later.");
+      sendError(res, 429, "RIZORA Studio Engine generation is limited to 3 tracks per hour. Try again later.");
       return true;
     }
 
@@ -286,14 +286,14 @@ async function handleRizoraAceStep(ctx) {
     try {
       providerTaskId = await client.createTask({ prompt: providerPrompt, lyrics, durationSeconds, forceInstrumental, thinking: body.thinking === true });
     } catch (error) {
-      sendError(res, error.status || 503, error.message || "ACE-Step could not start generation.");
+      sendError(res, error.status || 503, error.message || "RIZORA Studio Engine could not start generation.");
       return true;
     }
 
     const job = {
       id: "ace_" + crypto.randomBytes(12).toString("hex"),
       type: "acestep_music_generation",
-      provider: "ACE-Step 1.5",
+      provider: "RIZORA Studio Engine",
       providerTaskId,
       userId: user.id,
       status: "processing",
@@ -332,7 +332,7 @@ async function handleRizoraAceStep(ctx) {
     try {
       task = await client.queryTask(job.providerTaskId);
     } catch (error) {
-      sendError(res, error.status || 502, error.message || "ACE-Step status is temporarily unavailable.");
+      sendError(res, error.status || 502, error.message || "RIZORA Studio Engine status is temporarily unavailable.");
       return true;
     }
     const status = Number(task.status);
@@ -342,7 +342,7 @@ async function handleRizoraAceStep(ctx) {
     }
     if (status === 2) {
       job.status = "failed";
-      job.error = "ACE-Step could not generate this track. Try a different prompt.";
+      job.error = "RIZORA Studio Engine could not generate this track. Try a different prompt.";
       job.completedAt = new Date().toISOString();
       saveDB(db);
       sendJSON(res, 200, { success: true, job: publicJob(job) });
@@ -369,7 +369,7 @@ async function handleRizoraAceStep(ctx) {
         userId: user.id,
         mediaId: media.id,
         audioUrl: media.url,
-        provider: "ACE-Step 1.5",
+        provider: "RIZORA Studio Engine",
         modelId: String(result.dit_model || "acestep-v15"),
         durationSeconds: job.durationSeconds,
         forceInstrumental: job.forceInstrumental,
@@ -400,7 +400,7 @@ async function handleRizoraAceStep(ctx) {
     return true;
   }
 
-  sendError(res, 404, "ACE-Step route not found.");
+  sendError(res, 404, "RIZORA Studio Engine route not found.");
   return true;
 }
 
