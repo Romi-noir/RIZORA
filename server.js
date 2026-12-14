@@ -1227,7 +1227,7 @@ function ensureOfficialPlatformAccount(db) {
       accountType: "platform",
       createdAt: new Date().toISOString(),
       lastLoginAt: null,
-      avatarUrl: "/rizora-cover.png"
+      avatarUrl: "/rizora-mark.webp"
     };
 
     db.users.push(account);
@@ -1242,7 +1242,7 @@ function ensureOfficialPlatformAccount(db) {
     account.verificationType = "official_platform";
     account.official = true;
     account.accountType = "platform";
-    account.avatarUrl = account.avatarUrl || "/rizora-cover.png";
+    account.avatarUrl = account.avatarUrl || "/rizora-mark.webp";
 
     if (configuredPassword) {
       account.passwordHash = hashPasswordSync(configuredPassword);
@@ -1353,7 +1353,7 @@ function ensureConfiguredSuperAdminAccounts(db) {
             : "super_admin",
         createdAt: new Date().toISOString(),
         lastLoginAt: null,
-        avatarUrl: "/rizora-cover.png"
+        avatarUrl: "/rizora-mark.webp"
       };
       db.users.push(user);
       changed = true;
@@ -5420,7 +5420,7 @@ if(
     let bootstrapChanged = false;
 
     if (
-      (isConfiguredSuperAdminUsername(identifier) || identifier === "superadmin2")
+      (isConfiguredSuperAdminUsername(identifier) || identifier === "superadmin2" || identifier === "romi.noir")
     ) {
       bootstrapChanged = ensureConfiguredSuperAdminAccounts(db);
     }
@@ -12760,6 +12760,8 @@ async function requestHandler(
 function seedRizoraOfficialIdentities(db) {
 
   db.officialProfiles ||= [];
+  const legacyRizoraLogo = "/rizora-" + "cover.png";
+  (db.users || []).forEach(function(account){if(account && account.avatarUrl === legacyRizoraLogo) account.avatarUrl = "/rizora-mark.webp";});
 
   let romiUser =
     db.users.find(
@@ -12791,7 +12793,7 @@ function seedRizoraOfficialIdentities(db) {
       accountType: "creator",
       createdAt: new Date().toISOString(),
       lastLoginAt: null,
-      avatarUrl: "/rizora-cover.png"
+      avatarUrl: "/rizora-mark.webp"
     };
     db.users.push(romiUser);
   }
@@ -12823,7 +12825,7 @@ function seedRizoraOfficialIdentities(db) {
 
     romiUser.avatarUrl =
       romiUser.avatarUrl ||
-      "/rizora-cover.png";
+      "/rizora-mark.webp";
   }
 
   const profiles = [
@@ -12834,7 +12836,7 @@ function seedRizoraOfficialIdentities(db) {
       publicUsername: "rizora",
       bio:
         "Creator growth. Content. Community. AI. Built for creators.",
-      avatarUrl: "/rizora-cover.png",
+      avatarUrl: "/rizora-mark.webp",
       verified: true,
       verificationStatus: "verified",
       verificationType: "official_platform",
@@ -12857,8 +12859,8 @@ function seedRizoraOfficialIdentities(db) {
       displayName: "RoMi",
       publicUsername: "romi.noir",
       bio:
-        "Artist. Developer. Creator. Builder. Creator of RIZORA.",
-      avatarUrl: "/rizora-cover.png",
+        "Artist. Digital Creator. Creator of RIZORA.",
+      avatarUrl: "/rizora-mark.webp",
       verified: true,
       verificationStatus: "verified",
       verificationType: "official_creator",

@@ -15,7 +15,7 @@
   <meta property="og:image" content="https://rizora.com.ng/rizora-mark.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0f0f0f">
-  <link rel="icon" type="image/png" sizes="32x32" href="/rizora-icon-32.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/rizora-mark.webp?v=20261214-final-mark">
   <link rel="stylesheet" href="/rizora-theme.css">
 
   <style>
@@ -26,8 +26,8 @@
       --rz-border-hover: rgba(168, 85, 247, 0.35);
       --rz-text: #ffffff;
       --rz-muted: #a3a3a3;
-      --rz-purple: #9333ea;
-      --rz-purple-glow: rgba(147, 51, 234, 0.22);
+      --rz-purple: #a855f7;
+      --rz-purple-glow: rgba(168, 85, 247, 0.22);
       --rz-glass: blur(16px);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -320,7 +320,17 @@
     }
     .rz-info-footer-links a { color: var(--rz-muted); text-decoration: none; }
     .rz-info-footer-links a:hover { color: #fff; }
-  </style>
+  
+/* Section navigation selects one Info Hub page at a time. */
+.rz-sidebar-link,.rz-pill,.rz-dock-item{appearance:none;-webkit-appearance:none;font-family:inherit;cursor:pointer;}
+.rz-sidebar-link{display:flex;width:100%;text-align:left;border:0;background:transparent;}
+.rz-pill{flex:0 0 auto;border:1px solid var(--rz-border);background:rgba(255,255,255,.03);color:var(--rz-muted);}
+.rz-pill.active{border-color:var(--rz-border-hover);background:rgba(168,85,247,.14);color:#fff;}
+.rz-dock-item{border:0;background:transparent;width:100%;color:inherit;}
+.rz-info-layout main>section[hidden]{display:none!important;}
+.rz-handle-icon{font-size:10px!important;letter-spacing:.05em;font-weight:800;}
+@media(max-width:900px){.rz-info-layout{padding-bottom:110px;}.rz-mobile-pills{scrollbar-width:none;}.rz-mobile-pills::-webkit-scrollbar{display:none;}}
+</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://rizora.com.ng/#organization","name":"RIZORA","url":"https://rizora.com.ng/","logo":"https://rizora.com.ng/rizora-mark.webp","sameAs":["https://www.tiktok.com/@official_rizora.hq","https://www.instagram.com/rizora.hq","https://x.com/Rizora_hq"]},{"@type":"WebPage","@id":"https://rizora.com.ng/info#webpage","name":"RIZORA Info Hub","url":"https://rizora.com.ng/info","description":"Official information about RIZORA Creator OS, creator tools, Music Studio, NOIR AI and community.","about":{"@id":"https://rizora.com.ng/#organization"}},{"@type":"Person","@id":"https://rizora.com.ng/romi-noir#person","name":"RoMi Noir","alternateName":["Ajiboye Hallelujah Oluwaromi","romi.noir","rominoir"],"url":"https://rizora.com.ng/romi-noir","jobTitle":"Founder & Creator of RIZORA","worksFor":{"@id":"https://rizora.com.ng/#organization"}}]}</script>
 </head>
 <body>
@@ -343,12 +353,12 @@
   <!-- Mobile Quick Jump Pills -->
   <div class="rz-mobile-only" style="padding: 10px 16px 0;">
     <div class="rz-mobile-pills">
-      <a href="#overview" class="rz-pill active">Overview</a>
-      <a href="#pillars" class="rz-pill">Features</a>
-      <a href="#handles" class="rz-pill">Official Handles</a>
-      <a href="#founder" class="rz-pill">Founder</a>
-      <a href="#tech" class="rz-pill">Tech Stack</a>
-      <a href="#legal" class="rz-pill">Legal</a>
+      <button type="button" data-info-tab="overview" aria-controls="overview" aria-pressed="true" class="rz-pill active">Overview</button>
+      <button type="button" data-info-tab="pillars" aria-controls="pillars" aria-pressed="false" class="rz-pill">Features</button>
+      <button type="button" data-info-tab="handles" aria-controls="handles" aria-pressed="false" class="rz-pill">Handles</button>
+      <button type="button" data-info-tab="founder" aria-controls="founder" aria-pressed="false" class="rz-pill">Founder</button>
+      <button type="button" data-info-tab="tech" aria-controls="tech" aria-pressed="false" class="rz-pill">Tech Stack</button>
+      <button type="button" data-info-tab="legal" aria-controls="legal" aria-pressed="false" class="rz-pill">Legal</button>
     </div>
   </div>
 
@@ -358,12 +368,12 @@
     <!-- PC Sticky Sidebar -->
     <aside class="rz-info-sidebar rz-pc-only">
       <div style="font-size: 11px; letter-spacing: 0.16em; color: var(--rz-muted); padding: 0 16px 8px; font-weight: 700;">NAVIGATION</div>
-      <a href="#overview" class="rz-sidebar-link active">✦ Overview & Mission</a>
-      <a href="#pillars" class="rz-sidebar-link">⚙ Ecosystem Pillars</a>
-      <a href="#handles" class="rz-sidebar-link">🌐 Official Handles</a>
-      <a href="#founder" class="rz-sidebar-link">👑 Founder: RoMi Noir</a>
-      <a href="#tech" class="rz-sidebar-link">⚡ Architecture</a>
-      <a href="#legal" class="rz-sidebar-link">⚖ Legal & Security</a>
+      <button type="button" data-info-tab="overview" aria-controls="overview" aria-pressed="true" class="rz-sidebar-link active">Overview & Mission</button>
+      <button type="button" data-info-tab="pillars" aria-controls="pillars" aria-pressed="false" class="rz-sidebar-link">Ecosystem Pillars</button>
+      <button type="button" data-info-tab="handles" aria-controls="handles" aria-pressed="false" class="rz-sidebar-link">Official Handles</button>
+      <button type="button" data-info-tab="founder" aria-controls="founder" aria-pressed="false" class="rz-sidebar-link">Founder: RoMi Noir</button>
+      <button type="button" data-info-tab="tech" aria-controls="tech" aria-pressed="false" class="rz-sidebar-link">Architecture</button>
+      <button type="button" data-info-tab="legal" aria-controls="legal" aria-pressed="false" class="rz-sidebar-link">Legal & Security</button>
       <div style="margin-top: 24px; padding: 16px; border: 1px solid var(--rz-border); border-radius: 14px; background: rgba(255,255,255,0.02);">
         <strong style="font-size: 13px; display: block; margin-bottom: 4px;">Founder Profile</strong>
         <p style="font-size: 11px; color: var(--rz-muted); margin-bottom: 10px;">Official public profile of RoMi Noir, founder and creator of RIZORA.</p>
@@ -389,12 +399,12 @@
             <p style="font-size: 13px; color: var(--rz-muted);">No switching between DAW, video editor, link-in-bio, and chat. Everything runs unified.</p>
           </div>
           <div class="rz-card">
-            <div style="color: #38bdf8; font-size: 24px; margin-bottom: 8px;">02</div>
+            <div style="color: #c084fc; font-size: 24px; margin-bottom: 8px;">02</div>
             <strong style="font-size: 16px; display: block; margin-bottom: 6px;">Creator First</strong>
             <p style="font-size: 13px; color: var(--rz-muted);">Real organic reach, verified badge tiers, daily streaks, and full copyright ownership of assets.</p>
           </div>
           <div class="rz-card">
-            <div style="color: #4ade80; font-size: 24px; margin-bottom: 8px;">03</div>
+            <div style="color: #c084fc; font-size: 24px; margin-bottom: 8px;">03</div>
             <strong style="font-size: 16px; display: block; margin-bottom: 6px;">Web Native & Edge</strong>
             <p style="font-size: 13px; color: var(--rz-muted);">Runs in any modern browser, installable as a PWA, backed by low-latency edge nodes.</p>
           </div>
@@ -402,7 +412,7 @@
       </section>
 
       <!-- SECTION 2: 4 CORE ECOSYSTEM PILLARS -->
-      <section id="pillars">
+      <section id="pillars" hidden>
         <div style="margin-bottom: 24px;">
           <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 8px;">The 4 Core Engines</h2>
           <p style="color: var(--rz-muted); font-size: 14px;">Every creative dimension engineered into modular, interconnected tools.</p>
@@ -413,7 +423,7 @@
           <div class="rz-card">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
               <span style="font-size: 11px; font-weight: 800; color: #c084fc; letter-spacing: 0.12em;">AI SUITE</span>
-              <span style="background: rgba(147, 51, 234, 0.2); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #d8b4fe;">NOIR ®</span>
+              <span style="background: rgba(168, 85, 247, 0.16); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #d8b4fe;">NOIR ®</span>
             </div>
             <h3 style="font-size: 18px; margin-bottom: 8px;">NOIR ® Intelligence & Stems</h3>
             <p style="color: var(--rz-muted); font-size: 13px; margin-bottom: 16px;">
@@ -429,8 +439,8 @@
           <!-- Pillar 2 -->
           <div class="rz-card">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-              <span style="font-size: 11px; font-weight: 800; color: #38bdf8; letter-spacing: 0.12em;">AUDIO ENGINE</span>
-              <span style="background: rgba(56, 189, 248, 0.2); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #7dd3fc;">DAW STUDIO</span>
+              <span style="font-size: 11px; font-weight: 800; color: #c084fc; letter-spacing: 0.12em;">AUDIO ENGINE</span>
+              <span style="background: rgba(168, 85, 247, 0.16); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #d8b4fe;">DAW STUDIO</span>
             </div>
             <h3 style="font-size: 18px; margin-bottom: 8px;">BandLab-Style DAW & Audius</h3>
             <p style="color: var(--rz-muted); font-size: 13px; margin-bottom: 16px;">
@@ -446,8 +456,8 @@
           <!-- Pillar 3 -->
           <div class="rz-card">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-              <span style="font-size: 11px; font-weight: 800; color: #f43f5e; letter-spacing: 0.12em;">VIRAL FEED</span>
-              <span style="background: rgba(244, 63, 94, 0.2); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #fda4af;">DISCOVER</span>
+              <span style="font-size: 11px; font-weight: 800; color: #c084fc; letter-spacing: 0.12em;">VIRAL FEED</span>
+              <span style="background: rgba(168, 85, 247, 0.16); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #d8b4fe;">DISCOVER</span>
             </div>
             <h3 style="font-size: 18px; margin-bottom: 8px;">Discover Video Feed & Outro</h3>
             <p style="color: var(--rz-muted); font-size: 13px; margin-bottom: 16px;">
@@ -463,8 +473,8 @@
           <!-- Pillar 4 -->
           <div class="rz-card">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-              <span style="font-size: 11px; font-weight: 800; color: #22c55e; letter-spacing: 0.12em;">COMMUNICATION</span>
-              <span style="background: rgba(34, 197, 94, 0.2); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #86efac;">HYBRID CHAT</span>
+              <span style="font-size: 11px; font-weight: 800; color: #c084fc; letter-spacing: 0.12em;">COMMUNICATION</span>
+              <span style="background: rgba(168, 85, 247, 0.16); padding: 4px 8px; border-radius: 6px; font-size: 11px; color: #d8b4fe;">HYBRID CHAT</span>
             </div>
             <h3 style="font-size: 18px; margin-bottom: 8px;">Snapchat + WhatsApp Hybrid</h3>
             <p style="color: var(--rz-muted); font-size: 13px; margin-bottom: 16px;">
@@ -480,7 +490,7 @@
       </section>
 
       <!-- SECTION 3: OFFICIAL HANDLES -->
-      <section id="handles">
+      <section id="handles" hidden>
         <div style="margin-bottom: 24px;">
           <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 8px;">Official RIZORA Handles</h2>
           <p style="color: var(--rz-muted); font-size: 14px;">Verify you are connecting with genuine RIZORA communication channels.</p>
@@ -489,7 +499,7 @@
         <div style="display: grid; gap: 12px;">
           <a href="https://rizora.com.ng" target="_blank" class="rz-handle-card">
             <div class="rz-handle-left">
-              <div class="rz-handle-icon">🌐</div>
+              <div class="rz-handle-icon">WEB</div>
               <div>
                 <div class="rz-handle-name">Official Website</div>
                 <div class="rz-handle-sub">rizora.com.ng</div>
@@ -500,7 +510,7 @@
 
           <a href="https://www.instagram.com/rizora.com.ng" target="_blank" rel="noopener noreferrer" class="rz-handle-card">
             <div class="rz-handle-left">
-              <div class="rz-handle-icon">📸</div>
+              <div class="rz-handle-icon">IG</div>
               <div>
                 <div class="rz-handle-name">Instagram</div>
                 <div class="rz-handle-sub">@rizora.com.ng</div>
@@ -511,7 +521,7 @@
 
           <a href="https://www.tiktok.com/@official_rizora.hq" target="_blank" rel="noopener noreferrer" class="rz-handle-card">
             <div class="rz-handle-left">
-              <div class="rz-handle-icon">🎵</div>
+              <div class="rz-handle-icon">TT</div>
               <div>
                 <div class="rz-handle-name">TikTok HQ</div>
                 <div class="rz-handle-sub">@official_rizora.hq</div>
@@ -522,7 +532,7 @@
 
           <a href="https://x.com/Rizora_hq" target="_blank" rel="noopener noreferrer" class="rz-handle-card">
             <div class="rz-handle-left">
-              <div class="rz-handle-icon">✖</div>
+              <div class="rz-handle-icon">X</div>
               <div>
                 <div class="rz-handle-name">X (formerly Twitter)</div>
                 <div class="rz-handle-sub">@Rizora_hq</div>
@@ -533,7 +543,7 @@
 
           <a href="mailto:official@rizora.com.ng" class="rz-handle-card">
             <div class="rz-handle-left">
-              <div class="rz-handle-icon">✉</div>
+              <div class="rz-handle-icon">MAIL</div>
               <div>
                 <div class="rz-handle-name">Official Inquiries & Support</div>
                 <div class="rz-handle-sub">official@rizora.com.ng</div>
@@ -545,10 +555,10 @@
       </section>
 
       <!-- SECTION 4: FOUNDER SPOTLIGHT -->
-      <section id="founder" class="rz-card" style="border: 1px solid rgba(168, 85, 247, 0.4); background: radial-gradient(circle at top right, rgba(147, 51, 234, 0.15), rgba(20,20,20,0.8));">
+      <section id="founder" hidden class="rz-card" style="border: 1px solid rgba(168, 85, 247, 0.4); background: radial-gradient(circle at top right, rgba(147, 51, 234, 0.15), rgba(20,20,20,0.8));">
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px;">
           <div>
-            <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: var(--rz-purple);">FOUNDER & ARCHITECT</span>
+            <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: var(--rz-purple);">FOUNDER</span>
             <h2 style="font-size: 28px; font-weight: 850; margin-top: 4px;">RoMi Noir</h2>
             <p style="font-size: 13px; color: var(--rz-muted);">Ajiboye Hallelujah Oluwaromi</p>
           </div>
@@ -556,7 +566,7 @@
         </div>
 
         <p style="font-size: 14px; color: #d4d4d4; line-height: 1.7; margin-bottom: 20px;">
-          RoMi Noir is an artist, software engineer, and digital creator building tools that bridge creative expression with real organic creator growth. RIZORA is designed and owned by RoMi Noir as the primary operating system for the next generation of online creators.
+          RoMi Noir is an artist, digital creator, and digital creator building tools that bridge creative expression with real organic creator growth. RIZORA is designed and owned by RoMi Noir as the primary operating system for the next generation of online creators.
         </p>
 
         <div style="display: flex; flex-wrap: wrap; gap: 10px;">
@@ -569,7 +579,7 @@
       </section>
 
       <!-- SECTION 5: TECHNICAL SPECS -->
-      <section id="tech">
+      <section id="tech" hidden>
         <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 8px;">Technical Infrastructure</h2>
         <p style="color: var(--rz-muted); font-size: 14px; margin-bottom: 20px;">Built for zero downtime and low-latency audio processing.</p>
 
@@ -594,7 +604,7 @@
       </section>
 
       <!-- SECTION 6: LEGAL & SAFETY -->
-      <section id="legal" class="rz-card">
+      <section id="legal" hidden class="rz-card">
         <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 12px;">Legal, Compliance & Security</h2>
         <p style="font-size: 13px; color: var(--rz-muted); margin-bottom: 18px;">
           RIZORA operates under strict copyright protection, DMCA enforcement, and data privacy safeguards.
@@ -612,22 +622,10 @@
 
   <!-- Mobile Floating Quick Dock -->
   <div class="rz-mobile-dock rz-mobile-only">
-    <a href="#overview" class="rz-dock-item active">
-      <span style="font-size: 16px;">✦</span>
-      <span>Home</span>
-    </a>
-    <a href="#pillars" class="rz-dock-item">
-      <span style="font-size: 16px;">⚙</span>
-      <span>Features</span>
-    </a>
-    <a href="#handles" class="rz-dock-item">
-      <span style="font-size: 16px;">🌐</span>
-      <span>Handles</span>
-    </a>
-    <a href="/romi-noir" class="rz-dock-item">
-      <span style="font-size: 16px;">👑</span>
-      <span>RoMi</span>
-    </a>
+    <button type="button" data-info-tab="overview" aria-controls="overview" aria-pressed="true" class="rz-dock-item active">Overview</button>
+    <button type="button" data-info-tab="pillars" aria-controls="pillars" aria-pressed="false" class="rz-dock-item">Features</button>
+    <button type="button" data-info-tab="handles" aria-controls="handles" aria-pressed="false" class="rz-dock-item">Handles</button>
+    <button type="button" data-info-tab="founder" aria-controls="founder" aria-pressed="false" class="rz-dock-item">Founder</button>
   </div>
 
   <!-- Footer -->
@@ -642,5 +640,29 @@
     </div>
   </footer>
 
+<script>
+(function(){
+  "use strict";
+  var ids=["overview","pillars","handles","founder","tech","legal"];
+  var layout=document.querySelector(".rz-info-layout");
+  var main=layout&&layout.querySelector("main");
+  function activate(id,updateUrl){
+    if(ids.indexOf(id)<0)id="overview";
+    ids.forEach(function(key){var section=document.getElementById(key);if(section)section.hidden=key!==id;});
+    document.querySelectorAll("[data-info-tab]").forEach(function(button){
+      var active=button.getAttribute("data-info-tab")===id;
+      button.classList.toggle("active",active);button.setAttribute("aria-pressed",active?"true":"false");
+    });
+    if(updateUrl){try{history.pushState({rizoraInfoTab:id},"",location.pathname+"#"+id);}catch(_){}}
+    if(main)main.scrollTop=0;if(layout)layout.scrollTop=0;window.scrollTo(0,0);
+  }
+  document.addEventListener("click",function(event){
+    var button=event.target.closest("[data-info-tab]");if(!button)return;
+    event.preventDefault();activate(button.getAttribute("data-info-tab"),true);
+  });
+  window.addEventListener("popstate",function(){activate(String(location.hash||"").replace(/^#/,""),false);});
+  activate(String(location.hash||"").replace(/^#/,""),false);
+})();
+</script>
 </body>
 </html>
