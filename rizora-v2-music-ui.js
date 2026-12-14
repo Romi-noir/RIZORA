@@ -100,7 +100,7 @@
     });
     provider.onchange=syncEngine;
     sketchButton.onclick=async function(){
-      var genre=root.querySelector('#rzMusicAiGenre'),mood=root.querySelector('#rzMusicAiMood'),lengthMs=provider.value==='acestep'?Number(length.value)*1000:Number(length.value);
+      var genre=root.querySelector('#rzMusicAiGenre'),mood=root.querySelector('#rzMusicAiMood'),lengthMs=Math.min(60000,provider.value==='acestep'?Number(length.value)*1000:Number(length.value));
       sketchButton.disabled=true;sketchButton.textContent='Rendering…';message.textContent='Building a local instrumental sketch. It stays on this device and is not an AI-generated master.';player.innerHTML='';
       try{
         var blob=await renderBeatSketch(genre?genre.value:'Afrobeats',mood?mood.value:'Modern',lengthMs);
