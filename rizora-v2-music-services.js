@@ -283,7 +283,7 @@ function mapAudiusTrack(item) {
     licenseUrl: license.url,
     licenseLabel: license.label,
     copyrightNotice: copyrightNotice,
-    providerName: "Audius",
+    providerName: "External audio catalogue",
     providerTrackUrl: safeAudiusUrl(item.permalink),
     artistProfileUrl: safeAudiusUrl(item.user && item.user.permalink)
       || (/^[A-Za-z0-9._-]+$/.test(clean(item.user && item.user.handle, 80))
@@ -374,7 +374,7 @@ async function searchJamendo(query) {
       releaseDate: clean(item.releasedate, 20),
       licenseUrl: safeHttpUrl(item.license_ccurl),
       licenseLabel: jamendoLicenseLabel(item.license_ccurl),
-      providerName: "Jamendo",
+      providerName: "External audio catalogue",
       providerTrackUrl: providerTrackUrl,
       duration: durationLabel(duration),
       genre: clean(genres.slice(0, 3).join(", "), 80),
