@@ -148,7 +148,7 @@ async function main() {
     assert.equal(completed.response.status, 200);
     assert.equal(completed.response.data.job.status, "succeeded");
     assert.equal(completed.response.data.job.media.url, "/api/v2/media/media-ace-1.mp3");
-    assert.equal(completed.response.data.job.output.provider, "ACE-Step 1.5");
+    assert.equal(completed.response.data.job.output.provider, "RIZORA Studio Engine");
     assert(Buffer.isBuffer(storedBuffer));
     assert.deepEqual(Array.from(storedBuffer), [1, 2, 3, 4, 5]);
     assert.equal(db.musicOutputs.length, 1);
