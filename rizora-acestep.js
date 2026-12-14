@@ -255,6 +255,9 @@ async function handleRizoraAceStep(ctx) {
     try { body = await readBody(req); }
     catch (error) { sendError(res, error.status || 400, error.message); return true; }
     const prompt = String(body.prompt || "").trim().slice(0, 1200);
+    const genre = String(body.genre || "").trim().slice(0, 80);
+    const mood = String(body.mood || "").trim().slice(0, 80);
+    const providerPrompt = [genre ? "Genre: " + genre : "", mood ? "Mood: " + mood : "", prompt].filter(Boolean).join(". ");
     const lyrics = String(body.lyrics || "").trim().slice(0, 12000);
     const durationSeconds = Math.round(Number(body.durationSeconds || body.duration) || 0);
     const forceInstrumental = body.forceInstrumental === true && !lyrics;
@@ -281,7 +284,7 @@ async function handleRizoraAceStep(ctx) {
 
     let providerTaskId;
     try {
-      providerTaskId = await client.createTask({ prompt, lyrics, durationSeconds, forceInstrumental, thinking: body.thinking === true });
+      providerTaskId = await client.createTask({ prompt: providerPrompt, lyrics, durationSeconds, forceInstrumental, thinking: body.thinking === true });
     } catch (error) {
       sendError(res, error.status || 503, error.message || "ACE-Step could not start generation.");
       return true;
@@ -295,6 +298,8 @@ async function handleRizoraAceStep(ctx) {
       userId: user.id,
       status: "processing",
       prompt,
+      genre,
+      mood,
       lyrics,
       durationSeconds,
       forceInstrumental,
@@ -369,6 +374,8 @@ async function handleRizoraAceStep(ctx) {
         durationSeconds: job.durationSeconds,
         forceInstrumental: job.forceInstrumental,
         prompt: job.prompt,
+        genre: job.genre || "",
+        mood: job.mood || "",
         status: "ready",
         createdAt: new Date().toISOString()
       };
