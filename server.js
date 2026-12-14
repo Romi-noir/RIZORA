@@ -747,6 +747,52 @@ function safeUser(user) {
   };
 }
 
+function rizoraEnvEnabled(name) {
+  return /^(1|true|yes)$/i.test(String(process.env[name] || "").trim());
+}
+async function sendRizoraLocalEmailOtp(db,email,intent,metadata,localUser){
+  if(!rizoraEmailConfigured()){const error=new Error("RIZORA email sign-in is not configured yet. Please try again later.");error.status=503;throw error;}
+  const otpCode=String(crypto.randomInt(100000,1000000));
+  const salt=crypto.randomBytes(16).toString("hex");
+  const codeHash=crypto.createHash("sha256").update(salt+":"+otpCode).digest("hex");
+  const nowMs=Date.now();
+  const challenge={
+    id:uid("authotp_"),email,userId:localUser&&localUser.id||null,intent,
+    username:cleanString(metadata&&metadata.username||"",30),
+    displayName:cleanString(metadata&&metadata.display_name||"",80),
+    referralCode:cleanString(metadata&&metadata.referral_code||"",100),
+    salt,codeHash,attempts:0,
+    createdAt:new Date(nowMs).toISOString(),
+    expiresAt:new Date(nowMs+10*60*1000).toISOString()
+  };
+  db.authEmailOtpChallenges||=[];
+  db.authEmailOtpChallenges=db.authEmailOtpChallenges.filter(item=>Date.parse(item.expiresAt||0)>nowMs&&!(item.email===email&&item.intent===intent));
+  db.authEmailOtpChallenges.push(challenge);
+  if(db.authEmailOtpChallenges.length>1000)db.authEmailOtpChallenges=db.authEmailOtpChallenges.slice(-1000);
+  saveDB(db);
+  try{
+    await sendRizoraEmail({
+      to:email,
+      subject:intent==="password_reset"?"Reset your RIZORA password":"Your RIZORA sign-in code",
+      text:"Your RIZORA verification code is "+otpCode+". It expires in 10 minutes. Do not share this code with anyone.",
+      html:'<div style="margin:0;background:#090909;color:#f7f5ff;font-family:Arial,sans-serif;padding:32px 16px"><div style="max-width:520px;margin:0 auto;background:#120c20;border:1px solid #39245d;border-radius:20px;padding:28px"><div style="font-size:12px;letter-spacing:4px;font-weight:800;color:#c084fc">RIZORA</div><h1 style="font-size:24px;margin:18px 0 8px">Your secure sign-in code</h1><p style="color:#c4bdd0;line-height:1.6">Enter this code in RIZORA to continue. It expires in 10 minutes.</p><div style="font-size:34px;letter-spacing:9px;font-weight:850;padding:18px 20px;margin:22px 0;background:#090611;border:1px solid #51327a;border-radius:14px;text-align:center;color:#fff">'+otpCode+'</div><p style="color:#a59ab4;font-size:12px">RIZORA will never ask you to share this code in a chat or phone call.</p></div></div>'
+    });
+  }catch(error){db.authEmailOtpChallenges=db.authEmailOtpChallenges.filter(item=>item.id!==challenge.id);saveDB(db);throw error;}
+}
+function verifyRizoraLocalEmailOtp(db,email,intent,code){
+  db.authEmailOtpChallenges||=[];
+  const challenge=db.authEmailOtpChallenges.find(item=>item.email===email&&item.intent===intent);
+  if(!challenge||!Number.isFinite(Date.parse(challenge.expiresAt))||Date.parse(challenge.expiresAt)<=Date.now()){
+    if(challenge){db.authEmailOtpChallenges=db.authEmailOtpChallenges.filter(item=>item.id!==challenge.id);saveDB(db);}
+    const error=new Error("That code is invalid or expired. Request a new code.");error.status=400;throw error;
+  }
+  if(Number(challenge.attempts||0)>=5){db.authEmailOtpChallenges=db.authEmailOtpChallenges.filter(item=>item.id!==challenge.id);saveDB(db);const error=new Error("Too many code attempts. Request a new code.");error.status=429;throw error;}
+  const suppliedHash=crypto.createHash("sha256").update(String(challenge.salt||"")+":"+code).digest("hex");
+  const expectedHash=String(challenge.codeHash||"");
+  const matches=/^[a-f0-9]{64}$/i.test(expectedHash)&&crypto.timingSafeEqual(Buffer.from(suppliedHash,"hex"),Buffer.from(expectedHash,"hex"));
+  if(!matches){challenge.attempts=Number(challenge.attempts||0)+1;if(challenge.attempts>=5)db.authEmailOtpChallenges=db.authEmailOtpChallenges.filter(item=>item.id!==challenge.id);saveDB(db);const error=new Error("That code is incorrect. Check the email and try again.");error.status=challenge.attempts>=5?429:401;throw error;}
+  return challenge;
+}
 function syncSupabaseIdentity(db, providerUser, body, intent) {
   const providerId = String(providerUser && providerUser.id || "").trim();
   if (!providerId) {
@@ -1284,6 +1330,7 @@ function ensureConfiguredSuperAdminAccounts(db) {
         publicUsername: item.publicUsername,
         displayName: item.displayName,
         email: item.email,
+        emailVerified: true,
         socialHandle: item.socialHandle,
         passwordHash: hashPasswordSync(password),
         passwordSetupRequired: false,
@@ -1313,6 +1360,14 @@ function ensureConfiguredSuperAdminAccounts(db) {
       continue;
     }
 
+    if (!normalizeEmail(user.email) && item.email) {
+      user.email = item.email;
+      changed = true;
+    }
+    if (user.emailVerified !== true) {
+      user.emailVerified = true;
+      changed = true;
+    }
     if (user.publicUsername !== item.publicUsername) {
       user.publicUsername = item.publicUsername;
       changed = true;
@@ -2685,7 +2740,7 @@ const MIME_TYPES = {
 const PUBLIC_ROOT_FILES = new Set([
   "rizora-loader.css", "rizora-loader.js", "rizora-ui-reactants.css",
   "rizora-landing-splash.css", "rizora-chatroom.css", "rizora-snap-notifications.css",
-  "index.html", "verification.html", "terms.html", "privacy.html", "copyright.html", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-space.png",
+  "index.html", "verification.html", "terms.html", "privacy.html", "copyright.html", "info.html", "romi-noir.html", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
   "rizora-theme.js",
   "rizora-v2-studio.css",
   "rizora-v2-studio-page.css",
@@ -2740,6 +2795,8 @@ function serveStatic(
   if (requestedPath === "/terms" || requestedPath === "/terms/") requestedPath = "/terms.html";
   if (requestedPath === "/privacy" || requestedPath === "/privacy/") requestedPath = "/privacy.html";
   if (requestedPath === "/copyright" || requestedPath === "/copyright/") requestedPath = "/copyright.html";
+  if (requestedPath === "/info" || requestedPath === "/info/") requestedPath = "/info.html";
+  if (requestedPath === "/romi-noir" || requestedPath === "/romi-noir/") requestedPath = "/romi-noir.html";
 
   if (
     requestedPath === "/" ||
@@ -4152,7 +4209,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
     const loginUsername = intent === "signup" ? "" : normalizeUsername(body.username || (body.channel === "username" ? body.identifier : ""));
     let localUser = null;
     if (loginUsername) {
-      localUser = (db.users || []).find(item => normalizeUsername(item.username) === loginUsername);
+      localUser = (db.users || []).find(item => normalizeUsername(item.username) === loginUsername || normalizeUsername(item.publicUsername) === loginUsername || (loginUsername === "superadmin2" && normalizeUsername(item.username) === "israel"));
       if (!localUser) {
         sendError(res, 404, "No RIZORA account matches that username. Create an account first.");
         return;
@@ -4214,13 +4271,30 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
       };
     }
     try {
-      if (!integrationStatus().auth) await verifyTurnstile(body.turnstileToken, getRequestIP(req));
+      const supabaseAuthCaptchaEnabled = rizoraEnvEnabled("SUPABASE_AUTH_CAPTCHA_ENABLED");
+      if (email && rizoraEnvEnabled("RIZORA_LOCAL_EMAIL_OTP")) {
+        await verifyTurnstile(body.turnstileToken, getRequestIP(req));
+        await sendRizoraLocalEmailOtp(db, email, intent, metadata, localUser);
+        sendJSON(res, 200, {
+          success: true,
+          message: loginUsername
+            ? "A sign-in code has been sent to the email saved on your account."
+            : intent === "password_reset"
+              ? "A password reset code has been sent to your email."
+              : "A sign-in code has been sent to your email.",
+          channel: "email"
+        });
+        return;
+      }
+      if (!integrationStatus().auth || !supabaseAuthCaptchaEnabled) {
+        await verifyTurnstile(body.turnstileToken, getRequestIP(req));
+      }
       await sendAuthOtp({
         email: email || undefined,
         phone: phone || undefined,
         createUser: intent === "signup" || Boolean(localUser && !localUser.supabaseId),
         metadata,
-        captchaToken: body.turnstileToken
+        captchaToken: supabaseAuthCaptchaEnabled ? body.turnstileToken : undefined
       });
       sendJSON(res, 200, {
         success: true,
@@ -4247,7 +4321,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
     let phone = String(body.phone || "").trim();
     const loginUsername = intent === "signup" ? "" : normalizeUsername(body.username || (body.channel === "username" ? body.identifier : ""));
     if (loginUsername) {
-      const localUser = (db.users || []).find(item => normalizeUsername(item.username) === loginUsername);
+      const localUser = (db.users || []).find(item => normalizeUsername(item.username) === loginUsername || normalizeUsername(item.publicUsername) === loginUsername || (loginUsername === "superadmin2" && normalizeUsername(item.username) === "israel"));
       if (!localUser) {
         sendError(res, 404, "No RIZORA account matches that username.");
         return;
@@ -4276,13 +4350,90 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
         return;
       }
     }
+    if (email && rizoraEnvEnabled("RIZORA_LOCAL_EMAIL_OTP")) {
+      try {
+        await verifyTurnstile(body.turnstileToken, getRequestIP(req));
+        const challenge = verifyRizoraLocalEmailOtp(db, email, intent, code);
+        let user = challenge.userId ? (db.users || []).find(item => item.id === challenge.userId) : null;
+        if (!user) user = (db.users || []).find(item => normalizeEmail(item.email) === email);
+        let created = false;
+        if (intent === "signup") {
+          const username = normalizeUsername(challenge.username || body.username);
+          if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(username)) { sendError(res, 400, "The username on this sign-up request is invalid. Start again."); return; }
+          if (isConfiguredSuperAdminUsername(username) || username === "superadmin2") { sendError(res, 409, "That username is reserved."); return; }
+          const usernameOwner = (db.users || []).find(item => normalizeUsername(item.username) === username && (!user || item.id !== user.id));
+          if (usernameOwner) { sendError(res, 409, "That username has just been taken. Choose another one."); return; }
+          if (user && user.supabaseId) { sendError(res, 409, "This contact is already linked. Log in with a code instead."); return; }
+          if (!user) {
+            user = {
+              id: uid("user_"), username, publicUsername: username,
+              displayName: cleanString(challenge.displayName || body.displayName || username, 80),
+              email, emailVerified: true, phone: "", phoneNormalized: "", phoneVerified: false,
+              passwordHash: "", passwordSetupRequired: false, authProvider: "local", supabaseId: null,
+              role: "user", status: "active", points: 0, plan: "free",
+              referralCode: randomReferralCode(username), referredBy: null, referralCount: 0,
+              verified: false, verificationStatus: "unverified", verificationType: null,
+              official: false, accountType: "creator", createdAt: new Date().toISOString(), lastLoginAt: null
+            };
+            db.users.push(user);
+            applyReferral(db, user, cleanString(challenge.referralCode || body.referralCode || "", 100));
+            db.notifications ||= [];
+            db.notifications.unshift({id:uid("notif_"),userId:user.id,title:"Welcome to RIZORA",message:"Your creator account is ready. Explore your profile, music, messages and creator tools.",type:"system",read:false,createdAt:new Date().toISOString()});
+            created = true;
+          }
+        } else if (!user) { sendError(res, 404, "No RIZORA account matches that email. Create an account first."); return; }
+
+        if (!user || user.status !== "active") { sendError(res, 403, "This account is not active."); return; }
+        if ((intent === "signup" || intent === "password_reset") && body.password) {
+          user.passwordHash = await hashPassword(String(body.password));
+          user.passwordSetupRequired = false;
+        }
+        user.email = email;
+        user.emailVerified = true;
+        if (!user.supabaseId) user.authProvider = "local";
+        user.lastLoginAt = new Date().toISOString();
+
+        if (user.twoFactorEnabled === true) {
+          const twoFactorCode = cleanString(body.twoFactorCode || "", 20);
+          if (!twoFactorCode) { sendJSON(res, 401, {success:false,code:"TWO_FACTOR_REQUIRED",error:"Two-factor authentication code required."}); return; }
+          if (!verifyTotpCode(user.twoFactorSecret || "", twoFactorCode)) { sendJSON(res, 401, {success:false,code:"TWO_FACTOR_INVALID",error:"Invalid two-factor authentication code."}); return; }
+        }
+
+        clearFailedLogin(user);
+        db.authEmailOtpChallenges = (db.authEmailOtpChallenges || []).filter(item => item.id !== challenge.id);
+        if (created) {
+          const welcome = queueRizoraWelcomeEmail(db, user, req);
+          user.welcomeEmailQueued = Boolean(welcome && welcome.queued);
+        }
+        audit(db, created ? "user_signup" : intent === "password_reset" ? "password_reset" : "user_login", user, {provider:"resend",channel:"email"});
+        saveDB(db);
+        const token = createSession(db, user.id, req);
+        saveDB(db);
+        setSessionCookie(res, token);
+        setCSRFCookie(res);
+        sendJSON(res, created ? 201 : 200, {success:true,token,user:safeUser(user),created,verifiedPhone:false,verifiedEmail:true});
+      } catch (localOtpError) {
+        sendError(res, localOtpError.status || 500, localOtpError.message || "That code could not be verified. Request another code and try again.");
+      }
+      return;
+    }
+
+    const supabaseAuthCaptchaEnabled = rizoraEnvEnabled("SUPABASE_AUTH_CAPTCHA_ENABLED");
+    if (!integrationStatus().auth || !supabaseAuthCaptchaEnabled) {
+      try {
+        await verifyTurnstile(body.turnstileToken, getRequestIP(req));
+      } catch (challengeError) {
+        sendError(res, challengeError.status || 403, challengeError.message || "Complete the Cloudflare security check and try again.");
+        return;
+      }
+    }
     try {
       const verified = await verifyAuthOtp({
         email: email || undefined,
         phone: phone || undefined,
         token: code,
         type: phone ? "sms" : "email",
-        captchaToken: body.turnstileToken
+        captchaToken: supabaseAuthCaptchaEnabled ? body.turnstileToken : undefined
       });
       const identity = syncSupabaseIdentity(db, verified.user, body, intent);
       if ((intent === "signup" || intent === "password_reset") && body.password) {
@@ -5269,12 +5420,12 @@ if(
     let bootstrapChanged = false;
 
     if (
-      isConfiguredSuperAdminUsername(identifier)
+      (isConfiguredSuperAdminUsername(identifier) || identifier === "superadmin2")
     ) {
       bootstrapChanged = ensureConfiguredSuperAdminAccounts(db);
     }
 
-    const user =
+    let user =
       db.users.find(
         (item) =>
           normalizeUsername(
@@ -5287,6 +5438,9 @@ if(
           String(item.phoneNormalized || item.phone || "").trim() === identifier
       );
 
+    if (!user && identifier === "superadmin2") {
+      user = db.users.find(item => normalizeUsername(item.username) === "israel");
+    }
     if (!user) {
       sendError(
         res,
@@ -5308,7 +5462,8 @@ if(
       );
     }
 
-    const providerAuthEnabled = integrationStatus().auth;
+    const localPasswordAuthEnabled = rizoraEnvEnabled("RIZORA_LOCAL_PASSWORD_AUTH");
+    const providerAuthEnabled = integrationStatus().auth && !localPasswordAuthEnabled;
     const supabaseAuthCaptchaEnabled = /^(1|true|yes)$/i.test(
       String(process.env.SUPABASE_AUTH_CAPTCHA_ENABLED || "").trim()
     );

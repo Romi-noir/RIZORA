@@ -48,3 +48,17 @@
 /* Shared dark control language */
 select,.rz-input[type="select"]{color-scheme:dark;background:var(--panel,#141414)!important;color:var(--text,#f7f7f5)!important;border:1px solid rgba(199,166,90,.24);accent-color:#c7a65a;}
 select option,select optgroup{background:var(--panel,#141414);color:var(--text,#f7f7f5);}
+
+/* Pitch release logo mark has no tile, frame or background. */
+.rz-public-brand>img,.rz-brand>img,.rz-top-brand>img{
+ display:block;background:transparent!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important;outline:0!important;padding:0!important;object-fit:contain;
+}
+.rz-xnav-item.rz-xnav-item-locked{
+ opacity:.58!important;cursor:not-allowed!important;pointer-events:none!important;
+ background:rgba(255,255,255,.018)!important;
+}
+.rz-xnav-item.rz-xnav-item-locked .rz-xnav-lock{
+ display:inline-flex;align-items:center;justify-content:center;margin-left:auto;
+ color:#c084fc;opacity:.95;flex:none;
+}
