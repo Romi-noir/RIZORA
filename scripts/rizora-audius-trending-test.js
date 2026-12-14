@@ -74,7 +74,7 @@ async function main() {
   };
 
   try {
-    const result = await request("/api/music/audius/trending?time=week&genre=Electronic");
+    const result = await request("/api/music/trending?time=week&genre=Electronic");
     assert.equal(result.status, 200);
     assert.equal(result.data.success, true);
     assert.equal(result.data.tracks.length, 1);
@@ -90,7 +90,7 @@ async function main() {
     assert.equal(track.licenseLabel, "Open Music License (OML)");
     assert.equal(calls.length, 1);
 
-    const invalid = await request("/api/music/audius/trending?time=forever&genre=Electronic", "127.0.0.92");
+    const invalid = await request("/api/music/trending?time=forever&genre=Electronic", "127.0.0.92");
     assert.equal(invalid.status, 400);
     assert.equal(calls.length, 1, "Invalid trending windows must not call Audius.");
 
