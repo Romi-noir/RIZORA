@@ -146,7 +146,7 @@ assert(voice.includes("timeoutMs:60000"),"AI voice transcription client timeout 
 assert(musicUi.includes("timeoutMs:50000"),"Music AI client timeout is missing.");
 assert(studioPage.includes("timeoutMs:119000"),"AI beat generation timeout is missing.");
 assert(communityFixes.includes("waitLimit=isVideo?8*60*1000:3*60*1000") && communityFixes.includes("queued.jobId"),"AIAPI-Pro async video polling is missing.");
-assert(communityFixes.includes("providerName=isVideo?\"AIAPI-Pro\":\"Pollinations\"") && communityFixes.includes("delayMs=isVideo?15000:2200"),"Media UI provider labels or AIAPI-Pro polling interval are missing.");
+assert(communityFixes.includes("providerName=isVideo?\"RIZORA Video Engine\":\"RIZORA Image Engine\"") && communityFixes.includes("delayMs=isVideo?15000:2200"),"RIZORA media engine labels or async polling interval are missing.");
 assert(studioPage.includes("var timeoutMs=130000"),"Studio cover-art generation deadline is missing.");
 assert(server.includes("https://gen.pollinations.ai/image/") && server.includes('Authorization:"Bearer " + providerKey') && server.includes("POLLINATIONS_API_KEY"),"Pollinations image generation is missing or not using server-side bearer auth.");
 assert(server.includes('https://aiapi-pro.com/v1/video/generations') && server.includes('provider:"aiapi-pro"') && server.includes("aiMediaGenerations"),"AIAPI-Pro async video generation is missing.");
