@@ -66,7 +66,9 @@ async function main() {
     assert.equal(options.headers.Authorization, "Bearer test-ace-key");
     if (url.pathname === "/release_task") {
       const requestBody = JSON.parse(options.body);
-      assert.equal(requestBody.prompt, "A mellow Afro-fusion groove");
+      assert.match(requestBody.prompt, /Genre: Afrobeats/);
+      assert.match(requestBody.prompt, /Mood: Modern/);
+      assert.match(requestBody.prompt, /A mellow Afro-fusion groove/);
       assert.equal(requestBody.audio_duration, 30);
       assert.equal(requestBody.audio_format, "mp3");
       assert.equal(requestBody.lyrics, "[inst]");
@@ -115,7 +117,7 @@ async function main() {
     const started = await callRoute({
       method: "POST",
       url: "/api/music/acestep/generate",
-      body: { prompt: "A mellow Afro-fusion groove", durationSeconds: 30, forceInstrumental: true },
+      body: { prompt: "A mellow Afro-fusion groove", genre: "Afrobeats", mood: "Modern", durationSeconds: 30, forceInstrumental: true },
       db
     });
     assert.equal(started.response.status, 202);
