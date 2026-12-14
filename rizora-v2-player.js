@@ -377,7 +377,7 @@
   async function loadTrendingCatalog(){
     if(!activeRoot())return;
     try{
-      var data=await window.RIZORA_API_CALL("/api/music/audius/trending?time=week");
+      var data=await window.RIZORA_API_CALL("/api/music/trending?time=week");
       player.trendingCatalog=(Array.isArray(data.tracks)?data.tracks:[]).map(safeTrack).filter(function(item){return item.id&&item.audioUrl;});
       renderTracks();
       if(!player.query&&player.trendingCatalog.length)setStatus("Trending music is ready to play or add to your queue.");
