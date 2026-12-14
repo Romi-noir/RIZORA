@@ -35,7 +35,7 @@ assert.ok(snapCss.includes(".rz-snap-pill")&&snapCss.includes("@keyframes rzSnap
 assert.ok(snapJs.includes("window.RizoraSnapNotifications")&&snapJs.includes("notifyScreenshot")&&snapJs.includes("notifyScreenRecording")&&snapJs.includes("notifyStreakAlert"),"Snap notification triggers must be exposed.");
 assert.ok(snapJs.includes("textContent")&&!snapJs.includes("pill.innerHTML")&&!snapJs.includes("onerror="),"Notification text and images must be inserted safely without HTML injection.");
 assert.ok(snapJs.includes("requestSystemPermission")&&snapJs.includes('Notification.permission!=="granted"'),"OS notifications must require explicit permission and never auto-prompt.");
-assert.ok(worker.includes("v93-acestep-audius-trending")&&worker.includes("/assets/rizora-landing-splash.webp")&&worker.includes("notificationclick")&&worker.includes("/?open=messages"),"Service worker must cache the new UI and route notification clicks to messages.");
+assert.ok(worker.includes("v94-brand-neutral-ui")&&worker.includes("/assets/rizora-landing-splash.webp")&&worker.includes("notificationclick")&&worker.includes("/?open=messages"),"Service worker must cache the new UI and route notification clicks to messages.");
 for(const asset of ["rizora-landing-splash.css","rizora-landing-splash.js","rizora-chatroom.css","rizora-chatroom.js","rizora-snap-notifications.css","rizora-snap-notifications.js"])assert.ok(server.includes('"'+asset+'"'),"Render static allowlist missing "+asset);
 assert.ok(fs.existsSync(path.join(__dirname,"..","assets","rizora-landing-splash.webp")),"Optimized landing logo asset must exist.");
 console.log("RIZORA landing splash, presence and Snap notification tests: PASS");
