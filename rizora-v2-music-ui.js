@@ -66,7 +66,7 @@
     if(!card||card.querySelector('#rzMusicAudioGenerate'))return;
     var studio=document.createElement('section');
     studio.className='rz-music-audio-studio';
-    studio.innerHTML='<div class="rz-kicker">ORIGINAL AUDIO</div><h3>Generate music</h3><p class="rz-music-muted">Create a local beat sketch or generate a full track with a connected RIZORA audio engine.</p><div class="rz-music-audio-controls"><label>Engine<select id="rzMusicAudioProvider" class="rz-input"><option value="elevenlabs">RIZORA Audio</option><option value="acestep" disabled>ACE-Step 1.5</option></select></label><label>Length<select id="rzMusicAudioLength" class="rz-input"><option value="15000">15 seconds</option><option value="30000" selected>30 seconds</option><option value="60000">60 seconds</option></select></label><label class="rz-music-audio-instrumental"><input id="rzMusicAudioInstrumental" type="checkbox" checked> Instrumental</label></div><div id="rzMusicAceLyricsWrap" hidden><label for="rzMusicAceLyrics">Lyrics (optional)</label><textarea id="rzMusicAceLyrics" class="rz-textarea" maxlength="12000" placeholder="Add your original lyrics. Leave empty for an instrumental track."></textarea><p class="rz-music-muted">Use lyrics you own or have permission to use.</p></div><p class="rz-music-muted">Confirm music-generation and distribution rights before releasing a generated track.</p><div class="rz-music-actions"><button type="button" class="rz-btn" id="rzMusicAudioSketch">Create beat sketch</button><button type="button" class="rz-btn primary" id="rzMusicAudioGenerate" disabled>Generate full track</button></div><div id="rzMusicAudioMessage" class="rz-music-message" role="status" aria-live="polite"></div><div id="rzMusicGeneratedPlayer" class="rz-music-generated-player"></div>';
+    studio.innerHTML='<div class="rz-kicker">ORIGINAL AUDIO</div><h3>Generate music</h3><p class="rz-music-muted">Create a local beat sketch or generate a full track with a connected RIZORA audio engine.</p><div class="rz-music-audio-controls"><label>Engine<select id="rzMusicAudioProvider" class="rz-input"><option value="elevenlabs">RIZORA Audio</option><option value="acestep" disabled>RIZORA Studio Engine</option></select></label><label>Length<select id="rzMusicAudioLength" class="rz-input"><option value="15000">15 seconds</option><option value="30000" selected>30 seconds</option><option value="60000">60 seconds</option></select></label><label class="rz-music-audio-instrumental"><input id="rzMusicAudioInstrumental" type="checkbox" checked> Instrumental</label></div><div id="rzMusicAceLyricsWrap" hidden><label for="rzMusicAceLyrics">Lyrics (optional)</label><textarea id="rzMusicAceLyrics" class="rz-textarea" maxlength="12000" placeholder="Add your original lyrics. Leave empty for an instrumental track."></textarea><p class="rz-music-muted">Use lyrics you own or have permission to use.</p></div><p class="rz-music-muted">Confirm music-generation and distribution rights before releasing a generated track.</p><div class="rz-music-actions"><button type="button" class="rz-btn" id="rzMusicAudioSketch">Create beat sketch</button><button type="button" class="rz-btn primary" id="rzMusicAudioGenerate" disabled>Generate full track</button></div><div id="rzMusicAudioMessage" class="rz-music-message" role="status" aria-live="polite"></div><div id="rzMusicGeneratedPlayer" class="rz-music-generated-player"></div>';
     card.appendChild(studio);
     var button=studio.querySelector('#rzMusicAudioGenerate'),sketchButton=studio.querySelector('#rzMusicAudioSketch'),message=studio.querySelector('#rzMusicAudioMessage'),player=studio.querySelector('#rzMusicGeneratedPlayer'),provider=studio.querySelector('#rzMusicAudioProvider'),length=studio.querySelector('#rzMusicAudioLength'),lyricsWrap=studio.querySelector('#rzMusicAceLyricsWrap'),localAudioUrl='';
     var engineReady={elevenlabs:false,acestep:false};
@@ -83,8 +83,8 @@
       setLengths(useAce);
       var ready=useAce?engineReady.acestep:engineReady.elevenlabs;
       button.disabled=!ready;
-      if(!ready)message.textContent=useAce?'ACE-Step is not configured with durable media storage yet.':'RIZORA Audio is not connected. Configure a music provider and media storage.';
-      else message.textContent=useAce?'ACE-Step 1.5 is connected. Generated tracks are saved to your RIZORA media library.':'RIZORA Audio is connected.';
+      if(!ready)message.textContent=useAce?'RIZORA Studio Engine is not configured with durable media storage yet.':'RIZORA Audio is not connected. Configure a music provider and media storage.';
+      else message.textContent=useAce?'RIZORA Studio Engine is connected. Generated tracks are saved to your RIZORA media library.':'RIZORA Audio is connected.';
     }
     Promise.all([
       api('/api/music/audio-status').catch(function(){return {configured:false};}),
@@ -96,7 +96,7 @@
       aceOption.disabled=!engineReady.acestep;
       if(!engineReady.elevenlabs&&engineReady.acestep)provider.value='acestep';
       syncEngine();
-      if(!engineReady.elevenlabs&&!engineReady.acestep)message.textContent='Connect ACE_STEP_API_URL or the existing RIZORA Audio provider, and configure durable media storage.';
+      if(!engineReady.elevenlabs&&!engineReady.acestep)message.textContent='Connect the RIZORA Studio Engine and configure durable media storage.';
     });
     provider.onchange=syncEngine;
     sketchButton.onclick=async function(){
@@ -106,7 +106,7 @@
         var blob=await renderBeatSketch(genre?genre.value:'Afrobeats',mood?mood.value:'Modern',lengthMs);
         if(localAudioUrl)URL.revokeObjectURL(localAudioUrl);localAudioUrl=URL.createObjectURL(blob);window.__rzMusicSketchUrl=localAudioUrl;
         player.innerHTML='<audio controls preload="metadata" src="'+esc(localAudioUrl)+'"></audio><a class="rz-music-download" href="'+esc(localAudioUrl)+'" download="rizora-beat-sketch.wav">Download beat sketch</a>';if(root.__rzMusicSetTrack)root.__rzMusicSetTrack(localAudioUrl,'Local beat sketch',(genre?genre.value:'Afrobeats')+' · '+(mood?mood.value:'Modern'));
-        message.textContent='Your local beat sketch is ready to preview and download. It is not an ACE-Step or other cloud-generated recording.';
+        message.textContent='Your local beat sketch is ready to preview and download. It is not an RIZORA Studio Engine or other cloud-generated recording.';
       }catch(error){message.textContent=error.message||'Beat sketch could not be rendered.';}
       finally{sketchButton.disabled=false;sketchButton.textContent='Create beat sketch';}
     };
@@ -118,21 +118,21 @@
       var genreValue=genre?genre.value:'Afrobeats',moodValue=mood?mood.value:'Modern',formatValue=format?format.value:'Full track';
       var useAce=provider.value==='acestep',instrumental=studio.querySelector('#rzMusicAudioInstrumental').checked;
       var lyrics=useAce?studio.querySelector('#rzMusicAceLyrics').value.trim():'';
-      releaseLocalBeatSketch();localAudioUrl='';button.disabled=true;sketchButton.disabled=true;button.textContent='Generating…';message.textContent=useAce?'Submitting your track to ACE-Step 1.5…':'Composing your original audio…';player.innerHTML='';
+      releaseLocalBeatSketch();localAudioUrl='';button.disabled=true;sketchButton.disabled=true;button.textContent='Generating…';message.textContent=useAce?'Submitting your track to RIZORA Studio Engine…':'Composing your original audio…';player.innerHTML='';
       try{
         var media=null,output=null;
         if(useAce){
           var created=await api('/api/music/acestep/generate',{method:'POST',timeoutMs:30000,body:JSON.stringify({prompt:prompt,lyrics:lyrics,durationSeconds:Number(length.value),forceInstrumental:instrumental,genre:genreValue,mood:moodValue,format:formatValue,thinking:false})});
           var jobId=created&&created.job&&created.job.id;
-          if(!jobId)throw new Error('ACE-Step did not create a generation job.');
+          if(!jobId)throw new Error('RIZORA Studio Engine did not create a generation job.');
           var completed=null;
           for(var attempt=0;attempt<180;attempt++){
             await new Promise(function(resolve){window.setTimeout(resolve,4000);});
             var status=await api('/api/music/acestep/jobs/'+encodeURIComponent(jobId),{timeoutMs:20000});
             var job=status&&status.job||{};
             if(job.status==='succeeded'){completed=job;break;}
-            if(job.status==='failed')throw new Error(job.error||'ACE-Step could not generate this track.');
-            message.textContent=job.status==='saving'?'ACE-Step finished. Saving audio to your RIZORA media library…':'ACE-Step is composing your track. You can keep working in Studio while this job processes.';
+            if(job.status==='failed')throw new Error(job.error||'RIZORA Studio Engine could not generate this track.');
+            message.textContent=job.status==='saving'?'RIZORA Studio Engine finished. Saving audio to your RIZORA media library…':'RIZORA Studio Engine is composing your track. You can keep working in Studio while this job processes.';
           }
           if(!completed)throw new Error('This generation is taking longer than expected. Reopen Studio and check the job again.');
           media=completed.media||null;output=completed.output||null;
