@@ -618,7 +618,7 @@ function auth(){
         $("resetPassword").required=false;$("resetPasswordConfirm").required=false;
         $("otpDestination").textContent=result.message||"Enter the verification code we sent.";
       }
-      $("authStatus").textContent="The code expires in 10 minutes. Complete the Cloudflare check again before verifying.";
+      $("authStatus").textContent="The code expires in 10 minutes. Complete security verification again before verifying the code.";
       resetChallenge();startCountdown();
       var first=$("otpBox").querySelector('[data-otp-index="0"]');if(first)first.focus();
     }catch(error){
