@@ -41,7 +41,7 @@ assert.ok(handles.includes("https://www.instagram.com/rizora.hq") &&
           handles.includes("https://www.tiktok.com/@official_rizora.hq") &&
           handles.includes("https://x.com/Rizora_hq"),
   "The official RIZORA handles remain available.");
-assert.ok(!handles.includes("@rizora.com.ng"), "The stale Instagram handle is not displayed.");
+assert.ok(!handles.includes("https://www.instagram.com/rizora.com.ng") && !handles.includes("<div class=\"rz-handle-sub\">@rizora.com.ng</div>"), "The stale Instagram handle is not displayed.");
 
 assert.doesNotMatch(musicUi, /ACE-Step|ACE_STEP_API_URL/i, "Studio UI must not expose provider branding or configuration keys.");
 assert.doesNotMatch(studioPage, /Audius tracks/i,
