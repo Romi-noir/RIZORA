@@ -498,7 +498,7 @@ function auth(){
     }
   }
   function loadChallenge(){
-    setChallengeStatus("Loading Cloudflare security check…");
+    setChallengeStatus("Loading security verification…");
     var retry=$("turnstileRetry");if(retry)retry.hidden=true;
     api("/api/auth/provider-config").then(function(response){
       var providers=response.providers||{};
@@ -562,7 +562,7 @@ function auth(){
   $("turnstileRetry").onclick=function(){
     turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";
     if(turnstileWidget!==null&&window.turnstile&&window.turnstile.reset){
-      try{window.turnstile.reset(turnstileWidget);setChallengeStatus("Complete the Cloudflare security check to continue.");if($("turnstileRetry"))$("turnstileRetry").hidden=true;return;}catch(_){}
+      try{window.turnstile.reset(turnstileWidget);setChallengeStatus("Complete security verification to continue.");if($("turnstileRetry"))$("turnstileRetry").hidden=true;return;}catch(_){}
     }
     turnstileWidget=null;loadChallenge();
   };
