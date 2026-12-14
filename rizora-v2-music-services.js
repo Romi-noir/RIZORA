@@ -5,6 +5,7 @@ const handleMusicSources = createMusicSourcesHandler();
 
 const SEARCH_LIMITS = new Map();
 const SEARCH_CACHE = new Map();
+const TRENDING_CACHE = new Map();
 const LYRICS_CACHE = new Map();
 const METADATA_CACHE = new Map();
 let musicBrainzQueue = Promise.resolve();
@@ -259,6 +260,50 @@ async function fetchJson(url, options) {
   return response.json();
 }
 
+function mapAudiusTrack(item) {
+  const artwork = item.artwork && typeof item.artwork === "object"
+    ? (item.artwork["480x480"] || item.artwork["150x150"] || item.artwork["1000x1000"])
+    : item.artwork;
+  const artist = item.user && typeof item.user === "object"
+    ? (item.user.name || item.user.handle)
+    : item.artist_name;
+  const duration = Math.max(0, Math.floor(Number(item.duration) || 0));
+  const license = audiusLicenseDetails(item);
+  const copyrightNotice = audiusCopyrightNotice(item);
+  return {
+    id: "stream_a_" + clean(item.id, 100),
+    title: clean(item.title, 160) || "Untitled track",
+    artist: clean(artist, 120) || "Unknown artist",
+    artwork: safeHttpUrl(artwork),
+    audioUrl: "https://api.audius.co/v1/tracks/" + encodeURIComponent(String(item.id)) + "/stream?app_name=RIZORA",
+    downloadUrl: "",
+    downloadable: false,
+    album: "",
+    releaseDate: clean(item.release_date || item.releaseDate, 24),
+    licenseUrl: license.url,
+    licenseLabel: license.label,
+    copyrightNotice: copyrightNotice,
+    providerName: "External audio catalogue",
+    providerTrackUrl: safeAudiusUrl(item.permalink),
+    artistProfileUrl: safeAudiusUrl(item.user && item.user.permalink)
+      || (/^[A-Za-z0-9._-]+$/.test(clean(item.user && item.user.handle, 80))
+        ? "https://audius.co/" + encodeURIComponent(clean(item.user.handle, 80))
+        : ""),
+    duration: durationLabel(duration),
+    genre: clean(item.genre, 80),
+    source: "external"
+  };
+}
+
+function filterAudiusTracks(rows, apiKey) {
+  return (Array.isArray(rows) ? rows : []).slice(0, 100).filter(item =>
+    item && item.id &&
+    audiusTrackIsStreamable(item, apiKey) &&
+    safeAudiusUrl(item.permalink) &&
+    audiusTrackHasRequiredCredits(item, audiusLicenseDetails(item))
+  ).map(mapAudiusTrack);
+}
+
 async function searchAudius(query) {
   const endpoint = new URL("https://api.audius.co/v1/tracks/search");
   endpoint.searchParams.set("query", query);
@@ -267,46 +312,19 @@ async function searchAudius(query) {
   const apiKey = String(process.env.AUDIUS_API_KEY || "").trim();
   const headers = apiKey ? { "x-api-key": apiKey } : {};
   const payload = await fetchJson(endpoint, { headers });
-  const rows = Array.isArray(payload.data) ? payload.data : [];
-  return rows.slice(0, 100).filter(item =>
-    item && item.id &&
-    audiusTrackIsStreamable(item, apiKey) &&
-    safeAudiusUrl(item.permalink) &&
-    audiusTrackHasRequiredCredits(item, audiusLicenseDetails(item))
-  ).map(item => {
-    const artwork = item.artwork && typeof item.artwork === "object"
-      ? (item.artwork["480x480"] || item.artwork["150x150"] || item.artwork["1000x1000"])
-      : item.artwork;
-    const artist = item.user && typeof item.user === "object"
-      ? (item.user.name || item.user.handle)
-      : item.artist_name;
-    const duration = Math.max(0, Math.floor(Number(item.duration) || 0));
-    const license = audiusLicenseDetails(item);
-    const copyrightNotice = audiusCopyrightNotice(item);
-    return {
-      id: "stream_a_" + clean(item.id, 100),
-      title: clean(item.title, 160) || "Untitled track",
-      artist: clean(artist, 120) || "Unknown artist",
-      artwork: safeHttpUrl(artwork),
-      audioUrl: "https://api.audius.co/v1/tracks/" + encodeURIComponent(String(item.id)) + "/stream?app_name=RIZORA",
-      downloadUrl: "",
-      downloadable: false,
-      album: "",
-      releaseDate: clean(item.release_date || item.releaseDate, 24),
-      licenseUrl: license.url,
-      licenseLabel: license.label,
-      copyrightNotice: copyrightNotice,
-      providerName: "Audius",
-      providerTrackUrl: safeAudiusUrl(item.permalink),
-      artistProfileUrl: safeAudiusUrl(item.user && item.user.permalink)
-        || (/^[A-Za-z0-9._-]+$/.test(clean(item.user && item.user.handle, 80))
-          ? "https://audius.co/" + encodeURIComponent(clean(item.user.handle, 80))
-          : ""),
-      duration: durationLabel(duration),
-      genre: clean(item.genre, 80),
-      source: "external"
-    };
-  });
+  return filterAudiusTracks(payload && payload.data, apiKey);
+}
+
+async function trendingAudius(genre, time) {
+  const endpoint = new URL("https://api.audius.co/v1/tracks/trending");
+  endpoint.searchParams.set("limit", "40");
+  endpoint.searchParams.set("time", time || "week");
+  endpoint.searchParams.set("app_name", "RIZORA");
+  if (genre) endpoint.searchParams.set("genre", genre);
+  const apiKey = String(process.env.AUDIUS_API_KEY || "").trim();
+  const headers = apiKey ? { "x-api-key": apiKey } : {};
+  const payload = await fetchJson(endpoint, { headers });
+  return filterAudiusTracks(payload && payload.data, apiKey).slice(0, 40);
 }
 
 function jamendoLicenseAllowsCommercial(value) {
@@ -356,7 +374,7 @@ async function searchJamendo(query) {
       releaseDate: clean(item.releasedate, 20),
       licenseUrl: safeHttpUrl(item.license_ccurl),
       licenseLabel: jamendoLicenseLabel(item.license_ccurl),
-      providerName: "Jamendo",
+      providerName: "External audio catalogue",
       providerTrackUrl: providerTrackUrl,
       duration: durationLabel(duration),
       genre: clean(genres.slice(0, 3).join(", "), 80),
@@ -595,6 +613,33 @@ async function handleRizoraMusicServices(ctx) {
   if (path === "/api/music/search") return handleSearch(ctx, url, "all");
   if (path === "/api/music/jamendo/search") return handleSearch(ctx, url, "jamendo");
   if (path === "/api/music/audius/search" || path === "/api/music/audius/search-unified") return handleSearch(ctx, url, "audius");
+
+  if (path === "/api/music/trending") {
+    const time = clean(url.searchParams.get("time") || "week", 12);
+    const genre = clean(url.searchParams.get("genre"), 80);
+    if (!["week", "month", "year", "allTime"].includes(time)) {
+      ctx.sendError(ctx.res, 400, "Choose a supported trending period.");
+      return true;
+    }
+    if (!rateAllowed(ctx, "play-trending", 20, 60000)) {
+      ctx.sendError(ctx.res, 429, "Trending music is temporarily limited. Try again shortly.");
+      return true;
+    }
+    const cacheKey = (audiusCommercialUseEnabled() ? "commercial" : "noncommercial") + "|" + time + "|" + genre.toLowerCase();
+    const cached = cacheRead(TRENDING_CACHE, cacheKey);
+    if (cached) {
+      ctx.sendJSON(ctx.res, 200, { success: true, tracks: cached });
+      return true;
+    }
+    try {
+      const tracks = await trendingAudius(genre, time);
+      cacheWrite(TRENDING_CACHE, cacheKey, tracks, 180000);
+      ctx.sendJSON(ctx.res, 200, { success: true, tracks: tracks });
+    } catch (_) {
+      ctx.sendError(ctx.res, 502, "RIZORA trending music is temporarily unavailable.");
+    }
+    return true;
+  }
 
   if (path === "/api/music/lyrics") {
     if (!/^(1|true|yes|approved)$/i.test(String(process.env.LRCLIB_LYRICS_DISPLAY_APPROVED || "").trim())) {

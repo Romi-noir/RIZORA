@@ -425,7 +425,7 @@ function auth(){
   document.body.classList.add("rz-auth-page");
   window.RIZORA_TURNSTILE_TOKEN="";
   var recoveryParams=new URLSearchParams(String(location.hash||"").replace(/^#/,"")),recoveryToken=recoveryParams.get("access_token"),isRecovery=recoveryParams.get("type")==="recovery"&&!!recoveryToken;
-  document.body.innerHTML='<div class="rz-auth"><div class="rz-auth-card"><a id="backLanding" class="rz-auth-link" href="/">Back</a><div class="rz-brand"><img src="/rizora-mark.webp" alt="RIZORA"><div>RIZORA<small>CREATOR OS</small></div></div><h1 id="authHeading">'+(isRecovery?'Choose a new password':'Everything for creators.')+'</h1><p id="authIntro" class="rz-muted">'+(isRecovery?'Secure your RIZORA account.':'Social. Growth. AI. Community.')+'</p><div id="authTabs" class="rz-auth-switch">'+(mode==="login"?'Don’t have an account? <a id="tabSignup" class="rz-auth-link" href="#signup">Sign up</a>':'Already have an account? <a id="tabLogin" class="rz-auth-link" href="#login">Log in</a>')+'</div><form id="authForm"><div id="loginBox"><div class="rz-field"><label class="rz-label" for="loginChannel">Continue with</label><select id="loginChannel" class="rz-input"><option value="email">Email</option><option value="sms">Phone number</option></select></div><div class="rz-field"><label id="loginIdentifierLabel" class="rz-label" for="identifier">Email address</label><input id="identifier" class="rz-input" type="text" autocomplete="username" placeholder="Your username, email or phone number" required></div><div id="passwordGroup" class="rz-field"><label class="rz-label" for="password">Password</label><div style="display:flex;gap:8px;align-items:center"><input id="password" class="rz-input" type="password" autocomplete="current-password" required style="flex:1"><button type="button" class="rz-eye" data-rz-password-toggle="password" data-rz-password-label="password" aria-label="Show password" title="Show password" aria-pressed="false">'+passwordEyeMarkup(false)+'</button></div></div><div id="loginLinks" class="rz-auth-links"><a id="loginCode" class="rz-auth-link" href="#code">Use a sign-in code</a><a id="forgotPassword" class="rz-auth-link" href="#forgot-password">Forgot password?</a></div></div><div id="signupBox" hidden></div><section id="forgotPasswordBox" class="rz-forgot-box" hidden><h2>Forgot password?</h2><p class="rz-muted">Enter the email address on your RIZORA account and we’ll send a reset link.</p><div class="rz-field"><label class="rz-label" for="resetEmail">Email address</label><input id="resetEmail" class="rz-input" type="email" autocomplete="email" placeholder="name@example.com" required></div><button id="sendResetLink" type="button" class="rz-btn primary" style="width:100%">Send Reset Link</button><a id="backToLogin" class="rz-auth-link" href="#login">Back to Login</a></section><section id="otpBox" class="rz-otp-box" hidden><p id="otpDestination" class="rz-muted" role="status" aria-live="polite"></p><div class="rz-otp-grid" aria-label="Enter the verification code">'+[0,1,2,3,4,5].map(function(i){return '<input class="rz-input" data-otp-index="'+i+'" inputmode="numeric" maxlength="1" autocomplete="'+(i===0?'one-time-code':'off')+'" aria-label="Verification digit '+(i+1)+'">';}).join("")+'</div><div id="resetPasswordFields" hidden><div class="rz-field"><label class="rz-label" for="resetPassword">New password</label><input id="resetPassword" class="rz-input" type="password" autocomplete="new-password"></div><div class="rz-field"><label class="rz-label" for="resetPasswordConfirm">Confirm new password</label><input id="resetPasswordConfirm" class="rz-input" type="password" autocomplete="new-password"></div></div><button id="verifyOtp" type="button" class="rz-btn primary" style="width:100%">Verify code</button><div class="rz-auth-links"><span class="rz-muted">Didn’t get code?</span> <a id="resendOtp" class="rz-auth-link is-disabled" href="#resend" aria-disabled="true" tabindex="-1">Resend code in 00:30</a> · <a id="changeContact" class="rz-auth-link" href="#change-details">Change details</a></div></section><div id="turnstileWidget" class="rz-turnstile" aria-label="Cloudflare security check"></div><div id="turnstileStatus" class="rz-mini" role="status" aria-live="polite">Loading Cloudflare security check…</div><button id="turnstileRetry" type="button" class="rz-auth-link" hidden>Retry Cloudflare check</button><button id="authSubmit" class="rz-btn primary" style="width:100%">Log in</button><div id="authDivider" class="rz-divider">OR</div><div id="socialAuthButtons"><div id="googleButton"></div></div><div id="authStatus" class="rz-mini" role="status" aria-live="polite"></div><div id="authError" class="rz-error" role="alert"></div></form></div><footer class="rz-site-footer rz-auth-footer"><span class="rz-auth-footer-copy">© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</span><nav class="rz-auth-footer-links" aria-label="Legal information"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/copyright">Copyright</a></nav></footer></div>';
+  document.body.innerHTML='<div class="rz-auth"><div class="rz-auth-card"><a id="backLanding" class="rz-auth-link" href="/">Back</a><div class="rz-brand"><img src="/rizora-mark.webp" alt="RIZORA"><div>RIZORA<small>CREATOR OS</small></div></div><h1 id="authHeading">'+(isRecovery?'Choose a new password':'Everything for creators.')+'</h1><p id="authIntro" class="rz-muted">'+(isRecovery?'Secure your RIZORA account.':'Social. Growth. AI. Community.')+'</p><div id="authTabs" class="rz-auth-switch">'+(mode==="login"?'Don’t have an account? <a id="tabSignup" class="rz-auth-link" href="#signup">Sign up</a>':'Already have an account? <a id="tabLogin" class="rz-auth-link" href="#login">Log in</a>')+'</div><form id="authForm"><div id="loginBox"><div class="rz-field"><label class="rz-label" for="loginChannel">Continue with</label><select id="loginChannel" class="rz-input"><option value="email">Email</option><option value="sms">Phone number</option></select></div><div class="rz-field"><label id="loginIdentifierLabel" class="rz-label" for="identifier">Email address</label><input id="identifier" class="rz-input" type="text" autocomplete="username" placeholder="Your username, email or phone number" required></div><div id="passwordGroup" class="rz-field"><label class="rz-label" for="password">Password</label><div style="display:flex;gap:8px;align-items:center"><input id="password" class="rz-input" type="password" autocomplete="current-password" required style="flex:1"><button type="button" class="rz-eye" data-rz-password-toggle="password" data-rz-password-label="password" aria-label="Show password" title="Show password" aria-pressed="false">'+passwordEyeMarkup(false)+'</button></div></div><div id="loginLinks" class="rz-auth-links"><a id="loginCode" class="rz-auth-link" href="#code">Use a sign-in code</a><a id="forgotPassword" class="rz-auth-link" href="#forgot-password">Forgot password?</a></div></div><div id="signupBox" hidden></div><section id="forgotPasswordBox" class="rz-forgot-box" hidden><h2>Forgot password?</h2><p class="rz-muted">Enter the email address on your RIZORA account and we’ll send a reset link.</p><div class="rz-field"><label class="rz-label" for="resetEmail">Email address</label><input id="resetEmail" class="rz-input" type="email" autocomplete="email" placeholder="name@example.com" required></div><button id="sendResetLink" type="button" class="rz-btn primary" style="width:100%">Send Reset Link</button><a id="backToLogin" class="rz-auth-link" href="#login">Back to Login</a></section><section id="otpBox" class="rz-otp-box" hidden><p id="otpDestination" class="rz-muted" role="status" aria-live="polite"></p><div class="rz-otp-grid" aria-label="Enter the verification code">'+[0,1,2,3,4,5].map(function(i){return '<input class="rz-input" data-otp-index="'+i+'" inputmode="numeric" maxlength="1" autocomplete="'+(i===0?'one-time-code':'off')+'" aria-label="Verification digit '+(i+1)+'">';}).join("")+'</div><div id="resetPasswordFields" hidden><div class="rz-field"><label class="rz-label" for="resetPassword">New password</label><input id="resetPassword" class="rz-input" type="password" autocomplete="new-password"></div><div class="rz-field"><label class="rz-label" for="resetPasswordConfirm">Confirm new password</label><input id="resetPasswordConfirm" class="rz-input" type="password" autocomplete="new-password"></div></div><button id="verifyOtp" type="button" class="rz-btn primary" style="width:100%">Verify code</button><div class="rz-auth-links"><span class="rz-muted">Didn’t get code?</span> <a id="resendOtp" class="rz-auth-link is-disabled" href="#resend" aria-disabled="true" tabindex="-1">Resend code in 00:30</a> · <a id="changeContact" class="rz-auth-link" href="#change-details">Change details</a></div></section><div id="turnstileWidget" class="rz-turnstile" aria-label="Security verification"></div><div id="turnstileStatus" class="rz-mini" role="status" aria-live="polite">Loading security verification…</div><button id="turnstileRetry" type="button" class="rz-auth-link" hidden>Retry verification</button><button id="authSubmit" class="rz-btn primary" style="width:100%">Log in</button><div id="authDivider" class="rz-divider">OR</div><div id="socialAuthButtons"><div id="googleButton"></div></div><div id="authStatus" class="rz-mini" role="status" aria-live="polite"></div><div id="authError" class="rz-error" role="alert"></div></form></div><footer class="rz-site-footer rz-auth-footer"><span class="rz-auth-footer-copy">© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</span><nav class="rz-auth-footer-links" aria-label="Legal information"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/copyright">Copyright</a></nav></footer></div>';
   bindPasswordToggles(document.getElementById("authForm"));
   function setAuthControls(sectionId,enabled){
     var section=$(sectionId);if(!section)return;
@@ -462,23 +462,23 @@ function auth(){
     turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";
     var value=String(code||"");
     var messages={
-      "110100":"Cloudflare rejected the Turnstile site key. Check the site key in your Cloudflare dashboard.",
-      "110110":"Cloudflare could not find this Turnstile site key. Check the configured site key.",
-      "110200":"Cloudflare does not allow this website hostname. Add rizora.com.ng and www.rizora.com.ng to the Turnstile widget's allowed hostnames.",
-      "110600":"The Cloudflare challenge timed out. Check that your device clock is correct, then retry the security check.",
-      "110620":"The Cloudflare security check timed out before it was completed. Complete the widget again.",
-      "200100":"Cloudflare detected a clock or cached-challenge problem. Check your device time and reload RIZORA.",
-      "200500":"The Cloudflare challenge could not load. Check your connection or browser extensions that may block challenges.cloudflare.com.",
-      "400020":"Cloudflare rejected this Turnstile site key. Check that it is active and copied correctly.",
-      "400021":"The Cloudflare site key is configured for a different region or domain. Check the Turnstile widget configuration.",
-      "400070":"This Cloudflare Turnstile site key is disabled. Enable it in the Cloudflare dashboard.",
-      "missing_site_key":"The Cloudflare Turnstile site key is missing from the RIZORA Render service.",
-      "missing_secret_key":"The Cloudflare Turnstile secret key is missing from the RIZORA Render service.",
-      "missing_both":"Cloudflare Turnstile is not fully configured on the RIZORA Render service.",
-      "provider_config":"RIZORA could not load the Cloudflare security settings. Refresh the page and try again.",
-      "challenge_failed":"Cloudflare could not complete this security check on this attempt. Retry it, and try another network if it keeps failing."
+      "110100":"Security verification could not start. Check the configured verification keys.",
+      "110110":"The configured verification key could not be found. Check the security settings.",
+      "110200":"This website is not allowed by the security settings. Add rizora.com.ng and www.rizora.com.ng to the permitted hostnames.",
+      "110600":"Security verification timed out. Check that your device clock is correct, then try again.",
+      "110620":"Security verification timed out before completion. Try again.",
+      "200100":"A device-clock or cached-verification problem was detected. Check your device time and reload RIZORA.",
+      "200500":"The security check could not load. Check your connection or browser extensions that may block verification.",
+      "400020":"The configured verification key was rejected. Check that it is active and copied correctly.",
+      "400021":"The verification key is configured for a different region or domain. Check the security settings.",
+      "400070":"The configured security verification key is disabled. Enable it in the security settings.",
+      "missing_site_key":"The verification site key is missing from the RIZORA backend service.",
+      "missing_secret_key":"The verification secret key is missing from the RIZORA backend service.",
+      "missing_both":"Security verification is not fully configured on the RIZORA backend service.",
+      "provider_config":"RIZORA could not load the security verification settings. Refresh the page and try again.",
+      "challenge_failed":"Security verification could not complete on this attempt. Retry it, and try another network if it keeps failing."
     };
-    var message=messages[value]||"Cloudflare security could not start"+(value?" ("+value+")":"")+". Reload the page or retry the check.";
+    var message=messages[value]||"Security verification could not start"+(value?" ("+value+")":"")+". Reload the page or retry the check.";
     setChallengeStatus(message);
     var retry=$("turnstileRetry");if(retry)retry.hidden=false;
     if($("authError"))$("authError").textContent=message;
@@ -486,19 +486,19 @@ function auth(){
   function ensureChallenge(){
     if(!challengeRequired||turnstileToken)return true;
     var status=$("turnstileStatus"),message=status&&status.textContent||"";
-    if(!message||/loading/i.test(message))message="Complete the Cloudflare security check before continuing.";
+    if(!message||/loading/i.test(message))message="Complete security verification before continuing.";
     $("authError").textContent=message;
     return false;
   }
   function resetChallenge(){
     turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";
     if(turnstileWidget!==null&&window.turnstile&&window.turnstile.reset){
-      try{window.turnstile.reset(turnstileWidget);setChallengeStatus("Complete the Cloudflare security check again to continue.");}
+      try{window.turnstile.reset(turnstileWidget);setChallengeStatus("Complete security verification again to continue.");}
       catch(_){challengeFailure("widget_reset");}
     }
   }
   function loadChallenge(){
-    setChallengeStatus("Loading Cloudflare security check…");
+    setChallengeStatus("Loading security verification…");
     var retry=$("turnstileRetry");if(retry)retry.hidden=true;
     api("/api/auth/provider-config").then(function(response){
       var providers=response.providers||{};
@@ -520,13 +520,13 @@ function auth(){
             callback:function(token){
               turnstileToken=String(token||"");
               window.RIZORA_TURNSTILE_TOKEN=turnstileToken;
-              setChallengeStatus("Cloudflare security check complete.");
+              setChallengeStatus("Security verification complete.");
               if($("authError"))$("authError").textContent="";
               if($("turnstileRetry"))$("turnstileRetry").hidden=true;
             },
             "expired-callback":function(){
               turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";
-              setChallengeStatus("The Cloudflare check expired. Complete it again.");
+              setChallengeStatus("The security verification expired. Complete it again.");
             },
             "timeout-callback":function(){challengeFailure("110600");},
             "error-callback":function(errorCode){
@@ -539,7 +539,7 @@ function auth(){
               return true;
             }
           });
-          setChallengeStatus("Complete the Cloudflare security check to continue.");
+          setChallengeStatus("Complete security verification to continue.");
         }catch(_){challengeFailure("widget_render");}
       }
       if(window.turnstile){renderWidget();return;}
@@ -562,7 +562,7 @@ function auth(){
   $("turnstileRetry").onclick=function(){
     turnstileToken="";window.RIZORA_TURNSTILE_TOKEN="";
     if(turnstileWidget!==null&&window.turnstile&&window.turnstile.reset){
-      try{window.turnstile.reset(turnstileWidget);setChallengeStatus("Complete the Cloudflare security check to continue.");if($("turnstileRetry"))$("turnstileRetry").hidden=true;return;}catch(_){}
+      try{window.turnstile.reset(turnstileWidget);setChallengeStatus("Complete security verification to continue.");if($("turnstileRetry"))$("turnstileRetry").hidden=true;return;}catch(_){}
     }
     turnstileWidget=null;loadChallenge();
   };
@@ -618,7 +618,7 @@ function auth(){
         $("resetPassword").required=false;$("resetPasswordConfirm").required=false;
         $("otpDestination").textContent=result.message||"Enter the verification code we sent.";
       }
-      $("authStatus").textContent="The code expires in 10 minutes. Complete the Cloudflare check again before verifying.";
+      $("authStatus").textContent="The code expires in 10 minutes. Complete security verification again before verifying the code.";
       resetChallenge();startCountdown();
       var first=$("otpBox").querySelector('[data-otp-index="0"]');if(first)first.focus();
     }catch(error){
@@ -1275,7 +1275,7 @@ function boostsView(){
   }).join("");
   if(!rows)rows="<div class='rz-empty'>No active boosts yet.</div>";
   return card("BOOSTS","<h2>Creator Boost Network</h2><p class='rz-muted'>Fund creator actions with RIZORA points.</p>"+
-    "<form id='boostForm'><input id='boostUsername' class='rz-input' placeholder='Creator username' required><select id='boostPlatform' class='rz-input'><option>tiktok</option><option>instagram</option><option>x</option><option>youtube</option><option>facebook</option></select><select id='boostAction' class='rz-input'><option>follow</option><option>like</option><option>subscribe</option><option>view</option></select><input id='boostUrl' class='rz-input' placeholder='https://...' required><input id='boostReward' class='rz-input' type='number' min='1' max='100' value='5'><input id='boostQuantity' class='rz-input' type='number' min='1' max='500' value='10'><button class='rz-btn primary'>Create boost</button><div id='boostError' class='rz-error'></div></form>"+
+    "<form id='boostForm'><input id='boostUsername' class='rz-input' placeholder='Creator username' required><select id='boostPlatform' class='rz-input'><option value='tiktok'>Short-form video</option><option value='instagram'>Photo-sharing</option><option value='x'>Social updates</option><option value='youtube'>Video channels</option><option value='facebook'>Community network</option></select><select id='boostAction' class='rz-input'><option>follow</option><option>like</option><option>subscribe</option><option>view</option></select><input id='boostUrl' class='rz-input' placeholder='https://...' required><input id='boostReward' class='rz-input' type='number' min='1' max='100' value='5'><input id='boostQuantity' class='rz-input' type='number' min='1' max='500' value='10'><button class='rz-btn primary'>Create boost</button><div id='boostError' class='rz-error'></div></form>"+
     "<div class='rz-feed'>"+rows+"</div>");
 }
 function officialView(){

@@ -67,6 +67,7 @@ const brand=read("rizora-brand-system.css");
 const monochrome=read("rizora-v2-monochrome.css");
 const music=read("rizora-v2-music.js");
 const musicServices=read("rizora-v2-music-services.js");
+const aceStep=read("rizora-acestep.js");
 const player=read("rizora-v2-player.js");
 const businessUi=read("rizora-v2-business-ui.js");
 const v2backend=read("rizora-v2-backend.js");
@@ -145,7 +146,7 @@ assert(voice.includes("timeoutMs:60000"),"AI voice transcription client timeout 
 assert(musicUi.includes("timeoutMs:50000"),"Music AI client timeout is missing.");
 assert(studioPage.includes("timeoutMs:119000"),"AI beat generation timeout is missing.");
 assert(communityFixes.includes("waitLimit=isVideo?8*60*1000:3*60*1000") && communityFixes.includes("queued.jobId"),"AIAPI-Pro async video polling is missing.");
-assert(communityFixes.includes("providerName=isVideo?\"AIAPI-Pro\":\"Pollinations\"") && communityFixes.includes("delayMs=isVideo?15000:2200"),"Media UI provider labels or AIAPI-Pro polling interval are missing.");
+assert(communityFixes.includes("providerName=isVideo?\"RIZORA Video Engine\":\"RIZORA Image Engine\"") && communityFixes.includes("delayMs=isVideo?15000:2200"),"RIZORA media engine labels or async polling interval are missing.");
 assert(studioPage.includes("var timeoutMs=130000"),"Studio cover-art generation deadline is missing.");
 assert(server.includes("https://gen.pollinations.ai/image/") && server.includes('Authorization:"Bearer " + providerKey') && server.includes("POLLINATIONS_API_KEY"),"Pollinations image generation is missing or not using server-side bearer auth.");
 assert(server.includes('https://aiapi-pro.com/v1/video/generations') && server.includes('provider:"aiapi-pro"') && server.includes("aiMediaGenerations"),"AIAPI-Pro async video generation is missing.");
@@ -212,7 +213,9 @@ assert(envExample.includes("JAMENDO_CLIENT_ID=") && envExample.includes("JAMENDO
 assert(/- key: JAMENDO_CLIENT_ID\s+sync: false/.test(renderConfig) && /- key: JAMENDO_PLAY_APPROVED\s+value: "false"/.test(renderConfig) && /- key: MUSICBRAINZ_COMMERCIAL_USE_APPROVED\s+value: "false"/.test(renderConfig) && /- key: LRCLIB_LYRICS_DISPLAY_APPROVED\s+value: "false"/.test(renderConfig),"Render must keep Jamendo, MusicBrainz and full-lyrics permission gates disabled by default.");
 assert(index.includes("rizora-landing-splash.css") && index.includes("rizora-chatroom.css") && index.includes("rizora-snap-notifications.css"),"Landing splash and chat notification styles must be linked.");
 assert(index.includes("rizora-landing-splash.js") && index.includes("rizora-chatroom.js") && index.includes("rizora-snap-notifications.js"),"Landing splash and chat notification scripts must be linked.");
-assert(sw.includes("v92-auth-scroll-final-mark") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
+assert(sw.includes("v94-brand-neutral-ui") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js"),"Service worker cache version, theme assets, or RIZORA logo assets are stale.");
+assert(aceStep.includes('postJson("/release_task"') && aceStep.includes('postJson("/query_result"') && aceStep.includes('"/v1/audio"') && music.includes("handleRizoraAceStep") && envExample.includes("ACE_STEP_API_URL=") && server.includes("mediaStorageConfigured: function()"),"ACE-Step generation must use its real task API and only enable with RIZORA media storage.");
+assert(musicServices.includes('path === "/api/music/trending"') && player.includes("/api/music/trending?time=week") && !/Audius|Jamendo|MusicBrainz|LRCLIB/i.test(player),"RIZORA PLAY trending discovery must use its neutral client API and keep provider branding out of the player.");
 for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3","rizora-ad-3-orekelewa.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
 assert(player.includes("function ensureSoundGraph") && player.includes("function isEnhanceableTrack") && player.includes("player.setSoundEnhance=setSoundEnhance"),"RIZORA Clarity audio processing is missing.");
 assert(player.includes('track.source==="external"') && player.includes("setSoundEnhance"),"Rights-aware external streams must retain the expected audio enhancement path.");

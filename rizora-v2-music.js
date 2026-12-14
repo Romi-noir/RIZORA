@@ -1,6 +1,7 @@
 "use strict";
 
 const crypto = require("crypto");
+const { handleRizoraAceStep } = require("./rizora-acestep");
 const { STEM_KEYS, createStemPrediction, getStemPrediction, normalizeStemOutputs, downloadStemFile } = require("./rizora-stem-separation");
 const { createPrivateDownloadUrl, integrationsConfig } = require("./rizora-integrations");
 const { handleRizoraMusicServices } = require("./rizora-v2-music-services");
@@ -526,6 +527,7 @@ if(!user){
 
 ensureMusic(db);
 
+if (await handleRizoraAceStep({ req, res, url, db, user, saveDB, sendJSON, sendError, storeGeneratedAudio, mediaStorageConfigured: ctx.mediaStorageConfigured })) return true;
 
 if(method==="GET" && path==="/api/music/audio-status"){
  const missingSettings=typeof musicAudioRequirements==="function"?musicAudioRequirements():[];

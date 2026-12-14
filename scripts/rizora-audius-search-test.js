@@ -74,7 +74,7 @@ async function main() {
     const track = result.data.tracks[0];
     assert(track, "The Audius route should return the streamable, rights-cleared track.");
     assert.strictEqual(track.source, "external");
-    assert.strictEqual(track.providerName, "Audius");
+    assert.strictEqual(track.providerName, "External audio catalogue");
     assert.strictEqual(track.title, "Night Drive");
     assert.strictEqual(track.artist, "Sample Artist");
     assert.strictEqual(track.duration, "3:07");
