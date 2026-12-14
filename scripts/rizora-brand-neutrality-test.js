@@ -12,6 +12,10 @@ const musicUi = read("rizora-v2-music-ui.js");
 const musicServices = read("rizora-v2-music-services.js");
 const core = read("rizora-v2.js");
 const suite = read("rizora-v2-suite.js");
+const mediaTools = read("rizora-v2-community-fixes.js");
+const eventUi = read("rizora-v2-events-ui.js");
+const enterpriseUi = read("rizora-v2-enterprise-ui.js");
+const enterprise = read("rizora-v2-enterprise.js");
 
 function section(source, id, nextId) {
   const start = source.indexOf('<section id="' + id + '"');
@@ -85,6 +89,11 @@ assert.doesNotMatch(suite, /placeholder="TikTok|placeholder="TikTok \/ Instagram
 assert.ok(suite.includes("Short-form video, photo sharing, video channels") &&
           suite.includes("value=\"tiktok\">Short-form video"),
   "Creator Suite keeps generic channel labels and stable internal values.");
+assert.doesNotMatch(mediaTools, /AIAPI-Pro|Pollinations/, "Image/video generation status copy must use RIZORA names.");
+assert.ok(!eventUi.includes("YouTube / Zoom"), "Event streaming input must use generic external-stream copy.");
+assert.doesNotMatch(enterpriseUi, /Paystack/, "Payment interface must use RIZORA-neutral secure-checkout wording.");
+assert.doesNotMatch(suite, /Paystack|Provider:/, "Premium billing copy must not advertise payment providers.");
+assert.doesNotMatch(enterprise, /Paystack is not configured/i, "Payment error copy must stay neutral.");
 assert.ok(!suite.includes("https://www.tiktok.com/@romi.noir"),
   "The RIZORA creator shortcut points to the RIZORA creator profile, not an external platform.");
 assert.ok(!index.includes(">TikTok @romi.noir</a>"),
