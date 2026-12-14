@@ -46,6 +46,6 @@ assert.ok(playerCss.includes(".rzp-track-credit")&&playerCss.includes(".rzp-trac
 assert.ok(playerCss.includes("#rzsMusicPlayer .rzp-search")&&playerCss.includes("border-radius: 16px !important")&&playerCss.includes("height: 64px !important")&&playerCss.includes("box-shadow: none !important")&&playerCss.includes("#353535"),"RIZORA PLAY search must match the neutral rounded reference without a purple focus ring.");
 assert.ok(core.includes('class="rzp-search"><span class="rzp-search-icon"'),"Search icon should be styled independently from the input text.");
 assert.ok(index.includes("/rizora-v2-player-responsive.css?v=20261212-credits-collapsed")&&index.includes("/rizora-v2-landing-mobile.css?v=20261210-creator-os-mobile-landing"),"Responsive player and mobile landing stylesheets must be linked.");
-assert.ok(index.includes("/rizora-v2-player.js?v=20261212-credits-collapsed")&&index.includes("/rizora-v2.js?v=20261210-play-unified-services"),"Updated player and public shell scripts must be cache-busted.");
-assert.ok(sw.includes("rizora-v2-shell-v91-pitch-auth-brand-seo-locks")&&sw.includes("rizora-v2-player-responsive.css")&&sw.includes("rizora-v2-landing-mobile.css"),"Service worker must cache the new player/landing assets.");
+assert.ok(index.includes("/rizora-v2-player.js?v=20261214-acestep-audius-trending")&&index.includes("/rizora-v2.js?v=20261210-play-unified-services"),"Updated player and public shell scripts must be cache-busted.");
+assert.ok(sw.includes("rizora-v2-shell-v92-acestep-audius-trending")&&sw.includes("rizora-v2-player-responsive.css")&&sw.includes("rizora-v2-landing-mobile.css"),"Service worker must cache the new player/landing assets.");
 console.log("RIZORA player branding and Creator OS landing tests: PASS");
