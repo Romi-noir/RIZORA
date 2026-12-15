@@ -65,3 +65,31 @@ assert.match(stability, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
 assert.match(stability, /min-width:681px/);
 
 console.log("RIZORA presentation security and live-route regression tests passed.");
+
+
+// Production music generation requires configured durable media storage, not a local-only disk path.
+assert.match(server, /storage\.publicStorage \|\| storage\.privateStorage/);
+assert.doesNotMatch(server, /IS_PRODUCTION && !String\(process\.env\.RIZORA_MEDIA_ROOT/);
+
+// Super Admin receives read-only connectivity checks; public provider config stays limited.
+assert.match(server, /pathname === "\/api\/superadmin\/integrations\/health"/);
+assert.match(server, /requireSuperAdmin\(res, user\)/);
+assert.match(server, /async function buildRizoraIntegrationHealth/);
+assert.match(server, /api\.groq\.com\/openai\/v1\/models/);
+assert.match(server, /generativelanguage\.googleapis\.com\/v1beta\/models/);
+assert.match(server, /api\.paystack\.co\/plan\?perPage=1/);
+assert.match(server, /api\.elevenlabs\.io\/v1\/user/);
+assert.match(server, /api\.replicate\.com\/v1\/account/);
+assert.match(server, /api\.resend\.com\/domains/);
+assert.match(server, /Paused until/);
+assert.match(app, /api\("\/api\/superadmin\/integrations\/health"\)/);
+assert.match(app, /data-cmd-health-refresh/);
+
+// Mobile interface typography must not split normal words into vertical letter stacks.
+assert.match(stability, /Mobile text integrity/);
+assert.match(stability, /overflow-wrap:normal!important/);
+assert.match(stability, /word-break:normal!important/);
+assert.match(index, /rizora-presentation-stability\.css\?v=20261215-mobile-text-wrap-fix/);
+assert.ok(index.indexOf("rizora-presentation-stability.css") > index.indexOf("rizora-snap-notifications.css"));
+assert.match(sw, /rizora-v2-shell-v93-mobile-text-health/);
+assert.match(sw, /rizora-presentation-stability\.css/);
