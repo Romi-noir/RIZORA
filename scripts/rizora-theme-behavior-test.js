@@ -53,4 +53,18 @@ for(const [file,selector,token] of themeSurfaceChecks){
 for(const token of ['--rz-theme-accent: var(--rzt-accent)','--rz-action-bg: #6d28d9','--purple: var(--rzt-accent)','--rz-studio-purple: var(--rzt-accent)','--rz-green: var(--rzt-accent)']){
   assert.ok(themeCss.includes(token),'shared theme alias '+token+' must be restored');
 }
+
+/* A first-time app visit defaults to white; the public landing remains dark. */
+const defaultAttributes={};const defaultClasses=new Set();
+const defaultRoot={getAttribute:k=>defaultAttributes[k],setAttribute:(k,v)=>defaultAttributes[k]=v,classList:{toggle:(k,on)=>on?defaultClasses.add(k):defaultClasses.delete(k)},style:{}};
+const defaultBody={getAttribute:k=>defaultAttributes['body:'+k],setAttribute:(k,v)=>defaultAttributes['body:'+k]=v};
+const defaultContext={document:{documentElement:defaultRoot,body:defaultBody,querySelector:()=>null,addEventListener:()=>{}},localStorage:{getItem:()=>null},window:{},MutationObserver:class{observe(){}},setTimeout:()=>0,clearTimeout:()=>{}};
+vm.runInNewContext(source,defaultContext);
+assert.equal(defaultAttributes['data-rizora-theme'],'light','a first-time app visit must default to white');
+assert.equal(defaultClasses.has('dark'),false,'a first-time app visit must not activate dark mode');
+const indexHtml=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+assert.ok(indexHtml.includes('rizora-presentation-stability.css'),'presentation stability styles must be loaded');
+assert.ok(indexHtml.includes('rizora-focus-logo.js'),'focus logo behavior must be loaded');
+assert.ok(!indexHtml.includes('rizora-3d-showcase.css'),'desktop 3D showcase stylesheet must be removed');
+
 console.log('RIZORA theme behavior: PASS');
