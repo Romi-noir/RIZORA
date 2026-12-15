@@ -15,7 +15,7 @@ const refs = [
   ...[...index.matchAll(/(?:src|href)=["']\/([^"'?#]+)(?:\?[^"']*)?["']/g)].map(match => match[1]),
   ...[...core.matchAll(/(?:src|href)\s*=\s*["']\/([^"'?#]+)(?:\?[^"']*)?["']/g)].map(match => match[1])
 ];
-const routes = new Set(['login', 'signup', 'join', 'verification', 'terms', 'privacy', 'copyright']);
+const routes = new Set(['login', 'signup', 'join', 'verification', 'terms', 'privacy', 'copyright', 'info', 'romi-noir']);
 const rootAssets = [...new Set(refs.filter(file => !file.startsWith('assets/') && !file.startsWith('creator/') && !routes.has(file)))];
 for (const file of rootAssets) {
   assert.ok(fs.existsSync(path.join(root, file)), 'Referenced static asset must exist: ' + file);
