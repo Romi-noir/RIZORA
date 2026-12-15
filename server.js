@@ -29,6 +29,7 @@ const { handleRizoraMessaging } = require("./rizora-v2-messaging");
 const { buildCreatorSitemap, creatorPublicSlug, renderCreatorProfilePage } = require("./rizora-seo");
 const {
   integrationStatus,
+  integrationsConfig,
   sendAuthOtp,
   verifyAuthOtp,
   verifyTurnstile,
@@ -2978,6 +2979,130 @@ function applySecurityHeaders(res){
 
 }
 
+let rizoraIntegrationHealthCache = { expiresAt: 0, value: null };
+
+async function rizoraReadOnlyProviderProbe(url, headers) {
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: headers || {},
+      signal: AbortSignal.timeout(6500)
+    });
+    const body = await response.json().catch(() => null);
+    return { ok: response.ok, statusCode: response.status, body };
+  } catch (error) {
+    return { ok: false, statusCode: 0, body: null,
+      message: error && error.name === "TimeoutError" ? "Connection timed out." : "Provider could not be reached." };
+  }
+}
+
+async function buildRizoraIntegrationHealth(forceRefresh) {
+  if (!forceRefresh && rizoraIntegrationHealthCache.value && rizoraIntegrationHealthCache.expiresAt > Date.now()) {
+    return rizoraIntegrationHealthCache.value;
+  }
+  const checkedAt = new Date().toISOString();
+  const config = integrationsConfig();
+  const items = [];
+  const add = (key, label, status, message) => items.push({ key, label, status, message, checkedAt });
+  const headers = (key) => ({ apikey: key, Authorization: "Bearer " + key });
+  const runProbe = async (key, label, configured, endpoint, requestHeaders, successMessage, inspect) => {
+    if (!configured) { add(key, label, "not_configured", "Required environment settings are missing."); return; }
+    const result = await rizoraReadOnlyProviderProbe(endpoint, requestHeaders);
+    if (!result.ok) { add(key, label, "error", result.message || ("Provider returned HTTP " + result.statusCode + ".")); return; }
+    const extra = typeof inspect === "function" ? inspect(result.body) : null;
+    if (extra && extra.ok === false) { add(key, label, "error", extra.message || "Required provider resource is unavailable."); return; }
+    add(key, label, "connected", extra && extra.message || successMessage || "Provider responded successfully.");
+  };
+
+  const checks = [];
+  checks.push((async () => {
+    if (!DATABASE_URL || !postgresPool || !dbPersistenceReady) {
+      add("postgres", "RIZORA PostgreSQL", "error", "Production database persistence is not ready."); return;
+    }
+    try { await postgresPool.query("SELECT 1"); add("postgres", "RIZORA PostgreSQL", "connected", "Database query succeeded."); }
+    catch (_) { add("postgres", "RIZORA PostgreSQL", "error", "Database query failed."); }
+  })());
+
+  const supabaseHeaders = config.supabaseServiceKey ? headers(config.supabaseServiceKey) : {};
+  checks.push(runProbe("supabase_auth", "Supabase authentication",
+    Boolean(config.supabaseUrl && config.supabaseAnonKey),
+    config.supabaseUrl ? config.supabaseUrl + "/auth/v1/health" : "https://invalid.invalid",
+    config.supabaseAnonKey ? headers(config.supabaseAnonKey) : {},
+    "Supabase Auth health endpoint responded."));
+  checks.push(runProbe("supabase_storage", "Supabase private media storage",
+    Boolean(config.supabaseUrl && config.supabaseServiceKey),
+    config.supabaseUrl ? config.supabaseUrl + "/storage/v1/bucket" : "https://invalid.invalid",
+    supabaseHeaders,
+    "Supabase Storage responded and the configured private bucket was found.",
+    (body) => {
+      const bucketName = String(config.supabasePrivateBucket || "rizora-private-media");
+      const buckets = Array.isArray(body) ? body : (body && Array.isArray(body.data) ? body.data : []);
+      const exists = buckets.some((bucket) => bucket && [bucket.name, bucket.id].map(String).includes(bucketName));
+      return exists ? { ok: true } : { ok: false, message: "Storage API responded, but the configured private bucket '" + bucketName + "' was not found." };
+    }));
+
+  checks.push(runProbe("groq", "Groq AI and transcription", Boolean(process.env.GROQ_API_KEY),
+    "https://api.groq.com/openai/v1/models", { Authorization: "Bearer " + String(process.env.GROQ_API_KEY || "") },
+    "Groq API key accepted; model catalogue responded."));
+  checks.push(runProbe("gemini", "Google Gemini image analysis", Boolean(process.env.GEMINI_API_KEY),
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash",
+    { "x-goog-api-key": String(process.env.GEMINI_API_KEY || "") }, "Gemini model endpoint responded."));
+  checks.push(runProbe("paystack", "Paystack payments", Boolean(PAYSTACK_SECRET_KEY),
+    "https://api.paystack.co/plan?perPage=1", { Authorization: "Bearer " + PAYSTACK_SECRET_KEY },
+    "Paystack read-only plan endpoint accepted the live API key."));
+  checks.push(runProbe("elevenlabs", "ElevenLabs audio generation", Boolean(process.env.ELEVENLABS_API_KEY),
+    "https://api.elevenlabs.io/v1/user", { "xi-api-key": String(process.env.ELEVENLABS_API_KEY || "") },
+    "ElevenLabs account endpoint accepted the API key."));
+  checks.push(runProbe("replicate", "Replicate stem separation", Boolean(process.env.REPLICATE_API_TOKEN),
+    "https://api.replicate.com/v1/account", { Authorization: "Token " + String(process.env.REPLICATE_API_TOKEN || "") },
+    "Replicate account endpoint accepted the API token."));
+  checks.push(runProbe("resend", "Resend transactional email", Boolean(process.env.RESEND_API_KEY),
+    "https://api.resend.com/domains", { Authorization: "Bearer " + String(process.env.RESEND_API_KEY || "") },
+    "Resend domains endpoint accepted the API key."));
+  checks.push(runProbe("audius", "Audius music search", true,
+    "https://api.audius.co/v1/tracks/search?query=RIZORA&limit=1&app_name=RIZORA",
+    process.env.AUDIUS_API_KEY ? { "x-api-key": String(process.env.AUDIUS_API_KEY) } : {},
+    "Audius search endpoint responded."));
+
+  const jamendoClient = String(process.env.JAMENDO_CLIENT_ID || "").trim();
+  const jamendoApproved = /^(1|true|yes|approved)$/i.test(String(process.env.JAMENDO_PLAY_APPROVED || "").trim());
+  if (jamendoClient && !jamendoApproved) add("jamendo", "Jamendo catalogue", "paused", "Paused until Jamendo confirms RIZORA’s applicable playback and commercial-use permissions.");
+  else checks.push(runProbe("jamendo", "Jamendo catalogue", Boolean(jamendoClient && jamendoApproved),
+    "https://api.jamendo.com/v3.0/tracks/?client_id=" + encodeURIComponent(jamendoClient) + "&format=json&limit=1&search=RIZORA",
+    {}, "Jamendo read-only catalogue request responded."));
+
+  const musicBrainzApproved = /^(1|true|yes|approved)$/i.test(String(process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED || "").trim());
+  if (!musicBrainzApproved) add("musicbrainz", "MusicBrainz metadata", "paused", "Paused until the required commercial-use arrangement is confirmed.");
+  else checks.push(runProbe("musicbrainz", "MusicBrainz metadata", true,
+    "https://musicbrainz.org/ws/2/recording/?query=RIZORA&fmt=json&limit=1",
+    { "User-Agent": String(process.env.MUSICBRAINZ_USER_AGENT || "RIZORA/8.1.0") },
+    "MusicBrainz read-only metadata lookup responded."));
+
+  const lyricsApproved = /^(1|true|yes|approved)$/i.test(String(process.env.LRCLIB_LYRICS_DISPLAY_APPROVED || "").trim());
+  if (!lyricsApproved) add("lrclib", "LRCLIB lyrics display", "paused", "In-app lyrics remain disabled until display rights are confirmed.");
+  else checks.push(runProbe("lrclib", "LRCLIB lyrics", true,
+    "https://lrclib.net/api/search?track_name=RIZORA",
+    { "User-Agent": String(process.env.LRCLIB_USER_AGENT || "RIZORA/8.1.0") },
+    "LRCLIB read-only search responded."));
+
+  const status = integrationStatus();
+  add("turnstile", "Cloudflare Turnstile", status.challenge ? "configured" : "not_configured",
+    status.challenge ? "Both keys are configured; the live challenge is verified during sign-in." : "The production security challenge needs both site and secret keys.");
+  add("google", "Google Sign-In", GOOGLE_CLIENT_ID ? "configured" : "not_configured",
+    GOOGLE_CLIENT_ID ? "Client ID is configured; OAuth consent is verified when a user signs in." : "Google client ID is missing.");
+  add("cloudinary", "Cloudinary public media", status.publicStorage ? "configured" : "not_configured",
+    status.publicStorage ? "Credentials are configured; Supabase private storage remains the fallback." : "Optional provider is not configured; RIZORA uses Supabase private storage instead.");
+  add("pollinations", "Pollinations image generation", process.env.POLLINATIONS_API_KEY ? "configured" : "not_configured",
+    process.env.POLLINATIONS_API_KEY ? "API key is configured; no image generation was triggered by this health check." : "Image-generation key is missing.");
+  add("novai", "NovAI video generation", process.env.NOVAI_API_KEY ? "configured" : "not_configured",
+    process.env.NOVAI_API_KEY ? "API key is configured; no video generation was triggered by this health check." : "Video-generation key is missing.");
+
+  await Promise.all(checks);
+  const value = { success: true, checkedAt, items };
+  rizoraIntegrationHealthCache = { expiresAt: Date.now() + 60000, value };
+  return value;
+}
+
 async function handleRequest(
   req,
   res
@@ -3933,10 +4058,12 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
     if (await handleRizoraMusic({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, storeGeneratedAudio, musicAudioRequirements: function() {
       const missing = [];
       if (!String(process.env.ELEVENLABS_API_KEY || "").trim()) missing.push("ELEVENLABS_API_KEY");
-      if (IS_PRODUCTION && !String(process.env.RIZORA_MEDIA_ROOT || "").trim()) missing.push("persistent media storage (RIZORA_MEDIA_ROOT)");
+      const storage = integrationStatus();
+      if (IS_PRODUCTION && !storage.publicStorage && !storage.privateStorage) missing.push("persistent RIZORA media storage (Cloudinary or Supabase private storage)");
       return missing;
     }, musicAudioConfigured: function() {
-      return Boolean(String(process.env.ELEVENLABS_API_KEY || "").trim()) && (!IS_PRODUCTION || Boolean(String(process.env.RIZORA_MEDIA_ROOT || "").trim()));
+      const storage = integrationStatus();
+      return Boolean(String(process.env.ELEVENLABS_API_KEY || "").trim()) && (!IS_PRODUCTION || Boolean(storage.publicStorage || storage.privateStorage));
     }, generateMusicAudio: async function(options) {
       const apiKey = String(process.env.ELEVENLABS_API_KEY || "").trim();
       if (!apiKey) return null;
@@ -4199,6 +4326,13 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
   if (method === "GET" && pathname === "/api/auth/provider-config") {
     sendJSON(res, 200, { success: true, providers: integrationStatus() });
     return;
+  }
+
+  if (method === "GET" && pathname === "/api/superadmin/integrations/health") {
+    const user = getCurrentUser(db, req);
+    if (!requireSuperAdmin(res, user)) return;
+    const health = await buildRizoraIntegrationHealth(url.searchParams.get("refresh") === "1");
+    return sendJSON(res, 200, health);
   }
 
   if (method === "POST" && pathname === "/api/auth/otp/send") {
