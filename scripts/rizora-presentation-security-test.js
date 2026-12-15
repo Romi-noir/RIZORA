@@ -93,3 +93,6 @@ assert.match(index, /rizora-presentation-stability\.css\?v=20261215-mobile-text-
 assert.ok(index.indexOf("rizora-presentation-stability.css") > index.indexOf("rizora-snap-notifications.css"));
 assert.match(sw, /rizora-v2-shell-v93-mobile-text-health/);
 assert.match(sw, /rizora-presentation-stability\.css/);
+
+assert.match(server, /sender domain is not verified/);
+assert.match(stability, /\.rzp-track-copy/);
