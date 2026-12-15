@@ -10,6 +10,7 @@ const app = read("rizora-v2.js");
 const live = read("rizora-v2-live.js");
 const index = read("index.html");
 const stability = read("rizora-presentation-stability.css");
+const sw = read("service-worker.js");
 
 // Favour is bootstrapped only from a runtime secret, never a committed password.
 assert.match(server, /process\.env\.RIZORA_FAVOUR_ADMIN_PASSWORD/);
@@ -57,7 +58,7 @@ assert.match(app, /render\(1100,\.72\)/);
 assert.match(app, /var endpoint=imageData\?"\/api\/ai\/vision"/);
 assert.doesNotMatch(app, /Image analysis · unavailable/);
 
-// Presentation changes are loaded but remain unmerged and undeployed.
+// Presentation changes are shipped: the legacy 3D scene is replaced by the focus logo.
 assert.match(index, /rizora-presentation-stability\.css/);
 assert.match(index, /rizora-focus-logo\.js/);
 assert.doesNotMatch(index, /rizora-3d-showcase\.css/);
