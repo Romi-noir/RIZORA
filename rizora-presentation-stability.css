@@ -198,3 +198,13 @@ html:not(.dark) body :is(select,.rz-pill-select){
     overflow-wrap:normal!important;
   }
 }
+
+
+/* Music-library metadata columns also keep words intact at phone widths. */
+@media(max-width:768px){
+  html[data-rizora-theme] body .rzp-track-copy{
+    word-break:normal!important;
+    overflow-wrap:normal!important;
+    hyphens:none!important;
+  }
+}
