@@ -100,7 +100,7 @@ assert.match(server, /sender domain is not verified/);
 assert.match(stability, /\.rzp-track-copy/);
 
 assert.match(owner, /Platform data loaded\. Checking connected services/);
-assert.match(app, /function refreshIntegrationHealth\(forceRefresh\)/);
+assert.match(owner, /function refreshIntegrationHealth\(forceRefresh\)/);
 
 assert.doesNotMatch(index, /rizora-v2-landing-mobile\.css/);
 assert.doesNotMatch(sw, /rizora-v2-landing-mobile\.css/);
