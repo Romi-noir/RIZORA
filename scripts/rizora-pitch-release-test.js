@@ -14,7 +14,7 @@ assert.ok(core.includes('id:"distribution",label:"Distribution",icon:"lock",grou
 assert.ok(core.includes('id:"new-features",label:"New Features",icon:"lock",group:"WORKSPACE",locked:true'));
 const lockStart=core.indexOf("if(item.locked){"),lockEnd=core.indexOf("}else{",lockStart),locked=core.slice(lockStart,lockEnd);
 assert.ok(lockStart>=0&&lockEnd>lockStart&&locked.includes("disabled")&&!locked.includes("data-nav="),"locked menu has no route");
-assert.ok(core.includes('href="/">Back</a>')&&!core.includes("Back to RIZORA"));
+assert.ok(core.includes('class="rz-btn rz-brand rz-top-brand" id="brand"')&&!core.includes("Back to RIZORA"));
 assert.ok(!core.includes("New features are coming")&&!info.includes("New features are coming")&&!seo.includes("New features are coming"));
 assert.ok(core.includes('src="/rizora-mark.webp"'));
 assert.ok(css.includes(".rz-xnav-item.rz-xnav-item-locked"));
