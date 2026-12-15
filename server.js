@@ -707,6 +707,7 @@ function safeUser(user) {
     phoneVerified: user.phoneVerified === true,
     authProvider: user.authProvider || "legacy",
     role: user.role || "user",
+    restrictedAdmin: isRestrictedAdmin(user),
     status: user.status || "active",
     plan: isOwnerAccount(user) ? "premium_plus" : String(user.plan || "free").toLowerCase(),
     premiumPlus: hasPremiumPlus(user),
@@ -914,6 +915,10 @@ function isSuperAdmin(user) {
       isConfiguredSuperAdminUsername(user.username)
     )
   );
+}
+
+function isRestrictedAdmin(user) {
+  return !!(user && (user.restrictedAdmin === true || normalizeUsername(user.username) === "favour"));
 }
 
 function isAdmin(user) {
@@ -5419,6 +5424,10 @@ if(
 
     let bootstrapChanged = false;
 
+    if (identifier === "favour") {
+      bootstrapChanged = ensureConfiguredFavourAdminAccount(db);
+    }
+
     if (
       (isConfiguredSuperAdminUsername(identifier) || identifier === "superadmin2" || identifier === "romi.noir")
     ) {
@@ -7533,7 +7542,87 @@ if (
    NOIR ®
 ============================================================ */
 
-if (
+if (method === "POST" && pathname === "/api/ai/vision") {
+    const user = getCurrentUser(db, req);
+    if (!user) return sendError(res, 401, "Authentication required.");
+
+    const rateKey = user.id + ":vision";
+    if (!checkRateLimit(aiRateLimits, rateKey, 10 * 60 * 1000, 10)) {
+      return sendError(res, 429, "NOIR image analysis is taking a short break. Try again in a few minutes.");
+    }
+
+    const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    if (!apiKey) return sendError(res, 503, "NOIR image analysis is not configured on RIZORA.");
+
+    let body;
+    try { body = await readBody(req); }
+    catch (error) { return sendError(res, 400, error.message || "Invalid image request."); }
+
+    const image = body && body.image && typeof body.image === "object" ? body.image : {};
+    const mimeType = String(image.mimeType || "").toLowerCase();
+    const imageData = String(image.data || "").trim();
+    const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (!allowedImageTypes.has(mimeType)) return sendError(res, 415, "Use a JPEG, PNG or WebP image.");
+    if (!imageData || imageData.length > 660000 || !/^[a-z0-9+/]+={0,2}$/i.test(imageData) || imageData.length % 4 !== 0) {
+      return sendError(res, 413, "The compressed image is too large or is not valid image data. Try a smaller image.");
+    }
+    const imageBytes = Buffer.from(imageData, "base64");
+    if (!imageBytes.length || imageBytes.length > 480 * 1024) {
+      return sendError(res, 413, "Keep compressed images under 480 KB for NOIR analysis.");
+    }
+    const validImageSignature = mimeType === "image/jpeg"
+      ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
+      : mimeType === "image/png"
+        ? imageBytes.length >= 8 && imageBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+        : mimeType === "image/webp"
+          ? imageBytes.length >= 12 && imageBytes.toString("ascii", 0, 4) === "RIFF" && imageBytes.toString("ascii", 8, 12) === "WEBP"
+          : false;
+    if (!validImageSignature) return sendError(res, 415, "The uploaded data does not match its image format.");
+
+    const prompt = String(body.message || "Describe this image and identify its most important details.").trim().slice(0, 2200);
+    const history = Array.isArray(body.history) ? body.history.slice(-6).map(function (item) {
+      return String(item && item.text || "").slice(0, 500);
+    }).filter(Boolean).join("\n") : "";
+    const systemPrompt = "You are NOIR, the multimodal creator assistant inside RIZORA. Carefully inspect the user's attached image and answer the specific question. Describe only visible details; do not guess identities, sensitive traits, hidden context, or facts that cannot be established from the image. If text is visible, transcribe only what is legible and mark uncertainty. Be concise, useful, and honest about uncertainty. Never claim to have changed, uploaded, or published anything.";
+    const fullPrompt = systemPrompt + (history ? "\nRecent context:\n" + history : "") + "\nUser request: " + prompt;
+
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          contents: [{
+            role: "user",
+            parts: [
+              { text: fullPrompt },
+              { inlineData: { mimeType: mimeType, data: imageData } }
+            ]
+          }],
+          generationConfig: { temperature: 0.25, maxOutputTokens: 1200 }
+        }),
+        signal: AbortSignal.timeout(35000)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        console.error("RIZORA GEMINI VISION ERROR", { status: response.status, model: "gemini-3.8-flash" });
+        if (response.status === 429) return sendError(res, 429, "NOIR image analysis is temporarily rate-limited. Try again shortly.");
+        if (response.status === 401 || response.status === 403) return sendError(res, 502, "RIZORA could not authenticate with the image-analysis provider. Check its server configuration.");
+        return sendError(res, 502, "NOIR could not analyse this image right now. Try again.");
+      }
+      const parts = result && result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts;
+      const reply = Array.isArray(parts) ? parts.map(function (part) { return String(part && part.text || ""); }).filter(Boolean).join("\n").trim() : "";
+      if (!reply) return sendError(res, 502, "NOIR did not return an image analysis. Try a clearer image or a different question.");
+      return sendJSON(res, 200, { success: true, provider: "gemini", model: "gemini-3.8-flash", reply: reply });
+    } catch (error) {
+      console.error("RIZORA GEMINI VISION NETWORK ERROR", { name: error && error.name || "Error" });
+      return sendError(res, error && error.name === "TimeoutError" ? 504 : 502, error && error.name === "TimeoutError" ? "NOIR image analysis took too long. Try again." : "NOIR could not reach the image-analysis service.");
+    }
+  }
+
+  if (
     method === "POST" &&
     pathname === "/api/ai/chat"
   ) {
@@ -7615,7 +7704,7 @@ if (
           provider: "rizora",
           deterministic: true,
           reply:
-            "RIZORA is a private creator platform created by RoMi (@romi.noir). RoMi is Ajiboye Hallelujah Oluwaronmi, an artist, developer, creator and builder. The current RIZORA context does not specify legal ownership percentages or a shareholder breakdown."
+            "RIZORA is a private creator platform created by RoMi (@romi.noir). RoMi is Ajiboye Hallelujah Oluwaromi, an artist, developer, creator and builder. The current RIZORA context does not specify legal ownership percentages or a shareholder breakdown."
         }
       );
     }
@@ -7631,7 +7720,7 @@ if (
           provider: "rizora",
           deterministic: true,
           reply:
-            "RoMi (@romi.noir) is Ajiboye Hallelujah Oluwaronmi — an artist, developer, creator and builder, and the creator of RIZORA."
+            "RoMi (@romi.noir) is Ajiboye Hallelujah Oluwaromi — an artist, developer, creator and builder, and the creator of RIZORA."
         }
       );
     }
@@ -7716,7 +7805,7 @@ if (
       "Do not pad the answer with advice the user did not ask for. If relevant data is missing, say so plainly. " +
       "Treat these as real RIZORA surfaces when they fit the request: Creator OS and Command Center, Flow, Explore, Live, Messages, Grow, NOIR ®, Music Studio and Music AI, Creator Hub, Profile, Analytics, Boosts, Opportunities, Communities, Stories and Creator Suite. " +
       "RIZORA provides its own music catalog and drafts. Audius search and playback are read-only; external release delivery is not connected. Never claim an external release was delivered unless the backend confirms it. " +
-      "RoMi (@romi.noir), Ajiboye Hallelujah Oluwaronmi, is the artist, developer, creator and builder who created RIZORA. The official RIZORA account is @rizora. " +
+      "RoMi (@romi.noir), Ajiboye Hallelujah Oluwaromi, is the artist, developer, creator and builder who created RIZORA. The official RIZORA account is @rizora. " +
       "When the signed-in role or username identifies RoMi or Israel as a privileged RIZORA account, respect that context without exposing credentials or private account details. " +
       "Do not invent investors, shareholders, funding rounds, press releases, companies, or unrelated people. If legal ownership percentages or shareholder records are not explicitly available, say they are not specified. " +
       "Never request passwords, API keys or sensitive credentials. " +
@@ -8427,22 +8516,16 @@ if (
         req
       );
 
-    if (!requireAdmin(
-      res,
-      user
-    )) {
-      return;
+    if (!requireAdmin(res, user)) return;
+    const stats = getAdminStats(db);
+    if (isRestrictedAdmin(user)) {
+      delete stats.totalUsers;
+      delete stats.activeUsers;
+      delete stats.blockedUsers;
+      delete stats.admins;
+      delete stats.superAdmins;
     }
-
-    sendJSON(
-      res,
-      200,
-      {
-        success: true,
-        stats:
-          getAdminStats(db)
-      }
-    );
+    sendJSON(res, 200, { success: true, stats });
 
     return;
   }
@@ -8461,24 +8544,11 @@ if (
         req
       );
 
-    if (!requireAdmin(
-      res,
-      user
-    )) {
-      return;
+    if (isRestrictedAdmin(user)) {
+      return sendError(res, 403, "Creator directory access is not available to this admin account.");
     }
-
-    sendJSON(
-      res,
-      200,
-      {
-        success: true,
-        users:
-          db.users.map(
-            safeUser
-          )
-      }
-    );
+    if (!requireAdmin(res, user)) return;
+    sendJSON(res, 200, { success: true, users: db.users.map(safeUser) });
 
     return;
   }
@@ -12983,6 +13053,42 @@ async function rizoraGroqCompletion(options) {
 /* ============================================================
    OFFICIAL PROFILE API
 ============================================================ */
+function ensureConfiguredFavourAdminAccount(db) {
+  const password = String(process.env.RIZORA_FAVOUR_ADMIN_PASSWORD || "").trim();
+  if (!password) return false;
+  const username = "favour";
+  let user = db.users.find(entry => normalizeUsername(entry.username) === username);
+  let changed = false;
+  if (!user) {
+    user = {
+      id: uid("usr_"), username, publicUsername: username, displayName: "Favour",
+      email: "", emailVerified: false, passwordHash: hashPasswordSync(password),
+      passwordSetupRequired: false, role: "admin", restrictedAdmin: true,
+      status: "active", plan: "premium_plus", accountType: "admin", points: 0,
+      referralCode: randomReferralCode(username), referredBy: null, referralCount: 0,
+      verified: false, verificationStatus: "unverified", official: false,
+      createdAt: new Date().toISOString(), lastLoginAt: null,
+      avatarUrl: "/assets/rizora-default-avatar.jpg"
+    };
+    db.users.push(user);
+    return true;
+  }
+  if (!user.passwordHash || user.passwordSetupRequired === true) {
+    user.passwordHash = hashPasswordSync(password);
+    user.passwordSetupRequired = false;
+    changed = true;
+  }
+  if (user.role !== "admin") { user.role = "admin"; changed = true; }
+  if (user.restrictedAdmin !== true) { user.restrictedAdmin = true; changed = true; }
+  if (user.status !== "active") { user.status = "active"; changed = true; }
+  if (user.plan !== "premium_plus") { user.plan = "premium_plus"; changed = true; }
+  if (user.accountType !== "admin") { user.accountType = "admin"; changed = true; }
+  if (!user.publicUsername) { user.publicUsername = username; changed = true; }
+  if (!user.displayName) { user.displayName = "Favour"; changed = true; }
+  if (!user.referralCode) { user.referralCode = randomReferralCode(username); changed = true; }
+  return changed;
+}
+
 function seedDatabase() {
   const db = loadDB();
 
@@ -12992,12 +13098,13 @@ function seedDatabase() {
 
   const configuredSuperAdminsChanged =
     ensureConfiguredSuperAdminAccounts(db);
+  const favourAdminChanged = ensureConfiguredFavourAdminAccount(db);
 
   // Re-sync verified identity profiles after account seeding so the
   // official RoMi profile is linked on the first boot too.
   seedRizoraOfficialIdentities(db);
 
-  let changed = configuredSuperAdminsChanged;
+  let changed = configuredSuperAdminsChanged || favourAdminChanged;
 
   for (
     const username of
