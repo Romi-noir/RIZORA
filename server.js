@@ -3061,7 +3061,7 @@ async function buildRizoraIntegrationHealth(forceRefresh) {
     "Resend domains endpoint accepted the API key.",
     (body) => {
       const from = String(process.env.RIZORA_EMAIL_FROM || "RIZORA <noreply@rizora.com.ng>");
-      const match = from.match(/@([^>\\s]+)/);
+      const match = from.match(/@([^>\s]+)/);
       const domainName = match ? match[1].toLowerCase() : "";
       const domains = body && Array.isArray(body.data) ? body.data : [];
       const domain = domains.find((item) => item && String(item.name || "").toLowerCase() === domainName);
