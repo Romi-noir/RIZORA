@@ -4,7 +4,7 @@ var api=function(path,options){
   if(typeof window.RIZORA_API_CALL!=="function")return Promise.reject(new Error("RIZORA API is still loading. Refresh and try again."));
   return window.RIZORA_API_CALL(path,options||{});
 };
-var state={root:null,tab:"overview",dashboard:null,verification:[],ads:[],providers:null,query:"",status:"all",busy:false};
+var state={root:null,tab:"overview",dashboard:null,verification:[],ads:[],providers:null,health:null,query:"",status:"all",busy:false};
 function esc(value){return String(value==null?"":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 function n(value){var x=Number(value||0);return Number.isFinite(x)?x.toLocaleString():"0";}
 function date(value){var d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString();}
@@ -20,7 +20,7 @@ function canManage(){return Boolean(window.state&&window.state.user&&window.stat
 function kpi(label,value,sub){return '<article class="rz-cmd-kpi"><span class="rz-cmd-kpi-label">'+esc(label)+'</span><strong class="rz-cmd-kpi-value">'+esc(value)+'</strong><span class="rz-cmd-kpi-sub">'+esc(sub||"Live platform data")+'</span></article>';}
 function tabButton(id,label){return '<button type="button" class="rz-cmd-tab '+(state.tab===id?"is-active":"")+'" data-cmd-tab="'+id+'" aria-selected="'+(state.tab===id?"true":"false")+'">'+esc(label)+'</button>';}
 function statusPill(value){
-  var v=String(value||"active").toLowerCase(),cls=v==="active"?"active":v==="suspended"?"suspended":v==="blocked"||v==="banned"?"banned":"warned";
+  var v=String(value||"active").toLowerCase(),cls=(v==="active"||v==="connected")?"active":v==="suspended"||v==="paused"?"suspended":v==="blocked"||v==="banned"||v==="error"||v==="not_configured"?"banned":"warned";
   return '<span class="rz-pill '+cls+'">'+esc(v.replace(/_/g," "))+'</span>';
 }
 function overview(){
@@ -81,15 +81,15 @@ function auditPanel(){
   return '<section class="rz-cmd-panel is-active" data-cmd-panel="audit"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Security and moderation audit</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+(rows.length?'<div class="rz-cmd-table-wrap"><table class="rz-cmd-table"><thead><tr><th>Action</th><th>Actor</th><th>Target</th><th>Details</th><th>Time</th></tr></thead><tbody>'+rows.slice(0,200).map(function(x){return '<tr><td>'+esc(x.action||x.event||"Event")+'</td><td>'+esc(x.actorUsername||x.actor||"System")+'</td><td>'+esc(x.targetUsername||x.targetUserId||"—")+'</td><td>'+esc(JSON.stringify(x.metadata||x.details||{}).slice(0,220))+'</td><td>'+esc(date(x.createdAt||x.timestamp))+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="rz-cmd-empty">No audit events are available.</div>')+'</div></section>';
 }
 function integrationsPanel(){
-  var p=state.providers||{};
-  var items=[
-    ["Supabase authentication",p.auth,"Used for account password and verification-code authentication."],
-    ["Password migration",p.passwordMigration,"Service-role access required for legacy account migration."],
-    ["Private media storage",p.privateStorage,"Secure media is stored in the private provider bucket."],
-    ["Public Cloudinary storage",p.publicStorage,"Optional public media provider; not required for sign-in."],
-    ["Cloudflare Turnstile",p.challenge,"Production sign-in remains protected by the configured challenge."]
-  ];
-  return '<section class="rz-cmd-panel is-active" data-cmd-panel="integrations"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Connected services</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+items.map(function(x){return '<div class="rz-cmd-integration"><div><strong>'+esc(x[0])+'</strong><small>'+esc(x[2])+'</small></div>'+statusPill(x[1]?"active":"warned")+'</div>';}).join("")+'<p class="rz-cmd-note">Optional providers that require separate licensing, API approval, commercial rights or account access are intentionally disabled until those permissions are confirmed. The command center does not circumvent provider controls, CAPTCHA, payment rules or access restrictions.</p></div></section>';
+  var health=state.health||{};
+  var items=Array.isArray(health.items)?health.items:[];
+  var rows=items.map(function(item){
+    return '<div class="rz-cmd-integration"><div><strong>'+esc(item.label||item.key)+'</strong><small>'+esc(item.message||"No health detail is available.")+'</small></div>'+statusPill(item.status||"unknown")+'</div>';
+  }).join("");
+  var checked=health.checkedAt?date(health.checkedAt):"Not checked yet";
+  var connected=items.filter(function(x){return x.status==="connected";}).length;
+  var total=items.length;
+  return '<section class="rz-cmd-panel is-active" data-cmd-panel="integrations"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Connected services & live health</h3><button class="rz-btn-sm" data-cmd-health-refresh>Check services</button></div><p class="rz-cmd-note">Read-only provider checks. No payment, email, media generation or user content is created during these checks.</p><div class="rz-cmd-integration"><div><strong>Verified connections</strong><small>'+esc(String(connected))+' of '+esc(String(total))+' responding services · Last checked '+esc(checked)+'</small></div>'+statusPill(total&&connected===total?"connected":connected?"configured":"error")+'</div>'+(rows||'<div class="rz-cmd-empty">Live integration health is not available yet. '+esc(health.error||"Refresh to retry.")+'</div>')+'<p class="rz-cmd-note">“Configured” means the credential is present but the provider cannot be validated safely without a real user action. “Paused” means a provider feature is intentionally disabled pending licensing or rights approval. Optional Cloudinary storage falls back to Supabase private storage.</p></div></section>';
 }
 function render(){
   if(!state.root)return;
@@ -99,6 +99,17 @@ function render(){
   state.root.innerHTML='<div class="rz-cmd-suite"><header class="rz-cmd-hero"><div><span class="rz-cmd-hero-badge">✦ Owner control · Super Admin</span><h2 class="rz-cmd-hero-title">RIZORA Command Center</h2><p class="rz-cmd-hero-sub">CREATOR OS · Executive operations for RoMi Noir</p></div><div class="rz-cmd-hero-actions"><span class="rz-cmd-note">Signed in as @'+esc(window.state.user.username||"owner")+'</span><button type="button" class="rz-btn-sm" data-cmd-refresh>Refresh all</button></div></header>'+
     '<nav class="rz-cmd-tabs" aria-label="Owner command center tabs">'+tabs.map(function(t){return tabButton(t[0],t[1]);}).join("")+'</nav>'+panel+'<div class="rz-cmd-status" data-cmd-message role="status" aria-live="polite"></div></div>';
   bind();
+}
+async function refreshIntegrationHealth(forceRefresh){
+  var endpoint="/api/superadmin/integrations/health"+(forceRefresh?"?refresh=1":"");
+  try{
+    var result=await api(endpoint);
+    state.health=result&&result.success?result:{success:false,items:[],error:"The health service returned an incomplete response."};
+    if(state.root){render();setStatus("Provider health checks completed.");}
+  }catch(error){
+    state.health={success:false,items:[],error:error.message||"Integration health is unavailable."};
+    if(state.root){render();setStatus("Platform data loaded, but provider health checks failed.");}
+  }
 }
 async function load(){
   if(!canManage())throw new Error("Super Admin access is required.");
@@ -114,7 +125,8 @@ async function load(){
   state.ads=Array.isArray(results[2].ads)?results[2].ads:[];
   state.providers=(results[3]&&results[3].providers)||{};
   render();
-  setStatus("Live data refreshed.");
+  setStatus("Platform data loaded. Checking connected services…");
+  refreshIntegrationHealth(false);
 }
 async function runAction(button,fn){
   if(state.busy)return;
@@ -128,6 +140,7 @@ function bind(){
   state.root.querySelectorAll("[data-cmd-tab]").forEach(function(button){button.addEventListener("click",function(){state.tab=button.getAttribute("data-cmd-tab");render();});});
   state.root.querySelectorAll("[data-cmd-open-tab]").forEach(function(button){button.addEventListener("click",function(){state.tab=button.getAttribute("data-cmd-open-tab");render();});});
   state.root.querySelectorAll("[data-cmd-refresh]").forEach(function(button){button.addEventListener("click",function(){load().catch(function(e){setStatus(e.message);});});});
+  state.root.querySelectorAll("[data-cmd-health-refresh]").forEach(function(button){button.addEventListener("click",function(){refreshIntegrationHealth(true);});});
   var search=state.root.querySelector("[data-cmd-search]");if(search)search.addEventListener("input",function(){state.query=search.value;var start=search.selectionStart;render();var next=state.root.querySelector("[data-cmd-search]");if(next){next.focus();next.setSelectionRange(start,start);}});
   var statusFilter=state.root.querySelector("[data-cmd-status-filter]");if(statusFilter)statusFilter.addEventListener("change",function(){state.status=statusFilter.value;render();});
   state.root.querySelectorAll("[data-cmd-user-action]").forEach(function(button){

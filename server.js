@@ -29,6 +29,7 @@ const { handleRizoraMessaging } = require("./rizora-v2-messaging");
 const { buildCreatorSitemap, creatorPublicSlug, renderCreatorProfilePage } = require("./rizora-seo");
 const {
   integrationStatus,
+  integrationsConfig,
   sendAuthOtp,
   verifyAuthOtp,
   verifyTurnstile,
@@ -707,6 +708,7 @@ function safeUser(user) {
     phoneVerified: user.phoneVerified === true,
     authProvider: user.authProvider || "legacy",
     role: user.role || "user",
+    restrictedAdmin: isRestrictedAdmin(user),
     status: user.status || "active",
     plan: isOwnerAccount(user) ? "premium_plus" : String(user.plan || "free").toLowerCase(),
     premiumPlus: hasPremiumPlus(user),
@@ -914,6 +916,10 @@ function isSuperAdmin(user) {
       isConfiguredSuperAdminUsername(user.username)
     )
   );
+}
+
+function isRestrictedAdmin(user) {
+  return !!(user && (user.restrictedAdmin === true || normalizeUsername(user.username) === "favour"));
 }
 
 function isAdmin(user) {
@@ -2973,6 +2979,140 @@ function applySecurityHeaders(res){
 
 }
 
+let rizoraIntegrationHealthCache = { expiresAt: 0, value: null };
+
+async function rizoraReadOnlyProviderProbe(url, headers) {
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: headers || {},
+      signal: AbortSignal.timeout(6500)
+    });
+    const body = await response.json().catch(() => null);
+    return { ok: response.ok, statusCode: response.status, body };
+  } catch (error) {
+    return { ok: false, statusCode: 0, body: null,
+      message: error && error.name === "TimeoutError" ? "Connection timed out." : "Provider could not be reached." };
+  }
+}
+
+async function buildRizoraIntegrationHealth(forceRefresh) {
+  if (!forceRefresh && rizoraIntegrationHealthCache.value && rizoraIntegrationHealthCache.expiresAt > Date.now()) {
+    return rizoraIntegrationHealthCache.value;
+  }
+  const checkedAt = new Date().toISOString();
+  const config = integrationsConfig();
+  const items = [];
+  const add = (key, label, status, message) => items.push({ key, label, status, message, checkedAt });
+  const headers = (key) => ({ apikey: key, Authorization: "Bearer " + key });
+  const runProbe = async (key, label, configured, endpoint, requestHeaders, successMessage, inspect) => {
+    if (!configured) { add(key, label, "not_configured", "Required environment settings are missing."); return; }
+    const result = await rizoraReadOnlyProviderProbe(endpoint, requestHeaders);
+    if (!result.ok) { add(key, label, "error", result.message || ("Provider returned HTTP " + result.statusCode + ".")); return; }
+    const extra = typeof inspect === "function" ? inspect(result.body) : null;
+    if (extra && extra.ok === false) { add(key, label, "error", extra.message || "Required provider resource is unavailable."); return; }
+    add(key, label, "connected", extra && extra.message || successMessage || "Provider responded successfully.");
+  };
+
+  const checks = [];
+  checks.push((async () => {
+    if (!DATABASE_URL || !postgresPool || !dbPersistenceReady) {
+      add("postgres", "RIZORA PostgreSQL", "error", "Production database persistence is not ready."); return;
+    }
+    try { await postgresPool.query("SELECT 1"); add("postgres", "RIZORA PostgreSQL", "connected", "Database query succeeded."); }
+    catch (_) { add("postgres", "RIZORA PostgreSQL", "error", "Database query failed."); }
+  })());
+
+  const supabaseHeaders = config.supabaseServiceKey ? headers(config.supabaseServiceKey) : {};
+  checks.push(runProbe("supabase_auth", "Supabase authentication",
+    Boolean(config.supabaseUrl && config.supabaseAnonKey),
+    config.supabaseUrl ? config.supabaseUrl + "/auth/v1/health" : "https://invalid.invalid",
+    config.supabaseAnonKey ? headers(config.supabaseAnonKey) : {},
+    "Supabase Auth health endpoint responded."));
+  checks.push(runProbe("supabase_storage", "Supabase private media storage",
+    Boolean(config.supabaseUrl && config.supabaseServiceKey),
+    config.supabaseUrl ? config.supabaseUrl + "/storage/v1/bucket" : "https://invalid.invalid",
+    supabaseHeaders,
+    "Supabase Storage responded and the configured private bucket was found.",
+    (body) => {
+      const bucketName = String(config.supabasePrivateBucket || "rizora-private-media");
+      const buckets = Array.isArray(body) ? body : (body && Array.isArray(body.data) ? body.data : []);
+      const exists = buckets.some((bucket) => bucket && [bucket.name, bucket.id].map(String).includes(bucketName));
+      return exists ? { ok: true } : { ok: false, message: "Storage API responded, but the configured private bucket '" + bucketName + "' was not found." };
+    }));
+
+  checks.push(runProbe("groq", "Groq AI and transcription", Boolean(process.env.GROQ_API_KEY),
+    "https://api.groq.com/openai/v1/models", { Authorization: "Bearer " + String(process.env.GROQ_API_KEY || "") },
+    "Groq API key accepted; model catalogue responded."));
+  checks.push(runProbe("gemini", "Google Gemini image analysis", Boolean(process.env.GEMINI_API_KEY),
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash",
+    { "x-goog-api-key": String(process.env.GEMINI_API_KEY || "") }, "Gemini model endpoint responded."));
+  checks.push(runProbe("paystack", "Paystack payments", Boolean(PAYSTACK_SECRET_KEY),
+    "https://api.paystack.co/plan?perPage=1", { Authorization: "Bearer " + PAYSTACK_SECRET_KEY },
+    "Paystack read-only plan endpoint accepted the live API key."));
+  checks.push(runProbe("elevenlabs", "ElevenLabs audio generation", Boolean(process.env.ELEVENLABS_API_KEY),
+    "https://api.elevenlabs.io/v1/user", { "xi-api-key": String(process.env.ELEVENLABS_API_KEY || "") },
+    "ElevenLabs account endpoint accepted the API key."));
+  checks.push(runProbe("replicate", "Replicate stem separation", Boolean(process.env.REPLICATE_API_TOKEN),
+    "https://api.replicate.com/v1/account", { Authorization: "Token " + String(process.env.REPLICATE_API_TOKEN || "") },
+    "Replicate account endpoint accepted the API token."));
+  checks.push(runProbe("resend", "Resend transactional email", Boolean(process.env.RESEND_API_KEY),
+    "https://api.resend.com/domains", { Authorization: "Bearer " + String(process.env.RESEND_API_KEY || "") },
+    "Resend domains endpoint accepted the API key.",
+    (body) => {
+      const from = String(process.env.RIZORA_EMAIL_FROM || "RIZORA <noreply@rizora.com.ng>");
+      const match = from.match(/@([^>\s]+)/);
+      const domainName = match ? match[1].toLowerCase() : "";
+      const domains = body && Array.isArray(body.data) ? body.data : [];
+      const domain = domains.find((item) => item && String(item.name || "").toLowerCase() === domainName);
+      if (!domainName || !domain) return { ok: false, message: "Resend API key works, but the configured sender domain was not found." };
+      if (String(domain.status || "").toLowerCase() !== "verified") return { ok: false, message: "Resend API key works, but the sender domain is not verified." };
+      return { ok: true, message: "Resend API key accepted and the RIZORA sender domain is verified." };
+    }));
+  checks.push(runProbe("audius", "Audius music search", true,
+    "https://api.audius.co/v1/tracks/search?query=RIZORA&limit=1&app_name=RIZORA",
+    process.env.AUDIUS_API_KEY ? { "x-api-key": String(process.env.AUDIUS_API_KEY) } : {},
+    "Audius search endpoint responded."));
+
+  const jamendoClient = String(process.env.JAMENDO_CLIENT_ID || "").trim();
+  const jamendoApproved = /^(1|true|yes|approved)$/i.test(String(process.env.JAMENDO_PLAY_APPROVED || "").trim());
+  if (jamendoClient && !jamendoApproved) add("jamendo", "Jamendo catalogue", "paused", "Paused until Jamendo confirms RIZORA’s applicable playback and commercial-use permissions.");
+  else checks.push(runProbe("jamendo", "Jamendo catalogue", Boolean(jamendoClient && jamendoApproved),
+    "https://api.jamendo.com/v3.0/tracks/?client_id=" + encodeURIComponent(jamendoClient) + "&format=json&limit=1&search=RIZORA",
+    {}, "Jamendo read-only catalogue request responded."));
+
+  const musicBrainzApproved = /^(1|true|yes|approved)$/i.test(String(process.env.MUSICBRAINZ_COMMERCIAL_USE_APPROVED || "").trim());
+  if (!musicBrainzApproved) add("musicbrainz", "MusicBrainz metadata", "paused", "Paused until the required commercial-use arrangement is confirmed.");
+  else checks.push(runProbe("musicbrainz", "MusicBrainz metadata", true,
+    "https://musicbrainz.org/ws/2/recording/?query=RIZORA&fmt=json&limit=1",
+    { "User-Agent": String(process.env.MUSICBRAINZ_USER_AGENT || "RIZORA/8.1.0") },
+    "MusicBrainz read-only metadata lookup responded."));
+
+  const lyricsApproved = /^(1|true|yes|approved)$/i.test(String(process.env.LRCLIB_LYRICS_DISPLAY_APPROVED || "").trim());
+  if (!lyricsApproved) add("lrclib", "LRCLIB lyrics display", "paused", "In-app lyrics remain disabled until display rights are confirmed.");
+  else checks.push(runProbe("lrclib", "LRCLIB lyrics", true,
+    "https://lrclib.net/api/search?track_name=RIZORA",
+    { "User-Agent": String(process.env.LRCLIB_USER_AGENT || "RIZORA/8.1.0") },
+    "LRCLIB read-only search responded."));
+
+  const status = integrationStatus();
+  add("turnstile", "Cloudflare Turnstile", status.challenge ? "configured" : "not_configured",
+    status.challenge ? "Both keys are configured; the live challenge is verified during sign-in." : "The production security challenge needs both site and secret keys.");
+  add("google", "Google Sign-In", GOOGLE_CLIENT_ID ? "configured" : "not_configured",
+    GOOGLE_CLIENT_ID ? "Client ID is configured; OAuth consent is verified when a user signs in." : "Google client ID is missing.");
+  add("cloudinary", "Cloudinary public media", status.publicStorage ? "configured" : "not_configured",
+    status.publicStorage ? "Credentials are configured; Supabase private storage remains the fallback." : "Optional provider is not configured; RIZORA uses Supabase private storage instead.");
+  add("pollinations", "Pollinations image generation", process.env.POLLINATIONS_API_KEY ? "configured" : "not_configured",
+    process.env.POLLINATIONS_API_KEY ? "API key is configured; no image generation was triggered by this health check." : "Image-generation key is missing.");
+  add("novai", "NovAI video generation", process.env.NOVAI_API_KEY ? "configured" : "not_configured",
+    process.env.NOVAI_API_KEY ? "API key is configured; no video generation was triggered by this health check." : "Video-generation key is missing.");
+
+  await Promise.all(checks);
+  const value = { success: true, checkedAt, items };
+  rizoraIntegrationHealthCache = { expiresAt: Date.now() + 60000, value };
+  return value;
+}
+
 async function handleRequest(
   req,
   res
@@ -3928,10 +4068,12 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
     if (await handleRizoraMusic({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, storeGeneratedAudio, musicAudioRequirements: function() {
       const missing = [];
       if (!String(process.env.ELEVENLABS_API_KEY || "").trim()) missing.push("ELEVENLABS_API_KEY");
-      if (IS_PRODUCTION && !String(process.env.RIZORA_MEDIA_ROOT || "").trim()) missing.push("persistent media storage (RIZORA_MEDIA_ROOT)");
+      const storage = integrationStatus();
+      if (IS_PRODUCTION && !storage.publicStorage && !storage.privateStorage) missing.push("persistent RIZORA media storage (Cloudinary or Supabase private storage)");
       return missing;
     }, musicAudioConfigured: function() {
-      return Boolean(String(process.env.ELEVENLABS_API_KEY || "").trim()) && (!IS_PRODUCTION || Boolean(String(process.env.RIZORA_MEDIA_ROOT || "").trim()));
+      const storage = integrationStatus();
+      return Boolean(String(process.env.ELEVENLABS_API_KEY || "").trim()) && (!IS_PRODUCTION || Boolean(storage.publicStorage || storage.privateStorage));
     }, generateMusicAudio: async function(options) {
       const apiKey = String(process.env.ELEVENLABS_API_KEY || "").trim();
       if (!apiKey) return null;
@@ -4194,6 +4336,13 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
   if (method === "GET" && pathname === "/api/auth/provider-config") {
     sendJSON(res, 200, { success: true, providers: integrationStatus() });
     return;
+  }
+
+  if (method === "GET" && pathname === "/api/superadmin/integrations/health") {
+    const user = getCurrentUser(db, req);
+    if (!requireSuperAdmin(res, user)) return;
+    const health = await buildRizoraIntegrationHealth(url.searchParams.get("refresh") === "1");
+    return sendJSON(res, 200, health);
   }
 
   if (method === "POST" && pathname === "/api/auth/otp/send") {
@@ -5418,6 +5567,10 @@ if(
     }
 
     let bootstrapChanged = false;
+
+    if (identifier === "favour") {
+      bootstrapChanged = ensureConfiguredFavourAdminAccount(db);
+    }
 
     if (
       (isConfiguredSuperAdminUsername(identifier) || identifier === "superadmin2" || identifier === "romi.noir")
@@ -7533,7 +7686,87 @@ if (
    NOIR ®
 ============================================================ */
 
-if (
+if (method === "POST" && pathname === "/api/ai/vision") {
+    const user = getCurrentUser(db, req);
+    if (!user) return sendError(res, 401, "Authentication required.");
+
+    const rateKey = user.id + ":vision";
+    if (!checkRateLimit(aiRateLimits, rateKey, 10 * 60 * 1000, 10)) {
+      return sendError(res, 429, "NOIR image analysis is taking a short break. Try again in a few minutes.");
+    }
+
+    const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    if (!apiKey) return sendError(res, 503, "NOIR image analysis is not configured on RIZORA.");
+
+    let body;
+    try { body = await readBody(req); }
+    catch (error) { return sendError(res, 400, error.message || "Invalid image request."); }
+
+    const image = body && body.image && typeof body.image === "object" ? body.image : {};
+    const mimeType = String(image.mimeType || "").toLowerCase();
+    const imageData = String(image.data || "").trim();
+    const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (!allowedImageTypes.has(mimeType)) return sendError(res, 415, "Use a JPEG, PNG or WebP image.");
+    if (!imageData || imageData.length > 660000 || !/^[a-z0-9+/]+={0,2}$/i.test(imageData) || imageData.length % 4 !== 0) {
+      return sendError(res, 413, "The compressed image is too large or is not valid image data. Try a smaller image.");
+    }
+    const imageBytes = Buffer.from(imageData, "base64");
+    if (!imageBytes.length || imageBytes.length > 480 * 1024) {
+      return sendError(res, 413, "Keep compressed images under 480 KB for NOIR analysis.");
+    }
+    const validImageSignature = mimeType === "image/jpeg"
+      ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
+      : mimeType === "image/png"
+        ? imageBytes.length >= 8 && imageBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+        : mimeType === "image/webp"
+          ? imageBytes.length >= 12 && imageBytes.toString("ascii", 0, 4) === "RIFF" && imageBytes.toString("ascii", 8, 12) === "WEBP"
+          : false;
+    if (!validImageSignature) return sendError(res, 415, "The uploaded data does not match its image format.");
+
+    const prompt = String(body.message || "Describe this image and identify its most important details.").trim().slice(0, 2200);
+    const history = Array.isArray(body.history) ? body.history.slice(-6).map(function (item) {
+      return String(item && item.text || "").slice(0, 500);
+    }).filter(Boolean).join("\n") : "";
+    const systemPrompt = "You are NOIR, the multimodal creator assistant inside RIZORA. Carefully inspect the user's attached image and answer the specific question. Describe only visible details; do not guess identities, sensitive traits, hidden context, or facts that cannot be established from the image. If text is visible, transcribe only what is legible and mark uncertainty. Be concise, useful, and honest about uncertainty. Never claim to have changed, uploaded, or published anything.";
+    const fullPrompt = systemPrompt + (history ? "\nRecent context:\n" + history : "") + "\nUser request: " + prompt;
+
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          contents: [{
+            role: "user",
+            parts: [
+              { text: fullPrompt },
+              { inlineData: { mimeType: mimeType, data: imageData } }
+            ]
+          }],
+          generationConfig: { temperature: 0.25, maxOutputTokens: 1200 }
+        }),
+        signal: AbortSignal.timeout(35000)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        console.error("RIZORA GEMINI VISION ERROR", { status: response.status, model: "gemini-3.8-flash" });
+        if (response.status === 429) return sendError(res, 429, "NOIR image analysis is temporarily rate-limited. Try again shortly.");
+        if (response.status === 401 || response.status === 403) return sendError(res, 502, "RIZORA could not authenticate with the image-analysis provider. Check its server configuration.");
+        return sendError(res, 502, "NOIR could not analyse this image right now. Try again.");
+      }
+      const parts = result && result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts;
+      const reply = Array.isArray(parts) ? parts.map(function (part) { return String(part && part.text || ""); }).filter(Boolean).join("\n").trim() : "";
+      if (!reply) return sendError(res, 502, "NOIR did not return an image analysis. Try a clearer image or a different question.");
+      return sendJSON(res, 200, { success: true, provider: "gemini", model: "gemini-3.8-flash", reply: reply });
+    } catch (error) {
+      console.error("RIZORA GEMINI VISION NETWORK ERROR", { name: error && error.name || "Error" });
+      return sendError(res, error && error.name === "TimeoutError" ? 504 : 502, error && error.name === "TimeoutError" ? "NOIR image analysis took too long. Try again." : "NOIR could not reach the image-analysis service.");
+    }
+  }
+
+  if (
     method === "POST" &&
     pathname === "/api/ai/chat"
   ) {
@@ -7615,7 +7848,7 @@ if (
           provider: "rizora",
           deterministic: true,
           reply:
-            "RIZORA is a private creator platform created by RoMi (@romi.noir). RoMi is Ajiboye Hallelujah Oluwaronmi, an artist, developer, creator and builder. The current RIZORA context does not specify legal ownership percentages or a shareholder breakdown."
+            "RIZORA is a private creator platform created by RoMi (@romi.noir). RoMi is Ajiboye Hallelujah Oluwaromi, an artist, developer, creator and builder. The current RIZORA context does not specify legal ownership percentages or a shareholder breakdown."
         }
       );
     }
@@ -7631,7 +7864,7 @@ if (
           provider: "rizora",
           deterministic: true,
           reply:
-            "RoMi (@romi.noir) is Ajiboye Hallelujah Oluwaronmi — an artist, developer, creator and builder, and the creator of RIZORA."
+            "RoMi (@romi.noir) is Ajiboye Hallelujah Oluwaromi — an artist, developer, creator and builder, and the creator of RIZORA."
         }
       );
     }
@@ -7716,7 +7949,7 @@ if (
       "Do not pad the answer with advice the user did not ask for. If relevant data is missing, say so plainly. " +
       "Treat these as real RIZORA surfaces when they fit the request: Creator OS and Command Center, Flow, Explore, Live, Messages, Grow, NOIR ®, Music Studio and Music AI, Creator Hub, Profile, Analytics, Boosts, Opportunities, Communities, Stories and Creator Suite. " +
       "RIZORA provides its own music catalog and drafts. Audius search and playback are read-only; external release delivery is not connected. Never claim an external release was delivered unless the backend confirms it. " +
-      "RoMi (@romi.noir), Ajiboye Hallelujah Oluwaronmi, is the artist, developer, creator and builder who created RIZORA. The official RIZORA account is @rizora. " +
+      "RoMi (@romi.noir), Ajiboye Hallelujah Oluwaromi, is the artist, developer, creator and builder who created RIZORA. The official RIZORA account is @rizora. " +
       "When the signed-in role or username identifies RoMi or Israel as a privileged RIZORA account, respect that context without exposing credentials or private account details. " +
       "Do not invent investors, shareholders, funding rounds, press releases, companies, or unrelated people. If legal ownership percentages or shareholder records are not explicitly available, say they are not specified. " +
       "Never request passwords, API keys or sensitive credentials. " +
@@ -8427,22 +8660,16 @@ if (
         req
       );
 
-    if (!requireAdmin(
-      res,
-      user
-    )) {
-      return;
+    if (!requireAdmin(res, user)) return;
+    const stats = getAdminStats(db);
+    if (isRestrictedAdmin(user)) {
+      delete stats.totalUsers;
+      delete stats.activeUsers;
+      delete stats.blockedUsers;
+      delete stats.admins;
+      delete stats.superAdmins;
     }
-
-    sendJSON(
-      res,
-      200,
-      {
-        success: true,
-        stats:
-          getAdminStats(db)
-      }
-    );
+    sendJSON(res, 200, { success: true, stats });
 
     return;
   }
@@ -8461,24 +8688,11 @@ if (
         req
       );
 
-    if (!requireAdmin(
-      res,
-      user
-    )) {
-      return;
+    if (isRestrictedAdmin(user)) {
+      return sendError(res, 403, "Creator directory access is not available to this admin account.");
     }
-
-    sendJSON(
-      res,
-      200,
-      {
-        success: true,
-        users:
-          db.users.map(
-            safeUser
-          )
-      }
-    );
+    if (!requireAdmin(res, user)) return;
+    sendJSON(res, 200, { success: true, users: db.users.map(safeUser) });
 
     return;
   }
@@ -12983,6 +13197,42 @@ async function rizoraGroqCompletion(options) {
 /* ============================================================
    OFFICIAL PROFILE API
 ============================================================ */
+function ensureConfiguredFavourAdminAccount(db) {
+  const password = String(process.env.RIZORA_FAVOUR_ADMIN_PASSWORD || "").trim();
+  if (!password) return false;
+  const username = "favour";
+  let user = db.users.find(entry => normalizeUsername(entry.username) === username);
+  let changed = false;
+  if (!user) {
+    user = {
+      id: uid("usr_"), username, publicUsername: username, displayName: "Favour",
+      email: "", emailVerified: false, passwordHash: hashPasswordSync(password),
+      passwordSetupRequired: false, role: "admin", restrictedAdmin: true,
+      status: "active", plan: "premium_plus", accountType: "admin", points: 0,
+      referralCode: randomReferralCode(username), referredBy: null, referralCount: 0,
+      verified: false, verificationStatus: "unverified", official: false,
+      createdAt: new Date().toISOString(), lastLoginAt: null,
+      avatarUrl: "/assets/rizora-default-avatar.jpg"
+    };
+    db.users.push(user);
+    return true;
+  }
+  if (!user.passwordHash || user.passwordSetupRequired === true) {
+    user.passwordHash = hashPasswordSync(password);
+    user.passwordSetupRequired = false;
+    changed = true;
+  }
+  if (user.role !== "admin") { user.role = "admin"; changed = true; }
+  if (user.restrictedAdmin !== true) { user.restrictedAdmin = true; changed = true; }
+  if (user.status !== "active") { user.status = "active"; changed = true; }
+  if (user.plan !== "premium_plus") { user.plan = "premium_plus"; changed = true; }
+  if (user.accountType !== "admin") { user.accountType = "admin"; changed = true; }
+  if (!user.publicUsername) { user.publicUsername = username; changed = true; }
+  if (!user.displayName) { user.displayName = "Favour"; changed = true; }
+  if (!user.referralCode) { user.referralCode = randomReferralCode(username); changed = true; }
+  return changed;
+}
+
 function seedDatabase() {
   const db = loadDB();
 
@@ -12992,12 +13242,13 @@ function seedDatabase() {
 
   const configuredSuperAdminsChanged =
     ensureConfiguredSuperAdminAccounts(db);
+  const favourAdminChanged = ensureConfiguredFavourAdminAccount(db);
 
   // Re-sync verified identity profiles after account seeding so the
   // official RoMi profile is linked on the first boot too.
   seedRizoraOfficialIdentities(db);
 
-  let changed = configuredSuperAdminsChanged;
+  let changed = configuredSuperAdminsChanged || favourAdminChanged;
 
   for (
     const username of
