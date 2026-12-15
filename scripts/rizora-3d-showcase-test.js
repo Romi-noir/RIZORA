@@ -23,7 +23,7 @@ assert.match(serviceWorker, /rizora-presentation-stability\.css/);
 assert.match(serviceWorker, /rizora-focus-logo\.js/);
 
 // The old scene is hidden; the logo is a fixed right-side focus affordance.
-assert.match(presentation, /#rzShowcase\s*\{\s*display:\s*none!important;/);
+assert.match(presentation, /#rzShowcase\s*\{\s*display:none!important;?\s*\}/);
 assert.match(presentation, /\.rz-focus-logo\s*\{[^}]*position:fixed;[^}]*right:clamp\(/s);
 assert.match(presentation, /\.rz-focus-logo\.is-visible/);
 assert.match(presentation, /@keyframes\s+rzFocusLogoFloat/);
