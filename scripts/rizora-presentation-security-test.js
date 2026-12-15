@@ -99,7 +99,7 @@ assert.match(sw, /rizora-presentation-stability\.css/);
 assert.match(server, /sender domain is not verified/);
 assert.match(stability, /\.rzp-track-copy/);
 
-assert.match(app, /Platform data loaded\. Checking connected services/);
+assert.match(owner, /Platform data loaded\. Checking connected services/);
 assert.match(app, /function refreshIntegrationHealth\(forceRefresh\)/);
 
 assert.doesNotMatch(index, /rizora-v2-landing-mobile\.css/);
