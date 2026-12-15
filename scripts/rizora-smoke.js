@@ -181,7 +181,7 @@ async function main() {
   assert(coreUiSource.includes("rzPremiumVerificationHint"), "Premium suggestion block is missing");
   assert(coreUiSource.includes("rzDismissPremiumSuggestion"), "Premium suggestion dismiss control is missing");
   assert(coreUiSource.includes('usernameOption.value="username"') && coreUiSource.includes('contact.username||contact.phone||contact.email'), "Login form must accept username, email, or phone.");
-  assert(indexSource.includes('||"dark"') && themeUiSource.includes('data-rz-settings-theme="dark"') && themeUiSource.includes('data-rz-settings-theme="light"') && !themeUiSource.includes('>Custom</button>'), "App appearance must default to black and offer only black and white.");
+  assert(indexSource.includes("||\"light\"") && themeUiSource.includes('data-rz-settings-theme="dark"') && themeUiSource.includes('data-rz-settings-theme="light"') && themeUiSource.includes("White is the default.") && !themeUiSource.includes('>Custom</button>'), "App appearance must default to white and offer only black and white.");
   const assetRefs = [
     ...Array.from(indexSource.matchAll(/src=["']\/([^"'?]+\.js)(?:\?[^"']*)?["']/g)).map(m => m[1]),
     ...Array.from(indexSource.matchAll(/href=["']\/([^"'?]+\.css)(?:\?[^"']*)?["']/g)).map(m => m[1])
