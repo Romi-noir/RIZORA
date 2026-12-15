@@ -7,6 +7,7 @@ const read = (name) => fs.readFileSync(path.join(__dirname, "..", name), "utf8")
 
 const server = read("server.js");
 const app = read("rizora-v2.js");
+const owner = read("rizora-owner-command-center.js");
 const live = read("rizora-v2-live.js");
 const index = read("index.html");
 const stability = read("rizora-presentation-stability.css");
@@ -83,8 +84,8 @@ assert.match(server, /api\.elevenlabs\.io\/v1\/user/);
 assert.match(server, /api\.replicate\.com\/v1\/account/);
 assert.match(server, /api\.resend\.com\/domains/);
 assert.match(server, /Paused until/);
-assert.match(app, /api\("\/api\/superadmin\/integrations\/health"\)/);
-assert.match(app, /data-cmd-health-refresh/);
+assert.match(owner, /var endpoint="\/api\/superadmin\/integrations\/health"/);
+assert.match(owner, /data-cmd-health-refresh/);
 
 // Mobile interface typography must not split normal words into vertical letter stacks.
 assert.match(stability, /Mobile text integrity/);
