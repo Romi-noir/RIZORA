@@ -89,7 +89,7 @@ function integrationsPanel(){
   var checked=health.checkedAt?date(health.checkedAt):"Not checked yet";
   var connected=items.filter(function(x){return x.status==="connected";}).length;
   var total=items.length;
-  return '<section class="rz-cmd-panel is-active" data-cmd-panel="integrations"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Connected services & live health</h3><button class="rz-btn-sm" data-cmd-health-refresh>Check services</button></div><p class="rz-cmd-note">Read-only provider checks. No payment, email, media generation or user content is created during these checks.</p><div class="rz-cmd-integration"><div><strong>Verified connections</strong><small>'+esc(String(connected))+' of '+esc(String(total))+' responding services · Last checked '+esc(checked)+'</small></div>'+statusPill(total&&connected===total?"connected":connected?"configured":"error")+'</div>'+(rows||'<div class="rz-cmd-empty">Live integration health is not available yet. Refresh to retry.</div>')+'<p class="rz-cmd-note">“Configured” means the credential is present but the provider cannot be validated safely without a real user action. “Paused” means a provider feature is intentionally disabled pending licensing or rights approval. Optional Cloudinary storage falls back to Supabase private storage.</p></div></section>';
+  return '<section class="rz-cmd-panel is-active" data-cmd-panel="integrations"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Connected services & live health</h3><button class="rz-btn-sm" data-cmd-health-refresh>Check services</button></div><p class="rz-cmd-note">Read-only provider checks. No payment, email, media generation or user content is created during these checks.</p><div class="rz-cmd-integration"><div><strong>Verified connections</strong><small>'+esc(String(connected))+' of '+esc(String(total))+' responding services · Last checked '+esc(checked)+'</small></div>'+statusPill(total&&connected===total?"connected":connected?"configured":"error")+'</div>'+(rows||'<div class="rz-cmd-empty">Live integration health is not available yet. '+esc(health.error||"Refresh to retry.")+'</div>')+'<p class="rz-cmd-note">“Configured” means the credential is present but the provider cannot be validated safely without a real user action. “Paused” means a provider feature is intentionally disabled pending licensing or rights approval. Optional Cloudinary storage falls back to Supabase private storage.</p></div></section>';
 }
 function render(){
   if(!state.root)return;
@@ -100,6 +100,17 @@ function render(){
     '<nav class="rz-cmd-tabs" aria-label="Owner command center tabs">'+tabs.map(function(t){return tabButton(t[0],t[1]);}).join("")+'</nav>'+panel+'<div class="rz-cmd-status" data-cmd-message role="status" aria-live="polite"></div></div>';
   bind();
 }
+async function refreshIntegrationHealth(forceRefresh){
+  var endpoint="/api/superadmin/integrations/health"+(forceRefresh?"?refresh=1":"");
+  try{
+    var result=await api(endpoint);
+    state.health=result&&result.success?result:{success:false,items:[],error:"The health service returned an incomplete response."};
+    if(state.root){render();setStatus("Provider health checks completed.");}
+  }catch(error){
+    state.health={success:false,items:[],error:error.message||"Integration health is unavailable."};
+    if(state.root){render();setStatus("Platform data loaded, but provider health checks failed.");}
+  }
+}
 async function load(){
   if(!canManage())throw new Error("Super Admin access is required.");
   setStatus("Refreshing saved platform data…");
@@ -107,16 +118,15 @@ async function load(){
     api("/api/superadmin/dashboard"),
     api("/api/superadmin/verification"),
     api("/api/v2/ads?admin=1"),
-    api("/api/auth/provider-config"),
-    api("/api/superadmin/integrations/health").catch(function(error){return {success:false,error:error.message||"Integration checks are unavailable."};})
+    api("/api/auth/provider-config")
   ]);
   state.dashboard=results[0]||{};
   state.verification=Array.isArray(results[1].requests)?results[1].requests:[];
   state.ads=Array.isArray(results[2].ads)?results[2].ads:[];
   state.providers=(results[3]&&results[3].providers)||{};
-  state.health=results[4]&&results[4].success?results[4]:{success:false,items:[],error:results[4]&&results[4].error||"Integration health is unavailable."};
   render();
-  setStatus(state.health.success?"Live data and provider health refreshed.":"Platform data refreshed; provider health could not be checked.");
+  setStatus("Platform data loaded. Checking connected services…");
+  refreshIntegrationHealth(false);
 }
 async function runAction(button,fn){
   if(state.busy)return;
@@ -130,7 +140,7 @@ function bind(){
   state.root.querySelectorAll("[data-cmd-tab]").forEach(function(button){button.addEventListener("click",function(){state.tab=button.getAttribute("data-cmd-tab");render();});});
   state.root.querySelectorAll("[data-cmd-open-tab]").forEach(function(button){button.addEventListener("click",function(){state.tab=button.getAttribute("data-cmd-open-tab");render();});});
   state.root.querySelectorAll("[data-cmd-refresh]").forEach(function(button){button.addEventListener("click",function(){load().catch(function(e){setStatus(e.message);});});});
-  state.root.querySelectorAll("[data-cmd-health-refresh]").forEach(function(button){button.addEventListener("click",function(){api("/api/superadmin/integrations/health?refresh=1").then(function(result){state.health=result||null;render();setStatus("Provider health checks completed.");}).catch(function(error){setStatus(error.message||"Provider health checks failed.");});});});
+  state.root.querySelectorAll("[data-cmd-health-refresh]").forEach(function(button){button.addEventListener("click",function(){refreshIntegrationHealth(true);});});
   var search=state.root.querySelector("[data-cmd-search]");if(search)search.addEventListener("input",function(){state.query=search.value;var start=search.selectionStart;render();var next=state.root.querySelector("[data-cmd-search]");if(next){next.focus();next.setSelectionRange(start,start);}});
   var statusFilter=state.root.querySelector("[data-cmd-status-filter]");if(statusFilter)statusFilter.addEventListener("change",function(){state.status=statusFilter.value;render();});
   state.root.querySelectorAll("[data-cmd-user-action]").forEach(function(button){
