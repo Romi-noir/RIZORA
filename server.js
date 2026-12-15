@@ -3058,7 +3058,17 @@ async function buildRizoraIntegrationHealth(forceRefresh) {
     "Replicate account endpoint accepted the API token."));
   checks.push(runProbe("resend", "Resend transactional email", Boolean(process.env.RESEND_API_KEY),
     "https://api.resend.com/domains", { Authorization: "Bearer " + String(process.env.RESEND_API_KEY || "") },
-    "Resend domains endpoint accepted the API key."));
+    "Resend domains endpoint accepted the API key.",
+    (body) => {
+      const from = String(process.env.RIZORA_EMAIL_FROM || "RIZORA <noreply@rizora.com.ng>");
+      const match = from.match(/@([^>\\s]+)/);
+      const domainName = match ? match[1].toLowerCase() : "";
+      const domains = body && Array.isArray(body.data) ? body.data : [];
+      const domain = domains.find((item) => item && String(item.name || "").toLowerCase() === domainName);
+      if (!domainName || !domain) return { ok: false, message: "Resend API key works, but the configured sender domain was not found." };
+      if (String(domain.status || "").toLowerCase() !== "verified") return { ok: false, message: "Resend API key works, but the sender domain is not verified." };
+      return { ok: true, message: "Resend API key accepted and the RIZORA sender domain is verified." };
+    }));
   checks.push(runProbe("audius", "Audius music search", true,
     "https://api.audius.co/v1/tracks/search?query=RIZORA&limit=1&app_name=RIZORA",
     process.env.AUDIUS_API_KEY ? { "x-api-key": String(process.env.AUDIUS_API_KEY) } : {},
