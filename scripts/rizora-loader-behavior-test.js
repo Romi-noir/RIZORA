@@ -42,7 +42,7 @@ assert.ok(js.includes("MutationObserver"));
 assert.ok(js.includes(".rz-public-shell, .rz-auth, .rz-top"));
 assert.ok(js.includes("8000"));
 assert.ok(js.includes('var LOGO = "/assets/rizora-r-emblem.svg"'));
-assert.ok(sw.includes("rizora-v2-shell-v92-auth-scroll-final-mark"));
+assert.ok(sw.includes("rizora-v2-shell-v93-mobile-text-health"));
 for (const asset of ["/rizora-loader.css","/rizora-ui-reactants.css","/rizora-loader.js","/assets/rizora-r-emblem.svg"]) {
   assert.ok(sw.includes(asset), "Missing service-worker asset: " + asset);
 }
@@ -50,6 +50,6 @@ for (const asset of ['"rizora-loader.css"','"rizora-loader.js"','"rizora-ui-reac
   assert.ok(server.includes(asset), "Missing backend static allowlist asset: " + asset);
 }
 assert.ok(server.includes('normalized.startsWith("assets/")'));
-assert.ok(audit.includes("v92-auth-scroll-final-mark") && audit.includes("rizora-r-emblem.svg"));
+assert.ok(audit.includes("v93-mobile-text-health") && audit.includes("rizora-r-emblem.svg"));
 assert.ok(audit.includes("CREATE\\.\\s*GROW\\s*ONLY"));
 console.log("RIZORA loader behavior: PASS");
