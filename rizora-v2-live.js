@@ -40,6 +40,26 @@ function safeString(v,max){
   return String(v || "").trim().slice(0,max || 200);
 }
 
+async function readLiveBody(req) {
+  let raw = "";
+  try {
+    for await (const chunk of req) {
+      raw += chunk;
+      if (raw.length > 1024 * 1024) {
+        const error = new Error("Request body too large.");
+        error.status = 413;
+        throw error;
+      }
+    }
+  } catch (error) {
+    if (error && error.status) throw error;
+    throw new Error("Unable to read the live request body.");
+  }
+  if (!raw.trim()) return {};
+  try { return JSON.parse(raw); }
+  catch (_) { throw new Error("Invalid live request JSON."); }
+}
+
 function coinAccount(db,userId){
   let account=db.creatorCoins.find(x=>x.userId===userId);
 
@@ -363,6 +383,13 @@ async function handleRizoraLive(ctx){
 
     if(!user){
       return sendError(res,401,"Authentication required.");
+    }
+
+    let data = {};
+    try {
+      data = await readLiveBody(req);
+    } catch (error) {
+      return sendError(res, error.status || 400, error.message || "Invalid live request.");
     }
 
 
