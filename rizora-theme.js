@@ -5,7 +5,7 @@
   function sync() {
     var saved;
     try { saved=localStorage.getItem("rizora_app_theme") || localStorage.getItem("rizora_profile_theme"); } catch (_) {}
-    var mode=saved || root.getAttribute("data-rizora-theme") || "dark";
+    var mode=saved || root.getAttribute("data-rizora-theme") || "light";
     var landing=!!document.querySelector(".rz-public-shell");
     var effective=landing?"dark":(mode==="light"?"light":"dark");
     root.classList.toggle("rz-landing",landing);
@@ -19,7 +19,7 @@
   window.RIZORA_SYNC_THEME=sync;
   try {
     if (!root.getAttribute("data-rizora-theme")) {
-      var saved = localStorage.getItem("rizora_app_theme") || localStorage.getItem("rizora_profile_theme") || "dark";
+      var saved = localStorage.getItem("rizora_app_theme") || localStorage.getItem("rizora_profile_theme") || "light";
       root.setAttribute("data-rizora-theme", saved === "light" ? "light" : "dark");
     }
   } catch (_) {}
