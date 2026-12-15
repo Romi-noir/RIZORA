@@ -151,3 +151,50 @@ html:not(.dark) body :is(select,.rz-pill-select){
   backdrop-filter:none!important;
   -webkit-backdrop-filter:none!important;
 }
+
+
+/* Mobile text integrity: keep interface labels readable; only prose may wrap at spaces. */
+@media(max-width:768px){
+  html[data-rizora-theme] body :is(
+    button,a,label,span,strong,small,em,b,i,
+    h1,h2,h3,h4,h5,h6,
+    .rz-tag,.rz-badge,.rz-section-title,.rz-command-score
+  ){
+    word-break:normal!important;
+    overflow-wrap:normal!important;
+    hyphens:none!important;
+    writing-mode:horizontal-tb!important;
+    text-orientation:mixed!important;
+  }
+  html[data-rizora-theme] body :is(p,li,td,th){
+    word-break:normal!important;
+    overflow-wrap:break-word!important;
+    hyphens:none!important;
+  }
+  html[data-rizora-theme] body :is(
+    .rz-post-body,.rz-comment-text,.rz-message-bubble,
+    .rz-post-overlay-text,.rz-settings-row-sub
+  ){
+    overflow-wrap:break-word!important;
+    word-break:normal!important;
+  }
+  html[data-rizora-theme] body :is(
+    .rz-post-body a,.rz-comment-text a,.rz-message-bubble a
+  ){
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+  }
+  html[data-rizora-theme] body .rz-command-score span{
+    overflow-wrap:normal!important;
+    word-break:normal!important;
+    white-space:normal!important;
+  }
+  html[data-rizora-theme] body :is(
+    .rz-mobile-nav button,.rz-mobile-nav a,
+    .rz-post-actions button,.rz-command-actions .rz-btn,
+    .rz-public-actions .rz-btn
+  ){
+    word-break:keep-all!important;
+    overflow-wrap:normal!important;
+  }
+}
