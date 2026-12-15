@@ -99,3 +99,6 @@ assert.match(stability, /\.rzp-track-copy/);
 
 assert.match(app, /Platform data loaded\. Checking connected services/);
 assert.match(app, /function refreshIntegrationHealth\(forceRefresh\)/);
+
+assert.doesNotMatch(index, /rizora-v2-landing-mobile\.css/);
+assert.doesNotMatch(sw, /rizora-v2-landing-mobile\.css/);
