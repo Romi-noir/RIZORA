@@ -4,7 +4,7 @@
   "short_name": "RIZORA Studio",
   "description": "Desktop-grade design, interface systems, implementation planning and release workspace.",
   "start_url": "/favour-studio",
-  "scope": "/",
+  "scope": "/favour-studio",
   "display": "standalone",
   "orientation": "landscape",
   "background_color": "#100d18",
