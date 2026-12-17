@@ -13,6 +13,29 @@ assert.match(server,/item\.ownerId===studioUser\.id/);assert.match(server,/Impor
 for(const action of ["task_create","task_update","brief_create","component_create","review_create","note_create","asset_create","release_create","release_check","tokens_update"])assert.ok(server.includes(action),"API must support "+action);
 assert.match(server,/normalizeUsername\(studioUser\.username\) === "favour"/);assert.match(server,/studioUser\.restrictedAdmin === true/);
 assert.match(core,/location\.replace\("\/favour-studio"\)/);
+
+assert.match(app,/function appAccess\(\)/);
+assert.match(app,/function profileDesign\(\)/);
+assert.match(app,/function features\(\)/);
+assert.match(app,/data-form="profile-design"/);
+assert.match(app,/data-form="feature"/);
+assert.match(app,/data-form="implementation"/);
+assert.match(app,/data-implementation-update/);
+assert.match(app,/data-feature-status/);
+assert.match(app,/data-profile-design-delete/);
+assert.match(app,/profile_design_create/);
+assert.match(app,/feature_create/);
+assert.match(app,/implementation_create/);
+assert.match(app,/implementation_update/);
+assert.match(app,/\?open=/);
+assert.match(app,/does not silently overwrite the live site design|does not silently overwrite/);
+assert.match(css,/\.fs-access-grid/);
+assert.match(css,/\.fs-profile-sample/);
+assert.match(css,/\.fs-inline-form/);
+for(const action of ["profile_design_create","profile_design_delete","feature_create","feature_update","implementation_create","implementation_update"])assert.ok(server.includes(action),"Workspace must persist "+action+".");
+assert.match(core,/hasPrivateEntry/);
+assert.match(core,/allowedViews\.indexOf\(requestedView\)/);
+
 console.log("RIZORA Favour desktop design workspace and protected API tests: PASS");
 const vercel=JSON.parse(read("vercel.json"));
 assert.ok(vercel.rewrites.some(x=>x.source==="/favour-studio"&&x.destination==="/favour-studio.html"),"Vercel maps the private app route to its desktop shell.");
