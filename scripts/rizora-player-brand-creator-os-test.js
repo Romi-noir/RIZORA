@@ -47,5 +47,5 @@ assert.ok(playerCss.includes("#rzsMusicPlayer .rzp-search")&&playerCss.includes(
 assert.ok(core.includes('class="rzp-search"><span class="rzp-search-icon"'),"Search icon should be styled independently from the input text.");
 assert.ok(index.includes("/rizora-v2-player-responsive.css?v=20261212-credits-collapsed")&&index.includes("/rizora-v2-landing-mobile.css?v=20261217-mobile-restore"),"Keep the responsive player stylesheet and restore the previous dedicated mobile landing layout.");
 assert.ok(index.includes("/rizora-v2-player.js?v=20261212-credits-collapsed")&&index.includes("/rizora-v2.js?v=20261215-presentation-final2"),"Updated player and public shell scripts must be cache-busted.");
-assert.ok(sw.includes("rizora-v2-shell-v95-device-media-imports")&&sw.includes("rizora-v2-player-responsive.css")&&sw.includes("rizora-v2-landing-mobile.css"),"Service worker must cache the current mobile landing shell and responsive player.");
+assert.ok(sw.includes("rizora-v2-shell-v96-favour-full-app-access")&&sw.includes("rizora-v2-player-responsive.css")&&sw.includes("rizora-v2-landing-mobile.css"),"Service worker must cache the current mobile landing shell and responsive player.");
 console.log("RIZORA player branding and Creator OS landing tests: PASS");
