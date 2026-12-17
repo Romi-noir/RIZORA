@@ -26,7 +26,7 @@ assert.match(labs,/name="mediaA"/);assert.match(labs,/name="mediaB"/);
 assert.match(owner,/name="mediaFile" type="file"/,"Campaign media must import from the device.");
 assert.match(owner,/window\.RIZORA_UPLOAD_FILE\(file,status\)/,"Campaign creation must use the secure shared upload helper.");
 assert.match(owner,/values\.mediaId=media\.id/,"Campaign creation must submit an uploaded media ID.");
-assert.match(read("rizora-v2-backend.js"),/uploadedMedia\.ownerId===user\.id/,"Campaign API must verify uploaded media ownership.");
+assert.match(read("rizora-v2-backend.js"),/item\.id===uploadedMediaId&&item\.ownerId===user\.id/,"Campaign API must verify uploaded media ownership.");
 assert.match(read("rizora-v2-media-backend.js"),/ad\.active===true&&ad\.createdBy===record\.ownerId/,"Active campaign media must be served publicly only while active.");
 assert.match(favour,/uploadDeviceFile/);assert.match(favour,/name="assetFile"/);
 assert.match(favour,/api\/v2\/media\/uploads\/sign/);assert.match(favour,/api\/v2\/media\/uploads\/complete/);
