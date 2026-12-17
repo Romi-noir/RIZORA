@@ -17,7 +17,7 @@ const command = read("rizora-owner-command-center.js");
 const styles = read("rizora-owner-command-center.css");
 const reset = read("reset-admin.js");
 
-assert.match(server, /![400, 401, 422].includes(error.providerStatus)/);
+assert.ok(server.includes("![400, 401, 422].includes(error.providerStatus)"));
 assert.match(server, /verifyPassword(password, user.passwordHash)/);
 assert.match(server, /legacy_password_login_fallback/);
 assert.match(server, /normalizeUsername(item.publicUsername) === identifier/);
