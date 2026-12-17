@@ -9,6 +9,43 @@ function fmtDate(v){try{return new Date(v).toLocaleDateString(undefined,{day:"nu
 function toast(message){var el=document.getElementById("fsToast");if(!el)return;el.textContent=message;el.classList.add("is-visible");clearTimeout(toast.timer);toast.timer=setTimeout(function(){el.classList.remove("is-visible");},2600);}
 function csrf(){return fetch("/api/auth/csrf",{credentials:"include",headers:{"Accept":"application/json"}}).then(function(r){return r.json().then(function(d){if(!r.ok||!d.csrfToken)throw new Error("Secure session could not be prepared. Reload and try again.");return d.csrfToken;});});}
 function request(url,options){options=options||{};var headers=Object.assign({"Accept":"application/json","Content-Type":"application/json"},options.headers||{}),method=String(options.method||"GET").toUpperCase();var ready=method==="GET"?Promise.resolve(""):csrf();return ready.then(function(token){if(token)headers["X-CSRF-Token"]=token;return fetch(url,{method:method,headers:headers,credentials:"include",body:options.body||undefined});}).then(function(r){return r.json().catch(function(){return {};}).then(function(d){if(!r.ok){var e=new Error(d.message||d.error||"The request failed.");e.status=r.status;throw e;}return d;});});}
+
+function uploadProviderFile(url,method,body,headers,status){
+ return new Promise(function(resolve,reject){
+  var xhr=new XMLHttpRequest();xhr.open(method,url,true);xhr.timeout=120000;
+  Object.keys(headers||{}).forEach(function(key){xhr.setRequestHeader(key,headers[key]);});
+  xhr.upload.onprogress=function(event){if(event.lengthComputable&&status)status.textContent="Uploading "+Math.min(99,Math.round(event.loaded/event.total*100))+"%…";};
+  xhr.onerror=function(){reject(new Error("The media provider could not be reached. Check your connection and try again."));};
+  xhr.ontimeout=function(){reject(new Error("Upload took too long. Try again on a stronger connection."));};
+  xhr.onload=function(){var result={};try{result=xhr.responseText?JSON.parse(xhr.responseText):{};}catch(_){}
+   if(xhr.status<200||xhr.status>=300){reject(new Error(result.message||result.error||"The file could not be saved."));return;}
+   resolve(result);
+  };
+  xhr.send(body);
+ });
+}
+async function uploadDeviceFile(file,status){
+ if(!file)throw new Error("Choose an image or video from this device.");
+ var allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","application/pdf"];
+ if(allowed.indexOf(String(file.type||"").toLowerCase())<0)throw new Error("Use JPG, PNG, WebP, GIF, MP4, WebM or PDF.");
+ if(!file.size||file.size>25*1024*1024)throw new Error("Files must be between 1 byte and 25 MB.");
+ if(status)status.textContent="Preparing a secure upload…";
+ var session=await request("/api/v2/media/uploads/sign",{method:"POST",body:JSON.stringify({filename:file.name,mimeType:file.type,size:file.size,purpose:"public"})});
+ var providerResponse;
+ if(session.provider==="cloudinary"){
+  var form=new FormData();form.append("file",file);form.append("api_key",session.upload.apiKey);form.append("timestamp",String(session.upload.timestamp));form.append("public_id",session.upload.publicId);form.append("overwrite","false");form.append("signature",session.upload.signature);
+  providerResponse=await uploadProviderFile(session.upload.uploadUrl,"POST",form,{},status);
+ }else if(session.provider==="supabase"){
+  await uploadProviderFile(session.upload.uploadUrl,"PUT",file,{"Content-Type":file.type},status);
+  providerResponse={bytes:file.size,mimeType:file.type};
+ }else throw new Error("RIZORA could not choose a secure media provider.");
+ if(status)status.textContent="Confirming the upload…";
+ var done=await request("/api/v2/media/uploads/complete",{method:"POST",body:JSON.stringify({uploadId:session.uploadId,providerResponse:providerResponse,bytes:file.size,mimeType:file.type})});
+ if(status)status.textContent="Upload complete.";
+ return done.media;
+}
+function assetMediaHref(url){var value=String(url||"");return /^https?:\/\//i.test(value)?value:location.origin+(value.charAt(0)==="/"?value:"/"+value);}
+
 function getWorkspace(){return request(API).then(function(d){state.workspace=d.workspace||state.workspace;});}
 function navItem(key,label,icon){return '<button type="button" data-view="'+key+'" class="'+(state.view===key?"is-active":"")+'"><span class="fs-nav-icon">'+icon+'</span>'+label+'</button>';}
 function stat(label,value,icon,sub){return '<article class="fs-card"><div class="fs-between"><span class="fs-kicker">'+esc(label)+'</span><span class="fs-stat-icon">'+icon+'</span></div><div class="fs-stat">'+esc(value)+'</div><div class="fs-stat-label">'+esc(sub)+'</div></article>';}
@@ -58,8 +95,14 @@ function releases(){
  return head("Release management","Create release records, track readiness and keep sign-off evidence together.")+'<div class="fs-grid two" style="align-items:start"><form class="fs-card fs-form" data-form="release"><label class="fs-field full"><span>Release title</span><input name="title" required maxlength="140" placeholder="Creator profile refresh"></label><label class="fs-field"><span>Version / milestone</span><input name="version" maxlength="48" placeholder="v1.2.0 / Sprint 04"></label><label class="fs-field full"><span>Summary</span><textarea name="summary" placeholder="Scope, shipped work, known limitations and owner."></textarea></label><div class="fs-form-actions"><button class="fs-button primary" type="submit">Create release</button></div></form><section class="fs-card"><div class="fs-card-head"><h2 class="fs-card-title">Release checklist</h2>'+chip((state.workspace.releases||[]).length+" releases")+'</div><div class="fs-stack">'+rows+'</div></section></div>';
 }
 function assets(){
- var rows=(state.workspace.assets||[]).map(function(a){return '<article class="fs-record"><div class="fs-between"><h4>'+esc(a.name)+'</h4>'+chip(a.type||"Asset")+'</div><p><a href="'+esc(a.url)+'" target="_blank" rel="noopener noreferrer" style="color:#c4b5fd">'+esc(a.url)+'</a></p><div class="fs-record-foot"><span>'+esc(a.notes||"")+'</span><span>'+fmtDate(a.createdAt)+'</span></div></article>';}).join("")||empty("Register approved logos, images, icons, prototypes, references and exports.");
- return head("Asset register","Track approved design assets and references. The server validates every saved URL.")+'<div class="fs-grid two" style="align-items:start"><form class="fs-card fs-form" data-form="asset"><label class="fs-field full"><span>Asset name</span><input name="name" maxlength="120" required placeholder="RIZORA mark / Creator banner"></label><label class="fs-field"><span>Asset type</span><select name="type"><option>Image</option><option>Logo</option><option>Icon</option><option>Prototype</option><option>Reference</option><option>Font</option><option>Other</option></select></label><label class="fs-field full"><span>HTTPS or same-site asset URL</span><input name="url" maxlength="1000" required placeholder="https://… or /assets/…"></label><label class="fs-field full"><span>Notes / usage rights</span><textarea name="notes" placeholder="Owner, dimensions, version, usage restrictions or source."></textarea></label><div class="fs-form-actions"><button class="fs-button primary" type="submit">Register asset</button></div></form><section class="fs-card"><div class="fs-card-head"><h2 class="fs-card-title">Registered assets</h2>'+chip((state.workspace.assets||[]).length+" assets")+'</div><div class="fs-stack">'+rows+'</div></section></div>';
+ var rows=(state.workspace.assets||[]).map(function(a){
+  var href=assetMediaHref(a.url),preview="";
+  if(/^image\//i.test(a.mimeType||""))preview='<img src="'+esc(href)+'" alt="'+esc(a.name)+'" loading="lazy" style="display:block;max-width:100%;max-height:190px;object-fit:contain;border-radius:10px;margin:10px 0">';
+  else if(/^video\//i.test(a.mimeType||""))preview='<video src="'+esc(href)+'" controls playsinline preload="metadata" style="display:block;width:100%;max-height:220px;border-radius:10px;margin:10px 0"></video>';
+  return '<article class="fs-record"><div class="fs-between"><h4>'+esc(a.name)+'</h4>'+chip(a.type||"Asset")+'</div>'+preview+'<p><a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" style="color:#c4b5fd">Open imported asset ↗</a></p><div class="fs-record-foot"><span>'+esc(a.notes||"")+'</span><span>'+fmtDate(a.createdAt)+'</span></div></article>';
+ }).join("")||empty("Import approved images or videos from this device, or add an external reference or font link.");
+ return head("Asset register","Import images and videos directly from your tablet or device. Files are saved to Favour's RIZORA media library.")+
+ '<div class="fs-grid two" style="align-items:start"><form class="fs-card fs-form" data-form="asset"><label class="fs-field full"><span>Asset name</span><input name="name" maxlength="120" required placeholder="RIZORA mark / Creator banner"></label><label class="fs-field"><span>Asset type</span><select name="type" id="fsAssetType"><option>Image</option><option>Video</option><option>Logo</option><option>Icon</option><option>Reference</option><option>Font</option><option>Other</option></select></label><label class="fs-field full"><span>Import from this device</span><input name="assetFile" id="fsAssetFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf"><small id="fsAssetUploadStatus" role="status" aria-live="polite">Choose an image or video from your tablet. No link is needed.</small></label><label class="fs-field full"><span>External reference URL (optional)</span><input name="url" type="url" maxlength="1000" placeholder="For external references or font pages only"></label><label class="fs-field full"><span>Notes / usage rights</span><textarea name="notes" placeholder="Owner, dimensions, version, usage restrictions or source."></textarea></label><div class="fs-form-actions"><button class="fs-button primary" type="submit">Import asset</button></div></form><section class="fs-card"><div class="fs-card-head"><h2 class="fs-card-title">Registered assets</h2>'+chip((state.workspace.assets||[]).length+" assets")+'</div><div class="fs-stack">'+rows+'</div></section></div>';
 }
 function notes(){
  var rows=(state.workspace.notes||[]).map(function(n){return record(n.title,n.content,fmtDate(n.createdAt));}).join("")||empty("No notes have been saved.");
@@ -85,7 +128,22 @@ function values(form){var result={};new FormData(form).forEach(function(v,k){res
 function advanceTask(id){var t=(state.workspace.tasks||[]).find(function(x){return x.id===id;});if(!t)return;var i=statuses.indexOf(t.status);submitAction("task_update",{id:id,status:statuses[Math.min(statuses.length-1,Math.max(0,i)+1)]});}
 function handleForm(form){
  var type=form.getAttribute("data-form"),v=values(form),action="",payload=v;
- if(type==="task")action="task_create";else if(type==="brief")action="brief_create";else if(type==="component")action="component_create";else if(type==="qa")action="review_create";else if(type==="note")action="note_create";else if(type==="asset")action="asset_create";else if(type==="release")action="release_create";else if(type==="tokens")action="tokens_update";
+ if(type==="asset"){
+  var selected=form.querySelector('[name="assetFile"]'),file=selected&&selected.files&&selected.files[0],status=form.querySelector("#fsAssetUploadStatus"),assetType=String(v.type||"Image"),imageRequired=["Image","Logo","Icon"].indexOf(assetType)>=0,videoRequired=assetType==="Video";
+  if(file){
+   if(imageRequired&&!/^image\//i.test(file.type||"")){toast("Choose an image file for this asset type.");return;}
+   if(videoRequired&&!/^video\//i.test(file.type||"")){toast("Choose a video file for this asset type.");return;}
+   uploadDeviceFile(file,status).then(function(media){
+    return submitAction("asset_create",{name:v.name,type:assetType,mediaId:media.id,notes:v.notes||""});
+   }).then(function(){if(form.isConnected)form.reset();}).catch(function(error){if(status)status.textContent=error.message||"Asset upload failed.";});
+   return;
+  }
+  if(imageRequired||videoRequired){toast("Import this image or video from your device before saving.");return;}
+  if(!/^https:\/\//i.test(v.url||"")){toast("Import a file or enter an HTTPS reference URL.");return;}
+  submitAction("asset_create",{name:v.name,type:assetType,url:v.url,notes:v.notes||""}).then(function(){if(form.isConnected)form.reset();}).catch(function(){});
+  return;
+ }
+ if(type==="task")action="task_create";else if(type==="brief")action="brief_create";else if(type==="component")action="component_create";else if(type==="qa")action="review_create";else if(type==="note")action="note_create";else if(type==="release")action="release_create";else if(type==="tokens")action="tokens_update";
  else if(type==="wireframe"){action="component_create";payload={name:"Wireframe · "+(v.title||"Untitled"),category:"Wireframe",description:"Headline: "+(v.title||"")+"\nSupporting copy: "+(v.copy||"")+"\nAction: "+(v.action||""),tokenNotes:"Accent "+(v.accent||"")+" · "+state.device+" preview"};}else return;
  submitAction(action,payload).then(function(){if(form.isConnected)form.reset();}).catch(function(){});
 }
@@ -104,7 +162,7 @@ function bind(){
  });
  root.addEventListener("submit",function(event){var form=event.target.closest("form[data-form]");if(form){event.preventDefault();handleForm(form);}});
  root.addEventListener("input",function(event){if(event.target&&/^wf(Title|Copy|Action|Accent)$/.test(event.target.id))updateWireframe();});
- root.addEventListener("change",function(event){var el=event.target;if(el&&el.hasAttribute("data-release-check"))submitAction("release_check",{id:el.getAttribute("data-release-check"),key:el.getAttribute("data-check-key"),checked:el.checked}).catch(function(){});});
+ root.addEventListener("change",function(event){var el=event.target;if(el&&el.id==="fsAssetType"){var file=root.querySelector("#fsAssetFile");if(file){var type=el.value;file.accept=type==="Video"?"video/mp4,video/webm":(["Image","Logo","Icon"].indexOf(type)>=0?"image/jpeg,image/png,image/webp,image/gif":"image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf");}}if(el&&el.hasAttribute("data-release-check"))submitAction("release_check",{id:el.getAttribute("data-release-check"),key:el.getAttribute("data-check-key"),checked:el.checked}).catch(function(){});});
 }
 function gate(title,message){root.innerHTML='<main style="min-height:100dvh;display:grid;place-items:center;padding:30px"><section style="max-width:420px;width:100%;padding:26px;border:1px solid rgba(236,225,255,.12);border-radius:18px;background:#171320"><img src="/rizora-mark.webp" alt="RIZORA" style="width:48px;height:48px;object-fit:contain"><h1 style="font-size:20px">'+esc(title)+'</h1><p style="font-size:12px;line-height:1.7;color:#b9afc6">'+esc(message)+'</p><a href="/" style="color:#c4b5fd;font-size:12px">Back to RIZORA</a></section></main>';}
 function boot(){
