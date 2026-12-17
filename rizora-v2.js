@@ -1,5 +1,13 @@
 (function(){
 "use strict";
+try{
+  var initialInviteParams=new URLSearchParams(location.search||"");
+  var initialInviteCode=String(initialInviteParams.get("ref")||"").trim();
+  if(initialInviteCode){
+    sessionStorage.setItem("rizora_community_referral_code",initialInviteCode.slice(0,100));
+    sessionStorage.setItem("rizora_community_referral_source",String(initialInviteParams.get("source")||"direct").trim().slice(0,40));
+  }
+}catch(_){}
 var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,"");
 function normalizeMediaUrl(value){var raw=String(value||"").trim();try{var parsed=new URL(raw,API);if(parsed.hostname==="rizora-guse.onrender.com"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)&&/^\/api\/v2\/media\//i.test(parsed.pathname))return location.origin+parsed.pathname+parsed.search;}catch(_){}return raw;}
 window.RIZORA_CURRENT_USER=null;
