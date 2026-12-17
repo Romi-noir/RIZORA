@@ -66,7 +66,7 @@ function verificationPanel(){
   var html=items.map(function(r){
     var identity=r.user||{};
     var proof=safeUrl(r.proofUrl||"");
-    return '<article class="rz-ad-card"><strong>'+esc(identity.displayName||identity.username||"Creator")+'</strong><span class="rz-cmd-note">@'+esc(identity.username||"unknown")+'</span><span class="rz-cmd-note">Submitted '+esc(date(r.createdAt))+'</span><p class="rz-cmd-note">'+esc(r.note||r.reason||"No additional note.")+'</p>'+(proof?'<a class="rz-btn-sm" href="'+esc(proof)+'" target="_blank" rel="noopener noreferrer">Open proof</a>':'')+'<div class="rz-cmd-actions"><button class="rz-btn-sm primary" data-cmd-verify="'+esc(r.userId||identity.id||"")+'">Approve verification</button></div></article>';
+    return '<article class="rz-ad-card"><strong>'+esc(identity.displayName||identity.username||"Creator")+'</strong><span class="rz-cmd-note">@'+esc(identity.username||"unknown")+'</span><span class="rz-cmd-note">Submitted '+esc(date(r.createdAt))+'</span><p class="rz-cmd-note">'+esc(r.note||r.reason||"No additional note.")+'</p>'+(proof?'<a class="rz-btn-sm" href="'+esc(proof)+'" target="_blank" rel="noopener noreferrer">Open proof</a>':'')+'<div class="rz-cmd-actions"><button class="rz-btn-sm primary" data-cmd-verify="'+esc(r.userId||identity.id||"")+'">Approve verification</button><button class="rz-btn-sm danger" data-cmd-verify-reject="'+esc(r.userId||identity.id||"")+'">Reject request</button></div></article>';
   }).join("");
   return '<section class="rz-cmd-panel is-active" data-cmd-panel="verification"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Verification review queue</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+(html?'<div class="rz-ads-grid">'+html+'</div>':'<div class="rz-cmd-empty">No pending verification requests.</div>')+'<p class="rz-cmd-note">Only approve identities that have been reviewed against RIZORA’s verification criteria. Each decision is recorded in the audit log.</p></div></section>';
 }
@@ -191,6 +191,13 @@ function bind(){
       var userId=button.getAttribute("data-cmd-verify");
       if(!userId||!window.confirm("Approve verification for this creator?"))return;
       runAction(button,function(){return api("/api/superadmin/verification/grant",{method:"POST",body:JSON.stringify({userId:userId})});});
+    });
+  });
+  state.root.querySelectorAll("[data-cmd-verify-reject]").forEach(function(button){
+    button.addEventListener("click",function(){
+      var userId=button.getAttribute("data-cmd-verify-reject");
+      if(!userId||!window.confirm("Reject this pending creator verification request?"))return;
+      runAction(button,function(){return api("/api/superadmin/verification/revoke",{method:"POST",body:JSON.stringify({userId:userId})});});
     });
   });
   state.root.querySelectorAll("[data-cmd-mission]").forEach(function(button){
