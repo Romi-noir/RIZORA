@@ -216,12 +216,18 @@ async function api(path,opt){
   if(method==="POST"&&String(path||"").indexOf("/api/auth/")===0&&typeof opt.body==="string"){
     try{
       var inviteParams=new URLSearchParams(location.search||"");
-      var inviteCode=String(inviteParams.get("ref")||"").trim();
+      var queryCode=String(inviteParams.get("ref")||"").trim();
+      var inviteCode=queryCode,inviteSource=String(inviteParams.get("source")||"direct").trim();
+      if(queryCode){
+        try{sessionStorage.setItem("rizora_community_referral_code",queryCode.slice(0,100));sessionStorage.setItem("rizora_community_referral_source",inviteSource.slice(0,40));}catch(_){}
+      }else{
+        try{inviteCode=String(sessionStorage.getItem("rizora_community_referral_code")||"").trim();inviteSource=String(sessionStorage.getItem("rizora_community_referral_source")||"direct").trim();}catch(_){}
+      }
       if(inviteCode){
         var authPayload=JSON.parse(opt.body);
         if(authPayload&&typeof authPayload==="object"&&!authPayload.referralCode){
           authPayload.referralCode=inviteCode.slice(0,100);
-          authPayload.referralSource=String(inviteParams.get("source")||"direct").trim().slice(0,40);
+          authPayload.referralSource=(inviteSource||"direct").slice(0,40);
           opt=Object.assign({},opt,{body:JSON.stringify(authPayload)});
         }
       }
@@ -586,7 +592,7 @@ function auth(){
       if(verifyButton){verifyButton.disabled=false;verifyButton.textContent="Verify code";}
     }
   }
-  async function finishAuth(result,intent){if(result.token)setRizoraAuthToken(result.token);state.user=result.user;window.RIZORA_CURRENT_USER=state.user;try{sessionStorage.removeItem("rz_premium_suggestion_dismissed");}catch(_){}var loaded=await load();if(loaded!==true)throw new Error("Your sign-in succeeded, but RIZORA could not restore the session. Refresh and try again.");if(intent==="signup"){if(window.RIZORA_POPUP)window.RIZORA_POPUP("Welcome to RIZORA","@"+(state.user.publicUsername||state.user.username)+" is now live.","success");else toast("Welcome to RIZORA.");}else if(intent==="password_reset")toast("Password updated. You are signed in.");else toast("Welcome back to RIZORA.");}
+  async function finishAuth(result,intent){if(result.token)setRizoraAuthToken(result.token);if(intent==="signup"){try{sessionStorage.removeItem("rizora_community_referral_code");sessionStorage.removeItem("rizora_community_referral_source");}catch(_){}}state.user=result.user;window.RIZORA_CURRENT_USER=state.user;try{sessionStorage.removeItem("rz_premium_suggestion_dismissed");}catch(_){}var loaded=await load();if(loaded!==true)throw new Error("Your sign-in succeeded, but RIZORA could not restore the session. Refresh and try again.");if(intent==="signup"){if(window.RIZORA_POPUP)window.RIZORA_POPUP("Welcome to RIZORA","@"+(state.user.publicUsername||state.user.username)+" is now live.","success");else toast("Welcome to RIZORA.");}else if(intent==="password_reset")toast("Password updated. You are signed in.");else toast("Welcome back to RIZORA.");}
   $("verifyOtp").onclick=verifyCode;$("resendOtp").onclick=function(event){event.preventDefault();if(countdown===0&&pending)requestCode(pending.intent);};$("changeContact").onclick=function(event){
     event.preventDefault();if(countdownTimer)clearInterval(countdownTimer);pending=null;
     $("otpBox").hidden=true;setAuthControls("otpBox",false);
