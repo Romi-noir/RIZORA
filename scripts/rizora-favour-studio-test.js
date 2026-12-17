@@ -14,7 +14,10 @@ for(const action of ["task_create","task_update","brief_create","component_creat
 assert.ok(server.includes("item.id===mediaId&&item.ownerId===studioUser.id"));
 assert.ok(server.includes('normalizeUsername(studioUser.username) === "favour"'));
 assert.ok(server.includes("studioUser.restrictedAdmin === true"));
-assert.ok(core.includes('location.replace("/favour-studio")'));
+assert.ok(!core.includes('location.replace("/favour-studio")')&&core.includes("hasPrivateEntry"),"Favour must retain normal Creator OS access.");
+for(const route of ['["stories",','["communities",','["messages",','["live",','["grow",','["boosts",','["opportunities",','["analytics",','["safety",','["official",'])assert.ok(app.includes(route),"App Access route is missing "+route);
+assert.ok(core.includes('allowedViews.indexOf(requestedView)>=0')&&core.includes('state.view=requestedView'));
+assert.ok(!core.includes('mobile.push({id:"admin",label:"Ops"'),"Product Ops must not squeeze a sixth mobile bottom-nav item.");
 assert.ok(app.includes("function appAccess()")&&app.includes("function profileDesign()")&&app.includes("function features()"));
 assert.ok(app.includes('data-form="profile-design"')&&app.includes('data-form="feature"')&&app.includes('data-form="implementation"'));
 assert.ok(app.includes("profile_design_create")&&app.includes("feature_create")&&app.includes("implementation_create")&&app.includes("implementation_update"));
