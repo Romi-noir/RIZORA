@@ -2441,6 +2441,8 @@ function applyReferral(db,newUser,referralCode,sourceLabel){
 
 function activateReferralIfEligible(db,referredUser,activationType){
   if(!db||!referredUser||referredUser.status!=="active")return null;
+  const communityOffer=db.communityHQ&&db.communityHQ.settings;
+  if(!communityOffer||communityOffer.spotlightEnabled!==true||!Number.isFinite(Number(communityOffer.spotlightCost))||Number(communityOffer.spotlightCost)<100)return null;
   db.referrals ||= [];
   const referral=db.referrals.find(item=>item.referredUserId===referredUser.id&&item.status==="pending_activation");
   if(!referral)return null;
