@@ -159,7 +159,7 @@ async function handleRizoraV2(ctx){
   }
 
   if(method==="POST"&&path==="/api/v2/ads"){
-    if(!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super Admin access is required.");return true;}
+    if(!isProductOperator){ctx.sendError(res,403,"Product operations access is required.");return true;}
     var adBody=await body(req),adTitle=ctx.cleanString(adBody.title,120),adBrand=ctx.cleanString(adBody.brand,80);
     if(!adTitle||!adBrand){ctx.sendError(res,400,"Campaign title and advertiser name are required.");return true;}
     var mediaUrl=safeCampaignUrl(adBody.mediaUrl),destinationUrl=safeCampaignUrl(adBody.destinationUrl);
@@ -186,7 +186,7 @@ async function handleRizoraV2(ctx){
 
   var moderationRoute=path.match(/^\/api\/v2\/admin\/users\/([^/]+)\/status$/);
   if(method==="POST"&&moderationRoute){
-    if(!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super Admin access is required.");return true;}
+    if(!isProductOperator){ctx.sendError(res,403,"Product operations access is required.");return true;}
     var targetId=decodeURIComponent(moderationRoute[1]),target=db.users.find(function(item){return item.id===targetId;});
     if(!target){ctx.sendError(res,404,"Creator account was not found.");return true;}
     if(target.id===user.id||String(target.role||"")==="super_admin"||ctx.isSuperAdmin(target)||(!ctx.isSuperAdmin(user)&&String(target.role||"")==="admin")){ctx.sendError(res,403,"This protected administrator account cannot be moderated here.");return true;}
@@ -234,7 +234,7 @@ async function handleRizoraV2(ctx){
   }
 
   if(method==="POST"&&path==="/api/v2/admin/updates"){
-    if(!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super admin access required.");return true;}
+    if(!isProductOperator){ctx.sendError(res,403,"Product operations access is required.");return true;}
     var updateBody=await body(req),title=ctx.cleanString(updateBody.title,140),message=ctx.cleanString(updateBody.message,3000),mediaId=ctx.cleanString(updateBody.mediaId,160),media=mediaId?(db.rzV2.media||[]).find(function(item){return item.id===mediaId&&item.ownerId===user.id;}):null;
     if(mediaId&&!media){ctx.sendError(res,403,"This uploaded media does not belong to your account.");return true;}
     if(media&&!/^(image|video)\//i.test(String(media.mimeType||""))){ctx.sendError(res,415,"Updates support image and video attachments.");return true;}
