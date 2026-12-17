@@ -36,9 +36,9 @@ assert.match(adminStatsRoute, /delete stats\.activeUsers;/);
 const dashboardRoute = server.slice(server.indexOf('pathname === "/api/superadmin/dashboard"'), server.indexOf('pathname === "/api/superadmin/users"'));
 assert.match(dashboardRoute, /requireSuperAdmin\(/);
 
-// Homepage sign-in gate preserves only the configured owner bypass.
-assert.match(app, /rootSession\.user&&String\(rootSession\.user\.username\|\|""\)\.trim\(\)\.toLowerCase\(\)==="romi"/);
-assert.match(app, /state\.authMode="login";\s*auth\(\);\s*return;/);
+// The public homepage always renders first; no visitor is silently signed into the private app.
+assert.ok(app.includes('if(routePath==="/"||routePath==="/index.html"){') && app.includes("landing();\n    return;"));
+assert.doesNotMatch(app, /rootSession\s*=\s*await api\(["']\/api\/auth\/me["']\)/);
 
 // The live-start route must parse its own JSON body before reading title/category/tags.
 const liveStart = live.slice(live.indexOf('if(path==="/api/v2/live/start"'), live.indexOf('if(path==="/api/v2/live/join"'));
@@ -91,7 +91,7 @@ assert.match(owner, /data-cmd-health-refresh/);
 assert.match(stability, /Mobile text integrity/);
 assert.match(stability, /overflow-wrap:normal!important/);
 assert.match(stability, /word-break:normal!important/);
-assert.match(index, /rizora-presentation-stability\.css\?v=20261215-mobile-text-wrap-fix/);
+assert.match(index, /rizora-presentation-stability\.css\?v=20261217-mobile-ui-final/);
 assert.ok(index.indexOf("rizora-presentation-stability.css") > index.indexOf("rizora-snap-notifications.css"));
 assert.match(sw, /rizora-v2-shell-v94-favour-design-workspace/);
 assert.match(sw, /rizora-presentation-stability\.css/);
@@ -102,5 +102,5 @@ assert.match(stability, /\.rzp-track-copy/);
 assert.match(owner, /Platform data loaded\. Checking connected services/);
 assert.match(owner, /function refreshIntegrationHealth\(forceRefresh\)/);
 
-assert.doesNotMatch(index, /rizora-v2-landing-mobile\.css/);
-assert.doesNotMatch(sw, /rizora-v2-landing-mobile\.css/);
+assert.match(index, /rizora-v2-landing-mobile\.css\?v=20261217-mobile-restore/);
+assert.match(sw, /rizora-v2-landing-mobile\.css/);
