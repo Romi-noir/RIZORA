@@ -922,6 +922,18 @@ function isRestrictedAdmin(user) {
   return !!(user && (user.restrictedAdmin === true || normalizeUsername(user.username) === "favour"));
 }
 
+// Day-to-day product operators can manage creator operations without owning
+// platform credentials, payment secrets, protected roles or owner accounts.
+function isProductOperator(user) {
+  return isSuperAdmin(user) || !!(
+    user &&
+    user.status === "active" &&
+    normalizeUsername(user.username) === "favour" &&
+    user.role === "admin" &&
+    user.restrictedAdmin === true
+  );
+}
+
 function isAdmin(user) {
   return (
     user &&
@@ -2618,6 +2630,18 @@ function requireSuperAdmin(
   return true;
 }
 
+function requireProductOperator(res, user) {
+  if (!user) {
+    sendError(res, 401, "Authentication required.");
+    return false;
+  }
+  if (!isProductOperator(user)) {
+    sendError(res, 403, "Product operations access required.");
+    return false;
+  }
+  return true;
+}
+
 
 // ============================================================
 // ADMIN STATS
@@ -3333,13 +3357,13 @@ async function handleRequest(
       );
 
     if (
-      !isSuperAdmin(admin)
+      !isProductOperator(admin)
     ) {
 
       sendError(
         res,
         403,
-        "Super admin access required."
+        "Product operations access required."
       );
 
       return;
@@ -3399,13 +3423,13 @@ async function handleRequest(
       );
 
     if (
-      !isSuperAdmin(admin)
+      !isProductOperator(admin)
     ) {
 
       sendError(
         res,
         403,
-        "Super admin access required."
+        "Product operations access required."
       );
 
       return;
@@ -3591,13 +3615,13 @@ async function handleRequest(
       );
 
     if (
-      !isSuperAdmin(admin)
+      !isProductOperator(admin)
     ) {
 
       sendError(
         res,
         403,
-        "Super admin access required."
+        "Product operations access required."
       );
 
       return;
@@ -4157,9 +4181,9 @@ if (method === "POST" && pathname === "/api/paystack/webhook") {
   return sendJSON(res, 200, { received: true });
 }
 
-if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, sendJSON, sendError, cleanString, uid, audit })) return;
+if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;
     if (await handleRizoraGlobal({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;
-    if (await handleRizoraEnterprise({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, sendJSON, sendError, cleanString, uid, audit })) return;
+    if (await handleRizoraEnterprise({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;
     if (await handleRizoraLive({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, hasPremium })) return;
     if (await handleRizoraMusic({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, storeGeneratedAudio, musicAudioRequirements: function() {
       const missing = [];
@@ -4436,7 +4460,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
 
   if (method === "GET" && pathname === "/api/superadmin/integrations/health") {
     const user = getCurrentUser(db, req);
-    if (!requireSuperAdmin(res, user)) return;
+    if (!requireProductOperator(res, user)) return;
     const health = await buildRizoraIntegrationHealth(url.searchParams.get("refresh") === "1");
     return sendJSON(res, 200, health);
   }
@@ -8758,13 +8782,6 @@ if (
 
     if (!requireAdmin(res, user)) return;
     const stats = getAdminStats(db);
-    if (isRestrictedAdmin(user)) {
-      delete stats.totalUsers;
-      delete stats.activeUsers;
-      delete stats.blockedUsers;
-      delete stats.admins;
-      delete stats.superAdmins;
-    }
     sendJSON(res, 200, { success: true, stats });
 
     return;
@@ -8784,11 +8801,13 @@ if (
         req
       );
 
-    if (isRestrictedAdmin(user)) {
-      return sendError(res, 403, "Creator directory access is not available to this admin account.");
-    }
     if (!requireAdmin(res, user)) return;
-    sendJSON(res, 200, { success: true, users: db.users.map(safeUser) });
+    const users = db.users.map((entry) => {
+      const row = safeUser(entry);
+      if (isRestrictedAdmin(user)) { delete row.email; delete row.phone; delete row.phoneNumber; }
+      return row;
+    });
+    sendJSON(res, 200, { success: true, users });
 
     return;
   }
@@ -9273,7 +9292,7 @@ if (
         req
       );
 
-    if (!requireSuperAdmin(
+    if (!requireProductOperator(
       res,
       user
     )) {
@@ -9288,10 +9307,11 @@ if (
         stats:
           getAdminStats(db),
 
-        users:
-          db.users.map(
-            safeUser
-          ),
+        users: db.users.map((entry) => {
+          const row = safeUser(entry);
+          if (isRestrictedAdmin(user)) { delete row.email; delete row.phone; delete row.phoneNumber; }
+          return row;
+        }),
 
         tasks:
           db.tasks,
