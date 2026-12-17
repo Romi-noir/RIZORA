@@ -80,6 +80,11 @@ const sw=read("service-worker.js");
 const authLayoutCss=read("rizora-theme.css");
 assert(!authLayoutCss.includes(".rz-public-feature b){background:var(--rzt-glass-strong)") && authLayoutCss.includes("#rzPublicLanding .rz-public-feature > b{") && authLayoutCss.includes("background:transparent !important"),"Public landing feature action labels must be transparent and free of glass-button backgrounds.");
 const focusLogo=read("rizora-focus-logo.js");
+const favourShell=read("favour-studio.html");
+assert.match(favourShell,/favour-studio\\.css/,"Favour workspace must load its dedicated desktop stylesheet.");
+assert.match(favourShell,/favour-studio\\.js/,"Favour workspace must load its protected application.");
+assert.ok(server.includes('pathname === "/api/favour/studio"'),"Favour workspace API must be registered in the backend.");
+
 assert.doesNotMatch(core,/loadDesktopShowcase|rz3dRig|id="rzShowcase"/,"Legacy 3D scene and loader are removed from active UI.");
 assert.ok(!index.includes("rizora-3d-showcase.css")&&!index.includes("rizora-3d-showcase.js"),"Landing HTML must not load the 3D scene.");
 assert.ok(focusLogo.includes('matchMedia("(min-width: 981px) and (hover: hover) and (pointer: fine)")'),"RIZORA focus logo remains desktop-only.");
