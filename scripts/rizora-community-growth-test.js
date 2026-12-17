@@ -119,6 +119,7 @@ async function call(user,method,body){
   ])assert.ok(server.includes(marker),"Server growth pipeline contract missing: "+marker);
   assert.ok(core.includes('label:"Community HQ"'),"Community HQ should be reachable in desktop navigation.");
   assert.ok(core.includes("RIZORA_COMMUNITY_HQ.mount"),"Community page must mount the live HQ module.");
+assert.ok(core.includes("rizora_community_referral_code")&&core.includes("referralSource"),"Community referral attribution must survive app navigation and OTP signup.");
   assert.ok(index.includes("rizora-community-hq-ui.js"),"Index must load the Community HQ frontend.");
   assert.ok(index.includes("rizora-community-hq.css"),"Index must load Community HQ styling.");
   assert.ok(worker.includes("v97-community-growth-hq")&&worker.includes("rizora-community-hq-ui.js"),"Offline shell must cache Community HQ assets.");
