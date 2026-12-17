@@ -729,9 +729,6 @@ function shell(){
     {id:"messages",label:"Inbox",icon:"messages"},
     {id:"profile",label:"Profile",icon:"profile"}
   ];
-  if(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.role==="admin"&&state.user.restrictedAdmin===true){
-    mobile.push({id:"admin",label:"Ops",icon:"grow"});
-  }
 
   var unreadCount=Number(state.unreadNotificationCount||0);
   var unreadBadge=unreadCount>0?'<span class="rz-notification-count" aria-label="'+unreadCount+' unread notifications">'+(unreadCount>99?'99+':unreadCount)+'</span>':'';
@@ -739,7 +736,7 @@ function shell(){
     '<div class="rz-top"><div class="rz-shell rz-top-inner">'+
       '<button class="rz-btn rz-brand rz-top-brand" id="brand"><img src="/rizora-mark.webp" alt="RIZORA"><span>RIZORA</span><small>CREATOR OS</small></button>'+
       '<div class="rz-top-search"><input id="rzGlobalSearch" class="rz-input" placeholder="Search creators, posts, hashtags" aria-label="Search RIZORA"><button id="rzGlobalSearchBtn" class="rz-btn">Search</button></div>'+
-      '<div class="rz-actions"><button class="rz-btn rz-top-ai" id="rzTopAi">NOIR ®</button><button class="rz-notification-trigger" id="rzTopNotifications" type="button" aria-label="Notifications'+(unreadCount?' ('+unreadCount+' unread)':'')+'">'+navIcon('notifications')+unreadBadge+'</button><button class="rz-btn" id="refresh">Refresh</button><button class="rz-top-avatar" id="rzTopProfile">'+avatar(state.user)+'</button></div>'+
+      '<div class="rz-actions"><button class="rz-btn rz-top-ai" id="rzTopAi">NOIR ®</button>'+(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.role==="admin"&&state.user.restrictedAdmin===true?'<button class="rz-btn rz-top-ops" id="rzTopOps">Ops</button>':'')+'<button class="rz-notification-trigger" id="rzTopNotifications" type="button" aria-label="Notifications'+(unreadCount?' ('+unreadCount+' unread)':'')+'">'+navIcon('notifications')+unreadBadge+'</button><button class="rz-btn" id="refresh">Refresh</button><button class="rz-top-avatar" id="rzTopProfile">'+avatar(state.user)+'</button></div>'+
     '</div></div>'+
     '<main class="rz-shell rz-social-main">'+
       '<aside class="rz-sidebar rz-x-sidebar">'+
@@ -762,6 +759,7 @@ function shell(){
   $("refresh").onclick=load;
   $("brand").onclick=function(){state.view="home";shell();load();};
   $("rzTopAi").onclick=function(){state.view="ai";shell();load();};
+  var topOps=$("rzTopOps");if(topOps)topOps.onclick=function(){state.view="admin";shell();load();};
   $("rzTopNotifications").onclick=function(){state.view="notifications";shell();load();};
   $("rzCreatePost").onclick=function(){state.composerPeopleTags=[];state.pendingPeopleTag=null;state.view="create";shell();load();};
   $("rzTopProfile").onclick=function(){state.view="profile";shell();load();};
