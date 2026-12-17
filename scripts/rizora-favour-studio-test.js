@@ -13,3 +13,6 @@ for(const action of ["task_create","task_update","brief_create","component_creat
 assert.match(server,/normalizeUsername\(studioUser\.username\) === "favour"/);assert.match(server,/studioUser\.restrictedAdmin === true/);
 assert.match(core,/location\.replace\("\/favour-studio"\)/);
 console.log("RIZORA Favour desktop design workspace and protected API tests: PASS");
+const vercel=JSON.parse(read("vercel.json"));
+assert.ok(vercel.rewrites.some(x=>x.source==="/favour-studio"&&x.destination==="/favour-studio.html"),"Vercel maps the private app route to its desktop shell.");
+assert.ok(vercel.rewrites.some(x=>x.source==="/favour-studio/"&&x.destination==="/favour-studio.html"),"Vercel maps the trailing-slash route.");
