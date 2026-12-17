@@ -873,7 +873,7 @@ async function handleRizoraEnterprise(ctx) {
       },
       latestReports: reports.slice().reverse().slice(0, 20),
       latestTickets: tickets.slice().reverse().slice(0, 20),
-      latestTransactions: tx.slice().reverse().slice(0, 20)
+      latestTransactions: ctx.isSuperAdmin(user) ? tx.slice().reverse().slice(0, 20) : []
     });
     return true;
   }
