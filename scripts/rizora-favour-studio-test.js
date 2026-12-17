@@ -9,7 +9,7 @@ assert.match(page,/favour-studio\.css/);assert.match(page,/favour-studio\.js/);a
 assert.match(css,/\.fs-desktop\{[^}]*min-width:1260px/);assert.match(css,/@media \(min-width: 680px\) and \(max-width: 1379px\)/);assert.match(css,/min-height:44px/);assert.match(css,/grid-template-columns:184px minmax\(0,1fr\)/);
 assert.match(app,/api\/favour\/studio/);assert.match(app,/uploadDeviceFile/);assert.match(app,/name="assetFile"/);assert.match(app,/mediaId:media.id/);assert.match(app,/restrictedAdmin!==true/);assert.match(app,/data-view=/);
 for(const tool of ["workboard","briefs","wireframe","library","qa","implementation","releases","assets","notes","tokens"])assert.ok(app.includes(tool),"Workspace must include "+tool);
-assert.match(server,/item\\.ownerId===studioUser\\.id/);assert.match(server,/Import image and video assets directly from your device/);
+assert.match(server,/item\.ownerId===studioUser\.id/);assert.match(server,/Import image and video assets directly from your device/);
 for(const action of ["task_create","task_update","brief_create","component_create","review_create","note_create","asset_create","release_create","release_check","tokens_update"])assert.ok(server.includes(action),"API must support "+action);
 assert.match(server,/normalizeUsername\(studioUser\.username\) === "favour"/);assert.match(server,/studioUser\.restrictedAdmin === true/);
 assert.match(core,/location\.replace\("\/favour-studio"\)/);
