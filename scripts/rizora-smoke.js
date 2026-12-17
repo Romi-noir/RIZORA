@@ -54,7 +54,8 @@ async function main() {
   const vercelIgnore = require("fs").readFileSync(".vercelignore", "utf8");
   const frontendModules = [
     "rizora-v2.js",
-    "rizora-3d-showcase.js",
+    "favour-studio.js",
+    "scripts/rizora-favour-studio-test.js",
     "rizora-v2-enterprise-ui.js",
     "rizora-v2-suite.js",
     "rizora-v2-next.js",
@@ -115,18 +116,24 @@ async function main() {
   const voiceModuleSource = require("fs").readFileSync("rizora-v2-voice.js", "utf8");
   const studioModuleSource = require("fs").readFileSync("rizora-v2-studio-page.js", "utf8");
   const musicModuleSource = require("fs").readFileSync("rizora-v2-music-ui.js", "utf8");
-  const showcaseCssSource = require("fs").readFileSync("rizora-3d-showcase.css", "utf8");
-  const showcaseJsSource = require("fs").readFileSync("rizora-3d-showcase.js", "utf8");
+  const favourShellSource = require("fs").readFileSync("favour-studio.html", "utf8");
+  const favourCssSource = require("fs").readFileSync("favour-studio.css", "utf8");
+  const favourAppSource = require("fs").readFileSync("favour-studio.js", "utf8");
 
   assert(csrfBackendSource.includes("function requiresCsrf") && csrfBackendSource.includes("crypto.timingSafeEqual"), "CSRF helper must enforce cookie-bound tokens with constant-time comparison");
   assert(serverSource.includes("requiresCsrf(req, earlyRequestPath)") && serverSource.includes('pathname === "/api/auth/csrf"') && serverSource.includes("Access-Control-Expose-Headers"), "Backend must gate API mutations before all route handlers and expose the CSRF bootstrap token");
   assert(coreUiSource.includes("ensureRizoraCsrfToken") && coreUiSource.includes('"X-CSRF-Token"'), "Frontend API helper must send CSRF tokens on mutating API requests");
   assert(mediaModuleSource.includes("window.RIZORA_CSRF_HEADERS") && voiceModuleSource.includes("window.RIZORA_CSRF_HEADERS") && studioModuleSource.includes("window.RIZORA_CSRF_HEADERS") && musicModuleSource.includes("window.RIZORA_CSRF_HEADERS"), "Direct media, voice, Studio and music fallback API calls must carry CSRF tokens");
-  assert(!indexSource.includes("rizora-3d-showcase.css") && indexSource.includes("rizora-presentation-stability.css") && indexSource.includes("rizora-focus-logo.js"), "Legacy PC showcase must be replaced by the focus-logo presentation layer");
-  assert(coreUiSource.includes("loadDesktopShowcase") && coreUiSource.includes("rzShowcase") && coreUiSource.includes("maxTouchPoints"), "Landing page showcase must be hidden by default and loaded only for desktop non-touch hardware");
-  assert(showcaseCssSource.includes("#rzShowcase") && showcaseCssSource.includes("display: none !important") && showcaseCssSource.includes("(min-width: 981px)") && showcaseCssSource.includes("(hover: hover)") && showcaseCssSource.includes("(pointer: fine)"), "3D showcase CSS must be hidden by default and PC-only");
-  assert(showcaseJsSource.includes('removeEventListener("scroll"') && showcaseJsSource.includes('removeEventListener("pointermove"') && showcaseJsSource.includes("cancelAnimationFrame"), "3D showcase must detach listeners and cancel pending animation frames");
-  assert(!serviceWorkerSource.includes("rizora-3d-showcase.js") && !serviceWorkerSource.includes("rizora-3d-showcase.css"), "PWA install must not pre-cache desktop-only showcase assets on mobile devices");
+  assert(!indexSource.includes("rizora-3d-showcase.css") && !indexSource.includes("rizora-3d-showcase.js") && indexSource.includes("rizora-presentation-stability.css") && indexSource.includes("rizora-focus-logo.js"), "Legacy 3D showcase must be removed while retaining the desktop focus logo");
+  assert(!coreUiSource.includes("loadDesktopShowcase") && !coreUiSource.includes('id="rzShowcase"'), "The old 3D landing scene and loader must be removed.");
+  assert(!serviceWorkerSource.includes("rizora-3d-showcase.js") && !serviceWorkerSource.includes("rizora-3d-showcase.css"), "PWA install must not pre-cache the retired 3D scene.");
+  assert(indexSource.includes("/rizora-v2-landing-mobile.css?v=20261217-mobile-restore") && serviceWorkerSource.includes("/rizora-v2-landing-mobile.css"), "The previous dedicated mobile landing stylesheet must be restored and cached.");
+  assert(coreUiSource.includes('if(routePath==="/"||routePath==="/index.html"){') && coreUiSource.includes("landing();\\n    return;") && !coreUiSource.includes("rootSession=await api("), "Every visit to the website root must show the public landing page before any sign-in session.");
+  assert(coreUiSource.includes('if(/^website$/i.test(query))') && coreUiSource.includes('href="/info">Open INFO page</a>'), "Searching for Website must resolve to the public INFO page.");
+  assert(favourShellSource.includes("favour-studio.css") && favourShellSource.includes("favour-studio.js") && favourShellSource.includes("favour-studio.webmanifest"), "Favour desktop workspace shell assets are missing.");
+  assert(/\\.fs-desktop\\{[^}]*min-width:1260px/.test(favourCssSource), "Favour workspace must preserve the full PC canvas on phone screens.");
+  assert(serverSource.includes('pathname === "/api/favour/studio"') && serverSource.includes('normalizeUsername(studioUser.username) === "favour"') && serverSource.includes("studioUser.restrictedAdmin === true"), "Favour workspace must be restricted to her designated admin account.");
+  for (const toolName of ["workboard","briefs","wireframe","library","qa","implementation","releases","assets","notes","tokens"]) assert(favourAppSource.includes(toolName), "Favour workspace tool is missing: " + toolName);
   assert(!indexSource.includes("/rizora-v2-growth.js"), "frontend must not load the backend-only rizora-v2-growth.js module");
   assert(suiteSource.includes("function modal("), "Creator Suite modal constructor is missing");
   assert(suiteSource.includes("function toast("), "Creator Suite toast helper is missing");
@@ -144,7 +151,7 @@ async function main() {
   }
   assert(indexSource.includes("/rizora-v2-experience.css"), "RIZORA experience stylesheet is not linked");
   assert(indexSource.includes("/rizora-v2-creator-os.css"), "RIZORA Creator OS stylesheet is not linked");
-  assert(indexSource.includes("/rizora-v2-monochrome.css?v=20261210-transparent-chat-surfaces") && indexSource.includes("/rizora-theme.css?v=20261215-mobile-text-wrap-fix") && indexSource.includes("/rizora-v2-player-responsive.css?v=20261212-credits-collapsed") && !indexSource.includes("/rizora-v2-landing-mobile.css") && indexSource.includes("/rizora-v2-player.js?v=20261212-credits-collapsed") && !indexSource.includes("/rizora-3d-showcase.css") && indexSource.includes("/rizora-presentation-stability.css?v=20261215-mobile-text-wrap-fix") && indexSource.includes("/rizora-focus-logo.js?v=20261215-focus-logo-final") && indexSource.includes("/rizora-v2.js?v=20261215-presentation-final2"), "RIZORA current theme, responsive player, restored mobile layout, focus logo, and app shell assets must be loaded and cache-busted");
+  assert(indexSource.includes("/rizora-v2-monochrome.css?v=20261210-transparent-chat-surfaces") && indexSource.includes("/rizora-theme.css?v=20261215-mobile-text-wrap-fix") && indexSource.includes("/rizora-v2-player-responsive.css?v=20261212-credits-collapsed") && indexSource.includes("/rizora-v2-landing-mobile.css?v=20261217-mobile-restore") && indexSource.includes("/rizora-v2-player.js?v=20261212-credits-collapsed") && !indexSource.includes("/rizora-3d-showcase.css") && indexSource.includes("/rizora-presentation-stability.css?v=20261217-mobile-ui-final") && indexSource.includes("/rizora-focus-logo.js?v=20261215-focus-logo-final") && indexSource.includes("/rizora-v2.js?v=20261215-presentation-final2"), "RIZORA current theme, responsive player, restored mobile landing, focus logo, and app shell assets must be loaded and cache-busted");
   assert(coreUiSource.includes("wireNoirAttachments") && coreUiSource.includes('data-ai-attach="document"') && coreUiSource.includes('data-ai-attach="audio"') && coreUiSource.includes('data-ai-attach="image"') && coreUiSource.includes("/api/ai/transcribe") && coreUiSource.includes("aiImageData"), "NOIR must support text documents, audio transcription and image attachments");
   assert(coreUiSource.includes("Browse posts in Discover") && coreUiSource.includes("state.view=\"discover\";state.query=\"\";state.search=null;state.discoverCategory=\"for-you\""), "Create must route published posts to Discover");
   assert(coreUiSource.includes('var openDiscover=$("openDiscoverFeed");if(openDiscover)openDiscover.onclick=') && coreUiSource.includes('state.feedTab="for-you";state.feedOffset=0;state.feed=[]'), "The Create-to-Discover link must open a fresh For You feed");
