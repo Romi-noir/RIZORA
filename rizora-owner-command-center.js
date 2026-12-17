@@ -34,7 +34,7 @@ function overview(){
     '<div class="rz-cmd-integration"><div><strong>Authentication</strong><small>Supabase password and one-time-code sign-in</small></div>'+statusPill(state.providers&&state.providers.auth?"active":"unavailable")+'</div>'+
     '<div class="rz-cmd-integration"><div><strong>Cloudflare challenge</strong><small>Required in production; not disabled by this dashboard</small></div>'+statusPill(state.providers&&state.providers.challenge?"active":"unavailable")+'</div>'+
     '<div class="rz-cmd-integration"><div><strong>Private media storage</strong><small>Secure uploads use the configured private provider</small></div>'+statusPill(state.providers&&state.providers.privateStorage?"active":"unavailable")+'</div>'+
-    '<div class="rz-cmd-integration"><div><strong>Optional third-party catalogues</strong><small>Jamendo, commercial music and restricted sources remain off until the required rights and provider access are documented.</small></div>'+statusPill("warned")+'</div></div>'+
+    '<div class="rz-cmd-integration"><div><strong>Optional third-party catalogues</strong><small>Optional licensed catalogues remain off until the required rights and access are documented.</small></div>'+statusPill("warned")+'</div></div>'+
     '<div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Recent activity</h3><button class="rz-btn-sm" data-cmd-open-tab="audit">Open audit log</button></div>'+recentAudit(d.audit||[])+'</div></section>';
 }
 function recentAudit(rows){

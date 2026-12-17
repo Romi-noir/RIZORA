@@ -1,0 +1,20 @@
+{
+  "id": "/favour-studio",
+  "name": "RIZORA Design Studio",
+  "short_name": "RIZORA Studio",
+  "description": "Desktop-grade design, interface systems, implementation planning and release workspace.",
+  "start_url": "/favour-studio",
+  "scope": "/favour-studio",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#100d18",
+  "theme_color": "#100d18",
+  "icons": [
+    {
+      "src": "/rizora-mark.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    }
+  ]
+}
