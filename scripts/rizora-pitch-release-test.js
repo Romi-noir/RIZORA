@@ -10,10 +10,7 @@ for(const file of ["info.html","romi-noir.html","rizora-mark.webp"])assert.ok(al
 assert.ok(server.includes('requestedPath === "/info"')&&server.includes('requestedPath === "/romi-noir"'));
 assert.ok(vercel.rewrites.some(x=>x.source==="/info"&&x.destination==="/info.html"));
 assert.ok(vercel.rewrites.some(x=>x.source==="/romi-noir"&&x.destination==="/romi-noir.html"));
-assert.ok(core.includes('id:"distribution",label:"Distribution",icon:"lock",group:"WORKSPACE",locked:true'));
-assert.ok(core.includes('id:"new-features",label:"New Features",icon:"lock",group:"WORKSPACE",locked:true'));
-const lockStart=core.indexOf("if(item.locked){"),lockEnd=core.indexOf("}else{",lockStart),locked=core.slice(lockStart,lockEnd);
-assert.ok(lockStart>=0&&lockEnd>lockStart&&locked.includes("disabled")&&!locked.includes("data-nav="),"locked menu has no route");
+assert.ok(!core.includes('id:"distribution"')&&!core.includes('id:"new-features"'),"unavailable placeholder navigation is not shown as an app feature");
 assert.ok(core.includes('class="rz-btn rz-brand rz-top-brand" id="brand"')&&!core.includes("Back to RIZORA"));
 assert.ok(!core.includes("New features are coming")&&!info.includes("New features are coming")&&!seo.includes("New features are coming"));
 assert.ok(core.includes('src="/rizora-mark.webp"'));
