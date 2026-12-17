@@ -62,8 +62,8 @@ for(const view of ["app:appAccess","profile:profileDesign","features:features","
 for(const action of ["profile_design_create","profile_design_delete","feature_create","feature_update","implementation_create","implementation_update"])assert.ok(studio.includes(action),"Favour Studio action missing "+action);
 assert.ok(studio.includes("/api/v2/media/uploads/sign"));
 assert.ok(studio.includes("/api/v2/media/uploads/complete"));
-assert.ok(index.includes("rizora-owner-command-center.js?v=20261217-favour-product-ops"));
-assert.ok(index.includes("rizora-v2.js?v=20261217-favour-product-ops-core"));
+assert.ok(index.includes("rizora-owner-command-center.js?v=20261217-favour-product-ops2"));
+assert.ok(index.includes("rizora-v2.js?v=20261217-favour-ops-nav2"));
 assert.ok(sw.includes("rizora-v2-shell-v96-favour-product-operations"));
 
 console.log("RIZORA Favour product-operator access, design and feature workflows: PASS");
