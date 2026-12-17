@@ -1662,29 +1662,28 @@ boot();
 async function boot(){
   if(navigator.serviceWorker)navigator.serviceWorker.register("/service-worker.js").catch(function(){});
   var routePath=String(location.pathname||"/").replace(new RegExp("/+$"),"").toLowerCase();
-  var openMessages=new URLSearchParams(location.search||"").get("open")==="messages";
+  var requestedView="";
+  try{requestedView=new URLSearchParams(location.search||"").get("open")||"";}catch(_){}
+  var allowedViews=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];
+  var hasPrivateEntry=allowedViews.indexOf(requestedView)>=0;
   if(routePath==="/signup"){state.authMode="signup";auth();return;}
   if(routePath==="/login"){state.authMode="login";auth();return;}
-  // Public entry point: every visitor sees the landing page first.
-  // Existing sessions are not silently restored into the private app from the homepage.
-  if(routePath==="/"||routePath==="/index.html"){
-    landing();
-    return;
-  }
-  // Render the public landing screen immediately. The backend auth check must not block
-  // the first paint because the Render service may cold-start for several seconds.
+  // Public homepage stays public unless an authenticated app route was explicitly requested.
+  if((routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry){landing();return;}
+  // Keep the landing screen visible while restoring an explicitly requested app view.
   landing();
   try{
     var m=await api("/api/auth/me");
     if(m&&m.user){
       state.user=m.user;
-      if(openMessages)state.view="messages";
+      if(hasPrivateEntry)state.view=requestedView;
       await load();
-    }else if(openMessages){
-      location.replace("/login");
+    }else if(hasPrivateEntry){
+      location.replace("/login?next="+encodeURIComponent("/?open="+requestedView));
     }
   }catch(e){
-    // Logged-out visitors stay on the public landing screen.
+    if(hasPrivateEntry){location.replace("/login?next="+encodeURIComponent("/?open="+requestedView));}
+    // Logged-out public visitors stay on the landing screen.
   }
 }
 setInterval(function(){refreshUnreadNotifications();},15000);
