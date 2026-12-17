@@ -113,7 +113,7 @@ async function call(user,method,body){
   assert.equal(result.body.posts.length,1);
 
   for(const marker of [
-    'pathname!=="/api/community/hq"',
+    'path!=="/api/community/hq"',
     'action==="task_claim"',
     'action==="task_submit"',
     'action==="task_review"',
