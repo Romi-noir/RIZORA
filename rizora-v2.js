@@ -474,6 +474,11 @@ function auth(){
     if(intent==="signup"){
       payload.username=$("username").value.trim();
       payload.displayName=$("displayName").value.trim();
+      try{
+        var referralParams=new URLSearchParams(location.search||"");
+        payload.referralCode=String(referralParams.get("ref")||"").trim();
+        payload.referralSource=String(referralParams.get("source")||"direct").trim().slice(0,40);
+      }catch(_){payload.referralCode="";payload.referralSource="direct";}
       payload.password=$("signupPassword").value;
       payload.confirmPassword=$("confirmPassword").value;
       if(payload.password!==payload.confirmPassword){$("authError").textContent="Passwords do not match.";return;}
@@ -490,6 +495,8 @@ function auth(){
         intent:intent,channel:contact.channel,email:contact.email,phone:contact.phone,
         username:mode==="signup"?$("username").value.trim():contact.username,
         displayName:mode==="signup"?$("displayName").value.trim():"",
+        referralCode:intent==="signup"?String(payload.referralCode||""):"",
+        referralSource:intent==="signup"?String(payload.referralSource||"direct"):"",
         password:intent==="signup"?$("signupPassword").value:"",
         confirmPassword:intent==="signup"?$("confirmPassword").value:""
       };
@@ -537,6 +544,8 @@ function auth(){
       intent:pending.intent,channel:pending.channel,email:pending.email,phone:pending.phone,
       code:code,username:pending.username,displayName:pending.displayName,
       password:pending.password,confirmPassword:pending.confirmPassword,
+      referralCode:pending.referralCode||"",
+      referralSource:pending.referralSource||"direct",
       turnstileToken:turnstileToken
     };
     if(pending.intent==="password_reset"){
