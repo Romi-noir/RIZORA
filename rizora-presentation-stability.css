@@ -208,3 +208,37 @@ html:not(.dark) body :is(select,.rz-pill-select){
     hyphens:none!important;
   }
 }
+
+
+/* Desktop selectors use RIZORA glass, not opaque white control blocks. */
+@media(min-width:681px){
+ html[data-rizora-theme="light"] body :is(select,.rz-select,.rz-pill-select,.rz-action-select,.rz-cmd-select){
+  color:var(--rzt-text,#17131f)!important;background:rgba(255,255,255,.38)!important;
+  border:1px solid rgba(92,64,132,.18)!important;-webkit-backdrop-filter:blur(20px) saturate(145%)!important;
+  backdrop-filter:blur(20px) saturate(145%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.54),0 6px 18px rgba(36,20,64,.045)!important;appearance:none;
+ }
+ html[data-rizora-theme="dark"] body :is(select,.rz-select,.rz-pill-select,.rz-action-select,.rz-cmd-select){
+  color:var(--rzt-text,#fff)!important;background:rgba(26,22,35,.46)!important;
+  border:1px solid rgba(196,168,232,.18)!important;-webkit-backdrop-filter:blur(20px) saturate(145%)!important;
+  backdrop-filter:blur(20px) saturate(145%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 18px rgba(0,0,0,.12)!important;appearance:none;
+ }
+ html[data-rizora-theme="light"] body select option{background:#f7f5fa;color:#18131f}
+ html[data-rizora-theme="dark"] body select option{background:#191521;color:#f7f3ff}
+}
+
+/* Phone typography: wrap prose at word boundaries; never split interface labels into stacked letters. */
+@media(max-width:768px){
+ html[data-rizora-theme] body :is(button,a,label,span,strong,small,em,b,i,h1,h2,h3,h4,h5,h6,.rz-tag,.rz-badge,.rz-section-title,.rz-command-score){
+  word-break:normal!important;overflow-wrap:normal!important;hyphens:none!important;
+  writing-mode:horizontal-tb!important;text-orientation:mixed!important;
+ }
+ html[data-rizora-theme] body :is(p,li,td,th){word-break:normal!important;overflow-wrap:break-word!important;hyphens:none!important}
+ html[data-rizora-theme] body :is(.rz-public-nav-actions,.rz-public-actions,.rz-profile-actions,.rz-mobile-nav button,.rz-mobile-nav a){min-width:max-content}
+ html[data-rizora-theme] body :is(.rz-public-nav,.rz-profile-tabs,.rz-mobile-nav,.rz-command-actions){flex-wrap:nowrap}
+ html[data-rizora-theme] body :is(input,textarea,select):focus,
+ html[data-rizora-theme] body :is(input,textarea,select):focus-visible{outline:none!important;box-shadow:none!important}
+ html[data-rizora-theme] body :is(.rz-post-body,.rz-comment-text,.rz-message-bubble,.rz-post-overlay-text,.rz-settings-row-sub){overflow-wrap:break-word!important;word-break:normal!important}
+ html[data-rizora-theme] body :is(.rz-post-body a,.rz-comment-text a,.rz-message-bubble a){overflow-wrap:anywhere!important;word-break:normal!important}
+}
