@@ -3811,11 +3811,26 @@ async function handleRequest(
         const title=clean(body.title,140),content=clean(body.content,4000);if(!title||!content)return sendError(res,400,"Add a note title and its content.");
         ws.notes.unshift({id:uid("fws_note_"),title,content,createdAt:stamp});ws.notes=cap(ws.notes);
       }else if(action==="asset_create"){
-        const name=clean(body.name,120),url=clean(body.url,1000);if(!name||!url)return sendError(res,400,"Add an asset name and URL.");
-        const localPath=/^\/(?!\/)[^\s]*$/.test(url)&&!url.includes("\\\\");let safeRemote=false;
-        try{const parsed=new URL(url);safeRemote=parsed.protocol==="https:"&&!parsed.username&&!parsed.password;}catch(_){}
-        if(!localPath&&!safeRemote)return sendError(res,400,"Asset URLs must be HTTPS or a same-site path.");
-        ws.assets.unshift({id:uid("fws_asset_"),name,type:clean(body.type,48)||"Image",url,notes:clean(body.notes,800),createdAt:stamp});ws.assets=cap(ws.assets);
+        const name=clean(body.name,120),type=clean(body.type,48)||"Image",mediaId=clean(body.mediaId,120);
+        let url=clean(body.url,1000),mediaRecord=null;
+        if(!name)return sendError(res,400,"Add an asset name.");
+        if(!["Image","Video","Logo","Icon","Reference","Font","Other"].includes(type))return sendError(res,400,"Choose a valid asset type.");
+        if(mediaId){
+          mediaRecord=(db.rzV2&&Array.isArray(db.rzV2.media)?db.rzV2.media:[]).find(item=>item.id===mediaId&&item.ownerId===studioUser.id);
+          if(!mediaRecord)return sendError(res,404,"The uploaded file was not found in Favour's media library.");
+          const mime=String(mediaRecord.mimeType||"").toLowerCase();
+          if(type==="Image"&&!mime.startsWith("image/"))return sendError(res,415,"Choose an image file for this asset.");
+          if(type==="Video"&&!mime.startsWith("video/"))return sendError(res,415,"Choose a video file for this asset.");
+          if((type==="Logo"||type==="Icon")&&!mime.startsWith("image/"))return sendError(res,415,"Logos and icons must be image files.");
+          if(!/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm)|application\/pdf)$/.test(mime))return sendError(res,415,"This uploaded file type is not supported in the asset register.");
+          url=String(mediaRecord.url||"");
+        }else{
+          if(["Image","Video","Logo","Icon"].includes(type))return sendError(res,400,"Import image and video assets directly from your device.");
+          const localPath=/^\/(?!\/)[^\s]*$/.test(url)&&!url.includes("\\\\");let safeRemote=false;
+          try{const parsed=new URL(url);safeRemote=parsed.protocol==="https:"&&!parsed.username&&!parsed.password;}catch(_){}
+          if(!url||(!localPath&&!safeRemote))return sendError(res,400,"Add an HTTPS reference URL or import the file from your device.");
+        }
+        ws.assets.unshift({id:uid("fws_asset_"),name,type,url,mediaId:mediaRecord?mediaRecord.id:"",mimeType:mediaRecord?mediaRecord.mimeType:"",bytes:mediaRecord?Number(mediaRecord.bytes||0):0,notes:clean(body.notes,800),createdAt:stamp});ws.assets=cap(ws.assets);
       }else if(action==="release_create"){
         const title=clean(body.title,140);if(!title)return sendError(res,400,"Add a release title.");
         ws.releases.unshift({id:uid("fws_release_"),title,version:clean(body.version,48),summary:clean(body.summary,1800),
