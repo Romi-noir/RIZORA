@@ -79,15 +79,13 @@ const csrf=read("rizora-csrf.js");
 const sw=read("service-worker.js");
 const authLayoutCss=read("rizora-theme.css");
 assert(!authLayoutCss.includes(".rz-public-feature b){background:var(--rzt-glass-strong)") && authLayoutCss.includes("#rzPublicLanding .rz-public-feature > b{") && authLayoutCss.includes("background:transparent !important"),"Public landing feature action labels must be transparent and free of glass-button backgrounds.");
-const showcaseCss=read("rizora-3d-showcase.css");
-const showcaseJs=read("rizora-3d-showcase.js");
-
-assert(authLayoutCss.includes("Authentication layout: centered card") && authLayoutCss.includes("min-height: 100dvh !important") && authLayoutCss.includes("overflow-y: auto !important"),"Responsive authentication layout or natural page scrolling is missing.");
-assert(authLayoutCss.includes("width: min(440px, 100%) !important") && authLayoutCss.includes(".rz-auth > .rz-site-footer"),"Authentication card sizing or centered footer layout is missing.");
-assert(showcaseCss.includes("#rzShowcase") && showcaseCss.includes("(min-width: 981px)") && showcaseCss.includes("(hover: hover)") && showcaseCss.includes("(pointer: fine)"),"PC-only showcase CSS must remain hidden by default and guarded to fine-pointer desktops.");
-assert(showcaseJs.includes("maxTouchPoints") && showcaseJs.includes('removeEventListener("scroll"') && showcaseJs.includes('removeEventListener("pointermove"') && showcaseJs.includes("cancelAnimationFrame"),"Desktop showcase must reject touch hardware and clean up desktop-only listeners and animation frames.");
-assert(!sw.includes("rizora-3d-showcase.js") && !sw.includes("rizora-3d-showcase.css"),"PC-only showcase assets must not be pre-cached for mobile PWA installs.");
-assert(core.includes("loadDesktopShowcase") && core.includes('style="display:none!important"') && core.includes("rz3dRig"),"The first-visit landing page must include the hidden-by-default PC showcase and guarded loader.");
+const focusLogo=read("rizora-focus-logo.js");
+assert.doesNotMatch(core,/loadDesktopShowcase|rz3dRig|id="rzShowcase"/,"Legacy 3D scene and loader are removed from active UI.");
+assert.doesNotMatch(index,/rizora-3d-showcase\\.(?:css|js)/,"Landing HTML must not load the 3D scene.");
+assert.match(focusLogo,/matchMedia\\("\\(min-width: 981px\\) and \\(hover: hover\\) and \\(pointer: fine\\)"\\)/,"RIZORA focus logo remains desktop-only.");
+assert.match(focusLogo,/addEventListener\\("focusin"/,"Focus logo responds to field focus.");
+assert.match(index,/rizora-v2-landing-mobile\\.css/,"Previous mobile landing stylesheet is restored.");
+assert.match(sw,/rizora-v2-landing-mobile\\.css/,"Previous mobile landing stylesheet is cached.");
 assert(paystack.includes("function validatePaystackPayment") && paystack.includes("function verifyPaystackSignature"),"Shared Paystack order/signature validation helpers are missing.");
 assert(server.includes('require("./rizora-paystack")') && server.includes("item.reference === reference && item.userId === user.id") && server.includes("delegateEnterpriseWebhook"),"Paystack routes must bind legacy verification to the order owner and forward enterprise webhooks.");
 assert(server.includes("validatePaystackPayment(data.data, payment)") && server.includes("verifyPaystackSignature(rawBody, signature, PAYSTACK_SECRET_KEY)"),"Legacy Paystack verification and webhooks must validate order details and use constant-time signatures.");
@@ -212,7 +210,7 @@ assert(envExample.includes("JAMENDO_CLIENT_ID=") && envExample.includes("JAMENDO
 assert(/- key: JAMENDO_CLIENT_ID\s+sync: false/.test(renderConfig) && /- key: JAMENDO_PLAY_APPROVED\s+value: "false"/.test(renderConfig) && /- key: MUSICBRAINZ_COMMERCIAL_USE_APPROVED\s+value: "false"/.test(renderConfig) && /- key: LRCLIB_LYRICS_DISPLAY_APPROVED\s+value: "false"/.test(renderConfig),"Render must keep Jamendo, MusicBrainz and full-lyrics permission gates disabled by default.");
 assert(index.includes("rizora-landing-splash.css") && index.includes("rizora-chatroom.css") && index.includes("rizora-snap-notifications.css"),"Landing splash and chat notification styles must be linked.");
 assert(index.includes("rizora-landing-splash.js") && index.includes("rizora-chatroom.js") && index.includes("rizora-snap-notifications.js"),"Landing splash and chat notification scripts must be linked.");
-assert(sw.includes("v93-mobile-text-health") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js") && sw.includes("rizora-presentation-stability.css") && !sw.includes("rizora-v2-landing-mobile.css"),"Service worker cache version, theme assets, mobile typography, or RIZORA logo assets are stale.");
+assert(sw.includes("v93-mobile-text-health") && sw.includes("rizora-r-emblem.svg") && sw.includes("rizora-play-logo.jpg") && sw.includes("logo-neon.png") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js") && sw.includes("rizora-presentation-stability.css") && sw.includes("rizora-v2-landing-mobile.css"),"Service worker cache version, theme assets, mobile typography, or RIZORA logo assets are stale.");
 for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3","rizora-ad-3-orekelewa.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
 assert(player.includes("function ensureSoundGraph") && player.includes("function isEnhanceableTrack") && player.includes("player.setSoundEnhance=setSoundEnhance"),"RIZORA Clarity audio processing is missing.");
 assert(player.includes('track.source==="external"') && player.includes("setSoundEnhance"),"Rights-aware external streams must retain the expected audio enhancement path.");
