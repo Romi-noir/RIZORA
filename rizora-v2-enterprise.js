@@ -794,7 +794,7 @@ async function handleRizoraEnterprise(ctx) {
 
 
   if (path === "/api/v2/admin/users/password" && method === "POST") {
-    if (!productOperator(ctx, user)) { ctx.sendError(res, 403, "Product operations access required."); return true; }
+    if (!admin(ctx, user)) { ctx.sendError(res, 403, "Super Admin access required."); return true; }
     const b = await readBody(req, 100000);
     const username = safeString(b.username, 80).replace(/^@/, "").toLowerCase();
     const target = (db.users || []).find(function(u) {
@@ -818,7 +818,7 @@ async function handleRizoraEnterprise(ctx) {
   }
 
   if (path === "/api/v2/admin/official/rizora/password" && method === "POST") {
-    if (!productOperator(ctx, user)) { ctx.sendError(res, 403, "Product operations access required."); return true; }
+    if (!admin(ctx, user)) { ctx.sendError(res, 403, "Super Admin access required."); return true; }
     const target = (db.users || []).find(function(u) {
       return String(u.username || "").toLowerCase() === "rizora";
     });
