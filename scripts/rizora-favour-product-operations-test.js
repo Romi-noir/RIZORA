@@ -30,6 +30,14 @@ for(const text of [
 
 assert.ok(backend.includes("if(adminAds&&!isProductOperator)"));
 assert.ok(backend.includes("if(!isProductOperator)"));
+assert.ok(backend.includes("uploadedMedia.ownerId===user.id"));
+assert.ok(backend.includes("Campaign media must be an image or video."));
+assert.ok(backend.includes("Use a video file for Feed video"));
+assert.ok(backend.includes("uploadedMedia&&uploadedMedia.id"));
+assert.ok(command.includes('name="mediaFile" type="file"'));
+assert.ok(command.includes("window.RIZORA_UPLOAD_FILE(file,status)"));
+assert.ok(command.includes("data-cmd-ad-upload-status"));
+assert.ok(read("rizora-v2-media-backend.js").includes("ad.active===true&&ad.createdBy===record.ownerId"));
 assert.ok(backend.includes("target.id===user.id"));
 assert.ok(backend.includes('String(target.role||"")==="admin"'));
 assert.ok(backend.includes("This protected administrator account cannot be moderated here"));
