@@ -25,14 +25,14 @@ const requiredScripts=[
   "rizora-v2-global-ui.js","rizora-v2-media.js","rizora-v2-voice.js",
   "rizora-v2-series-ui.js","rizora-v2-events-ui.js","rizora-v2-business-ui.js",
   "rizora-v2-ads-ui.js","rizora-v2-comments-ui.js","rizora-v2-labs-ui.js",
-  "rizora-v2-hub.js","rizora-v2-music-ui.js","rizora-v2-downloads.js"
+  "rizora-v2-hub.js","rizora-v2-music-ui.js","rizora-v2-downloads.js","rizora-community-hq-ui.js"
 ];
 const requiredStyles=[
   "rizora-v2.css","rizora-v2-enterprise.css","rizora-v2-suite.css","rizora-v2-next.css",
   "rizora-v2-growth.css","rizora-v2-modern.css","rizora-v2-upgrades.css","rizora-v2-global.css","rizora-v2-creator-os.css",
   "rizora-v2-media.css","rizora-v2-series.css","rizora-v2-events.css","rizora-v2-business.css",
   "rizora-v2-comments.css","rizora-v2-labs.css","rizora-v2-downloads.css","rizora-v2-experience.css",
-  "rizora-v2-monochrome.css"
+  "rizora-v2-monochrome.css","rizora-community-hq.css"
 ];
 for(const p of requiredScripts) assert(scripts.includes(p),"index.html does not load "+p);
 for(const p of requiredStyles) assert(styles.includes(p),"index.html does not load "+p);
@@ -71,6 +71,8 @@ const player=read("rizora-v2-player.js");
 const businessUi=read("rizora-v2-business-ui.js");
 const v2backend=read("rizora-v2-backend.js");
 const growthBackend=read("rizora-v2-growth.js");
+const communityBackend=read("rizora-community-hq.js");
+const communityFrontend=read("rizora-community-hq-ui.js");
 
 const email=read("rizora-email.js");
 const enterprise=read("rizora-v2-enterprise.js");
@@ -83,6 +85,10 @@ const focusLogo=read("rizora-focus-logo.js");
 const favourShell=read("favour-studio.html");
 assert(favourShell.includes("favour-studio.css"),"Favour workspace must load its dedicated desktop stylesheet.");
 assert(favourShell.includes("favour-studio.js"),"Favour workspace must load its protected application.");
+assert(server.includes("handleRizoraCommunityHQ") && communityBackend.includes("function handleRizoraCommunityHQ"),"Community HQ API handler must be mounted in the backend.");
+assert(communityBackend.includes("task_claim") && communityBackend.includes("task_submit") && communityBackend.includes("task_review"),"Community task claim, evidence submission and review workflows are required.");
+assert(communityBackend.includes("settings_update") && communityBackend.includes("event_create") && communityBackend.includes("feedback_submit"),"Group settings, events and support actions are required.");
+assert(communityFrontend.includes("function mount(") && communityFrontend.includes("task_review") && communityFrontend.includes("copy-referral"),"Community HQ frontend must wire its member and operator actions.");
 assert(server.includes('pathname === "/api/favour/studio"'),"Favour workspace API must be registered in the backend.");
 
 assert(!/loadDesktopShowcase|rz3dRig|id="rzShowcase"/.test(core),"Legacy 3D scene and loader are removed from active UI.");
@@ -215,7 +221,7 @@ assert(envExample.includes("JAMENDO_CLIENT_ID=") && envExample.includes("JAMENDO
 assert(/- key: JAMENDO_CLIENT_ID\s+sync: false/.test(renderConfig) && /- key: JAMENDO_PLAY_APPROVED\s+value: "false"/.test(renderConfig) && /- key: MUSICBRAINZ_COMMERCIAL_USE_APPROVED\s+value: "false"/.test(renderConfig) && /- key: LRCLIB_LYRICS_DISPLAY_APPROVED\s+value: "false"/.test(renderConfig),"Render must keep Jamendo, MusicBrainz and full-lyrics permission gates disabled by default.");
 assert(index.includes("rizora-landing-splash.css") && index.includes("rizora-chatroom.css") && index.includes("rizora-snap-notifications.css"),"Landing splash and chat notification styles must be linked.");
 assert(index.includes("rizora-landing-splash.js") && index.includes("rizora-chatroom.js") && index.includes("rizora-snap-notifications.js"),"Landing splash and chat notification scripts must be linked.");
-assert(sw.includes("v96-favour-product-operations") && sw.includes("rizora-mark.webp") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js") && sw.includes("rizora-presentation-stability.css") && sw.includes("rizora-v2-landing-mobile.css") && sw.includes("favour-studio.html") && sw.includes("favour-studio.js"),"Service worker cache version, theme assets, restored mobile landing or Favour workspace assets are stale.");
+assert(sw.includes("v97-community-growth-hq") && sw.includes("rizora-community-hq-ui.js") && sw.includes("rizora-community-hq.css") && sw.includes("rizora-mark.webp") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js") && sw.includes("rizora-presentation-stability.css") && sw.includes("rizora-v2-landing-mobile.css") && sw.includes("favour-studio.html") && sw.includes("favour-studio.js"),"Service worker cache version, theme assets, restored mobile landing or Favour workspace assets are stale.");
 for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3","rizora-ad-3-orekelewa.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
 assert(player.includes("function ensureSoundGraph") && player.includes("function isEnhanceableTrack") && player.includes("player.setSoundEnhance=setSoundEnhance"),"RIZORA Clarity audio processing is missing.");
 assert(player.includes('track.source==="external"') && player.includes("setSoundEnhance"),"Rights-aware external streams must retain the expected audio enhancement path.");
