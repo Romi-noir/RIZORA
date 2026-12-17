@@ -174,9 +174,7 @@ function handleForm(form){
   if(file){
    if(imageRequired&&!/^image\//i.test(file.type||"")){toast("Choose an image file for this asset type.");return;}
    if(videoRequired&&!/^video\//i.test(file.type||"")){toast("Choose a video file for this asset type.");return;}
-   uploadDeviceFile(file,status).then(function(media){
-    return submitAction("asset_create",{name:v.name,type:assetType,mediaId:media.id,notes:v.notes||""});
-   }).then(function(){if(form.isConnected)form.reset();}).catch(function(error){if(status)status.textContent=error.message||"Asset upload failed.";});
+   uploadDeviceFile(file,status).then(function(media){return submitAction("asset_create",{name:v.name,type:assetType,mediaId:media.id,notes:v.notes||""});}).then(function(){if(form.isConnected)form.reset();}).catch(function(error){if(status)status.textContent=error.message||"Asset upload failed.";});
    return;
   }
   if(imageRequired||videoRequired){toast("Import this image or video from your device before saving.");return;}
@@ -184,8 +182,18 @@ function handleForm(form){
   submitAction("asset_create",{name:v.name,type:assetType,url:v.url,notes:v.notes||""}).then(function(){if(form.isConnected)form.reset();}).catch(function(){});
   return;
  }
- if(type==="task")action="task_create";else if(type==="brief")action="brief_create";else if(type==="component")action="component_create";else if(type==="qa")action="review_create";else if(type==="note")action="note_create";else if(type==="release")action="release_create";else if(type==="tokens")action="tokens_update";
- else if(type==="wireframe"){action="component_create";payload={name:"Wireframe · "+(v.title||"Untitled"),category:"Wireframe",description:"Headline: "+(v.title||"")+"\nSupporting copy: "+(v.copy||"")+"\nAction: "+(v.action||""),tokenNotes:"Accent "+(v.accent||"")+" · "+state.device+" preview"};}else return;
+ if(type==="task")action="task_create";
+ else if(type==="brief")action="brief_create";
+ else if(type==="component")action="component_create";
+ else if(type==="qa")action="review_create";
+ else if(type==="note")action="note_create";
+ else if(type==="release")action="release_create";
+ else if(type==="tokens")action="tokens_update";
+ else if(type==="profile-design")action="profile_design_create";
+ else if(type==="feature")action="feature_create";
+ else if(type==="implementation")action="implementation_create";
+ else if(type==="wireframe"){action="component_create";payload={name:"Wireframe · "+(v.title||"Untitled"),category:"Wireframe",description:"Headline: "+(v.title||"")+"\nSupporting copy: "+(v.copy||"")+"\nAction: "+(v.action||""),tokenNotes:"Accent "+(v.accent||"")+" · "+state.device+" preview"};}
+ else return;
  submitAction(action,payload).then(function(){if(form.isConnected)form.reset();}).catch(function(){});
 }
 function updateWireframe(){
@@ -194,16 +202,44 @@ function updateWireframe(){
 }
 function bind(){
  root.addEventListener("click",function(event){
-  var el=event.target.closest("[data-view],[data-refresh],[data-task-next],[data-device],[data-logout]");if(!el)return;
+  var el=event.target.closest("[data-view],[data-refresh],[data-task-next],[data-device],[data-logout],[data-profile-design-delete]");
+  if(!el)return;
   if(el.hasAttribute("data-view")){state.view=el.getAttribute("data-view");render();}
   else if(el.hasAttribute("data-refresh"))getWorkspace().then(function(){render();toast("Workspace refreshed.");}).catch(function(e){toast(e.message);});
   else if(el.hasAttribute("data-task-next"))advanceTask(el.getAttribute("data-task-next"));
   else if(el.hasAttribute("data-device")){state.device=el.getAttribute("data-device");render();}
+  else if(el.hasAttribute("data-profile-design-delete")){if(window.confirm("Delete this saved profile design concept?"))submitAction("profile_design_delete",{id:el.getAttribute("data-profile-design-delete")}).catch(function(){});}
   else if(el.hasAttribute("data-logout"))request("/api/auth/logout",{method:"POST",body:"{}"}).catch(function(){}).finally(function(){location.replace("/");});
  });
- root.addEventListener("submit",function(event){var form=event.target.closest("form[data-form]");if(form){event.preventDefault();handleForm(form);}});
- root.addEventListener("input",function(event){if(event.target&&/^wf(Title|Copy|Action|Accent)$/.test(event.target.id))updateWireframe();});
- root.addEventListener("change",function(event){var el=event.target;if(el&&el.id==="fsAssetType"){var file=root.querySelector("#fsAssetFile");if(file){var type=el.value;file.accept=type==="Video"?"video/mp4,video/webm":(["Image","Logo","Icon"].indexOf(type)>=0?"image/jpeg,image/png,image/webp,image/gif":"image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf");}}if(el&&el.hasAttribute("data-release-check"))submitAction("release_check",{id:el.getAttribute("data-release-check"),key:el.getAttribute("data-check-key"),checked:el.checked}).catch(function(){});});
+ root.addEventListener("submit",function(event){
+  var updateForm=event.target.closest("form[data-implementation-update]");
+  if(updateForm){
+   event.preventDefault();var data=new FormData(updateForm);
+   submitAction("implementation_update",{id:updateForm.getAttribute("data-id"),status:String(data.get("status")||"draft"),pullRequestUrl:String(data.get("pullRequestUrl")||"").trim()}).catch(function(){});
+   return;
+  }
+  var form=event.target.closest("form[data-form]");if(form){event.preventDefault();handleForm(form);}
+ });
+ root.addEventListener("input",function(event){
+  var el=event.target;
+  if(el&&/^wf(Title|Copy|Action|Accent)$/.test(el.id))updateWireframe();
+  if(el&&/^fsProfile(DisplayName|Tagline|Bio|Accent)$/.test(el.id)){
+   var name=root.querySelector("#fsProfileNamePreview"),tag=root.querySelector("#fsProfileTaglinePreview"),bio=root.querySelector("#fsProfileBioPreview"),initial=root.querySelector("#fsProfileInitial"),button=root.querySelector("#fsProfileButtonPreview"),preview=root.querySelector("#fsProfilePreview");
+   var display=root.querySelector("#fsProfileDisplayName"),tagline=root.querySelector("#fsProfileTagline"),bioField=root.querySelector("#fsProfileBio"),accent=root.querySelector("#fsProfileAccent"),label=root.querySelector('[data-form="profile-design"] [name="buttonLabel"]');
+   if(name&&display)name.textContent=display.value||"Your Creator Name";
+   if(tag&&tagline)tag.textContent=tagline.value||"Creator on RIZORA";
+   if(bio&&bioField)bio.textContent=bioField.value||"Your profile introduction will appear here.";
+   if(initial&&display)initial.textContent=(display.value||"Y").slice(0,1).toUpperCase();
+   if(preview&&accent)preview.style.setProperty("--fs-live-accent",accent.value);
+   if(button&&label)button.textContent=label.value||"Follow";
+  }
+ });
+ root.addEventListener("change",function(event){
+  var el=event.target;
+  if(el&&el.id==="fsAssetType"){var file=root.querySelector("#fsAssetFile");if(file){var type=el.value;file.accept=type==="Video"?"video/mp4,video/webm":(["Image","Logo","Icon"].indexOf(type)>=0?"image/jpeg,image/png,image/webp,image/gif":"image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf");}}
+  if(el&&el.hasAttribute("data-release-check"))submitAction("release_check",{id:el.getAttribute("data-release-check"),key:el.getAttribute("data-check-key"),checked:el.checked}).catch(function(){});
+  if(el&&el.hasAttribute("data-feature-status"))submitAction("feature_update",{id:el.getAttribute("data-feature-status"),status:el.value}).catch(function(){});
+ });
 }
 function gate(title,message){root.innerHTML='<main style="min-height:100dvh;display:grid;place-items:center;padding:30px"><section style="max-width:420px;width:100%;padding:26px;border:1px solid rgba(236,225,255,.12);border-radius:18px;background:#171320"><img src="/rizora-mark.webp" alt="RIZORA" style="width:48px;height:48px;object-fit:contain"><h1 style="font-size:20px">'+esc(title)+'</h1><p style="font-size:12px;line-height:1.7;color:#b9afc6">'+esc(message)+'</p><a href="/" style="color:#c4b5fd;font-size:12px">Back to RIZORA</a></section></main>';}
 function boot(){
