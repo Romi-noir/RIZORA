@@ -11,7 +11,7 @@ assert.ok(css.includes("min-width:1260px")&&css.includes("@media (min-width: 680
 assert.ok(app.includes("api/favour/studio")&&app.includes("restrictedAdmin!==true")&&app.includes("data-view="));
 for(const tool of ["workboard","briefs","wireframe","profile","features","library","qa","implementation","releases","assets","notes","tokens","app"])assert.ok(app.includes(tool),"Workspace must include "+tool);
 for(const action of ["task_create","task_update","brief_create","component_create","review_create","note_create","asset_create","release_create","release_check","tokens_update","profile_design_create","profile_design_delete","feature_create","feature_update","implementation_create","implementation_update"])assert.ok(server.includes(action),"Workspace API must support "+action);
-assert.ok(server.includes("mediaRecord.id===mediaId&&item.ownerId===studioUser.id"));
+assert.ok(server.includes("item.id===mediaId&&item.ownerId===studioUser.id"));
 assert.ok(server.includes('normalizeUsername(studioUser.username) === "favour"'));
 assert.ok(server.includes("studioUser.restrictedAdmin === true"));
 assert.ok(core.includes('location.replace("/favour-studio")'));
