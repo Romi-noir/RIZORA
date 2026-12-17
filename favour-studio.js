@@ -126,7 +126,7 @@ function appAccess(){
  var routes=[
   ["home","Creator home","Your daily work and platform updates."],["profile","Profile and identity","Edit your profile, photo, banner and creator details."],
   ["create","Post composer","Publish media, polls, scheduled posts and collaborations."],["discover","Discover and search","Browse creators, posts, hashtags, photos and videos."],
-  ["stories","Stories","Create and view short-lived creator stories."],["communities","Communities","Discover creator groups and join conversations."],
+  ["stories","Stories","Create and view short-lived creator stories."],["communities","Community HQ","Join missions, developer tasks and the RIZORA growth community."],
   ["messages","Messages","Creator inbox, conversations and attachments."],["live","Live","Discover available live rooms and sessions."],
   ["grow","Grow","Missions, referrals and creator growth tools."],["boosts","Boosts","Create and complete creator promotion tasks."],
   ["opportunities","Opportunities","Browse and manage creator opportunities."],["analytics","Analytics","Review creator performance and post insights."],
