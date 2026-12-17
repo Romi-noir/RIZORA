@@ -85,12 +85,12 @@ assert(favourShell.includes("favour-studio.css"),"Favour workspace must load its
 assert(favourShell.includes("favour-studio.js"),"Favour workspace must load its protected application.");
 assert(server.includes('pathname === "/api/favour/studio"'),"Favour workspace API must be registered in the backend.");
 
-assert.doesNotMatch(core,/loadDesktopShowcase|rz3dRig|id="rzShowcase"/,"Legacy 3D scene and loader are removed from active UI.");
-assert.ok(!index.includes("rizora-3d-showcase.css")&&!index.includes("rizora-3d-showcase.js"),"Landing HTML must not load the 3D scene.");
-assert.ok(focusLogo.includes('matchMedia("(min-width: 981px) and (hover: hover) and (pointer: fine)")'),"RIZORA focus logo remains desktop-only.");
-assert.ok(focusLogo.includes('addEventListener("focusin"'),"Focus logo responds to field focus.");
-assert.ok(index.includes("rizora-v2-landing-mobile.css"),"Previous mobile landing stylesheet is restored.");
-assert.ok(sw.includes("rizora-v2-landing-mobile.css"),"Previous mobile landing stylesheet is cached.");
+assert(!/loadDesktopShowcase|rz3dRig|id="rzShowcase"/.test(core),"Legacy 3D scene and loader are removed from active UI.");
+assert(!index.includes("rizora-3d-showcase.css")&&!index.includes("rizora-3d-showcase.js"),"Landing HTML must not load the 3D scene.");
+assert(focusLogo.includes('matchMedia("(min-width: 981px) and (hover: hover) and (pointer: fine)")'),"RIZORA focus logo remains desktop-only.");
+assert(focusLogo.includes('addEventListener("focusin"'),"Focus logo responds to field focus.");
+assert(index.includes("rizora-v2-landing-mobile.css"),"Previous mobile landing stylesheet is restored.");
+assert(sw.includes("rizora-v2-landing-mobile.css"),"Previous mobile landing stylesheet is cached.");
 assert(paystack.includes("function validatePaystackPayment") && paystack.includes("function verifyPaystackSignature"),"Shared Paystack order/signature validation helpers are missing.");
 assert(server.includes('require("./rizora-paystack")') && server.includes("item.reference === reference && item.userId === user.id") && server.includes("delegateEnterpriseWebhook"),"Paystack routes must bind legacy verification to the order owner and forward enterprise webhooks.");
 assert(server.includes("validatePaystackPayment(data.data, payment)") && server.includes("verifyPaystackSignature(rawBody, signature, PAYSTACK_SECRET_KEY)"),"Legacy Paystack verification and webhooks must validate order details and use constant-time signatures.");
