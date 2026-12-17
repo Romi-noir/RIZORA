@@ -30,7 +30,7 @@ for(const text of [
 
 assert.ok(backend.includes("if(adminAds&&!isProductOperator)"));
 assert.ok(backend.includes("if(!isProductOperator)"));
-assert.ok(backend.includes("uploadedMedia.ownerId===user.id"));
+assert.ok(backend.includes("item.id===uploadedMediaId&&item.ownerId===user.id"));
 assert.ok(backend.includes("Campaign media must be an image or video."));
 assert.ok(backend.includes("Use a video file for Feed video"));
 assert.ok(backend.includes("uploadedMedia&&uploadedMedia.id"));
