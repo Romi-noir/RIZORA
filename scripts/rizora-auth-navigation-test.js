@@ -9,6 +9,7 @@ const server=read("server.js");
 const css=read("rizora-v2.css");
 const info=read("info.html");
 const founder=read("romi-noir.html");
+const owner=read("rizora-owner-command-center.js");
 const creator=read("creator/romi.noir/index.html");
 const index=read("index.html");
 const worker=read("service-worker.js");
