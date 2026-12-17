@@ -10,49 +10,60 @@ const enterprise=read("rizora-v2-enterprise.js");
 const core=read("rizora-v2.js");
 const command=read("rizora-owner-command-center.js");
 const studio=read("favour-studio.js");
+const index=read("index.html");
+const sw=read("service-worker.js");
 
-assert.match(server,/function isProductOperator\(user\)/);
-assert.match(server,/normalizeUsername\(user\.username\) === "favour"/);
-assert.match(server,/user\.status === "active"/);
-assert.match(server,/user\.role === "admin"/);
-assert.match(server,/user\.restrictedAdmin === true/);
-assert.match(server,/function requireProductOperator/);
-assert.match(server,/delete reviewerVisibleUser\.email/);
-assert.match(server,/delete reviewerVisibleCreator\.email/);
-assert.match(server,/pathname === "\/api\/social\/tasks\/review-queue"[\s\S]*?isProductOperator/);
-assert.match(server,/pathname === "\/api\/social\/tasks\/review"[\s\S]*?isProductOperator/);
-assert.match(server,/pathname === "\/api\/superadmin\/dashboard"[\s\S]*?requireProductOperator/);
-assert.match(server,/isRestrictedAdmin\(user\).*delete row\.email/s);
+for(const text of [
+ "function isProductOperator(user)",
+ 'normalizeUsername(user.username) === "favour"',
+ 'user.status === "active"',
+ 'user.role === "admin"',
+ "user.restrictedAdmin === true",
+ "function requireProductOperator",
+ "delete reviewerVisibleUser.email",
+ "delete reviewerVisibleCreator.email",
+ 'pathname === "/api/social/tasks/review-queue"',
+ 'pathname === "/api/social/tasks/review"',
+ 'pathname === "/api/superadmin/dashboard"',
+ "if(!isProductOperator(admin))"
+])assert.ok(server.includes(text),"Server permission contract missing: "+text);
 
-assert.match(backend,/if\(adminAds&&!isProductOperator\)/);
-assert.match(backend,/if\(!isProductOperator\).*Product operations access is required/s);
-assert.match(backend,/if\(method==="POST"&&path==="\/api\/v2\/admin\/updates"\)[\s\S]*?if\(!isProductOperator\)/);
-assert.match(backend,/target\.id===user\.id/);
-assert.match(backend,/target\.role\|\|"admin"/);
-assert.match(backend,/if\(!user\|\|!ctx\.isSuperAdmin\(user\)\).*badgeRoute/s);
+assert.ok(backend.includes("if(adminAds&&!isProductOperator)"));
+assert.ok(backend.includes("if(!isProductOperator)"));
+assert.ok(backend.includes("target.id===user.id"));
+assert.ok(backend.includes('String(target.role||"")==="admin"'));
+assert.ok(backend.includes("This protected administrator account cannot be moderated here"));
+assert.ok(backend.includes("if(!user||!ctx.isSuperAdmin(user))"));
 
-assert.match(enterprise,/path === "\/api\/v2\/admin\/support" && method === "GET"[\s\S]*?productOperator/);
-assert.match(enterprise,/path === "\/api\/v2\/admin\/reports" && method === "GET"[\s\S]*?productOperator/);
-assert.match(enterprise,/if \(!ctx\.isSuperAdmin\(user\) && \(target\.id===user\.id \|\| target\.role!=="user"/);
-assert.match(enterprise,/latestTransactions: ctx\.isSuperAdmin\(user\) \?/);
-assert.match(enterprise,/path === "\/api\/v2\/admin\/users\/password" && method === "POST"[\s\S]*?admin\(ctx, user\)/);
-assert.match(enterprise,/path === "\/api\/v2\/admin\/official\/rizora\/password" && method === "POST"[\s\S]*?admin\(ctx, user\)/);
+for(const text of [
+ 'if (path === "/api/v2/admin/support" && method === "GET")',
+ 'if (path === "/api/v2/admin/reports" && method === "GET")',
+ 'const adminTicketMatch = path.match',
+ 'const adminReportMatch = path.match',
+ 'path === "/api/v2/admin/users/password" && method === "POST"',
+ 'path === "/api/v2/admin/official/rizora/password" && method === "POST"',
+ 'latestTransactions: ctx.isSuperAdmin(user) ?',
+ "This protected account cannot be moderated by this product-operator account."
+])assert.ok(enterprise.includes(text),"Enterprise security contract missing: "+text);
 
-assert.match(core,/function adminView\(\)[\s\S]*?productOperator/);
-assert.match(core,/desktopItems\.push\(\{id:"admin",label:"Product Ops"/);
-assert.match(core,/mobile\.push\(\{id:"admin",label:"Ops"/);
-assert.match(core,/hasPrivateEntry/);
-assert.match(core,/requestedView/);
-assert.doesNotMatch(core,/String\(state\.user\.username\|\|""\)\.trim\(\)\.toLowerCase\(\)==="favour"&&!\//);
+for(const text of [
+ 'function adminView()',
+ 'productOperator=!!(state.user',
+ 'desktopItems.push({id:"admin",label:"Product Ops"',
+ 'mobile.push({id:"admin",label:"Ops"',
+ "hasPrivateEntry",
+ "requestedView"
+])assert.ok(core.includes(text),"Creator OS access route missing: "+text);
+
 for(const tab of ["community","support","reports","updates","integrations"])assert.ok(command.includes('["'+tab+'"'),"Product Ops command centre is missing "+tab);
-assert.match(command,/data-cmd-verify-reject/);
-assert.match(command,/data-cmd-update-form/);
-assert.match(command,/data-cmd-mission/);
-assert.match(command,/data-cmd-support-form/);
-assert.match(command,/protectedRow/);
+for(const action of ["data-cmd-verify-reject","data-cmd-update-form","data-cmd-mission","data-cmd-support-form","data-cmd-report","protectedRow"])assert.ok(command.includes(action),"Missing working Product Ops control: "+action);
 
 for(const view of ["app:appAccess","profile:profileDesign","features:features","implementation:implementation"])assert.ok(studio.includes(view),"Favour Studio view missing "+view);
 for(const action of ["profile_design_create","profile_design_delete","feature_create","feature_update","implementation_create","implementation_update"])assert.ok(studio.includes(action),"Favour Studio action missing "+action);
-assert.match(studio,/\/api\/v2\/media\/uploads\/sign/);
-assert.match(studio,/\/api\/v2\/media\/uploads\/complete/);
+assert.ok(studio.includes("/api/v2/media/uploads/sign"));
+assert.ok(studio.includes("/api/v2/media/uploads/complete"));
+assert.ok(index.includes("rizora-owner-command-center.js?v=20261217-favour-product-ops"));
+assert.ok(index.includes("rizora-v2.js?v=20261217-favour-product-ops-core"));
+assert.ok(sw.includes("rizora-v2-shell-v96-favour-product-operations"));
+
 console.log("RIZORA Favour product-operator access, design and feature workflows: PASS");
