@@ -2746,7 +2746,7 @@ const MIME_TYPES = {
 const PUBLIC_ROOT_FILES = new Set([
   "rizora-loader.css", "rizora-loader.js", "rizora-ui-reactants.css",
   "rizora-landing-splash.css", "rizora-chatroom.css", "rizora-snap-notifications.css", "rizora-presentation-stability.css",
-  "index.html", "verification.html", "terms.html", "privacy.html", "copyright.html", "info.html", "romi-noir.html", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
+  "index.html", "verification.html", "terms.html", "privacy.html", "copyright.html", "info.html", "romi-noir.html", "favour-studio.html", "favour-studio.css", "favour-studio.js", "favour-studio.webmanifest", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
   "rizora-theme.js",
   "rizora-v2-studio.css",
   "rizora-v2-studio-page.css",
@@ -2796,6 +2796,7 @@ function serveStatic(
 ) {
   let requestedPath = pathname;
 
+  if (requestedPath === "/favour-studio" || requestedPath === "/favour-studio/") requestedPath = "/favour-studio.html";
   if (requestedPath === "/login" || requestedPath === "/signup" || requestedPath === "/join") requestedPath = "/index.html";
   if (requestedPath === "/verification" || requestedPath === "/verification/") requestedPath = "/verification.html";
   if (requestedPath === "/terms" || requestedPath === "/terms/") requestedPath = "/terms.html";
@@ -3756,6 +3757,88 @@ async function handleRequest(
   const db = loadDB();
 
   cleanupSessions(db);
+
+  // FAVOUR DESIGN & IMPLEMENTATION WORKSPACE — restricted admin scope only.
+  if (pathname === "/api/favour/studio") {
+    const studioUser = getCurrentUser(db, req);
+    if (!studioUser) return sendError(res, 401, "Sign in to open this workspace.");
+    const isFavourWorkspaceUser = normalizeUsername(studioUser.username) === "favour" &&
+      studioUser.status === "active" && studioUser.role === "admin" && studioUser.restrictedAdmin === true;
+    if (!isFavourWorkspaceUser) return sendError(res, 403, "This workspace is assigned to its designated design administrator.");
+
+    const emptyWorkspace = () => ({tasks:[],briefs:[],components:[],reviews:[],notes:[],releases:[],assets:[],tokens:{accent:"#8b5cf6",radius:18,spacing:16,font:"Inter"}});
+    if (method === "GET") {
+      const workspace = db.favourStudio && typeof db.favourStudio === "object"
+        ? Object.assign(emptyWorkspace(), db.favourStudio) : emptyWorkspace();
+      return sendJSON(res, 200, {success:true,workspace});
+    }
+    if (method === "POST") {
+      let body = {};
+      try { body = await readBody(req); } catch (_) { return sendError(res,400,"The workspace request could not be read."); }
+      const clean = (value,max) => String(value == null ? "" : value).replace(/\0/g,"").trim().slice(0,max);
+      const ws = db.favourStudio && typeof db.favourStudio === "object" ? Object.assign(emptyWorkspace(),db.favourStudio) : emptyWorkspace();
+      ["tasks","briefs","components","reviews","notes","releases","assets"].forEach(k=>{if(!Array.isArray(ws[k]))ws[k]=[];});
+      if(!ws.tokens||typeof ws.tokens!=="object")ws.tokens=emptyWorkspace().tokens;
+      const action=clean(body.action,48),stamp=new Date().toISOString(),cap=rows=>rows.slice(0,300);
+      if(action==="task_create"){
+        const title=clean(body.title,140);if(!title)return sendError(res,400,"Add a title to the work item.");
+        ws.tasks.unshift({id:uid("fws_task_"),title,area:clean(body.area,48)||"Product UI",
+          priority:["low","normal","high","urgent"].includes(clean(body.priority,12))?clean(body.priority,12):"normal",
+          device:["desktop","mobile","both"].includes(clean(body.device,12))?clean(body.device,12):"both",
+          description:clean(body.description,2400),status:"backlog",createdAt:stamp,updatedAt:stamp});
+        ws.tasks=cap(ws.tasks);
+      }else if(action==="task_update"){
+        const item=ws.tasks.find(x=>x.id===clean(body.id,100));if(!item)return sendError(res,404,"Work item not found.");
+        const status=clean(body.status,24),priority=clean(body.priority,12);
+        if(["backlog","design","implementation","review","done"].includes(status))item.status=status;
+        if(["low","normal","high","urgent"].includes(priority))item.priority=priority;
+        item.updatedAt=stamp;
+      }else if(action==="brief_create"){
+        const title=clean(body.title,140);if(!title)return sendError(res,400,"Add a title to the design brief.");
+        ws.briefs.unshift({id:uid("fws_brief_"),title,surface:clean(body.surface,80),objective:clean(body.objective,1200),
+          audience:clean(body.audience,500),requirements:clean(body.requirements,2400),acceptance:clean(body.acceptance,1200),createdAt:stamp,updatedAt:stamp});
+        ws.briefs=cap(ws.briefs);
+      }else if(action==="component_create"){
+        const name=clean(body.name,120);if(!name)return sendError(res,400,"Name the component or wireframe.");
+        ws.components.unshift({id:uid("fws_component_"),name,category:clean(body.category,48)||"Component",
+          description:clean(body.description,2200),tokenNotes:clean(body.tokenNotes,900),createdAt:stamp});
+        ws.components=cap(ws.components);
+      }else if(action==="review_create"){
+        const screen=clean(body.screen,120);if(!screen)return sendError(res,400,"Enter the screen or flow being reviewed.");
+        const result=clean(body.result,24);
+        ws.reviews.unshift({id:uid("fws_review_"),screen,device:["desktop","mobile","tablet"].includes(clean(body.device,12))?clean(body.device,12):"mobile",
+          result:["pass","needs-work","blocked"].includes(result)?result:"needs-work",findings:clean(body.findings,2200),owner:"favour",createdAt:stamp});
+        ws.reviews=cap(ws.reviews);
+      }else if(action==="note_create"){
+        const title=clean(body.title,140),content=clean(body.content,4000);if(!title||!content)return sendError(res,400,"Add a note title and its content.");
+        ws.notes.unshift({id:uid("fws_note_"),title,content,createdAt:stamp});ws.notes=cap(ws.notes);
+      }else if(action==="asset_create"){
+        const name=clean(body.name,120),url=clean(body.url,1000);if(!name||!url)return sendError(res,400,"Add an asset name and URL.");
+        const localPath=/^\/(?!\/)[^\s]*$/.test(url)&&!url.includes("\\\\");let safeRemote=false;
+        try{const parsed=new URL(url);safeRemote=parsed.protocol==="https:"&&!parsed.username&&!parsed.password;}catch(_){}
+        if(!localPath&&!safeRemote)return sendError(res,400,"Asset URLs must be HTTPS or a same-site path.");
+        ws.assets.unshift({id:uid("fws_asset_"),name,type:clean(body.type,48)||"Image",url,notes:clean(body.notes,800),createdAt:stamp});ws.assets=cap(ws.assets);
+      }else if(action==="release_create"){
+        const title=clean(body.title,140);if(!title)return sendError(res,400,"Add a release title.");
+        ws.releases.unshift({id:uid("fws_release_"),title,version:clean(body.version,48),summary:clean(body.summary,1800),
+          checklist:{designApproved:false,mobileQA:false,desktopQA:false,accessibility:false,implementation:false,releaseReady:false},createdAt:stamp});
+        ws.releases=cap(ws.releases);
+      }else if(action==="release_check"){
+        const release=ws.releases.find(x=>x.id===clean(body.id,100));if(!release)return sendError(res,404,"Release record not found.");
+        const key=clean(body.key,40);if(!["designApproved","mobileQA","desktopQA","accessibility","implementation","releaseReady"].includes(key))return sendError(res,400,"Unknown release checklist item.");
+        if(!release.checklist||typeof release.checklist!=="object")release.checklist={};release.checklist[key]=body.checked===true;release.updatedAt=stamp;
+      }else if(action==="tokens_update"){
+        const accent=clean(body.accent,16),radius=Number(body.radius),spacing=Number(body.spacing);
+        if(!/^#[0-9a-f]{6}$/i.test(accent))return sendError(res,400,"Use a valid six-digit colour value.");
+        ws.tokens={accent:accent.toLowerCase(),radius:Number.isFinite(radius)?Math.max(4,Math.min(40,Math.round(radius))):18,
+          spacing:Number.isFinite(spacing)?Math.max(4,Math.min(32,Math.round(spacing))):16,font:clean(body.font,32)||"Inter"};
+      }else{return sendError(res,400,"Unknown workspace action.");}
+      db.favourStudio=ws;audit(db,"favour_studio_"+action,studioUser,{action});saveDB(db);
+      return sendJSON(res,200,{success:true,workspace:ws});
+    }
+    return sendError(res,405,"This workspace method is not supported.");
+  }
+
 
   
     
