@@ -55,6 +55,16 @@
     return heading("ONE CONNECTED GROWTH PIPELINE","Community HQ","The group gives you support and collaboration. RIZORA records tasks, activity, referrals and verified rewards.")+
       stats()+memberGroups()+
       '<section class="rch-panel"><div class="rch-panel-title"><div><div class="rch-kicker">HOW IT WORKS</div><h3>From community member to active contributor</h3></div>'+chip("App + GC + WhatsApp","purple")+'</div>'+pipeline()+'</section>'+
+      '<section class="rch-panel"><div class="rch-panel-title"><div><div class="rch-kicker">STAKEHOLDER BENEFITS</div><h3>Everyone has a reason to contribute</h3></div></div><div class="rch-stakeholder-grid">'+
+        '<article><strong>Creators & members</strong><span>Creator tools, useful connections, support, visibility and growth opportunities.</span></article>'+
+        '<article><strong>Developers</strong><span>Verified tasks, points, contribution history and portfolio evidence from accepted work.</span></article>'+
+        '<article><strong>Designers & testers</strong><span>Product influence, QA/design tasks, recognition and a record of accepted improvements.</span></article>'+
+        '<article><strong>Ambassadors & moderators</strong><span>Onboarding and community leadership opportunities, with referral points only after activation.</span></article>'+
+        '<article><strong>Partners & brands</strong><span>Relevant creator campaigns and measurable engagement when opportunities are published.</span></article>'+
+      '</div><p class="rch-muted">Cash rewards are not implied. Any paid bounty or partner deal must be separately funded and clearly published.</p></section>'+
+      '<section class="rch-panel"><div class="rch-panel-title"><div><div class="rch-kicker">WEEKLY COMMUNITY RHYTHM</div><h3>A repeatable reason to return</h3></div></div><div class="rch-week-grid">'+
+        '<article><b>MON</b><strong>Weekly mission</strong><small>Publish targets and tasks.</small></article><article><b>TUE</b><strong>Feature tutorial</strong><small>Help members activate tools.</small></article><article><b>WED</b><strong>Build & test</strong><small>Developer tasks and QA.</small></article><article><b>THU</b><strong>Feedback day</strong><small>Product ideas and support.</small></article><article><b>FRI</b><strong>Creator showcase</strong><small>Celebrate useful work.</small></article><article><b>SAT</b><strong>Community session</strong><small>Challenge, workshop or live.</small></article><article><b>SUN</b><strong>Weekly review</strong><small>Share outcomes and next goals.</small></article>'+
+      '</div></section>'+
       '<section class="rch-panel"><div class="rch-panel-title"><div><div class="rch-kicker">YOUR NEXT STEP</div><h3>Take part inside RIZORA</h3><p>These are real actions that create a record in your account.</p></div></div><div class="rch-action-grid">'+
         '<button class="rch-action-card" data-tab="missions"><b>01</b><strong>Join a mission</strong><small>Claim a task and submit work for review.</small></button>'+
         '<button class="rch-action-card" data-tab="developer"><b>02</b><strong>Build & test</strong><small>Pick up a bug, QA or design task.</small></button>'+
