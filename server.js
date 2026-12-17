@@ -3387,13 +3387,16 @@ async function handleRequest(
                   item.userId
               );
 
+            const reviewerVisibleUser = target ? safeUser(target) : null;
+            if (isRestrictedAdmin(admin) && reviewerVisibleUser) {
+              delete reviewerVisibleUser.email;
+              delete reviewerVisibleUser.emailAddress;
+              delete reviewerVisibleUser.phone;
+              delete reviewerVisibleUser.phoneNumber;
+            }
             return {
               ...item,
-
-              user:
-                target
-                  ? safeUser(target)
-                  : null
+              user: reviewerVisibleUser
             };
           }
         );
@@ -8874,7 +8877,7 @@ if (
     if (!requireAdmin(res, user)) return;
     const users = db.users.map((entry) => {
       const row = safeUser(entry);
-      if (isRestrictedAdmin(user)) { delete row.email; delete row.phone; delete row.phoneNumber; }
+      if (isRestrictedAdmin(user)) { delete row.email; delete row.emailAddress; delete row.phone; delete row.phoneNumber; }
       return row;
     });
     sendJSON(res, 200, { success: true, users });
@@ -11892,13 +11895,20 @@ if(method === "GET" && pathname === "/api/social/tasks/review-queue"){
       const task = db.socialTasks.find(row => row.id === item.taskId) || null;
       const creator = db.users.find(row => row.id === item.userId) || null;
       const media = (db.rzV2 && db.rzV2.media || []).find(row => row.id === item.proofMediaId && row.ownerId === item.userId) || null;
+      const reviewerVisibleCreator = creator ? safeUser(creator) : null;
+      if (isRestrictedAdmin(admin) && reviewerVisibleCreator) {
+        delete reviewerVisibleCreator.email;
+        delete reviewerVisibleCreator.emailAddress;
+        delete reviewerVisibleCreator.phone;
+        delete reviewerVisibleCreator.phoneNumber;
+      }
       return {
         id:item.id,
         taskId:item.taskId,
         taskTitle:task && task.title || "Social mission",
         reward:Number(item.reward || 0),
         createdAt:item.createdAt,
-        user:creator ? safeUser(creator) : null,
+        user:reviewerVisibleCreator,
         proofMedia:media ? {id:media.id,url:media.url,mimeType:media.mimeType} : null
       };
     });
