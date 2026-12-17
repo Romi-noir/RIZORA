@@ -77,7 +77,7 @@ function adsPanel(){
     return '<article class="rz-ad-card">'+preview+'<strong>'+esc(ad.title||"Untitled campaign")+'</strong><span class="rz-cmd-note">'+esc(ad.brand||ad.advertiserName||"Advertiser")+' · '+esc(ad.placement||"feed_banner")+'</span><span class="rz-cmd-note">Impressions: '+n(ad.impressions)+' · Clicks: '+n(ad.clicks)+'</span>'+statusPill(ad.active===false?"suspended":"active")+'</article>';
   }).join("");
   return '<section class="rz-cmd-panel is-active" data-cmd-panel="ads"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Create an in-app campaign</h3></div>'+
-    '<form class="rz-cmd-form" data-cmd-ad-form><label>Campaign title<input name="title" maxlength="120" required></label><label>Brand / advertiser<input name="brand" maxlength="80" required></label><label>Placement<select name="placement"><option value="feed_banner">Feed banner</option><option value="feed_video">Feed video</option><option value="creator_card">Creator card</option></select></label><label>Media type<select name="mediaType"><option value="image">Image</option><option value="video">Video</option></select></label><label class="span-2">Media URL<input name="mediaUrl" type="text" inputmode="url" maxlength="1200" placeholder="https://… or uploaded RIZORA media URL"></label><label class="span-2">Destination URL<input name="destinationUrl" type="text" inputmode="url" maxlength="1200" placeholder="https://…" required></label><label class="span-2">Description<textarea name="description" maxlength="500"></textarea></label><label>Call-to-action label<input name="ctaLabel" maxlength="40" value="Learn More"></label><div class="span-2"><button class="rz-btn-sm primary" type="submit">Create campaign</button></div></form><p class="rz-cmd-note">External media and destinations must use HTTPS. This creates a campaign record; third-party ad-network approval and any advertiser billing must be handled separately.</p><div class="rz-cmd-status" data-cmd-message role="status" aria-live="polite"></div></div><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Campaign inventory</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+(rows?'<div class="rz-ads-grid">'+rows+'</div>':'<div class="rz-cmd-empty">No campaigns have been created.</div>')+'</div></section>';
+    '<form class="rz-cmd-form" data-cmd-ad-form><label>Campaign title<input name="title" maxlength="120" required></label><label>Brand / advertiser<input name="brand" maxlength="80" required></label><label>Placement<select name="placement"><option value="feed_banner">Feed banner</option><option value="feed_video">Feed video</option><option value="creator_card">Creator card</option></select></label><label class="span-2">Import campaign image or video<input name="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"></label><small class="span-2" data-cmd-ad-upload-status role="status" aria-live="polite">Choose the campaign media from this device. It will be saved in your RIZORA media library.</small><label class="span-2">Destination URL<input name="destinationUrl" type="text" inputmode="url" maxlength="1200" placeholder="https://…" required></label><label class="span-2">Description<textarea name="description" maxlength="500"></textarea></label><label>Call-to-action label<input name="ctaLabel" maxlength="40" value="Learn More"></label><div class="span-2"><button class="rz-btn-sm primary" type="submit">Create campaign</button></div></form><p class="rz-cmd-note">External media and destinations must use HTTPS. This creates a campaign record; third-party ad-network approval and any advertiser billing must be handled separately.</p><div class="rz-cmd-status" data-cmd-message role="status" aria-live="polite"></div></div><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Campaign inventory</h3><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+(rows?'<div class="rz-ads-grid">'+rows+'</div>':'<div class="rz-cmd-empty">No campaigns have been created.</div>')+'</div></section>';
 }
 function auditPanel(){
   var rows=(state.dashboard&&state.dashboard.audit)||[];
@@ -237,13 +237,22 @@ function bind(){
   });
   var form=state.root.querySelector("[data-cmd-ad-form]");
   if(form)form.addEventListener("submit",function(event){
-    event.preventDefault();var fd=new FormData(form),values={};
-    fd.forEach(function(value,key){values[key]=String(value||"").trim();});
-    var media=values.mediaUrl;
-    if(media&&!safeUrl(media)){setStatus("Media URL must be a valid HTTPS URL or same-site path.");return;}
+    event.preventDefault();var fd=new FormData(form),values={},file=fd.get("mediaFile"),status=form.querySelector("[data-cmd-ad-upload-status]");
+    fd.forEach(function(value,key){if(key!=="mediaFile")values[key]=String(value||"").trim();});
     if(!safeUrl(values.destinationUrl)){setStatus("Destination must be a valid HTTPS URL or same-site path.");return;}
     var submit=form.querySelector('button[type="submit"]');
-    runAction(submit,function(){return api("/api/v2/ads",{method:"POST",body:JSON.stringify(values)});}).then(function(){state.tab="ads";}).catch(function(){});
+    runAction(submit,async function(){
+      if(file&&file.size){
+        if(typeof window.RIZORA_UPLOAD_FILE!=="function")throw new Error("Device uploads are still loading. Refresh and try again.");
+        if(status)status.textContent="Uploading campaign media…";
+        var media=await window.RIZORA_UPLOAD_FILE(file,status);
+        if(!media||!media.id)throw new Error("RIZORA could not confirm the uploaded media. Try again.");
+        values.mediaId=media.id;
+        values.mediaType=String(media.mimeType||file.type||"").toLowerCase().indexOf("video/")===0?"video":"image";
+        if(status)status.textContent="Media uploaded. Creating campaign…";
+      }
+      return api("/api/v2/ads",{method:"POST",body:JSON.stringify(values)});
+    }).then(function(){state.tab="ads";}).catch(function(){});
   });
 }
 function mount(selector){
