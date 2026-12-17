@@ -26,7 +26,7 @@ function safeHttps(value,clean){
 
 function payload(ctx,user,h){
   const db=ctx.db,operator=ctx.isProductOperator(user),own=h.claims.filter(x=>x.userId===user.id);
-  const tasks=h.tasks.filter(t=>t.status==="active"||own.some(c=>c.taskId===t.id)).map(t=>{
+  const tasks=h.tasks.filter(t=>{const claim=own.find(c=>c.taskId===t.id);const due=Date.parse(t.dueAt||"");return (t.status==="active"&&(!Number.isFinite(due)||due>Date.now()))||!!claim;}).map(t=>{
     const c=own.find(x=>x.taskId===t.id)||null;
     return {id:t.id,title:t.title,description:t.description,category:t.category,reward:Number(t.reward||0),status:t.status,dueAt:t.dueAt||"",completedCount:Number(t.completedCount||0),maxClaims:Number(t.maxClaims||0),currentClaim:c?{id:c.id,status:c.status,evidence:c.evidence||"",proofUrl:c.proofUrl||"",reviewNote:c.reviewNote||"",submittedAt:c.submittedAt||"",reward:Number(c.reward||0)}:null};
   });
@@ -178,6 +178,8 @@ async function handleRizoraCommunityHQ(ctx){
     const message=ctx.cleanString(body.message,500);
     if(message.length<5){ctx.sendError(res,400,"Write a community update of at least five characters.");return true;}
     db.communityPosts||=[];
+    const recent=db.communityPosts.filter(x=>x.userId===user.id&&Date.now()-Date.parse(x.createdAt||"")<10*60*1000);
+    if(recent.length>=5){ctx.sendError(res,429,"You have posted five updates in the last ten minutes. Please slow down.");return true;}
     const post={id:ctx.uid("community_"),userId:user.id,username:user.username||"",displayName:user.displayName||user.username||"Creator",text:message,createdAt:now};
     db.communityPosts.push(post);db.communityPosts=db.communityPosts.slice(-500);ctx.saveDB(db);
     ctx.sendJSON(res,201,{success:true,post:{id:post.id,text:post.text,createdAt:post.createdAt}});return true;
