@@ -18,5 +18,68 @@
 .fs-token-preview{padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(124,58,237,.16),rgba(255,255,255,.025));border:1px solid rgba(167,139,250,.18)}.fs-token-dot{width:30px;height:30px;border-radius:11px;background:var(--fs-live-accent,var(--fs-accent));box-shadow:0 5px 20px color-mix(in srgb,var(--fs-live-accent,var(--fs-accent)) 38%,transparent)}
 .fs-wireframe-wrap{padding:16px;border:1px solid var(--fs-stroke);border-radius:16px;background:#0b0910}.fs-wireframe-preview{--wf-accent:#8b5cf6;--wf-radius:16px;min-height:330px;border-radius:15px;overflow:hidden;background:#f7f5fa;color:#211a2d;padding:18px;transition:.2s}.fs-wireframe-preview.mobile{max-width:290px;min-height:420px;margin:auto}.wf-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 4px 14px;border-bottom:1px solid #e5dfec}.wf-brand{font-size:12px;font-weight:850;letter-spacing:.13em}.wf-pill{padding:7px 10px;border-radius:99px;background:var(--wf-accent);color:#fff;font-size:9px}.wf-hero{margin:26px 0;padding:23px;border-radius:var(--wf-radius);background:linear-gradient(140deg,#fff,#eee9f7);border:1px solid #e4dced}.wf-hero h3{margin:0 0 9px;font-size:22px;font-weight:850;letter-spacing:-.04em}.wf-hero p{margin:0;color:#766b81;font-size:11px;line-height:1.65}.wf-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.wf-card{height:80px;border:1px solid #e8e1ef;border-radius:12px;background:#fff;padding:12px}.wf-card span{display:block;width:24px;height:24px;border-radius:8px;background:var(--wf-accent);opacity:.17;margin-bottom:10px}.wf-card b{font-size:9px}
 .fs-check-row{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--fs-stroke);font-size:10px;color:#c3b9d0}.fs-check-row:last-child{border:0}.fs-check-row input{accent-color:#a78bfa}.fs-toast{position:fixed;right:22px;bottom:20px;z-index:20;max-width:380px;padding:12px 16px;border:1px solid rgba(167,139,250,.25);border-radius:12px;background:#211a2e;color:#f5edff;font-size:11px;box-shadow:0 14px 40px rgba(0,0,0,.38);opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s}.fs-toast.is-visible{opacity:1;transform:translateY(0)}.fs-loading{height:100dvh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#c9bed8;font-size:12px}.fs-loading img{width:58px;height:58px;object-fit:contain}.fs-workspace-hint{padding:9px 12px;border:1px solid rgba(167,139,250,.17);border-radius:10px;background:rgba(167,139,250,.055);color:#b9abc9;font-size:9px;line-height:1.5}.fs-app-footer{padding-top:16px;border-top:1px solid var(--fs-stroke);color:#746a80;font-size:9px}.fs-table{width:100%;border-collapse:collapse;font-size:10px}.fs-table th,.fs-table td{padding:11px;border-bottom:1px solid var(--fs-stroke);text-align:left;vertical-align:top}.fs-table th{color:#968ca2;font-size:9px;text-transform:uppercase;letter-spacing:.1em}.fs-table td{color:#d3cada}
-@media(max-width:900px){.fs-desktop{margin:0;width:1380px;min-width:1260px}.fs-sidebar{height:100dvh}.fs-main{padding-left:22px;padding-right:22px}.fs-live-state{display:none}}
+/* Tablet users retain the full desktop workspace, adapted to the tablet viewport. */
+@media (min-width: 680px) and (max-width: 1379px){
+ .fs-viewport{width:100%;overflow-x:hidden;overflow-y:auto}
+ .fs-desktop{width:100%;min-width:0;margin:0;grid-template-columns:208px minmax(0,1fr)}
+ .fs-sidebar{position:sticky;top:0;height:100dvh;min-height:620px;padding:18px 11px 14px;overflow-y:auto}
+ .fs-brand{gap:8px;padding:3px 5px 17px}
+ .fs-brand img{width:34px;height:34px}
+ .fs-brand strong{font-size:13px}
+ .fs-brand small{font-size:8px;letter-spacing:.15em}
+ .fs-workspace-label{margin:18px 7px 8px;font-size:8px}
+ .fs-nav{gap:5px}
+ .fs-nav button{min-height:44px;height:auto;padding:10px 9px;gap:8px;font-size:10.5px;line-height:1.25}
+ .fs-nav-icon{flex:0 0 19px}
+ .fs-sidebar-foot{padding:13px 5px 0}
+ .fs-main{min-width:0;padding:0 17px 26px}
+ .fs-topbar{height:auto;min-height:76px;padding:12px 0;gap:12px;flex-wrap:wrap}
+ .fs-top-actions{gap:8px;flex-wrap:wrap}
+ .fs-live-state{display:none}
+ .fs-button{min-height:42px;padding:10px 12px}
+ .fs-content{padding:20px 0 34px}
+ .fs-page-head{align-items:flex-start;margin-bottom:16px}
+ .fs-page-title{font-size:22px}
+ .fs-page-copy{font-size:12px}
+ .fs-grid.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fs-grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fs-board{grid-template-columns:repeat(5,minmax(205px,1fr));max-width:100%;overflow-x:auto;padding-bottom:10px;overscroll-behavior-x:contain;scrollbar-width:thin}
+ .fs-field{font-size:11px}
+ .fs-field input,.fs-field select,.fs-field textarea{min-height:44px;padding:11px 12px;font-size:14px}
+ .fs-field textarea{min-height:100px}
+ .fs-form-actions .fs-button{min-height:44px}
+ .fs-task-action,.fs-small-button{min-height:40px;padding:9px 10px;font-size:10px}
+ .fs-logout{min-height:44px}
+ .fs-table{display:block;max-width:100%;overflow-x:auto;white-space:nowrap}
+}
+@media (min-width: 920px) and (max-width: 1379px){
+ .fs-desktop{grid-template-columns:220px minmax(0,1fr)}
+ .fs-main{padding-left:21px;padding-right:21px}
+ .fs-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fs-grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width: 680px) and (max-width: 919px){
+ .fs-desktop{grid-template-columns:184px minmax(0,1fr)}
+ .fs-sidebar{padding-left:9px;padding-right:9px}
+ .fs-main{padding-left:13px;padding-right:13px}
+ .fs-grid.two,.fs-grid.three{grid-template-columns:minmax(0,1fr)}
+ .fs-topbar{align-items:flex-start}
+ .fs-top-actions{width:100%}
+ .fs-task{align-items:flex-start}
+ .fs-task-title{white-space:normal}
+}
+@media (orientation:landscape) and (min-width: 680px) and (max-width: 1379px) and (max-height: 700px){
+ .fs-sidebar{min-height:0}
+ .fs-brand{padding-bottom:12px}
+ .fs-workspace-label{margin-top:12px}
+ .fs-nav{gap:2px}
+ .fs-nav button{min-height:40px;padding-top:8px;padding-bottom:8px}
+ .fs-sidebar-foot{padding-top:9px}
+}
+@media (max-width: 679px){
+ .fs-desktop{margin:0;width:1380px;min-width:1260px}
+ .fs-sidebar{height:100dvh}
+ .fs-main{padding-left:22px;padding-right:22px}
+ .fs-live-state{display:none}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
