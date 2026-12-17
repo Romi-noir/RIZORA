@@ -83,3 +83,35 @@
  .fs-live-state{display:none}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Product operations: app launcher, design previews and implementation records. */
+.fs-access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fs-access-card{display:flex;flex-direction:column;gap:8px;min-height:116px;padding:16px;border:1px solid var(--fs-stroke);border-radius:14px;background:linear-gradient(145deg,rgba(167,139,250,.09),rgba(255,255,255,.018));color:var(--fs-text);text-decoration:none;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.fs-access-card:hover{transform:translateY(-2px);border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.09)}
+.fs-access-card strong{font-size:13px;font-weight:750}
+.fs-access-card span{color:var(--fs-soft);font-size:10px;line-height:1.55}
+.fs-access-card b{margin-top:auto;color:#c4b5fd;font-size:10px}
+.fs-profile-sample{--fs-live-accent:#8b5cf6;overflow:hidden;max-width:100%;padding:0 0 18px;border:1px solid var(--fs-stroke);border-radius:16px;background:var(--fs-panel2);color:var(--fs-text)}
+.fs-profile-sample-banner{height:112px;background:radial-gradient(ellipse at 75% 20%,rgba(255,255,255,.24),transparent 35%),linear-gradient(120deg,var(--fs-live-accent),#21192f 65%,#110f17)}
+.fs-profile-sample-person{display:flex;align-items:center;gap:12px;padding:0 16px;margin-top:-24px}
+.fs-profile-sample-person>span{width:54px;height:54px;display:grid;place-items:center;border:3px solid var(--fs-panel2);border-radius:50%;background:#292334;color:#fff;font-size:22px;font-weight:800}
+.fs-profile-sample-person strong{display:block;font-size:14px}
+.fs-profile-sample-person small{display:block;margin-top:4px;color:var(--fs-soft);font-size:10px}
+.fs-profile-sample>p{padding:0 17px;margin:14px 0;color:#c7bfd1;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+.fs-profile-sample>button{margin:0 16px;padding:9px 17px;border:0;border-radius:999px;background:var(--fs-live-accent);color:#fff;font-size:10px;font-weight:750}
+.fs-inline-form{display:grid;grid-template-columns:minmax(110px,.7fr) minmax(160px,1.4fr) auto;align-items:end;gap:9px;margin-top:12px;padding-top:12px;border-top:1px solid var(--fs-stroke)}
+.fs-code-preview{max-width:100%;max-height:340px;overflow:auto;padding:14px;border:1px solid var(--fs-stroke);border-radius:10px;background:#0a0910;color:#d7c8f7;font:10px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.fs-record details{margin:10px 0}
+.fs-record details summary{cursor:pointer;color:#c4b5fd;font-size:10px}
+.fs-record details p{white-space:pre-wrap;overflow-wrap:anywhere}
+.fs-inline-form .fs-field{margin:0}
+.fs-inline-form input,.fs-inline-form select{min-width:0;width:100%}
+@media(max-width:679px){
+ .fs-access-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .fs-access-card{min-height:132px;padding:12px}
+ .fs-inline-form{grid-template-columns:1fr}
+}
+@media(min-width:680px) and (max-width:919px){
+ .fs-access-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fs-inline-form{grid-template-columns:1fr 1fr}
+}
