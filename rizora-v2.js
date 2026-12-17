@@ -212,6 +212,21 @@ function setRizoraAuthToken(token){var t=String(token||"").trim();window.RIZORA_
 async function api(path,opt){
   opt=opt||{};
   var method=String(opt.method||"GET").toUpperCase();
+  // Preserve community invite attribution across all supported auth/signup providers.
+  if(method==="POST"&&/^\\/api\\/auth\\//.test(String(path||""))&&typeof opt.body==="string"){
+    try{
+      var inviteParams=new URLSearchParams(location.search||"");
+      var inviteCode=String(inviteParams.get("ref")||"").trim();
+      if(inviteCode){
+        var authPayload=JSON.parse(opt.body);
+        if(authPayload&&typeof authPayload==="object"&&!authPayload.referralCode){
+          authPayload.referralCode=inviteCode.slice(0,100);
+          authPayload.referralSource=String(inviteParams.get("source")||"direct").trim().slice(0,40);
+          opt=Object.assign({},opt,{body:JSON.stringify(authPayload)});
+        }
+      }
+    }catch(_){}
+  }
   var headers=Object.assign({"Accept":"application/json","Content-Type":"application/json"},opt.headers||{});
   if(/^\/api\//.test(String(path||""))&&["POST","PUT","PATCH","DELETE"].indexOf(method)>=0){
     if(!headers["X-CSRF-Token"])headers["X-CSRF-Token"]=await ensureRizoraCsrfToken();
