@@ -141,6 +141,17 @@ async function handleRizoraCommunityHQ(ctx){
     db.supportTickets.push(ticket);ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,ticket:{id:ticket.id,subject:ticket.subject,status:ticket.status}});return true;
   }
 
+  if(action==="community_post"){
+    const message=ctx.cleanString(body.message,500);
+    if(message.length<5){ctx.sendError(res,400,"Write a community update of at least five characters.");return true;}
+    db.communityPosts||=[];
+    const recent=db.communityPosts.filter(x=>x.userId===user.id&&Date.now()-Date.parse(x.createdAt||"")<10*60*1000);
+    if(recent.length>=5){ctx.sendError(res,429,"You have posted five updates in the last ten minutes. Please slow down.");return true;}
+    const post={id:ctx.uid("community_"),userId:user.id,username:user.username||"",displayName:user.displayName||user.username||"Creator",text:message,createdAt:now};
+    db.communityPosts.push(post);db.communityPosts=db.communityPosts.slice(-500);ctx.saveDB(db);
+    ctx.sendJSON(res,201,{success:true,post:{id:post.id,text:post.text,createdAt:post.createdAt}});return true;
+  }
+
   if(!operator){ctx.sendError(res,403,"Community management permissions required.");return true;}
   if(action==="settings_update"){
     const platform=ctx.cleanString(body.gcPlatform,30).toLowerCase();
@@ -173,16 +184,6 @@ async function handleRizoraCommunityHQ(ctx){
     const event={id:ctx.uid("community_event_"),title,description,startsAt:new Date(starts).toISOString(),endsAt:Number.isFinite(ends)?new Date(ends).toISOString():"",joinUrl:join,status:"active",rsvps:[],createdBy:user.id,createdAt:now};
     h.events.unshift(event);h.events=h.events.slice(0,100);ctx.saveDB(db);ctx.audit(db,"community_event_created",user,{eventId:event.id});
     ctx.sendJSON(res,201,{success:true,event:{id:event.id,title:event.title}});return true;
-  }
-  if(action==="community_post"){
-    const message=ctx.cleanString(body.message,500);
-    if(message.length<5){ctx.sendError(res,400,"Write a community update of at least five characters.");return true;}
-    db.communityPosts||=[];
-    const recent=db.communityPosts.filter(x=>x.userId===user.id&&Date.now()-Date.parse(x.createdAt||"")<10*60*1000);
-    if(recent.length>=5){ctx.sendError(res,429,"You have posted five updates in the last ten minutes. Please slow down.");return true;}
-    const post={id:ctx.uid("community_"),userId:user.id,username:user.username||"",displayName:user.displayName||user.username||"Creator",text:message,createdAt:now};
-    db.communityPosts.push(post);db.communityPosts=db.communityPosts.slice(-500);ctx.saveDB(db);
-    ctx.sendJSON(res,201,{success:true,post:{id:post.id,text:post.text,createdAt:post.createdAt}});return true;
   }
   ctx.sendError(res,400,"Unknown Community HQ action.");
   return true;
