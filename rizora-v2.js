@@ -729,6 +729,9 @@ function shell(){
     {id:"messages",label:"Inbox",icon:"messages"},
     {id:"profile",label:"Profile",icon:"profile"}
   ];
+  if(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.role==="admin"&&state.user.restrictedAdmin===true){
+    mobile.push({id:"admin",label:"Ops",icon:"grow"});
+  }
 
   var unreadCount=Number(state.unreadNotificationCount||0);
   var unreadBadge=unreadCount>0?'<span class="rz-notification-count" aria-label="'+unreadCount+' unread notifications">'+(unreadCount>99?'99+':unreadCount)+'</span>':'';
