@@ -139,7 +139,8 @@ function active(user){return !!user&&user.status==="active"&&user.postingRestric
 
 async function handleRizoraV2(ctx){
   ensure(ctx.db);
-  var db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req),url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();\n  var isProductOperator=typeof ctx.isProductOperator==="function"&&ctx.isProductOperator(user);
+  var db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req),url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();;
+  var isProductOperator=typeof ctx.isProductOperator==="function"&&ctx.isProductOperator(user);
 
   function safeCampaignUrl(value) {
     var raw=String(value||"").trim();
@@ -151,7 +152,7 @@ async function handleRizoraV2(ctx){
 
   if(method==="GET"&&path==="/api/v2/ads"){
     var adminAds=url.searchParams.get("admin")==="1";
-    if(adminAds&&!isProductOperator){ctx.sendError(res,403,"Super Admin access is required.");return true;}
+    if(adminAds&&!isProductOperator){ctx.sendError(res,403,"Product operations access is required.");return true;}
     var ads=(db.rzV2.ads||[]).filter(function(ad){return adminAds||ad.active===true;}).slice().sort(function(a,b){return Date.parse(b.createdAt||"")-Date.parse(a.createdAt||"");}).slice(0,200);
     ctx.sendJSON(res,200,{success:true,ads:ads});
     return true;
