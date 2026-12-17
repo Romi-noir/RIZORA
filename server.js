@@ -922,6 +922,18 @@ function isRestrictedAdmin(user) {
   return !!(user && (user.restrictedAdmin === true || normalizeUsername(user.username) === "favour"));
 }
 
+// Day-to-day product operators can manage creator operations without owning
+// platform credentials, payment secrets, protected roles or owner accounts.
+function isProductOperator(user) {
+  return isSuperAdmin(user) || !!(
+    user &&
+    user.status === "active" &&
+    normalizeUsername(user.username) === "favour" &&
+    user.role === "admin" &&
+    user.restrictedAdmin === true
+  );
+}
+
 function isAdmin(user) {
   return (
     user &&
@@ -2609,12 +2621,24 @@ function requireSuperAdmin(
     sendError(
       res,
       403,
-      "Super admin access required."
+      "Product operations access required."
     );
 
     return false;
   }
 
+  return true;
+}
+
+function requireProductOperator(res, user) {
+  if (!user) {
+    sendError(res, 401, "Authentication required.");
+    return false;
+  }
+  if (!isProductOperator(user)) {
+    sendError(res, 403, "Product operations access required.");
+    return false;
+  }
   return true;
 }
 
@@ -3333,13 +3357,13 @@ async function handleRequest(
       );
 
     if (
-      !isSuperAdmin(admin)
+      !isProductOperator(admin)
     ) {
 
       sendError(
         res,
         403,
-        "Super admin access required."
+        "Product operations access required."
       );
 
       return;
@@ -3363,13 +3387,16 @@ async function handleRequest(
                   item.userId
               );
 
+            const reviewerVisibleUser = target ? safeUser(target) : null;
+            if (isRestrictedAdmin(admin) && reviewerVisibleUser) {
+              delete reviewerVisibleUser.email;
+              delete reviewerVisibleUser.emailAddress;
+              delete reviewerVisibleUser.phone;
+              delete reviewerVisibleUser.phoneNumber;
+            }
             return {
               ...item,
-
-              user:
-                target
-                  ? safeUser(target)
-                  : null
+              user: reviewerVisibleUser
             };
           }
         );
@@ -3399,13 +3426,13 @@ async function handleRequest(
       );
 
     if (
-      !isSuperAdmin(admin)
+      !isProductOperator(admin)
     ) {
 
       sendError(
         res,
         403,
-        "Super admin access required."
+        "Product operations access required."
       );
 
       return;
@@ -3474,6 +3501,15 @@ async function handleRequest(
         "User not found."
       );
 
+      return;
+    }
+
+    if (!isSuperAdmin(admin) && (
+      target.id === admin.id ||
+      target.role !== "user" ||
+      target.official === true
+    )) {
+      sendError(res,403,"Product operators may only review standard creator accounts.");
       return;
     }
 
@@ -3591,13 +3627,13 @@ async function handleRequest(
       );
 
     if (
-      !isSuperAdmin(admin)
+      !isProductOperator(admin)
     ) {
 
       sendError(
         res,
         403,
-        "Super admin access required."
+        "Product operations access required."
       );
 
       return;
@@ -3669,6 +3705,15 @@ async function handleRequest(
       return;
     }
 
+    if (!isSuperAdmin(admin) && (
+      target.id === admin.id ||
+      target.role !== "user" ||
+      target.official === true
+    )) {
+      sendError(res,403,"Product operators may only review standard creator accounts.");
+      return;
+    }
+
     if (
       target.official === true
     ) {
@@ -3687,6 +3732,21 @@ async function handleRequest(
 
     target.verificationStatus =
       "unverified";
+
+    rzVerificationDb.verificationRequests ||= [];
+    for (const request of rzVerificationDb.verificationRequests) {
+      if (request.userId === target.id && request.status === "pending") {
+        request.status = "rejected";
+        request.reviewedAt = new Date().toISOString();
+        request.reviewedBy = admin.id;
+      }
+    }
+
+    rzVerificationDb.notifications ||= [];
+    rzVerificationDb.notifications.push({
+      id:"notif_"+Date.now().toString(36),userId:target.id,fromUserId:admin.id,
+      type:"verification",text:"Your verification request was not approved. You can review your profile details and apply again.",read:false,createdAt:new Date().toISOString()
+    });
 
     target.verificationType =
       null;
@@ -3764,7 +3824,7 @@ async function handleRequest(
       studioUser.status === "active" && studioUser.role === "admin" && studioUser.restrictedAdmin === true;
     if (!isFavourWorkspaceUser) return sendError(res, 403, "This workspace is assigned to its designated design administrator.");
 
-    const emptyWorkspace = () => ({tasks:[],briefs:[],components:[],reviews:[],notes:[],releases:[],assets:[],tokens:{accent:"#8b5cf6",radius:18,spacing:16,font:"Inter"}});
+    const emptyWorkspace = () => ({tasks:[],briefs:[],components:[],reviews:[],notes:[],releases:[],assets:[],profileDesigns:[],featureRequests:[],implementations:[],tokens:{accent:"#8b5cf6",radius:18,spacing:16,font:"Inter"}});
     if (method === "GET") {
       const workspace = db.favourStudio && typeof db.favourStudio === "object"
         ? Object.assign(emptyWorkspace(), db.favourStudio) : emptyWorkspace();
@@ -3775,7 +3835,7 @@ async function handleRequest(
       try { body = await readBody(req); } catch (_) { return sendError(res,400,"The workspace request could not be read."); }
       const clean = (value,max) => String(value == null ? "" : value).replace(/\0/g,"").trim().slice(0,max);
       const ws = db.favourStudio && typeof db.favourStudio === "object" ? Object.assign(emptyWorkspace(),db.favourStudio) : emptyWorkspace();
-      ["tasks","briefs","components","reviews","notes","releases","assets"].forEach(k=>{if(!Array.isArray(ws[k]))ws[k]=[];});
+      ["tasks","briefs","components","reviews","notes","releases","assets","profileDesigns","featureRequests","implementations"].forEach(k=>{if(!Array.isArray(ws[k]))ws[k]=[];});
       if(!ws.tokens||typeof ws.tokens!=="object")ws.tokens=emptyWorkspace().tokens;
       const action=clean(body.action,48),stamp=new Date().toISOString(),cap=rows=>rows.slice(0,300);
       if(action==="task_create"){
@@ -3840,6 +3900,43 @@ async function handleRequest(
         const release=ws.releases.find(x=>x.id===clean(body.id,100));if(!release)return sendError(res,404,"Release record not found.");
         const key=clean(body.key,40);if(!["designApproved","mobileQA","desktopQA","accessibility","implementation","releaseReady"].includes(key))return sendError(res,400,"Unknown release checklist item.");
         if(!release.checklist||typeof release.checklist!=="object")release.checklist={};release.checklist[key]=body.checked===true;release.updatedAt=stamp;
+      }else if(action==="profile_design_create"){
+        const name=clean(body.name,120),displayName=clean(body.displayName,80),bio=clean(body.bio,360),accent=clean(body.accent,16),layout=clean(body.layout,24);
+        if(!name||!displayName)return sendError(res,400,"Add a design name and profile display name.");
+        if(!/^#[0-9a-f]{6}$/i.test(accent))return sendError(res,400,"Choose a valid profile accent colour.");
+        if(!["classic","editorial","minimal","creator"].includes(layout))return sendError(res,400,"Choose a supported profile layout.");
+        ws.profileDesigns.unshift({id:uid("fws_profile_design_"),name,displayName,bio,accent:accent.toLowerCase(),layout,
+          tagline:clean(body.tagline,120),buttonLabel:clean(body.buttonLabel,40)||"Follow",notes:clean(body.notes,1000),createdAt:stamp,updatedAt:stamp});
+        ws.profileDesigns=ws.profileDesigns.slice(0,100);
+      }else if(action==="profile_design_delete"){
+        const before=ws.profileDesigns.length;ws.profileDesigns=ws.profileDesigns.filter(x=>x.id!==clean(body.id,120));
+        if(ws.profileDesigns.length===before)return sendError(res,404,"Profile design was not found.");
+      }else if(action==="feature_create"){
+        const title=clean(body.title,140),objective=clean(body.objective,1600);
+        if(!title||!objective)return sendError(res,400,"Add a feature name and a clear objective.");
+        ws.featureRequests.unshift({id:uid("fws_feature_"),title,surface:clean(body.surface,80)||"Creator OS",
+          priority:["low","normal","high","urgent"].includes(clean(body.priority,12))?clean(body.priority,12):"normal",
+          objective,requirements:clean(body.requirements,3600),acceptance:clean(body.acceptance,1800),
+          status:"proposed",createdAt:stamp,updatedAt:stamp});
+        ws.featureRequests=ws.featureRequests.slice(0,200);
+      }else if(action==="feature_update"){
+        const item=ws.featureRequests.find(x=>x.id===clean(body.id,120));if(!item)return sendError(res,404,"Feature proposal was not found.");
+        const status=clean(body.status,24);if(!["proposed","design","implementation","review","released","declined"].includes(status))return sendError(res,400,"Choose a valid feature stage.");
+        item.status=status;item.updatedAt=stamp;
+      }else if(action==="implementation_create"){
+        const title=clean(body.title,140),targetPath=clean(body.targetPath,180),summary=clean(body.summary,1800);
+        if(!title||!summary)return sendError(res,400,"Add an implementation title and change summary.");
+        if(targetPath&&!/^[a-zA-Z0-9_.\/-]+$/.test(targetPath))return sendError(res,400,"Use a repository-relative file path.");
+        ws.implementations.unshift({id:uid("fws_impl_"),title,targetPath,summary,patch:clean(body.patch,12000),
+          tests:clean(body.tests,2200),status:"draft",pullRequestUrl:"",createdAt:stamp,updatedAt:stamp});
+        ws.implementations=ws.implementations.slice(0,200);
+      }else if(action==="implementation_update"){
+        const item=ws.implementations.find(x=>x.id===clean(body.id,120));if(!item)return sendError(res,404,"Implementation record was not found.");
+        const status=clean(body.status,24);if(!["draft","ready","in_review","blocked","released"].includes(status))return sendError(res,400,"Choose a valid implementation stage.");
+        const prUrl=clean(body.pullRequestUrl,500);
+        if(prUrl){let parsed;try{parsed=new URL(prUrl);}catch(_){return sendError(res,400,"Add a valid pull request URL.");}
+          if(parsed.protocol!=="https:"||parsed.hostname!=="github.com")return sendError(res,400,"Pull request links must be on GitHub over HTTPS.");}
+        item.status=status;if(prUrl)item.pullRequestUrl=prUrl;item.updatedAt=stamp;
       }else if(action==="tokens_update"){
         const accent=clean(body.accent,16),radius=Number(body.radius),spacing=Number(body.spacing);
         if(!/^#[0-9a-f]{6}$/i.test(accent))return sendError(res,400,"Use a valid six-digit colour value.");
@@ -4157,9 +4254,9 @@ if (method === "POST" && pathname === "/api/paystack/webhook") {
   return sendJSON(res, 200, { received: true });
 }
 
-if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, sendJSON, sendError, cleanString, uid, audit })) return;
+if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;
     if (await handleRizoraGlobal({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;
-    if (await handleRizoraEnterprise({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, sendJSON, sendError, cleanString, uid, audit })) return;
+    if (await handleRizoraEnterprise({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;
     if (await handleRizoraLive({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, hasPremium })) return;
     if (await handleRizoraMusic({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, storeGeneratedAudio, musicAudioRequirements: function() {
       const missing = [];
@@ -4436,7 +4533,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, s
 
   if (method === "GET" && pathname === "/api/superadmin/integrations/health") {
     const user = getCurrentUser(db, req);
-    if (!requireSuperAdmin(res, user)) return;
+    if (!requireProductOperator(res, user)) return;
     const health = await buildRizoraIntegrationHealth(url.searchParams.get("refresh") === "1");
     return sendJSON(res, 200, health);
   }
@@ -8758,13 +8855,6 @@ if (
 
     if (!requireAdmin(res, user)) return;
     const stats = getAdminStats(db);
-    if (isRestrictedAdmin(user)) {
-      delete stats.totalUsers;
-      delete stats.activeUsers;
-      delete stats.blockedUsers;
-      delete stats.admins;
-      delete stats.superAdmins;
-    }
     sendJSON(res, 200, { success: true, stats });
 
     return;
@@ -8784,11 +8874,13 @@ if (
         req
       );
 
-    if (isRestrictedAdmin(user)) {
-      return sendError(res, 403, "Creator directory access is not available to this admin account.");
-    }
     if (!requireAdmin(res, user)) return;
-    sendJSON(res, 200, { success: true, users: db.users.map(safeUser) });
+    const users = db.users.map((entry) => {
+      const row = safeUser(entry);
+      if (isRestrictedAdmin(user)) { delete row.email; delete row.emailAddress; delete row.phone; delete row.phoneNumber; }
+      return row;
+    });
+    sendJSON(res, 200, { success: true, users });
 
     return;
   }
@@ -9273,7 +9365,7 @@ if (
         req
       );
 
-    if (!requireSuperAdmin(
+    if (!requireProductOperator(
       res,
       user
     )) {
@@ -9288,10 +9380,11 @@ if (
         stats:
           getAdminStats(db),
 
-        users:
-          db.users.map(
-            safeUser
-          ),
+        users: db.users.map((entry) => {
+          const row = safeUser(entry);
+          if (isRestrictedAdmin(user)) { delete row.email; delete row.phone; delete row.phoneNumber; }
+          return row;
+        }),
 
         tasks:
           db.tasks,
@@ -11789,8 +11882,8 @@ if (
 
 if(method === "GET" && pathname === "/api/social/tasks/review-queue"){
   const admin = getCurrentUser(db, req);
-  if(!isSuperAdmin(admin)){
-    sendError(res, 403, "Super admin access required.");
+  if(!isProductOperator(admin)){
+    sendError(res, 403, "Product operations access required.");
     return;
   }
   ensureRizoraSocialDB(db);
@@ -11802,13 +11895,20 @@ if(method === "GET" && pathname === "/api/social/tasks/review-queue"){
       const task = db.socialTasks.find(row => row.id === item.taskId) || null;
       const creator = db.users.find(row => row.id === item.userId) || null;
       const media = (db.rzV2 && db.rzV2.media || []).find(row => row.id === item.proofMediaId && row.ownerId === item.userId) || null;
+      const reviewerVisibleCreator = creator ? safeUser(creator) : null;
+      if (isRestrictedAdmin(admin) && reviewerVisibleCreator) {
+        delete reviewerVisibleCreator.email;
+        delete reviewerVisibleCreator.emailAddress;
+        delete reviewerVisibleCreator.phone;
+        delete reviewerVisibleCreator.phoneNumber;
+      }
       return {
         id:item.id,
         taskId:item.taskId,
         taskTitle:task && task.title || "Social mission",
         reward:Number(item.reward || 0),
         createdAt:item.createdAt,
-        user:creator ? safeUser(creator) : null,
+        user:reviewerVisibleCreator,
         proofMedia:media ? {id:media.id,url:media.url,mimeType:media.mimeType} : null
       };
     });
@@ -11818,8 +11918,8 @@ if(method === "GET" && pathname === "/api/social/tasks/review-queue"){
 
 if(method === "POST" && pathname === "/api/social/tasks/review"){
   const admin = getCurrentUser(db, req);
-  if(!isSuperAdmin(admin)){
-    sendError(res, 403, "Super admin access required.");
+  if(!isProductOperator(admin)){
+    sendError(res, 403, "Product operations access required.");
     return;
   }
   let body;

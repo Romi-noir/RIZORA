@@ -28,10 +28,12 @@ assert.ok(server.includes("verifyRizoraLocalEmailOtp")&&server.includes("sendRiz
 assert.ok(server.includes("crypto.timingSafeEqual"),"email OTP verification compares hashes safely");
 assert.ok(server.includes('identifier === "romi.noir"'),"owner bootstrap recognizes the public founder username alias");
 assert.ok(core.includes('document.body.classList.add("rz-app-open")'),"authenticated app sets the fixed app viewport class");
-assert.ok(core.includes('if(routePath==="/"||routePath==="/index.html"){')&&core.includes('landing();\n    return;'),"homepage always renders public landing first");
+assert.ok(core.includes('(routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry')&&core.includes("landing();"),"plain homepage always renders public landing first");
+assert.ok(core.includes("hasPrivateEntry")&&core.includes("allowedViews.indexOf(requestedView)>=0"),"authenticated Creator OS deep links are available only for approved app views");
 assert.ok(!core.includes("rootSession=await api("),"homepage does not silently restore an app session");
 assert.ok(!core.includes("rootSession=await api(\"/api/auth/me\")"),"homepage does not silently restore an app session");
-assert.ok(core.includes('location.replace("/favour-studio")'),"Favour is routed to her dedicated workspace after sign-in");
+assert.ok(!core.includes('location.replace("/favour-studio")'),"Favour is not forced out of the normal Creator OS");
+assert.ok(core.includes('label:"Product Ops"')&&core.includes('href="/favour-studio"'),"Favour can access Product Ops and her design workspace without losing app access");
 assert.ok(server.includes('pathname === "/api/favour/studio"')&&server.includes('normalizeUsername(studioUser.username) === "favour"'),"Favour API is user-restricted");
 assert.ok(css.includes("html.rz-app-open,html.rz-app-open body")&&css.includes("body.rz-app-open>.rz-social-main>.rz-content"),"app scroll is contained within the selected feature view");
 assert.ok((info.match(/data-info-tab=/g)||[]).length>=10,"Info Hub has explicit page-tab controls");
@@ -41,7 +43,7 @@ for(const symbol of ["✦","⚙","🌐","👑","⚡","⚖","📸","🎵","✖","
 assert.ok(!/software engineer/i.test(founder)&&/Digital Creator/.test(founder),"founder profile uses Digital Creator");
 assert.ok(!/software developer|software engineer/i.test(creator),"creator SEO page uses Digital Creator");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator+index+worker).includes(legacy),"active UI does not reference "+legacy);
-assert.ok(worker.includes("v95-device-media-imports")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"new PWA cache includes logo and restored mobile landing styles");
+assert.ok(worker.includes("v96-favour-product-operations")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"new PWA cache includes logo and restored mobile landing styles");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!worker.includes(legacy),"service worker does not precache "+legacy);
 assert.ok(manifest.icons.length===1&&manifest.icons[0].src==="/rizora-mark.webp"&&manifest.icons[0].type==="image/webp","PWA uses the RIZORA transparent mark");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");

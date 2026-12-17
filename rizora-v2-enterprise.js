@@ -65,6 +65,10 @@ function admin(ctx, user) {
   return !!user && typeof ctx.isSuperAdmin === "function" && ctx.isSuperAdmin(user);
 }
 
+function productOperator(ctx, user) {
+  return !!user && typeof ctx.isProductOperator === "function" && ctx.isProductOperator(user);
+}
+
 function ensureProfile(db, user) {
   db.creatorProfiles = db.creatorProfiles || {};
   const p = db.creatorProfiles[user.id] || {};
@@ -730,7 +734,7 @@ async function handleRizoraEnterprise(ctx) {
     if (!user) { ctx.sendError(res, 401, "Authentication required."); return true; }
     const ticket = db.rzV2.supportTickets.find(t => t.id === ticketMatch[1]);
     if (!ticket) { ctx.sendError(res, 404, "Ticket not found."); return true; }
-    if (ticket.userId !== user.id && !admin(ctx, user)) { ctx.sendError(res, 403, "Access denied."); return true; }
+    if (ticket.userId !== user.id && !productOperator(ctx, user)) { ctx.sendError(res, 403, "Access denied."); return true; }
     ctx.sendJSON(res, 200, { success:true, ticket });
     return true;
   }
@@ -746,14 +750,14 @@ async function handleRizoraEnterprise(ctx) {
     ticket.replies.push({
       id: "reply_" + Date.now().toString(36),
       userId: user.id,
-      fromAdmin: admin(ctx, user),
+      fromAdmin: productOperator(ctx, user),
       message,
       createdAt: new Date().toISOString()
     });
-    ticket.status = admin(ctx, user) ? "in_progress" : "open";
+    ticket.status = productOperator(ctx, user) ? "in_progress" : "open";
     ticket.updatedAt = new Date().toISOString();
     ctx.saveDB(db);
-    addAudit(ctx, user, "support_ticket_reply", { ticketId: ticket.id, admin: admin(ctx, user) });
+    addAudit(ctx, user, "support_ticket_reply", { ticketId: ticket.id, admin: productOperator(ctx, user) });
     ctx.sendJSON(res, 201, { success:true, ticket });
     return true;
   }
@@ -842,7 +846,7 @@ async function handleRizoraEnterprise(ctx) {
   }
 
   if (path === "/api/v2/admin/overview" && method === "GET") {
-    if (!admin(ctx, user)) { ctx.sendError(res, 403, "Super Admin access required."); return true; }
+    if (!productOperator(ctx, user)) { ctx.sendError(res, 403, "Product operations access required."); return true; }
     const users = db.users || [];
     const tickets = db.rzV2.supportTickets;
     const reports = db.rzV2.reports;
@@ -869,26 +873,26 @@ async function handleRizoraEnterprise(ctx) {
       },
       latestReports: reports.slice().reverse().slice(0, 20),
       latestTickets: tickets.slice().reverse().slice(0, 20),
-      latestTransactions: tx.slice().reverse().slice(0, 20)
+      latestTransactions: ctx.isSuperAdmin(user) ? tx.slice().reverse().slice(0, 20) : []
     });
     return true;
   }
 
   if (path === "/api/v2/admin/support" && method === "GET") {
-    if (!admin(ctx, user)) { ctx.sendError(res, 403, "Super Admin access required."); return true; }
+    if (!productOperator(ctx, user)) { ctx.sendError(res, 403, "Product operations access required."); return true; }
     ctx.sendJSON(res, 200, { success:true, tickets: db.rzV2.supportTickets.slice().reverse().slice(0, 100) });
     return true;
   }
 
   if (path === "/api/v2/admin/reports" && method === "GET") {
-    if (!admin(ctx, user)) { ctx.sendError(res, 403, "Super Admin access required."); return true; }
+    if (!productOperator(ctx, user)) { ctx.sendError(res, 403, "Product operations access required."); return true; }
     ctx.sendJSON(res, 200, { success:true, reports: db.rzV2.reports.slice().reverse().slice(0, 100) });
     return true;
   }
 
   const adminTicketMatch = path.match(/^\/api\/v2\/admin\/support\/([^/]+)$/);
   if (adminTicketMatch && method === "POST") {
-    if (!admin(ctx, user)) { ctx.sendError(res, 403, "Super Admin access required."); return true; }
+    if (!productOperator(ctx, user)) { ctx.sendError(res, 403, "Product operations access required."); return true; }
     const ticket = db.rzV2.supportTickets.find(t => t.id === adminTicketMatch[1]);
     if (!ticket) { ctx.sendError(res, 404, "Ticket not found."); return true; }
     const b = await readBody(req, 300000);
@@ -904,7 +908,7 @@ async function handleRizoraEnterprise(ctx) {
 
   const adminReportMatch = path.match(/^\/api\/v2\/admin\/reports\/([^/]+)$/);
   if (adminReportMatch && method === "POST") {
-    if (!admin(ctx, user)) { ctx.sendError(res, 403, "Super Admin access required."); return true; }
+    if (!productOperator(ctx, user)) { ctx.sendError(res, 403, "Product operations access required."); return true; }
     const report = db.rzV2.reports.find(r => r.id === adminReportMatch[1]);
     if (!report) { ctx.sendError(res, 404, "Report not found."); return true; }
     const b = await readBody(req, 300000);
@@ -914,11 +918,20 @@ async function handleRizoraEnterprise(ctx) {
 
     if (action === "remove_post" && report.targetType === "post") {
       const post = (db.rzV2.posts || []).find(p => p.id === report.targetId);
-      if (post) { post.removed = true; post.removedAt = new Date().toISOString(); post.removedBy = user.id; }
+      if (post) {
+        const author = (db.users || []).find(u => u.id === post.userId);
+        if (!ctx.isSuperAdmin(user) && author && (author.id===user.id || author.role!=="user" || ctx.isSuperAdmin(author))) {
+          ctx.sendError(res,403,"This protected administrator's content cannot be moderated by this product-operator account.");return true;
+        }
+        post.removed = true; post.removedAt = new Date().toISOString(); post.removedBy = user.id;
+      }
     }
     if ((action === "warn_user" || action === "suspend_user") && report.targetType === "user") {
       const target = (db.users || []).find(u => u.id === report.targetId);
       if (target) {
+        if (!ctx.isSuperAdmin(user) && (target.id===user.id || target.role!=="user" || ctx.isSuperAdmin(target))) {
+          ctx.sendError(res,403,"This protected account cannot be moderated by this product-operator account.");return true;
+        }
         target.warningCount = Number(target.warningCount || 0) + 1;
         target.moderationUpdatedAt = new Date().toISOString();
         if (action === "suspend_user" || target.warningCount >= 3) target.status = "suspended";

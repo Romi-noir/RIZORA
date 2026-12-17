@@ -23,21 +23,25 @@ assert.match(server, /restrictedAdmin: true/);
 assert.match(server, /function isRestrictedAdmin\(user\)/);
 assert.match(server, /restrictedAdmin: isRestrictedAdmin\(user\)/);
 
-// Restricted admins receive no aggregate user counts and no user-directory payload.
-assert.match(server, /if \(isRestrictedAdmin\(user\)\)\s*\{[\s\S]*?delete stats\.totalUsers;[\s\S]*?delete stats\.activeUsers;/);
-assert.match(server, /Creator directory access is not available to this admin account/);
+// Favour receives operational counts and a creator directory without private contact fields.
 const adminUsersRoute = server.slice(server.indexOf('pathname === "/api/admin/users"'), server.indexOf('pathname === "/api/admin/referrals"'));
 assert.match(adminUsersRoute, /isRestrictedAdmin\(user\)/);
+assert.match(adminUsersRoute, /delete row\.email/);
+assert.match(adminUsersRoute, /delete row\.phone/);
 const adminStatsRoute = server.slice(server.indexOf('pathname === "/api/admin/stats"'), server.indexOf('pathname === "/api/admin/users"'));
-assert.match(adminStatsRoute, /delete stats\.totalUsers;/);
-assert.match(adminStatsRoute, /delete stats\.activeUsers;/);
+assert.match(adminStatsRoute, /getAdminStats\(db\)/);
+assert.doesNotMatch(adminStatsRoute, /delete stats\.totalUsers|delete stats\.activeUsers/);
 
-// Super Admin APIs remain protected by the existing super-admin guard.
+// Product Ops dashboard and read-only health use the scoped product-operator guard.
 const dashboardRoute = server.slice(server.indexOf('pathname === "/api/superadmin/dashboard"'), server.indexOf('pathname === "/api/superadmin/users"'));
-assert.match(dashboardRoute, /requireSuperAdmin\(/);
+assert.match(dashboardRoute, /requireProductOperator\(/);
+const integrationHealthRoute = server.slice(server.indexOf('pathname === "/api/superadmin/integrations/health"'));
+assert.match(integrationHealthRoute, /requireProductOperator\(res, user\)/);
 
-// The public homepage always renders first; no visitor is silently signed into the private app.
-assert.ok(app.includes('if(routePath==="/"||routePath==="/index.html"){') && app.includes("landing();\n    return;"));
+// Plain homepage stays public; only explicit authenticated app links open Creator OS.
+assert.ok(app.includes('(routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry'));
+assert.ok(app.includes("hasPrivateEntry")&&app.includes("allowedViews.indexOf(requestedView)>=0"));
+assert.doesNotMatch(app, /location\.replace\("\/favour-studio"\)/);
 assert.doesNotMatch(app, /rootSession\s*=\s*await api\(["']\/api\/auth\/me["']\)/);
 
 // The live-start route must parse its own JSON body before reading title/category/tags.
@@ -75,7 +79,7 @@ assert.doesNotMatch(server, /IS_PRODUCTION && !String\(process\.env\.RIZORA_MEDI
 
 // Super Admin receives read-only connectivity checks; public provider config stays limited.
 assert.match(server, /pathname === "\/api\/superadmin\/integrations\/health"/);
-assert.match(server, /requireSuperAdmin\(res, user\)/);
+assert.match(server, /requireProductOperator\(res, user\)/);
 assert.match(server, /async function buildRizoraIntegrationHealth/);
 assert.match(server, /api\.groq\.com\/openai\/v1\/models/);
 assert.match(server, /generativelanguage\.googleapis\.com\/v1beta\/models/);
@@ -93,7 +97,7 @@ assert.match(stability, /overflow-wrap:normal!important/);
 assert.match(stability, /word-break:normal!important/);
 assert.match(index, /rizora-presentation-stability\.css\?v=20261217-mobile-ui-final/);
 assert.ok(index.indexOf("rizora-presentation-stability.css") > index.indexOf("rizora-snap-notifications.css"));
-assert.match(sw, /rizora-v2-shell-v95-device-media-imports/);
+assert.match(sw, /rizora-v2-shell-v96-favour-product-operations/);
 assert.match(sw, /rizora-presentation-stability\.css/);
 
 assert.match(server, /sender domain is not verified/);

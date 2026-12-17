@@ -139,7 +139,8 @@ function active(user){return !!user&&user.status==="active"&&user.postingRestric
 
 async function handleRizoraV2(ctx){
   ensure(ctx.db);
-  var db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req),url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();
+  var db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req),url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();;
+  var isProductOperator=typeof ctx.isProductOperator==="function"&&ctx.isProductOperator(user);
 
   function safeCampaignUrl(value) {
     var raw=String(value||"").trim();
@@ -151,26 +152,39 @@ async function handleRizoraV2(ctx){
 
   if(method==="GET"&&path==="/api/v2/ads"){
     var adminAds=url.searchParams.get("admin")==="1";
-    if(adminAds&&!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super Admin access is required.");return true;}
+    if(adminAds&&!isProductOperator){ctx.sendError(res,403,"Product operations access is required.");return true;}
     var ads=(db.rzV2.ads||[]).filter(function(ad){return adminAds||ad.active===true;}).slice().sort(function(a,b){return Date.parse(b.createdAt||"")-Date.parse(a.createdAt||"");}).slice(0,200);
     ctx.sendJSON(res,200,{success:true,ads:ads});
     return true;
   }
 
   if(method==="POST"&&path==="/api/v2/ads"){
-    if(!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super Admin access is required.");return true;}
+    if(!isProductOperator){ctx.sendError(res,403,"Product operations access is required.");return true;}
     var adBody=await body(req),adTitle=ctx.cleanString(adBody.title,120),adBrand=ctx.cleanString(adBody.brand,80);
     if(!adTitle||!adBrand){ctx.sendError(res,400,"Campaign title and advertiser name are required.");return true;}
-    var mediaUrl=safeCampaignUrl(adBody.mediaUrl),destinationUrl=safeCampaignUrl(adBody.destinationUrl);
-    if(adBody.mediaUrl&&!mediaUrl){ctx.sendError(res,400,"Media URL must use HTTPS or a same-site path.");return true;}
+    var uploadedMediaId=ctx.cleanString(adBody.mediaId,160),uploadedMedia=uploadedMediaId?(db.rzV2.media||[]).find(function(item){return item.id===uploadedMediaId&&item.ownerId===user.id;}):null;
+    if(uploadedMediaId&&!uploadedMedia){ctx.sendError(res,403,"This uploaded campaign media does not belong to your account.");return true;}
+    var mediaUrl="",mediaType=String(adBody.mediaType||"image").toLowerCase()==="video"?"video":"image";
+    if(uploadedMedia){
+      var uploadedMime=String(uploadedMedia.mimeType||"").toLowerCase();
+      var actualMediaType=uploadedMime.indexOf("video/")===0?"video":uploadedMime.indexOf("image/")===0?"image":"";
+      if(!actualMediaType){ctx.sendError(res,415,"Campaign media must be an image or video.");return true;}
+      if(adBody.mediaType&&String(adBody.mediaType).toLowerCase()!==actualMediaType){ctx.sendError(res,400,"Campaign media type does not match the uploaded file.");return true;}
+      mediaType=actualMediaType;mediaUrl=safeCampaignUrl(uploadedMedia.url);
+      if(!mediaUrl){ctx.sendError(res,400,"The uploaded campaign media URL is invalid.");return true;}
+    }else{
+      mediaUrl=safeCampaignUrl(adBody.mediaUrl);
+      if(adBody.mediaUrl&&!mediaUrl){ctx.sendError(res,400,"Media URL must use HTTPS or a same-site path.");return true;}
+    }
+    var destinationUrl=safeCampaignUrl(adBody.destinationUrl);
     if(!destinationUrl){ctx.sendError(res,400,"Destination URL must use HTTPS or a same-site path.");return true;}
-    var mediaType=String(adBody.mediaType||"image").toLowerCase()==="video"?"video":"image";
     var placement=String(adBody.placement||"feed_banner").toLowerCase();
     if(!["feed_banner","feed_video","creator_card"].includes(placement)){ctx.sendError(res,400,"Choose a supported ad placement.");return true;}
+    if(mediaUrl&&((placement==="feed_video")!==(mediaType==="video"))){ctx.sendError(res,400,"Use a video file for Feed video and an image file for Feed banner or Creator card.");return true;}
     var ad={
       id:ctx.uid("ad_"),title:adTitle,brand:adBrand,advertiserName:adBrand,
       description:ctx.cleanString(adBody.description,500),
-      placement:placement,mediaUrl:mediaUrl,
+      placement:placement,mediaId:uploadedMedia&&uploadedMedia.id||"",mediaType:mediaType,mediaUrl:mediaUrl,
       imageUrl:mediaType==="image"?mediaUrl:"",
       videoUrl:mediaType==="video"?mediaUrl:"",
       destinationUrl:destinationUrl,
@@ -185,10 +199,10 @@ async function handleRizoraV2(ctx){
 
   var moderationRoute=path.match(/^\/api\/v2\/admin\/users\/([^/]+)\/status$/);
   if(method==="POST"&&moderationRoute){
-    if(!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super Admin access is required.");return true;}
+    if(!isProductOperator){ctx.sendError(res,403,"Product operations access is required.");return true;}
     var targetId=decodeURIComponent(moderationRoute[1]),target=db.users.find(function(item){return item.id===targetId;});
     if(!target){ctx.sendError(res,404,"Creator account was not found.");return true;}
-    if(target.id===user.id||String(target.role||"")==="super_admin"||ctx.isSuperAdmin(target)){ctx.sendError(res,403,"A protected Super Admin account cannot be moderated here.");return true;}
+    if(target.id===user.id||String(target.role||"")==="super_admin"||ctx.isSuperAdmin(target)||(!ctx.isSuperAdmin(user)&&String(target.role||"")==="admin")){ctx.sendError(res,403,"This protected administrator account cannot be moderated here.");return true;}
     var moderationBody=await body(req),action=String(moderationBody.action||"").toLowerCase();
     var reason=ctx.cleanString(moderationBody.reason,300);
     if(!["warn","suspend","ban","activate"].includes(action)){ctx.sendError(res,400,"Choose warn, suspend, ban or activate.");return true;}
@@ -233,7 +247,7 @@ async function handleRizoraV2(ctx){
   }
 
   if(method==="POST"&&path==="/api/v2/admin/updates"){
-    if(!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super admin access required.");return true;}
+    if(!isProductOperator){ctx.sendError(res,403,"Product operations access is required.");return true;}
     var updateBody=await body(req),title=ctx.cleanString(updateBody.title,140),message=ctx.cleanString(updateBody.message,3000),mediaId=ctx.cleanString(updateBody.mediaId,160),media=mediaId?(db.rzV2.media||[]).find(function(item){return item.id===mediaId&&item.ownerId===user.id;}):null;
     if(mediaId&&!media){ctx.sendError(res,403,"This uploaded media does not belong to your account.");return true;}
     if(media&&!/^(image|video)\//i.test(String(media.mimeType||""))){ctx.sendError(res,415,"Updates support image and video attachments.");return true;}
@@ -367,7 +381,7 @@ async function handleRizoraV2(ctx){
     if(!active(user)){ctx.sendError(res,403,"Your account is restricted from deleting posts.");return true;}
     var deletePostId=decodeURIComponent(editPostRoute[1]),deleteTarget=db.rzV2.posts.find(function(item){return item.id===deletePostId&&item.deleted!==true;});
     if(!deleteTarget){ctx.sendError(res,404,"Post not found.");return true;}
-    if(deleteTarget.userId!==user.id&&!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"You can only delete your own posts.");return true;}
+    if(deleteTarget.userId!==user.id&&!isProductOperator){ctx.sendError(res,403,"You can only delete your own posts.");return true;}
     (deleteTarget.hashtags||tags(deleteTarget.text||"")).forEach(function(tag){var normalized=String(tag).toLowerCase(),count=Number(db.rzV2.hashtags[normalized]||0)-1;if(count>0)db.rzV2.hashtags[normalized]=count;else delete db.rzV2.hashtags[normalized];});
     deleteTarget.deleted=true;deleteTarget.deletedAt=new Date().toISOString();deleteTarget.deletedBy=user.id;
     ["likes","comments","reposts","saves","pollVotes"].forEach(function(key){if(Array.isArray(db.rzV2[key]))db.rzV2[key]=db.rzV2[key].filter(function(item){return item.postId!==deletePostId;});});

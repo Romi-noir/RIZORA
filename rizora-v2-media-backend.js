@@ -180,6 +180,7 @@ function mediaIsAccessible(db, user, record){
     }catch(_){return "";}
   };
   const sameMedia=function(value){return String(value||"")===url||mediaKey(value)===record.id;};
+  if((db.rzV2.ads||[]).some(function(ad){return ad.active===true&&ad.createdBy===record.ownerId&&[ad.mediaUrl,ad.imageUrl,ad.videoUrl].filter(Boolean).some(sameMedia);} ))return true;
   const users=db.users||[];
   const activeUserId=function(id){const u=users.find(function(x){return x.id===id;});return !!u&&u.status==="active";};
   const messages=db.rzV2.messages||[];
@@ -226,7 +227,7 @@ function mediaIsPublic(db, record){
     }catch(_){return "";}
   };
   const sameMedia=function(value){return String(value||"")===url||mediaKey(value)===record.id;};
-  return (db.musicCatalog||[]).some(function(item){
+  return (db.rzV2&&db.rzV2.ads||[]).some(function(ad){return ad.active===true&&ad.createdBy===record.ownerId&&[ad.mediaUrl,ad.imageUrl,ad.videoUrl].filter(Boolean).some(sameMedia);}) || (db.musicCatalog||[]).some(function(item){
     if(item.visibility === "private")return false;
     return [item.artwork,item.audioUrl,item.videoUrl,item.visualUrl].filter(Boolean).some(sameMedia);
   }) || (db.rzV2.posts||[]).some(function(post){

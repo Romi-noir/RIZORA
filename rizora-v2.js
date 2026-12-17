@@ -702,8 +702,6 @@ function shell(){
   var desktopItems=[
     {id:"home",label:"Home",icon:"home",group:"WORKSPACE"},
     {id:"studio",label:"Music Studio",icon:"studio",group:"WORKSPACE"},
-    {id:"distribution",label:"Distribution",icon:"lock",group:"WORKSPACE",locked:true},
-    {id:"new-features",label:"New Features",icon:"lock",group:"WORKSPACE",locked:true},
     {id:"discover",label:"Discover",icon:"discover",group:"WORKSPACE"},
     {id:"live",label:"Live",icon:"live",group:"COMMUNITY"},
     {id:"notifications",label:"Notifications",icon:"notifications",group:"COMMUNITY"},
@@ -712,6 +710,9 @@ function shell(){
     {id:"ai",label:"NOIR ®",icon:"ai",group:"CREATOR TOOLS"},
     {id:"profile",label:"Profile",icon:"profile",group:"ACCOUNT"}
   ];
+  if(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.restrictedAdmin===true){
+    desktopItems.push({id:"admin",label:"Product Ops",icon:"grow",group:"MANAGEMENT"});
+  }
   var side="",activeGroup="";
   desktopItems.forEach(function(item){
     if(item.group!==activeGroup){activeGroup=item.group;side+='<div class="rz-xnav-heading">'+activeGroup+'</div>';}
@@ -728,13 +729,14 @@ function shell(){
     {id:"messages",label:"Inbox",icon:"messages"},
     {id:"profile",label:"Profile",icon:"profile"}
   ];
+
   var unreadCount=Number(state.unreadNotificationCount||0);
   var unreadBadge=unreadCount>0?'<span class="rz-notification-count" aria-label="'+unreadCount+' unread notifications">'+(unreadCount>99?'99+':unreadCount)+'</span>':'';
   document.body.innerHTML=
     '<div class="rz-top"><div class="rz-shell rz-top-inner">'+
       '<button class="rz-btn rz-brand rz-top-brand" id="brand"><img src="/rizora-mark.webp" alt="RIZORA"><span>RIZORA</span><small>CREATOR OS</small></button>'+
       '<div class="rz-top-search"><input id="rzGlobalSearch" class="rz-input" placeholder="Search creators, posts, hashtags" aria-label="Search RIZORA"><button id="rzGlobalSearchBtn" class="rz-btn">Search</button></div>'+
-      '<div class="rz-actions"><button class="rz-btn rz-top-ai" id="rzTopAi">NOIR ®</button><button class="rz-notification-trigger" id="rzTopNotifications" type="button" aria-label="Notifications'+(unreadCount?' ('+unreadCount+' unread)':'')+'">'+navIcon('notifications')+unreadBadge+'</button><button class="rz-btn" id="refresh">Refresh</button><button class="rz-top-avatar" id="rzTopProfile">'+avatar(state.user)+'</button></div>'+
+      '<div class="rz-actions"><button class="rz-btn rz-top-ai" id="rzTopAi">NOIR ®</button>'+(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.role==="admin"&&state.user.restrictedAdmin===true?'<button class="rz-btn rz-top-ops" id="rzTopOps">Ops</button>':'')+'<button class="rz-notification-trigger" id="rzTopNotifications" type="button" aria-label="Notifications'+(unreadCount?' ('+unreadCount+' unread)':'')+'">'+navIcon('notifications')+unreadBadge+'</button><button class="rz-btn" id="refresh">Refresh</button><button class="rz-top-avatar" id="rzTopProfile">'+avatar(state.user)+'</button></div>'+
     '</div></div>'+
     '<main class="rz-shell rz-social-main">'+
       '<aside class="rz-sidebar rz-x-sidebar">'+
@@ -757,6 +759,7 @@ function shell(){
   $("refresh").onclick=load;
   $("brand").onclick=function(){state.view="home";shell();load();};
   $("rzTopAi").onclick=function(){state.view="ai";shell();load();};
+  var topOps=$("rzTopOps");if(topOps)topOps.onclick=function(){state.view="admin";shell();load();};
   $("rzTopNotifications").onclick=function(){state.view="notifications";shell();load();};
   $("rzCreatePost").onclick=function(){state.composerPeopleTags=[];state.pendingPeopleTag=null;state.view="create";shell();load();};
   $("rzTopProfile").onclick=function(){state.view="profile";shell();load();};
@@ -794,8 +797,8 @@ function creatorCommandCenter(){
   var next=openTasks[0];
   var firstName=String((state.user&&state.user.displayName)||state.user&&state.user.username||'Creator').split(/\s+/)[0];
   var feedCount=Number((state.feed||[]).length);
-  var owner=!!(state.user&&(state.user.ownerAccount===true||state.user.role==='super_admin'));
-  var ownerCard=owner?'<article class="rz-command-card rz-command-owner"><div class="rz-command-icon">◆</div><div class="rz-kicker">OWNER WORKSPACE</div><h3>Platform command</h3><p>Premium+ creator tools, moderation, support and live platform controls.</p><div class="rz-command-actions"><button class="rz-btn primary" data-go="admin">Open command center</button></div></article>':'';
+  var owner=!!(state.user&&(state.user.ownerAccount===true||state.user.role==='super_admin')),productOperator=owner||!!(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.role==="admin"&&state.user.restrictedAdmin===true);
+  var ownerCard=productOperator?'<article class="rz-command-card rz-command-owner"><div class="rz-command-icon">◆</div><div class="rz-kicker">PRODUCT OPERATIONS</div><h3>Creator and platform operations</h3><p>Manage creator support, reports, verification, campaigns, growth missions and connected-service health.</p><div class="rz-command-actions"><button class="rz-btn primary" data-go="admin">Open product operations</button><a class="rz-btn" href="/favour-studio">Open design workspace</a></div></article>':'';
   return '<div class="rz-command-center">'+
     '<section class="rz-command-hero"><div><div class="rz-kicker">RIZORA MUSIC CREATOR OS '+(owner?'<span class="rz-owner-chip">PREMIUM+ · OWNER</span>':'')+'</div><h2>Good to see you, '+esc(firstName)+'.</h2><p>Make the track, shape the content, release through RIZORA, then grow the audience around your work.</p><div class="rz-command-actions"><button class="rz-btn primary" data-open-music="1">Open Music Studio</button><button class="rz-btn" data-go="ai">Ask NOIR ®</button><button class="rz-btn" data-go="create">Create a post</button></div></div><div class="rz-command-score"><b>'+Number(state.points||0)+'</b><span>creator points</span><div class="rz-command-progress"><i style="width:'+Math.min(100,Math.max(8,Number(state.points||0)%101))+'%"></i></div></div></section>'+
     '<section class="rz-command-grid">'+
@@ -1253,8 +1256,9 @@ function officialView(){
   return card("OFFICIAL","<h2>Verified RIZORA identities</h2><p class='rz-muted'>Official platform and verified creator profiles.</p><div class='rz-feed'>"+rows+"</div>");
 }
 function adminView(){
-  if(!state.user||state.user.role!=="super_admin"){
-    return card("ACCESS","<h2>Super Admin</h2><p class='rz-muted'>This area is reserved for authorised RIZORA owners.</p>");
+  var productOperator=!!(state.user&&(state.user.role==="super_admin"||(String(state.user.username||"").toLowerCase()==="favour"&&state.user.role==="admin"&&state.user.restrictedAdmin===true)));
+  if(!productOperator){
+    return card("ACCESS","<h2>Product operations</h2><p class='rz-muted'>This workspace is available to authorised RIZORA administrators.</p>");
   }
   setTimeout(function(){
     if(window.RizoraOwnerCommandCenter&&typeof window.RizoraOwnerCommandCenter.mount==="function"){
@@ -1601,7 +1605,7 @@ function wire(){
 function renderView(){view();wire();}
 async function load(){
   if(state.view!=="messages"&&window.RizoraPresence)window.RizoraPresence.stopChatSync();
-  try{if(!state.user){var me=await api("/api/auth/me");state.user=me.user;}var x=await api("/api/v2/me");state.user=x.user;if(String(state.user.username||"").trim().toLowerCase()==="favour"&&!/^\/favour-studio(?:\.html)?\/?$/i.test(location.pathname||"")){location.replace("/favour-studio");return true;}state.profile=x.profile;window.RIZORA_CURRENT_USER=state.user;state.points=Number(x.user.points||0);if(window.RizoraPresence)window.RizoraPresence.startHeartbeat();}catch(e){if(e&&e.status===401){state.user=null;window.RIZORA_CURRENT_USER=null;auth();}else{toast("RIZORA is reconnecting. Your session is still protected.");}return false;}
+  try{if(!state.user){var me=await api("/api/auth/me");state.user=me.user;}var x=await api("/api/v2/me");state.user=x.user;if(!state.initialRouteConsumed){state.initialRouteConsumed=true;var requestedView="";try{requestedView=new URLSearchParams(location.search||"").get("open")||"";}catch(_){}var allowedViews=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];if(allowedViews.indexOf(requestedView)>=0)state.view=requestedView;}state.profile=x.profile;window.RIZORA_CURRENT_USER=state.user;state.points=Number(x.user.points||0);if(window.RizoraPresence)window.RizoraPresence.startHeartbeat();}catch(e){if(e&&e.status===401){state.user=null;window.RIZORA_CURRENT_USER=null;auth();}else{toast("RIZORA is reconnecting. Your session is still protected.");}return false;}
   try{if(state.view==="home"||state.view==="admin"){var updateResponse=await api("/api/v2/updates");state.updates=updateResponse.updates||[];}}catch(e){state.updates=[];}
   try{if(state.view==="home"){var ob=await api("/api/v2/onboarding");state.onboarding=Array.isArray(ob.tasks)?ob.tasks:[];}}catch(e){state.onboarding=[];}
   try{if(state.view==="home"){var f=await api("/api/v2/feed?tab="+state.feedTab+"&limit=20");state.feed=f.posts||[];}}catch(e){}
@@ -1659,29 +1663,28 @@ boot();
 async function boot(){
   if(navigator.serviceWorker)navigator.serviceWorker.register("/service-worker.js").catch(function(){});
   var routePath=String(location.pathname||"/").replace(new RegExp("/+$"),"").toLowerCase();
-  var openMessages=new URLSearchParams(location.search||"").get("open")==="messages";
+  var requestedView="";
+  try{requestedView=new URLSearchParams(location.search||"").get("open")||"";}catch(_){}
+  var allowedViews=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];
+  var hasPrivateEntry=allowedViews.indexOf(requestedView)>=0;
   if(routePath==="/signup"){state.authMode="signup";auth();return;}
   if(routePath==="/login"){state.authMode="login";auth();return;}
-  // Public entry point: every visitor sees the landing page first.
-  // Existing sessions are not silently restored into the private app from the homepage.
-  if(routePath==="/"||routePath==="/index.html"){
-    landing();
-    return;
-  }
-  // Render the public landing screen immediately. The backend auth check must not block
-  // the first paint because the Render service may cold-start for several seconds.
+  // Public homepage stays public unless an authenticated app route was explicitly requested.
+  if((routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry){landing();return;}
+  // Keep the landing screen visible while restoring an explicitly requested app view.
   landing();
   try{
     var m=await api("/api/auth/me");
     if(m&&m.user){
       state.user=m.user;
-      if(openMessages)state.view="messages";
+      if(hasPrivateEntry)state.view=requestedView;
       await load();
-    }else if(openMessages){
-      location.replace("/login");
+    }else if(hasPrivateEntry){
+      location.replace("/login?next="+encodeURIComponent("/?open="+requestedView));
     }
   }catch(e){
-    // Logged-out visitors stay on the public landing screen.
+    if(hasPrivateEntry){location.replace("/login?next="+encodeURIComponent("/?open="+requestedView));}
+    // Logged-out public visitors stay on the landing screen.
   }
 }
 setInterval(function(){refreshUnreadNotifications();},15000);

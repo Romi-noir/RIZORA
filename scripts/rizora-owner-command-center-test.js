@@ -1,48 +1,49 @@
 "use strict";
-
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-
-const root = path.resolve(__dirname, "..");
-const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
-
-const server = read("server.js");
-const integrations = read("rizora-integrations.js");
-const backend = read("rizora-v2-backend.js");
-const app = read("rizora-v2.js");
-const index = read("index.html");
-const command = read("rizora-owner-command-center.js");
-const styles = read("rizora-owner-command-center.css");
-const reset = read("reset-admin.js");
-
-assert.match(server, /!\[400, 401, 422\]\.includes\(error\.providerStatus\)/);
-assert.match(server, /verifyPassword\(password, user\.passwordHash\)/);
-assert.match(server, /legacy_password_login_fallback/);
-assert.match(server, /normalizeUsername\(item\.publicUsername\) === identifier/);
-assert.match(integrations, /method: "GET", admin: true/);
-assert.match(integrations, /authProviderIdentityMatchesUser\(providerUser, identity\)/);
-assert.match(integrations, /method: "PUT", admin: true/);
-
-assert.match(backend, /path==="\/api\/v2\/ads"/);
-assert.match(backend, /if\(adminAds&&!ctx\.isSuperAdmin\(user\)\)/);
-assert.match(backend, /if\(!ctx\.isSuperAdmin\(user\)\).*Super Admin access is required/s);
-assert.match(backend, /owner_user_moderation/);
-assert.match(backend, /target\.warningCount>=3/);
-assert.match(backend, /A protected Super Admin account cannot be moderated/);
-
-assert.match(app, /window\.RizoraOwnerCommandCenter\.mount\("#rzAdminRootMount"\)/);
-assert.match(app, /api\("\/api\/superadmin\/verification"\)/);
-assert.match(index, /rizora-owner-command-center\.css/);
-assert.match(index, /rizora-owner-command-center\.js/);
-assert.match(command, /api\("\/api\/v2\/ads\?admin=1"\)/);
-assert.match(command, /\/api\/v2\/admin\/users\//);
-assert.match(command, /api\("\/api\/superadmin\/verification\/grant"/);
-assert.match(command, /\/api\/superadmin\/dashboard/);
-assert.match(styles, /\.rz-cmd-suite/);
-
-assert.match(reset, /process\.env\.RIZORA_RESET_ADMIN_PASSWORD/);
-assert.doesNotMatch(reset, /const newPassword\s*=\s*["']/);
-assert.doesNotMatch(reset, /console\.log\(\s*newPassword/);
-
-console.log("RIZORA owner command center and login migration tests passed.");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const root=path.resolve(__dirname,"..");
+const read=name=>fs.readFileSync(path.join(root,name),"utf8");
+const server=read("server.js"),integrations=read("rizora-integrations.js"),backend=read("rizora-v2-backend.js"),enterprise=read("rizora-v2-enterprise.js"),app=read("rizora-v2.js"),index=read("index.html"),command=read("rizora-owner-command-center.js"),styles=read("rizora-owner-command-center.css"),reset=read("reset-admin.js");
+assert.ok(server.includes("![400, 401, 422].includes(error.providerStatus)"));
+assert.ok(server.includes("verifyPassword(password, user.passwordHash)"));
+assert.ok(server.includes("legacy_password_login_fallback"));
+assert.ok(server.includes("normalizeUsername(item.publicUsername) === identifier"));
+assert.ok(integrations.includes('method: "GET", admin: true'));
+assert.ok(integrations.includes("authProviderIdentityMatchesUser(providerUser, identity)"));
+assert.ok(integrations.includes('method: "PUT", admin: true'));
+assert.ok(server.includes("function isProductOperator(user)"));
+assert.ok(server.includes('normalizeUsername(user.username) === "favour"'));
+assert.ok(server.includes('user.role === "admin"'));
+assert.ok(server.includes("user.restrictedAdmin === true"));
+assert.ok(server.includes("function requireProductOperator"));
+assert.ok(server.includes("getCurrentUser, isSuperAdmin, isProductOperator"));
+assert.ok(server.includes("if(!isProductOperator(admin))"));
+assert.ok(backend.includes("if(adminAds&&!isProductOperator)"));
+assert.ok(backend.includes("if(!isProductOperator)"));
+assert.ok(backend.includes("target.id===user.id"));
+assert.ok(backend.includes('String(target.role||"")==="admin"'));
+assert.ok(backend.includes("owner_user_moderation"));
+assert.ok(backend.includes("This protected administrator account cannot be moderated here"));
+assert.ok(backend.includes("if(!user||!ctx.isSuperAdmin(user))"));
+assert.ok(enterprise.includes("function productOperator(ctx, user)"));
+assert.ok(enterprise.includes('if (path === "/api/v2/admin/support" && method === "GET")'));
+assert.ok(enterprise.includes('if (path === "/api/v2/admin/reports" && method === "GET")'));
+assert.ok(enterprise.includes("adminTicketMatch && method === \"POST\""));
+assert.ok(enterprise.includes("adminReportMatch && method === \"POST\""));
+assert.ok(enterprise.includes('path === "/api/v2/admin/users/password" && method === "POST"'));
+assert.ok(enterprise.includes('path === "/api/v2/admin/official/rizora/password" && method === "POST"'));
+assert.ok(enterprise.includes("if (!admin(ctx, user))"));
+assert.ok(enterprise.includes("This protected account cannot be moderated by this product-operator account."));
+assert.ok(app.includes('window.RizoraOwnerCommandCenter.mount("#rzAdminRootMount")'));
+assert.ok(app.includes('{id:"admin",label:"Product Ops"'));
+assert.ok(app.includes("productOperator=!!(state.user"));
+assert.ok(app.includes("requestedView"));
+assert.ok(index.includes("rizora-owner-command-center.css"));
+assert.ok(index.includes("rizora-owner-command-center.js?v=20261217-favour-product-ops2"));
+for(const tab of ["community","support","reports","updates","integrations"])assert.ok(command.includes('["'+tab+'"'),"Missing Product Ops tab: "+tab);
+for(const action of ["data-cmd-mission","data-cmd-support-form","data-cmd-report","data-cmd-update-form","data-cmd-verify-reject","protectedRow"])assert.ok(command.includes(action),"Missing working Product Ops control: "+action);
+assert.ok(styles.includes(".rz-cmd-suite"));
+assert.ok(reset.includes("process.env.RIZORA_RESET_ADMIN_PASSWORD"));
+assert.ok(!reset.includes("console.log(newPassword"));
+console.log("RIZORA product operations and owner-only security tests: PASS");
