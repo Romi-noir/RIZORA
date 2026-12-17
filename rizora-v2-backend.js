@@ -139,7 +139,7 @@ function active(user){return !!user&&user.status==="active"&&user.postingRestric
 
 async function handleRizoraV2(ctx){
   ensure(ctx.db);
-  var db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req),url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();
+  var db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req),url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();\n  var isProductOperator=typeof ctx.isProductOperator==="function"&&ctx.isProductOperator(user);
 
   function safeCampaignUrl(value) {
     var raw=String(value||"").trim();
@@ -151,7 +151,7 @@ async function handleRizoraV2(ctx){
 
   if(method==="GET"&&path==="/api/v2/ads"){
     var adminAds=url.searchParams.get("admin")==="1";
-    if(adminAds&&!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super Admin access is required.");return true;}
+    if(adminAds&&!isProductOperator){ctx.sendError(res,403,"Super Admin access is required.");return true;}
     var ads=(db.rzV2.ads||[]).filter(function(ad){return adminAds||ad.active===true;}).slice().sort(function(a,b){return Date.parse(b.createdAt||"")-Date.parse(a.createdAt||"");}).slice(0,200);
     ctx.sendJSON(res,200,{success:true,ads:ads});
     return true;
@@ -188,7 +188,7 @@ async function handleRizoraV2(ctx){
     if(!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"Super Admin access is required.");return true;}
     var targetId=decodeURIComponent(moderationRoute[1]),target=db.users.find(function(item){return item.id===targetId;});
     if(!target){ctx.sendError(res,404,"Creator account was not found.");return true;}
-    if(target.id===user.id||String(target.role||"")==="super_admin"||ctx.isSuperAdmin(target)){ctx.sendError(res,403,"A protected Super Admin account cannot be moderated here.");return true;}
+    if(target.id===user.id||String(target.role||"")==="super_admin"||ctx.isSuperAdmin(target)||(!ctx.isSuperAdmin(user)&&String(target.role||"")==="admin")){ctx.sendError(res,403,"This protected administrator account cannot be moderated here.");return true;}
     var moderationBody=await body(req),action=String(moderationBody.action||"").toLowerCase();
     var reason=ctx.cleanString(moderationBody.reason,300);
     if(!["warn","suspend","ban","activate"].includes(action)){ctx.sendError(res,400,"Choose warn, suspend, ban or activate.");return true;}
@@ -367,7 +367,7 @@ async function handleRizoraV2(ctx){
     if(!active(user)){ctx.sendError(res,403,"Your account is restricted from deleting posts.");return true;}
     var deletePostId=decodeURIComponent(editPostRoute[1]),deleteTarget=db.rzV2.posts.find(function(item){return item.id===deletePostId&&item.deleted!==true;});
     if(!deleteTarget){ctx.sendError(res,404,"Post not found.");return true;}
-    if(deleteTarget.userId!==user.id&&!ctx.isSuperAdmin(user)){ctx.sendError(res,403,"You can only delete your own posts.");return true;}
+    if(deleteTarget.userId!==user.id&&!isProductOperator){ctx.sendError(res,403,"You can only delete your own posts.");return true;}
     (deleteTarget.hashtags||tags(deleteTarget.text||"")).forEach(function(tag){var normalized=String(tag).toLowerCase(),count=Number(db.rzV2.hashtags[normalized]||0)-1;if(count>0)db.rzV2.hashtags[normalized]=count;else delete db.rzV2.hashtags[normalized];});
     deleteTarget.deleted=true;deleteTarget.deletedAt=new Date().toISOString();deleteTarget.deletedBy=user.id;
     ["likes","comments","reposts","saves","pollVotes"].forEach(function(key){if(Array.isArray(db.rzV2[key]))db.rzV2[key]=db.rzV2[key].filter(function(item){return item.postId!==deletePostId;});});
