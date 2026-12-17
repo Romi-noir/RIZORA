@@ -27,7 +27,8 @@ assert.ok(server.includes("verifyRizoraLocalEmailOtp")&&server.includes("sendRiz
 assert.ok(server.includes("crypto.timingSafeEqual"),"email OTP verification compares hashes safely");
 assert.ok(server.includes('identifier === "romi.noir"'),"owner bootstrap recognizes the public founder username alias");
 assert.ok(core.includes('document.body.classList.add("rz-app-open")'),"authenticated app sets the fixed app viewport class");
-assert.ok(/if\(routePath===\"\/\"\|\|routePath===\"\/index\.html\"\)\{\s*landing\(\);\s*return;\s*\}/.test(core),"homepage always renders public landing first");
+assert.ok(core.includes('if(routePath==="/"||routePath==="/index.html"){')&&core.includes('landing();\n    return;'),"homepage always renders public landing first");
+assert.ok(!core.includes("rootSession=await api("),"homepage does not silently restore an app session");
 assert.ok(!core.includes("rootSession=await api(\"/api/auth/me\")"),"homepage does not silently restore an app session");
 assert.ok(core.includes('location.replace("/favour-studio")'),"Favour is routed to her dedicated workspace after sign-in");
 assert.ok(server.includes('pathname === "/api/favour/studio"')&&server.includes('normalizeUsername(studioUser.username) === "favour"'),"Favour API is user-restricted");
