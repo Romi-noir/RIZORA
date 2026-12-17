@@ -233,7 +233,7 @@ async function handleRizoraCommunityHQ(ctx){
     if(body.gcInviteUrl&&!gc){ctx.sendError(res,400,"The GC invite must be a secure HTTPS link.");return true;}
     if(body.whatsappInviteUrl&&(!wa||new URL(wa).hostname.toLowerCase()!=="chat.whatsapp.com")){ctx.sendError(res,400,"Use the official WhatsApp group invite URL.");return true;}
     const rules=String(body.rules||"").split(/\r?\n/).map(x=>ctx.cleanString(x,180)).filter(Boolean).slice(0,10);
-    h.settings={gcPlatform:platform,gcName:ctx.cleanString(body.gcName,80)||"RIZORA Community",gcInviteUrl:gc,whatsappInviteUrl:wa,welcomeMessage:ctx.cleanString(body.welcomeMessage,500)||"Create, learn, collaborate and grow together.",rules,updatedAt:now,updatedBy:user.id};
+    h.settings={gcPlatform:platform,gcName:ctx.cleanString(body.gcName,80)||"RIZORA Community",gcInviteUrl:gc,whatsappInviteUrl:wa,welcomeMessage:ctx.cleanString(body.welcomeMessage,500)||"Create, learn, collaborate and grow together.",rules,spotlightCost:Number(h.settings.spotlightCost||0),spotlightEnabled:h.settings.spotlightEnabled===true,spotlightDurationDays:7,updatedAt:now,updatedBy:user.id};
     ctx.saveDB(db);ctx.audit(db,"community_hq_settings_updated",user,{gcPlatform:platform,gcConfigured:!!gc,whatsappConfigured:!!wa});
     ctx.sendJSON(res,200,{success:true,settings:h.settings});return true;
   }
