@@ -21,6 +21,9 @@ assert.ok(vercel.rewrites.some(x=>x.source==="/favour-studio/"&&x.destination===
 assert.ok(app.includes('function appAccess()'),"Favour must have a real app access directory.");
 assert.ok(app.includes('var href="/favour-app?view="+encodeURIComponent(item[1])'),"App links must enter the authenticated app shell.");
 assert.ok(app.includes('function profileLab()'),"Favour must have profile design tools.");
+assert.ok(app.includes('"avatar-"+(d.avatarShape||"circle")'),"Avatar shape must alter the profile preview.");
+assert.ok(app.includes('"banner-"+(d.bannerStyle||"gradient")'),"Banner style must alter the profile preview.");
+assert.ok(app.includes('"bio-"+(d.bioStyle||"standard")'),"Bio treatment must alter the profile preview.");
 assert.ok(app.includes('data-profile-task='),"A profile design must have an implementation handoff action.");
 for(const action of ["profile_design_create","profile_design_task"])assert.ok(server.includes(action),"Server must support "+action+".");
 assert.match(core,/FAVOUR_APP_VIEWS=/);
