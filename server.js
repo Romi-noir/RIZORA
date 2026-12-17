@@ -869,7 +869,7 @@ function syncSupabaseIdentity(db, providerUser, body, intent) {
       lastLoginAt: null
     };
     db.users.push(user);
-    applyReferral(db, user, cleanString(body.referralCode || metadata.referral_code || "", 100));
+    applyReferral(db, user, cleanString(body.referralCode || metadata.referral_code || "", 100), cleanString(body.referralSource || body.source || "",40));
     db.notifications ||= [];
     db.notifications.unshift({
       id: uid("notif_"),
@@ -2418,92 +2418,50 @@ function validURL(value) {
 // REFERRALS
 // ============================================================
 
-function applyReferral(
-  db,
-  newUser,
-  referralCode
-) {
+function applyReferral(db,newUser,referralCode,sourceLabel){
   db.referrals ||= [];
-
-  const existingReferral = db.referrals.find(
-    referral => referral.referredUserId === newUser.id
-  );
-
-  if (existingReferral) {
-    newUser.referredBy ||= existingReferral.referrerId;
-    return existingReferral;
-  }
-
-  if (newUser.referredBy) {
-    return null;
-  }
-
-  const code =
-    cleanString(
-      referralCode,
-      100
-    );
-
-  if (!code) {
-    return null;
-  }
-
-  const inviter =
-    db.users.find(
-      (user) =>
-        user.referralCode &&
-        user.referralCode.toLowerCase() ===
-          code.toLowerCase()
-    );
-
-  if (!inviter) {
-    return null;
-  }
-
-  if (inviter.id === newUser.id) {
-    return null;
-  }
-
-  newUser.referredBy =
-    inviter.id;
-
-  inviter.referralCount =
-    Number(
-      inviter.referralCount || 0
-    ) + 1;
-
-  inviter.points =
-    Number(
-      inviter.points || 0
-    ) + REFERRAL_SIGNUP_REWARD;
-
-  newUser.points =
-    Number(
-      newUser.points || 0
-    ) + REFERRAL_MILESTONE_REWARD;
-
-  const referral = {
-    id: uid("ref_"),
-    referrerId: inviter.id,
-    referredUserId: newUser.id,
-    code: inviter.referralCode,
-    reward: REFERRAL_SIGNUP_REWARD,
-    createdAt:
-      new Date().toISOString(),
-    status: "completed"
+  const existingReferral=db.referrals.find(referral=>referral.referredUserId===newUser.id);
+  if(existingReferral){newUser.referredBy ||= existingReferral.referrerId;return existingReferral;}
+  if(newUser.referredBy)return null;
+  const code=cleanString(referralCode,100);
+  if(!code)return null;
+  const inviter=db.users.find(user=>user.referralCode&&user.referralCode.toLowerCase()===code.toLowerCase());
+  if(!inviter||inviter.id===newUser.id)return null;
+  newUser.referredBy=inviter.id;
+  const referral={
+    id:uid("ref_"),referrerId:inviter.id,referredUserId:newUser.id,code:inviter.referralCode,
+    reward:0,pendingReward:REFERRAL_SIGNUP_REWARD,memberReward:REFERRAL_MILESTONE_REWARD,
+    source:cleanString(sourceLabel,40)||"direct",createdAt:new Date().toISOString(),
+    activatedAt:null,activationType:"",status:"pending_activation"
   };
-
-  db.referrals.push(
-    referral
-  );
-
+  db.referrals.push(referral);
   return referral;
 }
 
-
-// ============================================================
-// GENERATORS
-// ============================================================
+function activateReferralIfEligible(db,referredUser,activationType){
+  if(!db||!referredUser||referredUser.status!=="active")return null;
+  db.referrals ||= [];
+  const referral=db.referrals.find(item=>item.referredUserId===referredUser.id&&item.status==="pending_activation");
+  if(!referral)return null;
+  const inviter=(db.users||[]).find(item=>item.id===referral.referrerId);
+  if(!inviter||inviter.id===referredUser.id||inviter.status!=="active")return null;
+  const inviterReward=Math.max(0,Math.floor(Number(referral.pendingReward||REFERRAL_SIGNUP_REWARD)));
+  const memberReward=Math.max(0,Math.floor(Number(referral.memberReward||REFERRAL_MILESTONE_REWARD)));
+  const now=new Date().toISOString();
+  referral.status="completed";referral.reward=inviterReward;referral.memberReward=memberReward;
+  referral.activatedAt=now;referral.activationType=cleanString(activationType,50)||"verified_app_action";
+  referral.pendingReward=0;
+  inviter.referralCount=Number(inviter.referralCount||0)+1;
+  inviter.points=Number(inviter.points||0)+inviterReward;
+  referredUser.points=Number(referredUser.points||0)+memberReward;
+  addLedger(db,inviter.id,"referral_reward",inviterReward,{referralId:referral.id,referredUserId:referredUser.id,activationType:referral.activationType});
+  addLedger(db,referredUser.id,"referral_welcome_reward",memberReward,{referralId:referral.id,referrerId:inviter.id,activationType:referral.activationType});
+  db.notifications ||= [];
+  db.notifications.unshift({id:uid("notif_"),userId:inviter.id,title:"Your referral is active",message:"A creator you invited completed their first verified RIZORA action. "+inviterReward+" points were added to your balance.",type:"activity",read:false,createdAt:now});
+  db.notifications.unshift({id:uid("notif_"),userId:referredUser.id,title:"Welcome reward unlocked",message:"Your first verified RIZORA action unlocked "+memberReward+" welcome points.",type:"activity",read:false,createdAt:now});
+  saveDB(db);
+  return referral;
+}
 
 const HOOKS = [
   "POV: you finally stopped overthinking and posted it.",
@@ -4718,7 +4676,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, i
               official: false, accountType: "creator", createdAt: new Date().toISOString(), lastLoginAt: null
             };
             db.users.push(user);
-            applyReferral(db, user, cleanString(challenge.referralCode || body.referralCode || "", 100));
+            applyReferral(db, user, cleanString(challenge.referralCode || body.referralCode || "", 100), cleanString(body.referralSource || body.source || "",40));
             db.notifications ||= [];
             db.notifications.unshift({id:uid("notif_"),userId:user.id,title:"Welcome to RIZORA",message:"Your creator account is ready. Explore your profile, music, messages and creator tools.",type:"system",read:false,createdAt:new Date().toISOString()});
             created = true;
@@ -5152,15 +5110,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, i
       googleCreated = true;
 
       const referral =
-        applyReferral(
-          db,
-          user,
-          cleanString(
-            body.referralCode ||
-            "",
-            100
-          )
-        );
+        applyReferral(db,user,cleanString(body.referralCode||"",100),cleanString(body.referralSource||body.source||"",40));
 
       audit(
         db,
@@ -5522,11 +5472,7 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, i
     db.users.push(user);
 
     const referral =
-      applyReferral(
-        db,
-        user,
-        referralCode
-      );
+      applyReferral(db,user,referralCode,cleanString(body.referralSource||body.source||"",40));
 
     const token =
       createSession(
@@ -7150,6 +7096,7 @@ const completion = {
         task.id
     }
   );
+  activateReferralIfEligible(db,user,"verified_app_task");
 
   const nextTaskAt =
     startCooldown(
@@ -8650,15 +8597,9 @@ if (
           )}`
         : "";
 
-    const referralPoints =
-      referrals.reduce(
-        (total, referral) =>
-          total +
-          Number(
-            referral.reward || 0
-          ),
-        0
-      );
+    const activatedReferrals=referrals.filter(referral=>referral.status==="completed");
+    const pendingReferralCount=referrals.filter(referral=>referral.status==="pending_activation").length;
+    const referralPoints=activatedReferrals.reduce((total,referral)=>total+Number(referral.reward||0),0);
 
     sendJSON(
       res,
@@ -8670,15 +8611,10 @@ if (
 
         referralLink,
 
-        count:
-          Number(
-            user.referralCount || 0
-          ),
-
-        referralCount:
-          Number(
-            user.referralCount || 0
-          ),
+        count:activatedReferrals.length,
+        referralCount:activatedReferrals.length,
+        pendingCount:pendingReferralCount,
+        activatedCount:activatedReferrals.length,
 
         points:
           referralPoints,
@@ -11956,6 +11892,7 @@ if(method === "POST" && pathname === "/api/social/tasks/review"){
     if(typeof pushPointsLedger === "function"){
       try{pushPointsLedger(db,creator.id,"credit",reward,"social_task",{taskId:task.id,completionId:completion.id});}catch(_){}
     }
+    activateReferralIfEligible(db,creator,"approved_social_task");
     rzSocialNotify(db,creator.id,"Mission approved","Your proof for \""+(task.title||"social mission")+"\" was approved. "+reward+" points have been added.");
   }else{
     completion.status="rejected";
