@@ -918,11 +918,20 @@ async function handleRizoraEnterprise(ctx) {
 
     if (action === "remove_post" && report.targetType === "post") {
       const post = (db.rzV2.posts || []).find(p => p.id === report.targetId);
-      if (post) { post.removed = true; post.removedAt = new Date().toISOString(); post.removedBy = user.id; }
+      if (post) {
+        const author = (db.users || []).find(u => u.id === post.userId);
+        if (!ctx.isSuperAdmin(user) && author && (author.id===user.id || author.role!=="user" || ctx.isSuperAdmin(author))) {
+          ctx.sendError(res,403,"This protected administrator's content cannot be moderated by this product-operator account.");return true;
+        }
+        post.removed = true; post.removedAt = new Date().toISOString(); post.removedBy = user.id;
+      }
     }
     if ((action === "warn_user" || action === "suspend_user") && report.targetType === "user") {
       const target = (db.users || []).find(u => u.id === report.targetId);
       if (target) {
+        if (!ctx.isSuperAdmin(user) && (target.id===user.id || target.role!=="user" || ctx.isSuperAdmin(target))) {
+          ctx.sendError(res,403,"This protected account cannot be moderated by this product-operator account.");return true;
+        }
         target.warningCount = Number(target.warningCount || 0) + 1;
         target.moderationUpdatedAt = new Date().toISOString();
         if (action === "suspend_user" || target.warningCount >= 3) target.status = "suspended";
