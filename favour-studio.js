@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 var root=document.getElementById("favourStudioRoot");
-var state={user:null,workspace:{tasks:[],briefs:[],components:[],reviews:[],notes:[],releases:[],assets:[],tokens:{accent:"#8b5cf6",radius:18,spacing:16,font:"Inter"}},view:"overview",device:"desktop",busy:false};
+var state={user:null,workspace:{tasks:[],briefs:[],components:[],reviews:[],notes:[],releases:[],assets:[],profileDesigns:[],tokens:{accent:"#8b5cf6",radius:18,spacing:16,font:"Inter"}},view:"overview",device:"desktop",busy:false};
 var API="/api/favour/studio",statuses=["backlog","design","implementation","review","done"];
 var statusLabels={backlog:"Backlog",design:"Design",implementation:"Implementation",review:"Review",done:"Done"};
 function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
@@ -112,11 +112,66 @@ function tokens(){
  var t=state.workspace.tokens||{};
  return head("Design system tokens","Tune the shared accent, corner radius, spacing and type reference used by your design work.")+'<div class="fs-grid two"><form class="fs-card fs-form" data-form="tokens"><label class="fs-field"><span>Accent colour</span><input name="accent" type="color" value="'+esc(t.accent||"#8b5cf6")+'"></label><label class="fs-field"><span>Corner radius</span><input name="radius" type="number" min="4" max="40" value="'+Number(t.radius||18)+'"></label><label class="fs-field"><span>Spacing base</span><input name="spacing" type="number" min="4" max="32" value="'+Number(t.spacing||16)+'"></label><label class="fs-field"><span>Font reference</span><input name="font" maxlength="32" value="'+esc(t.font||"Inter")+'"></label><div class="fs-form-actions"><button class="fs-button primary" type="submit">Save design tokens</button></div></form><section class="fs-card"><div class="fs-card-head"><h2 class="fs-card-title">Token preview</h2>'+chip("Shared reference","purple")+'</div><div class="fs-token-preview" style="--fs-live-accent:'+esc(t.accent||"#8b5cf6")+'"><div class="fs-row"><span class="fs-token-dot"></span><div><strong style="font-size:12px">Primary action</strong><div class="fs-note">Accent · '+esc(t.accent||"#8b5cf6")+'</div></div></div><div class="fs-divider"></div><div class="fs-inline-list">'+chip("Radius "+(t.radius||18)+"px")+chip("Spacing "+(t.spacing||16)+"px")+chip(t.font||"Inter")+'</div></div><p class="fs-note" style="margin-top:13px">Confirm the actual production CSS token values before handing implementation work back to the engineering owner.</p></section></div>';
 }
-var views={overview:overview,workboard:workboard,briefs:briefs,wireframe:wireframe,library:library,qa:qa,implementation:implementation,releases:releases,assets:assets,notes:notes,tokens:tokens};
-var titles={overview:"Overview",workboard:"Workboard",briefs:"Product briefs",wireframe:"Wireframe Lab",library:"UI library",qa:"Responsive QA",implementation:"Implementation",releases:"Releases",assets:"Asset register",notes:"Project notes",tokens:"Design tokens"};
+
+function appAccess(){
+ var groups=[
+  {name:"Core product",copy:"The everyday RIZORA experience.",items:[
+   ["Home","home","Your feed, updates and creator command centre."],
+   ["Create & publish","create","Create posts, media and stories."],
+   ["Profile","profile","Manage the creator profile, profile media and identity."],
+   ["Discover","discover","Search and explore creators, posts and hashtags."],
+   ["Notifications","notifications","Review activity and keep up with your network."]
+  ]},
+  {name:"Creator tools",copy:"Create, improve and manage creative work.",items:[
+   ["Music Studio","studio","Open the creative studio and music tools."],
+   ["NOIR AI","ai","Use the AI workspace for ideas, analysis and creative support."],
+   ["Grow & missions","grow","Complete growth tasks and view referral tools."],
+   ["Boosts","boosts","Manage available promotion campaigns."],
+   ["Analytics","analytics","Review creator performance and activity."]
+  ]},
+  {name:"Community",copy:"Connect, collaborate and find opportunities.",items:[
+   ["Live","live","Discover and join live rooms."],
+   ["Messages","messages","Open conversations and collaboration."],
+   ["Communities","communities","Browse and participate in communities."],
+   ["Stories","stories","View and create stories."],
+   ["Opportunities","opportunities","Explore available creator opportunities."]
+  ]},
+  {name:"Account & trust",copy:"Manage creator safety and official presence.",items:[
+   ["Safety","safety","Review safety and account protection tools."],
+   ["Official profiles","official","Browse official RIZORA profiles."]
+  ]}
+ ];
+ var groupsHtml=groups.map(function(group){
+  var cards=group.items.map(function(item){
+   var href="/favour-app?view="+encodeURIComponent(item[1]);
+   return '<a class="fs-app-link" href="'+href+'"><span class="fs-app-link-icon">↗</span><span class="fs-app-link-copy"><strong>'+esc(item[0])+'</strong><small>'+esc(item[2])+'</small></span><span class="fs-app-link-open">Open →</span></a>';
+  }).join("");
+  return '<section class="fs-card"><div class="fs-card-head"><div><h2 class="fs-card-title">'+esc(group.name)+'</h2><p class="fs-note">'+esc(group.copy)+'</p></div>'+chip(group.items.length+" tools","purple")+'</div><div class="fs-app-grid">'+cards+'</div></section>';
+ }).join("");
+ return head("RIZORA app access","Open the real app modules as Favour. These links use her authenticated account and the live app, not a mock-up.")+
+ '<section class="fs-card fs-app-launch-hero"><div><span class="fs-kicker">FULL PRODUCT ACCESS</span><h2>Open the RIZORA app</h2><p>Use the app itself to test creator flows, publish, work with media, review analytics and check the member experience. Return here whenever you need design or implementation tools.</p></div><a class="fs-button primary" href="/favour-app?view=home">Launch app workspace ↗</a></section>'+
+ '<div class="fs-app-groups">'+groupsHtml+'</div>'+
+ '<section class="fs-card fs-app-note"><strong>Access boundaries</strong><p>Favour can use the live creator and community features available to her account. Owner-only controls such as role changes, account suspension, billing administration, secrets and production infrastructure remain protected. A feature that has not been implemented or activated will not be presented as working.</p></section>';
+}
+function profileLab(){
+ var designs=state.workspace.profileDesigns||[];
+ var rows=designs.map(function(d){
+  var accent=/^#[0-9a-f]{6}$/i.test(d.accent||"")?d.accent:"#8b5cf6";
+  var bg=d.theme==="light"?"#f7f5fb":d.theme==="glass"?"rgba(255,255,255,.12)":"#191521";
+  var fg=d.theme==="light"?"#211a2d":"#f8f4ff";
+  var stateLabel=d.implementationTaskId?"Implementation task created":"Design draft";
+  return '<article class="fs-profile-design-card"><div class="fs-profile-preview '+(d.layout||"classic")+'" style="--fs-profile-accent:'+accent+';--fs-profile-bg:'+bg+';--fs-profile-fg:'+fg+'"><div class="fs-profile-banner"></div><div class="fs-profile-avatar">R</div><div class="fs-profile-preview-body"><strong>'+esc(d.name)+'</strong><span>'+esc(d.layout||"classic")+' profile · '+esc(d.theme||"dark")+'</span><div class="fs-profile-pill">CREATOR</div></div></div><div class="fs-profile-design-meta"><div><h3>'+esc(d.name)+'</h3><p>'+esc(d.notes||"No design notes added.")+'</p></div>'+chip(stateLabel,d.implementationTaskId?"green":"purple")+'</div><div class="fs-inline-list">'+chip("Layout · "+(d.layout||"classic"))+chip("Accent · "+accent)+chip("Avatar · "+(d.avatarShape||"circle"))+'</div><div class="fs-form-actions"><button type="button" class="fs-button primary" data-profile-task="'+esc(d.id)+'" '+(d.implementationTaskId?"disabled":"")+'>'+(d.implementationTaskId?"Implementation ticket created":"Create implementation ticket")+'</button></div></article>';
+ }).join("")||empty("No profile concepts yet. Create the first design, save it, then generate an implementation task.");
+ return head("Profile design lab","Create reusable profile concepts, compare layout direction and hand approved designs into the implementation workboard.")+
+ '<div class="fs-grid two fs-profile-lab-grid"><form class="fs-card fs-form" data-form="profileDesign"><div class="fs-field full"><span>Design name</span><input name="name" required maxlength="100" placeholder="Editorial creator profile"></div><label class="fs-field"><span>Layout</span><select name="layout"><option value="classic">Classic creator</option><option value="editorial">Editorial</option><option value="portfolio">Portfolio</option><option value="minimal">Minimal</option></select></label><label class="fs-field"><span>Appearance</span><select name="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="glass">Glass</option></select></label><label class="fs-field"><span>Accent colour</span><input name="accent" type="color" value="#8b5cf6"></label><label class="fs-field"><span>Avatar shape</span><select name="avatarShape"><option value="circle">Circle</option><option value="rounded">Rounded</option><option value="square">Square</option></select></label><label class="fs-field"><span>Banner direction</span><select name="bannerStyle"><option value="gradient">Gradient</option><option value="image">Image-led</option><option value="minimal">Minimal</option></select></label><label class="fs-field"><span>Bio treatment</span><select name="bioStyle"><option value="standard">Standard</option><option value="editorial">Editorial</option><option value="compact">Compact</option></select></label><label class="fs-field full"><span>Design notes and behaviour</span><textarea name="notes" maxlength="1400" placeholder="Describe the profile hierarchy, responsive behaviour, interactions, profile actions and accessibility expectations."></textarea></label><div class="fs-form-actions"><button class="fs-button primary" type="submit">Save profile design</button></div></form><section class="fs-card"><div class="fs-card-head"><div><h2 class="fs-card-title">Profile design workflow</h2><p class="fs-note">A saved design is a specification, not a production change.</p></div>'+chip("Tablet + desktop","purple")+'</div><div class="fs-stack"><div class="fs-record"><h4>1 · Design</h4><p>Define the layout, visual direction, profile media, bio and responsive rules.</p></div><div class="fs-record"><h4>2 · Review</h4><p>Use Responsive QA to record phone, tablet and desktop checks before approval.</p></div><div class="fs-record"><h4>3 · Implement</h4><p>Create an implementation ticket linked to the profile design. Engineering reviews and ships it through the normal release process.</p></div><div class="fs-record"><h4>4 · Verify</h4><p>Check the actual deployed profile and record the result in the release checklist.</p></div></div></section></div>'+
+ '<section class="fs-card" style="margin-top:14px"><div class="fs-card-head"><h2 class="fs-card-title">Saved profile concepts</h2>'+chip(designs.length+" saved")+'</div><div class="fs-profile-design-list">'+rows+'</div></section>';
+}
+
+var views={overview:overview,app:appAccess,profiles:profileLab,workboard:workboard,briefs:briefs,wireframe:wireframe,library:library,qa:qa,implementation:implementation,releases:releases,assets:assets,notes:notes,tokens:tokens};
+var titles={overview:"Overview",workboard:"Workboard",briefs:"Product briefs",wireframe:"Wireframe Lab",library:"UI library",qa:"Responsive QA",implementation:"Implementation",releases:"Releases",assets:"Asset register",notes:"Project notes",tokens:"Design tokens",app:"RIZORA App Access",profiles:"Profile Design Lab"};
 function render(){
  root.innerHTML='<div class="fs-viewport"><div class="fs-desktop"><aside class="fs-sidebar"><div class="fs-brand"><img src="/rizora-mark.webp" alt="RIZORA"><div><strong>RIZORA</strong><small>DESIGN OPERATIONS</small></div></div><div class="fs-workspace-label">Workspace</div><nav class="fs-nav">'+
- navItem("overview","Command centre","⌂")+navItem("workboard","Workboard","▦")+navItem("briefs","Product briefs","▤")+navItem("wireframe","Wireframe Lab","◇")+navItem("library","UI component library","▧")+navItem("qa","Responsive QA","⌁")+navItem("implementation","Implementation","⚒")+navItem("releases","Release management","◷")+
+ navItem("overview","Command centre","⌂")+navItem("app","RIZORA App Access","↗")+navItem("profiles","Profile design lab","▤")+navItem("workboard","Workboard","▦")+navItem("briefs","Product briefs","▤")+navItem("wireframe","Wireframe Lab","◇")+navItem("library","UI component library","▧")+navItem("qa","Responsive QA","⌁")+navItem("implementation","Implementation","⚒")+navItem("releases","Release management","◷")+
  '<div class="fs-workspace-label">Resources</div>'+navItem("assets","Asset register","▣")+navItem("notes","Project notes","✎")+navItem("tokens","Design system tokens","◈")+'</nav><div class="fs-sidebar-foot"><div class="fs-user"><div class="fs-user-avatar">F</div><div><strong>Favour</strong><small>Design administrator</small></div></div><button type="button" class="fs-logout" data-logout>Sign out</button></div></aside><main class="fs-main"><header class="fs-topbar"><div><span class="fs-eyebrow">RIZORA CREATOR OS / PRODUCT WORKSPACE</span><div class="fs-topbar-title">'+esc(titles[state.view]||"Design Studio")+'</div></div><div class="fs-top-actions"><span class="fs-live-state"><i class="fs-live-dot"></i> Private workspace · Saved to server</span><button class="fs-button" type="button" data-refresh>Refresh</button><button class="fs-button primary" type="button" data-view="workboard">＋ New work item</button></div></header><div class="fs-content">'+(views[state.view]||overview)()+'</div><footer class="fs-app-footer">RIZORA DESIGN OPERATIONS · PRIVATE WORKSPACE · KEEP CUSTOMER DATA AND ACCOUNT SECURITY OUT OF DESIGN NOTES</footer></main></div></div><div id="fsToast" class="fs-toast" role="status" aria-live="polite"></div>';
 }
 function submitAction(action,payload){
@@ -143,7 +198,7 @@ function handleForm(form){
   submitAction("asset_create",{name:v.name,type:assetType,url:v.url,notes:v.notes||""}).then(function(){if(form.isConnected)form.reset();}).catch(function(){});
   return;
  }
- if(type==="task")action="task_create";else if(type==="brief")action="brief_create";else if(type==="component")action="component_create";else if(type==="qa")action="review_create";else if(type==="note")action="note_create";else if(type==="release")action="release_create";else if(type==="tokens")action="tokens_update";
+ if(type==="task")action="task_create";else if(type==="brief")action="brief_create";else if(type==="component")action="component_create";else if(type==="qa")action="review_create";else if(type==="note")action="note_create";else if(type==="release")action="release_create";else if(type==="tokens")action="tokens_update";else if(type==="profileDesign")action="profile_design_create";
  else if(type==="wireframe"){action="component_create";payload={name:"Wireframe · "+(v.title||"Untitled"),category:"Wireframe",description:"Headline: "+(v.title||"")+"\nSupporting copy: "+(v.copy||"")+"\nAction: "+(v.action||""),tokenNotes:"Accent "+(v.accent||"")+" · "+state.device+" preview"};}else return;
  submitAction(action,payload).then(function(){if(form.isConnected)form.reset();}).catch(function(){});
 }
@@ -153,10 +208,10 @@ function updateWireframe(){
 }
 function bind(){
  root.addEventListener("click",function(event){
-  var el=event.target.closest("[data-view],[data-refresh],[data-task-next],[data-device],[data-logout]");if(!el)return;
+  var el=event.target.closest("[data-view],[data-refresh],[data-task-next],[data-device],[data-profile-task],[data-logout]");if(!el)return;
   if(el.hasAttribute("data-view")){state.view=el.getAttribute("data-view");render();}
   else if(el.hasAttribute("data-refresh"))getWorkspace().then(function(){render();toast("Workspace refreshed.");}).catch(function(e){toast(e.message);});
-  else if(el.hasAttribute("data-task-next"))advanceTask(el.getAttribute("data-task-next"));
+  else if(el.hasAttribute("data-task-next"))advanceTask(el.getAttribute("data-task-next"));else if(el.hasAttribute("data-profile-task"))submitAction("profile_design_task",{id:el.getAttribute("data-profile-task")}).catch(function(){});
   else if(el.hasAttribute("data-device")){state.device=el.getAttribute("data-device");render();}
   else if(el.hasAttribute("data-logout"))request("/api/auth/logout",{method:"POST",body:"{}"}).catch(function(){}).finally(function(){location.replace("/");});
  });
