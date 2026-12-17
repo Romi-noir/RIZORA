@@ -3501,6 +3501,15 @@ async function handleRequest(
       return;
     }
 
+    if (!isSuperAdmin(admin) && (
+      target.id === admin.id ||
+      target.role !== "user" ||
+      target.official === true
+    )) {
+      sendError(res,403,"Product operators may only review standard creator accounts.");
+      return;
+    }
+
     target.verified =
       true;
 
@@ -3693,6 +3702,15 @@ async function handleRequest(
       return;
     }
 
+    if (!isSuperAdmin(admin) && (
+      target.id === admin.id ||
+      target.role !== "user" ||
+      target.official === true
+    )) {
+      sendError(res,403,"Product operators may only review standard creator accounts.");
+      return;
+    }
+
     if (
       target.official === true
     ) {
@@ -3711,6 +3729,21 @@ async function handleRequest(
 
     target.verificationStatus =
       "unverified";
+
+    rzVerificationDb.verificationRequests ||= [];
+    for (const request of rzVerificationDb.verificationRequests) {
+      if (request.userId === target.id && request.status === "pending") {
+        request.status = "rejected";
+        request.reviewedAt = new Date().toISOString();
+        request.reviewedBy = admin.id;
+      }
+    }
+
+    rzVerificationDb.notifications ||= [];
+    rzVerificationDb.notifications.push({
+      id:"notif_"+Date.now().toString(36),userId:target.id,fromUserId:admin.id,
+      type:"verification",text:"Your verification request was not approved. You can review your profile details and apply again.",read:false,createdAt:new Date().toISOString()
+    });
 
     target.verificationType =
       null;
