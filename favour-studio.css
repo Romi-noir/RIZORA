@@ -116,3 +116,13 @@
 .fs-profile-design-card .fs-form-actions{margin-top:10px}
 .fs-profile-design-card .fs-button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:900px){.fs-app-groups{grid-template-columns:1fr}.fs-profile-design-list{grid-template-columns:1fr}}
+
+.fs-profile-preview.avatar-circle .fs-profile-avatar{border-radius:50%}
+.fs-profile-preview.avatar-rounded .fs-profile-avatar{border-radius:14px}
+.fs-profile-preview.avatar-square .fs-profile-avatar{border-radius:4px}
+.fs-profile-preview.banner-minimal .fs-profile-banner{height:48px;background:var(--fs-profile-accent)}
+.fs-profile-preview.banner-image .fs-profile-banner{background:linear-gradient(125deg,rgba(13,11,18,.15),rgba(13,11,18,.6)),repeating-linear-gradient(135deg,var(--fs-profile-accent) 0 18px,rgba(255,255,255,.16) 18px 20px)}
+.fs-profile-preview.bio-editorial .fs-profile-preview-body{gap:7px}
+.fs-profile-preview.bio-editorial .fs-profile-preview-body strong{font-size:14px;letter-spacing:-.02em}
+.fs-profile-preview.bio-compact .fs-profile-preview-body{padding-top:28px;gap:3px}
+.fs-profile-bio-sample{margin:1px 0 0;max-width:280px;font-size:8px;line-height:1.45;opacity:.66}
