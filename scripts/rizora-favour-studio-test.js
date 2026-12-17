@@ -6,7 +6,7 @@ const root=path.join(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 const page=read("favour-studio.html"),css=read("favour-studio.css"),app=read("favour-studio.js"),server=read("server.js"),core=read("rizora-v2.js");
 assert.match(page,/favour-studio\.css/);assert.match(page,/favour-studio\.js/);assert.match(page,/favour-studio\.webmanifest/);
-assert.match(css,/\.fs-desktop\{[^}]*min-width:1260px/);assert.match(css,/@media\(max-width:900px\)/);
+assert.match(css,/\.fs-desktop\{[^}]*min-width:1260px/);assert.match(css,/@media \(min-width: 680px\) and \(max-width: 1379px\)/);assert.match(css,/min-height:44px/);assert.match(css,/grid-template-columns:184px minmax\(0,1fr\)/);
 assert.match(app,/api\/favour\/studio/);assert.match(app,/restrictedAdmin!==true/);assert.match(app,/data-view=/);
 for(const tool of ["workboard","briefs","wireframe","library","qa","implementation","releases","assets","notes","tokens"])assert.ok(app.includes(tool),"Workspace must include "+tool);
 for(const action of ["task_create","task_update","brief_create","component_create","review_create","note_create","asset_create","release_create","release_check","tokens_update"])assert.ok(server.includes(action),"API must support "+action);
