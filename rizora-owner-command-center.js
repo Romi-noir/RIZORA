@@ -45,19 +45,21 @@ function recentAudit(rows){
 }
 function usersPanel(){
   var rows=(state.dashboard&&state.dashboard.users)||[];
-  var query=state.query.toLowerCase(),filter=state.status;
+  var query=state.query.toLowerCase(),filter=state.status,operator=window.state&&window.state.user||{},isFavour=String(operator.username||"").toLowerCase()==="favour";
   rows=rows.filter(function(u){
     var hay=[u.username,u.displayName,u.email,u.id].join(" ").toLowerCase();
     return (!query||hay.includes(query))&&(filter==="all"||String(u.status||"active")===filter);
   });
   var body=rows.map(function(u){
     var safeId=esc(u.id),username=esc(u.username||"unknown"),role=esc(u.role||"user");
-    return '<tr><td><strong>'+esc(u.displayName||u.username)+'</strong><div class="rz-cmd-note">@'+username+'</div></td><td>'+statusPill(u.status)+'</td><td>'+role+'</td><td>'+n(u.warningCount)+'</td><td>'+esc(date(u.createdAt))+'</td><td><div class="rz-cmd-actions"><button class="rz-btn-sm warning" data-cmd-user-action="warn" data-user-id="'+safeId+'">Warn</button><button class="rz-btn-sm warning" data-cmd-user-action="suspend" data-user-id="'+safeId+'">Suspend</button><button class="rz-btn-sm danger" data-cmd-user-action="ban" data-user-id="'+safeId+'">Ban</button><button class="rz-btn-sm primary" data-cmd-user-action="activate" data-user-id="'+safeId+'">Activate</button></div></td></tr>';
+    var protectedRow=String(u.role||"user")!=="user"||(isFavour&&String(u.id)===String(operator.id));
+    var actions=protectedRow?'<span class="rz-cmd-note">Protected administrator</span>':'<div class="rz-cmd-actions"><button class="rz-btn-sm warning" data-cmd-user-action="warn" data-user-id="'+safeId+'">Warn</button><button class="rz-btn-sm warning" data-cmd-user-action="suspend" data-user-id="'+safeId+'">Suspend</button><button class="rz-btn-sm danger" data-cmd-user-action="ban" data-user-id="'+safeId+'">Ban</button><button class="rz-btn-sm primary" data-cmd-user-action="activate" data-user-id="'+safeId+'">Activate</button></div>';
+    return '<tr><td><strong>'+esc(u.displayName||u.username)+'</strong><div class="rz-cmd-note">@'+username+'</div></td><td>'+statusPill(u.status)+'</td><td>'+role+'</td><td>'+n(u.warningCount)+'</td><td>'+esc(date(u.createdAt))+'</td><td>'+actions+'</td></tr>';
   }).join("");
   return '<section class="rz-cmd-panel is-active" data-cmd-panel="users"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Creator accounts</h3><span class="rz-cmd-note">'+n(rows.length)+' matching accounts</span></div>'+
-    '<div class="rz-cmd-bar"><input class="rz-cmd-input" data-cmd-search placeholder="Search username, name, email or ID" value="'+esc(state.query)+'"><select class="rz-cmd-select" data-cmd-status-filter><option value="all" '+(filter==="all"?"selected":"")+'>All statuses</option><option value="active" '+(filter==="active"?"selected":"")+'>Active</option><option value="suspended" '+(filter==="suspended"?"selected":"")+'>Suspended</option><option value="blocked" '+(filter==="blocked"?"selected":"")+'>Blocked</option></select><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+
+    '<div class="rz-cmd-bar"><input class="rz-cmd-input" data-cmd-search placeholder="Search creator username or display name" value="'+esc(state.query)+'"><select class="rz-cmd-select" data-cmd-status-filter><option value="all" '+(filter==="all"?"selected":"")+'>All statuses</option><option value="active" '+(filter==="active"?"selected":"")+'>Active</option><option value="suspended" '+(filter==="suspended"?"selected":"")+'>Suspended</option><option value="blocked" '+(filter==="blocked"?"selected":"")+'>Blocked</option></select><button class="rz-btn-sm" data-cmd-refresh>Refresh</button></div>'+
     (body?'<div class="rz-cmd-table-wrap"><table class="rz-cmd-table"><thead><tr><th>Creator</th><th>Status</th><th>Role</th><th>Warnings</th><th>Joined</th><th>Moderation</th></tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="rz-cmd-empty">No accounts match this search.</div>')+
-    '<p class="rz-cmd-note">Warning records the reason and notifies the creator. Three warnings automatically suspend an account. Ban and suspension can be reversed with Activate. Protected owner accounts cannot be moderated here.</p></div></section>';
+    '<p class="rz-cmd-note">Product operators can moderate creator accounts. Administrator and owner accounts are protected. Personal contact details are not displayed here.</p></div></section>';
 }
 function verificationPanel(){
   var items=state.verification.filter(function(r){return r.status==="pending";});
