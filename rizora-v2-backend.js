@@ -162,16 +162,29 @@ async function handleRizoraV2(ctx){
     if(!isProductOperator){ctx.sendError(res,403,"Product operations access is required.");return true;}
     var adBody=await body(req),adTitle=ctx.cleanString(adBody.title,120),adBrand=ctx.cleanString(adBody.brand,80);
     if(!adTitle||!adBrand){ctx.sendError(res,400,"Campaign title and advertiser name are required.");return true;}
-    var mediaUrl=safeCampaignUrl(adBody.mediaUrl),destinationUrl=safeCampaignUrl(adBody.destinationUrl);
-    if(adBody.mediaUrl&&!mediaUrl){ctx.sendError(res,400,"Media URL must use HTTPS or a same-site path.");return true;}
+    var uploadedMediaId=ctx.cleanString(adBody.mediaId,160),uploadedMedia=uploadedMediaId?(db.rzV2.media||[]).find(function(item){return item.id===uploadedMediaId&&item.ownerId===user.id;}):null;
+    if(uploadedMediaId&&!uploadedMedia){ctx.sendError(res,403,"This uploaded campaign media does not belong to your account.");return true;}
+    var mediaUrl="",mediaType=String(adBody.mediaType||"image").toLowerCase()==="video"?"video":"image";
+    if(uploadedMedia){
+      var uploadedMime=String(uploadedMedia.mimeType||"").toLowerCase();
+      var actualMediaType=uploadedMime.indexOf("video/")===0?"video":uploadedMime.indexOf("image/")===0?"image":"";
+      if(!actualMediaType){ctx.sendError(res,415,"Campaign media must be an image or video.");return true;}
+      if(adBody.mediaType&&String(adBody.mediaType).toLowerCase()!==actualMediaType){ctx.sendError(res,400,"Campaign media type does not match the uploaded file.");return true;}
+      mediaType=actualMediaType;mediaUrl=safeCampaignUrl(uploadedMedia.url);
+      if(!mediaUrl){ctx.sendError(res,400,"The uploaded campaign media URL is invalid.");return true;}
+    }else{
+      mediaUrl=safeCampaignUrl(adBody.mediaUrl);
+      if(adBody.mediaUrl&&!mediaUrl){ctx.sendError(res,400,"Media URL must use HTTPS or a same-site path.");return true;}
+    }
+    var destinationUrl=safeCampaignUrl(adBody.destinationUrl);
     if(!destinationUrl){ctx.sendError(res,400,"Destination URL must use HTTPS or a same-site path.");return true;}
-    var mediaType=String(adBody.mediaType||"image").toLowerCase()==="video"?"video":"image";
     var placement=String(adBody.placement||"feed_banner").toLowerCase();
     if(!["feed_banner","feed_video","creator_card"].includes(placement)){ctx.sendError(res,400,"Choose a supported ad placement.");return true;}
+    if(mediaUrl&&((placement==="feed_video")!==(mediaType==="video"))){ctx.sendError(res,400,"Use a video file for Feed video and an image file for Feed banner or Creator card.");return true;}
     var ad={
       id:ctx.uid("ad_"),title:adTitle,brand:adBrand,advertiserName:adBrand,
       description:ctx.cleanString(adBody.description,500),
-      placement:placement,mediaUrl:mediaUrl,
+      placement:placement,mediaId:uploadedMedia&&uploadedMedia.id||"",mediaType:mediaType,mediaUrl:mediaUrl,
       imageUrl:mediaType==="image"?mediaUrl:"",
       videoUrl:mediaType==="video"?mediaUrl:"",
       destinationUrl:destinationUrl,
