@@ -89,6 +89,10 @@ assert(server.includes("handleRizoraCommunityHQ") && communityBackend.includes("
 assert(communityBackend.includes("task_claim") && communityBackend.includes("task_submit") && communityBackend.includes("task_review"),"Community task claim, evidence submission and review workflows are required.");
 assert(communityBackend.includes("settings_update") && communityBackend.includes("event_create") && communityBackend.includes("feedback_submit"),"Group settings, events and support actions are required.");
 assert(communityFrontend.includes("function mount(") && communityFrontend.includes("task_review") && communityFrontend.includes("copy-referral"),"Community HQ frontend must wire its member and operator actions.");
+assert(communityBackend.includes('action==="spotlight_setup"') && communityBackend.includes('action==="spotlight_request"') && communityBackend.includes('action==="spotlight_review"'),"Community HQ point redemption and review routes must be present.");
+assert(communityBackend.includes("community_spotlight_redemption") && communityBackend.includes("community_spotlight_refund"),"Community Spotlight must debit points and refund rejected requests through the ledger.");
+assert(communityFrontend.includes('data-form="spotlightRequest"') && communityFrontend.includes('data-form="spotlightSetup"') && communityFrontend.includes("spotlight-approve") && communityFrontend.includes("spotlight-reject"),"Community Spotlight member and operator controls must be wired.");
+assert(read("server.js").includes("activationReadyAt") && read("server.js").includes("communityOffer.spotlightEnabled"),"Referral rewards must remain pending until the redemption offer is enabled.");
 assert(server.includes('pathname === "/api/favour/studio"'),"Favour workspace API must be registered in the backend.");
 
 assert(!/loadDesktopShowcase|rz3dRig|id="rzShowcase"/.test(core),"Legacy 3D scene and loader are removed from active UI.");
