@@ -74,6 +74,14 @@
       "destination": "/favour-studio.html"
     },
     {
+      "source": "/favour-app",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/favour-app/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/login",
       "destination": "/"
     },
