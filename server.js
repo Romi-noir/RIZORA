@@ -16,6 +16,7 @@ const { OAuth2Client } =
   require("google-auth-library");
 const { configured: rizoraEmailConfigured, sendRizoraWelcomeEmail, sendRizoraEmail } = require("./rizora-email");
 const { handleRizoraV2 } = require("./rizora-v2-backend");
+const { handleRizoraCommunityHQ } = require("./rizora-community-hq");
 const { publishDueSchedules } = require("./rizora-v2-growth");
 const { handleRizoraGlobal } = require("./rizora-v2-global");
 const { handleRizoraSeries } = require("./rizora-v2-series");
@@ -10737,6 +10738,7 @@ if (
   return;
 }
 
+if(await handleRizoraCommunityHQ({db,req,res,readBody,getCurrentUser,isProductOperator,sendError,sendJSON,cleanString,uid,getPublicBaseURL,saveDB,audit,addLedger,activateReferralIfEligible}))return;
 /* ============================================================
    COMMUNITY
 ============================================================ */
