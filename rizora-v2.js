@@ -3,7 +3,15 @@
 var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,"");
 function normalizeMediaUrl(value){var raw=String(value||"").trim();try{var parsed=new URL(raw,API);if(parsed.hostname==="rizora-guse.onrender.com"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)&&/^\/api\/v2\/media\//i.test(parsed.pathname))return location.origin+parsed.pathname+parsed.search;}catch(_){}return raw;}
 window.RIZORA_CURRENT_USER=null;
-var state={user:null,profile:null,view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
+var FAVOUR_APP_VIEWS=["home","create","studio","discover","live","notifications","messages","grow","ai","profile","safety","boosts","official","stories","communities","opportunities","analytics"];
+function initialRizoraView(){
+  if(/^\/favour-app(?:\.html)?\/?$/i.test(location.pathname||"")){
+    var requested=new URLSearchParams(location.search||"").get("view")||"home";
+    if(FAVOUR_APP_VIEWS.indexOf(requested)>=0)return requested;
+  }
+  return (/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home";
+}
+var state={user:null,profile:null,view:initialRizoraView(),authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
 state.updates=[];state.referralLink="";
 window.state=state;
 
@@ -742,6 +750,7 @@ function shell(){
         '<button class="rz-btn primary rz-create-post" id="rzCreatePost">Create</button>'+
         '<div class="rz-x-profile-mini"><button class="rz-x-profile-button" id="rzMiniProfile">'+avatar(state.user)+'<span><strong>'+esc((state.user&&state.user.displayName)||"Creator")+'</strong><small>@'+esc((state.user&&(state.user.publicUsername||state.user.username))||"creator")+'</small></span><b>...</b></button></div>'+
         '<button class="rz-btn" id="rzDesktopSuite" style="width:100%">Creator Suite</button>'+
+        (String(state.user&&state.user.username||"").trim().toLowerCase()==="favour"?'<a class="rz-btn" href="/favour-studio" style="display:block;width:100%;margin-top:8px;text-align:center">Back to Design Studio</a>':'')+
       '</aside>'+
       '<section class="rz-content rz-social-content" id="content"></section>'+
       '<aside class="rz-right-rail">'+
@@ -1601,7 +1610,7 @@ function wire(){
 function renderView(){view();wire();}
 async function load(){
   if(state.view!=="messages"&&window.RizoraPresence)window.RizoraPresence.stopChatSync();
-  try{if(!state.user){var me=await api("/api/auth/me");state.user=me.user;}var x=await api("/api/v2/me");state.user=x.user;if(String(state.user.username||"").trim().toLowerCase()==="favour"&&!/^\/favour-studio(?:\.html)?\/?$/i.test(location.pathname||"")){location.replace("/favour-studio");return true;}state.profile=x.profile;window.RIZORA_CURRENT_USER=state.user;state.points=Number(x.user.points||0);if(window.RizoraPresence)window.RizoraPresence.startHeartbeat();}catch(e){if(e&&e.status===401){state.user=null;window.RIZORA_CURRENT_USER=null;auth();}else{toast("RIZORA is reconnecting. Your session is still protected.");}return false;}
+  try{if(!state.user){var me=await api("/api/auth/me");state.user=me.user;}var x=await api("/api/v2/me");state.user=x.user;if(String(state.user.username||"").trim().toLowerCase()==="favour"&&!/^\/(?:favour-studio|favour-app)(?:\.html)?\/?$/i.test(location.pathname||"")){location.replace("/favour-studio");return true;}state.profile=x.profile;window.RIZORA_CURRENT_USER=state.user;state.points=Number(x.user.points||0);if(window.RizoraPresence)window.RizoraPresence.startHeartbeat();}catch(e){if(e&&e.status===401){state.user=null;window.RIZORA_CURRENT_USER=null;auth();}else{toast("RIZORA is reconnecting. Your session is still protected.");}return false;}
   try{if(state.view==="home"||state.view==="admin"){var updateResponse=await api("/api/v2/updates");state.updates=updateResponse.updates||[];}}catch(e){state.updates=[];}
   try{if(state.view==="home"){var ob=await api("/api/v2/onboarding");state.onboarding=Array.isArray(ob.tasks)?ob.tasks:[];}}catch(e){state.onboarding=[];}
   try{if(state.view==="home"){var f=await api("/api/v2/feed?tab="+state.feedTab+"&limit=20");state.feed=f.posts||[];}}catch(e){}
