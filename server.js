@@ -2621,7 +2621,7 @@ function requireSuperAdmin(
     sendError(
       res,
       403,
-      "Super admin access required."
+      "Product operations access required."
     );
 
     return false;
@@ -11846,8 +11846,8 @@ if (
 
 if(method === "GET" && pathname === "/api/social/tasks/review-queue"){
   const admin = getCurrentUser(db, req);
-  if(!isSuperAdmin(admin)){
-    sendError(res, 403, "Super admin access required.");
+  if(!isProductOperator(admin)){
+    sendError(res, 403, "Product operations access required.");
     return;
   }
   ensureRizoraSocialDB(db);
@@ -11875,8 +11875,8 @@ if(method === "GET" && pathname === "/api/social/tasks/review-queue"){
 
 if(method === "POST" && pathname === "/api/social/tasks/review"){
   const admin = getCurrentUser(db, req);
-  if(!isSuperAdmin(admin)){
-    sendError(res, 403, "Super admin access required.");
+  if(!isProductOperator(admin)){
+    sendError(res, 403, "Product operations access required.");
     return;
   }
   let body;
