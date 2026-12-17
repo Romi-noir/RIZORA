@@ -245,6 +245,13 @@
         if(decision==="reject"&&!note)return;
         run(b,()=>post({action:"task_review",claimId:b.getAttribute("data-claim"),decision,note}),decision==="approve"?"Contribution approved and points issued.":"Feedback sent to contributor.");return;
       }
+      if(action==="spotlight-approve"||action==="spotlight-reject"){
+        var spotlightDecision=action==="spotlight-approve"?"approve":"reject";
+        var spotlightNote=spotlightDecision==="reject"?window.prompt("Reason for rejecting this Spotlight? The points will be refunded."):"";
+        if(spotlightDecision==="reject"&&!spotlightNote)return;
+        run(b,()=>post({action:"spotlight_review",spotlightId:b.getAttribute("data-spotlight"),decision:spotlightDecision,note:spotlightNote}),spotlightDecision==="approve"?"Community Spotlight published for seven days.":"Spotlight rejected and points refunded.");
+        return;
+      }
     });
     root.addEventListener("submit",function(event){
       var form=event.target.closest("form[data-form]");
@@ -261,6 +268,8 @@
       }
       if(type==="taskCreate"){values.reward=Number(values.reward);values.maxClaims=Number(values.maxClaims);payload=Object.assign({action:"task_create"},values);message="Community task published.";}
       if(type==="eventCreate"){payload=Object.assign({action:"event_create"},values);message="Community event published.";}
+      if(type==="spotlightSetup"){values.spotlightCost=Number(values.spotlightCost);payload=Object.assign({action:"spotlight_setup"},values);message=values.spotlightCost>=100?"Redemption price published. Community points are now enabled.":"Community redemption paused; new points are held.";}
+      if(type==="spotlightRequest"){payload=Object.assign({action:"spotlight_request"},values);message="Spotlight requested. Points are deducted and the request is waiting for review.";}
       if(!payload)return;
       run(btn,()=>post(payload),message);
     },true);
