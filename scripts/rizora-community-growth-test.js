@@ -82,7 +82,7 @@ async function call(user,method,body){
   result=await call(operator,"POST",{action:"settings_update",gcPlatform:"discord",gcName:"RIZORA Builders",gcInviteUrl:"https://discord.gg/example",whatsappInviteUrl:"https://chat.whatsapp.com/example",welcomeMessage:"Build and grow together.",rules:"Be kind\nNo spam"});
   assert.equal(result.status,200);
   assert.equal(result.body.settings.gcPlatform,"discord");
-  assert.equal(result.body.settings.whatsappInviteUrl,"https://chat.whatsapp.com/example/");
+  assert.equal(result.body.settings.whatsappInviteUrl,"https://chat.whatsapp.com/example");
 
   result=await call(operator,"POST",{action:"settings_update",gcPlatform:"discord",whatsappInviteUrl:"https://example.com/not-whatsapp"});
   assert.equal(result.status,400,"Non-WhatsApp URLs must not be accepted as WhatsApp invites.");
