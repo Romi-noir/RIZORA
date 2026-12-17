@@ -3764,7 +3764,7 @@ async function handleRequest(
       studioUser.status === "active" && studioUser.role === "admin" && studioUser.restrictedAdmin === true;
     if (!isFavourWorkspaceUser) return sendError(res, 403, "This workspace is assigned to its designated design administrator.");
 
-    const emptyWorkspace = () => ({tasks:[],briefs:[],components:[],reviews:[],notes:[],releases:[],assets:[],tokens:{accent:"#8b5cf6",radius:18,spacing:16,font:"Inter"}});
+    const emptyWorkspace = () => ({tasks:[],briefs:[],components:[],reviews:[],notes:[],releases:[],assets:[],profileDesigns:[],tokens:{accent:"#8b5cf6",radius:18,spacing:16,font:"Inter"}});
     if (method === "GET") {
       const workspace = db.favourStudio && typeof db.favourStudio === "object"
         ? Object.assign(emptyWorkspace(), db.favourStudio) : emptyWorkspace();
@@ -3775,7 +3775,7 @@ async function handleRequest(
       try { body = await readBody(req); } catch (_) { return sendError(res,400,"The workspace request could not be read."); }
       const clean = (value,max) => String(value == null ? "" : value).replace(/\0/g,"").trim().slice(0,max);
       const ws = db.favourStudio && typeof db.favourStudio === "object" ? Object.assign(emptyWorkspace(),db.favourStudio) : emptyWorkspace();
-      ["tasks","briefs","components","reviews","notes","releases","assets"].forEach(k=>{if(!Array.isArray(ws[k]))ws[k]=[];});
+      ["tasks","briefs","components","reviews","notes","releases","assets","profileDesigns"].forEach(k=>{if(!Array.isArray(ws[k]))ws[k]=[];});
       if(!ws.tokens||typeof ws.tokens!=="object")ws.tokens=emptyWorkspace().tokens;
       const action=clean(body.action,48),stamp=new Date().toISOString(),cap=rows=>rows.slice(0,300);
       if(action==="task_create"){
@@ -3801,6 +3801,36 @@ async function handleRequest(
         ws.components.unshift({id:uid("fws_component_"),name,category:clean(body.category,48)||"Component",
           description:clean(body.description,2200),tokenNotes:clean(body.tokenNotes,900),createdAt:stamp});
         ws.components=cap(ws.components);
+      }else if(action==="profile_design_create"){
+        const name=clean(body.name,100),layout=clean(body.layout,24),theme=clean(body.theme,16),accent=clean(body.accent,16),avatarShape=clean(body.avatarShape,16),bannerStyle=clean(body.bannerStyle,16),bioStyle=clean(body.bioStyle,16);
+        if(!name)return sendError(res,400,"Add a name for the profile design.");
+        if(!["classic","editorial","portfolio","minimal"].includes(layout))return sendError(res,400,"Choose a supported profile layout.");
+        if(!["dark","light","glass"].includes(theme))return sendError(res,400,"Choose a supported profile appearance.");
+        if(!/^#[0-9a-f]{6}$/i.test(accent))return sendError(res,400,"Use a valid six-digit accent colour.");
+        if(!["circle","rounded","square"].includes(avatarShape))return sendError(res,400,"Choose a supported avatar shape.");
+        if(!["gradient","image","minimal"].includes(bannerStyle))return sendError(res,400,"Choose a supported banner style.");
+        if(!["standard","editorial","compact"].includes(bioStyle))return sendError(res,400,"Choose a supported bio treatment.");
+        ws.profileDesigns.unshift({id:uid("fws_profile_design_"),name,layout,theme,accent:accent.toLowerCase(),avatarShape,bannerStyle,bioStyle,
+          notes:clean(body.notes,1400),status:"draft",implementationTaskId:"",createdAt:stamp,updatedAt:stamp});
+        ws.profileDesigns=cap(ws.profileDesigns);
+      }else if(action==="profile_design_task"){
+        const design=ws.profileDesigns.find(x=>x.id===clean(body.id,120));
+        if(!design)return sendError(res,404,"Profile design was not found.");
+        if(design.implementationTaskId&&ws.tasks.some(x=>x.id===design.implementationTaskId))return sendError(res,409,"An implementation task already exists for this design.");
+        const taskId=uid("fws_task_"),description=[
+          "Profile design specification: "+design.name,
+          "Layout: "+design.layout,
+          "Appearance: "+design.theme,
+          "Accent: "+design.accent,
+          "Avatar: "+design.avatarShape,
+          "Banner: "+design.bannerStyle,
+          "Bio: "+design.bioStyle,
+          "Design notes: "+(design.notes||"No additional notes."),
+          "Acceptance: implement this specification in the actual RIZORA profile UI; verify keyboard/touch interaction and phone, tablet and desktop layouts; preserve existing profile data and account privacy."
+        ].join("\n");
+        ws.tasks.unshift({id:taskId,title:"Implement profile design: "+design.name,area:"Profile design",priority:"high",device:"both",
+          description,status:"backlog",createdAt:stamp,updatedAt:stamp});
+        ws.tasks=cap(ws.tasks);design.implementationTaskId=taskId;design.status="ready_for_implementation";design.updatedAt=stamp;
       }else if(action==="review_create"){
         const screen=clean(body.screen,120);if(!screen)return sendError(res,400,"Enter the screen or flow being reviewed.");
         const result=clean(body.result,24);
