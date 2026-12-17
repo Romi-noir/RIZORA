@@ -196,6 +196,12 @@ async function handleRizoraCommunityHQ(ctx){
     h.settings.spotlightCost=cost;
     h.settings.spotlightEnabled=cost>=100;
     h.settings.spotlightDurationDays=7;
+    if(h.settings.spotlightEnabled){
+      (db.referrals||[]).filter(x=>x.status==="pending_activation"&&x.activationReadyAt).forEach(x=>{
+        const referred=db.users.find(u=>u.id===x.referredUserId);
+        if(referred)ctx.activateReferralIfEligible(db,referred,x.activationType||"verified_app_action");
+      });
+    }
     h.settings.spotlightUpdatedAt=now;
     h.settings.spotlightUpdatedBy=user.id;
     ctx.saveDB(db);ctx.audit(db,"community_spotlight_offer_updated",user,{enabled:h.settings.spotlightEnabled,cost,durationDays:7});
