@@ -50,7 +50,7 @@ for(const text of [
  'function adminView()',
  'productOperator=!!(state.user',
  'desktopItems.push({id:"admin",label:"Product Ops"',
- 'mobile.push({id:"admin",label:"Ops"',
+ 'id="rzTopOps"',
  "hasPrivateEntry",
  "requestedView"
 ])assert.ok(core.includes(text),"Creator OS access route missing: "+text);
