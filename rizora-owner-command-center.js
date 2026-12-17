@@ -73,7 +73,7 @@ function verificationPanel(){
 function adsPanel(){
   var rows=state.ads.map(function(ad){
     var media=ad.videoUrl||ad.imageUrl||ad.mediaUrl||"";
-    var preview=media?'<img class="rz-ad-preview" src="'+esc(safeUrl(media))+'" alt="" loading="lazy">':'<div class="rz-ad-preview" aria-hidden="true"></div>';
+    var preview=media?(ad.videoUrl||String(ad.mediaType||"").toLowerCase()==="video"?'<video class="rz-ad-preview" src="'+esc(safeUrl(media))+'" controls playsinline preload="metadata"></video>':'<img class="rz-ad-preview" src="'+esc(safeUrl(media))+'" alt="" loading="lazy">'):'<div class="rz-ad-preview" aria-hidden="true"></div>';
     return '<article class="rz-ad-card">'+preview+'<strong>'+esc(ad.title||"Untitled campaign")+'</strong><span class="rz-cmd-note">'+esc(ad.brand||ad.advertiserName||"Advertiser")+' · '+esc(ad.placement||"feed_banner")+'</span><span class="rz-cmd-note">Impressions: '+n(ad.impressions)+' · Clicks: '+n(ad.clicks)+'</span>'+statusPill(ad.active===false?"suspended":"active")+'</article>';
   }).join("");
   return '<section class="rz-cmd-panel is-active" data-cmd-panel="ads"><div class="rz-cmd-box"><div class="rz-cmd-box-header"><h3 class="rz-cmd-box-title">Create an in-app campaign</h3></div>'+
