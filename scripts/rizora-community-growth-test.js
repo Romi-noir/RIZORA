@@ -111,11 +111,16 @@ async function call(user,method,body){
   assert.equal(db.pointsLedger.filter(x=>x.userId===member.id&&x.type==="community_task_reward").length,1);
   assert.equal(activated.length,1,"An approved contribution should run the referral activation hook.");
 
+  result=await call(member,"POST",{action:"spotlight_request",title:"Member spotlight",message:"I create music and tutorials for new RIZORA creators.",profileUrl:"https://rizora.com.ng/creator/member"});
+  assert.equal(result.status,409,"Members without enough credits must not spend into a negative balance.");
+
   member.points=200;
   result=await call(member,"POST",{action:"spotlight_request",title:"Member spotlight",message:"I create music and tutorials for new RIZORA creators.",profileUrl:"https://rizora.com.ng/creator/member"});
   assert.equal(result.status,201);
   const spotlightId=result.body.spotlight.id;
   assert.equal(member.points,100,"Submitting a valid redemption must deduct its published point cost.");
+  result=await call(member,"POST",{action:"spotlight_request",title:"Second request",message:"I would like another feature request for the same profile.",profileUrl:"https://rizora.com.ng/creator/member"});
+  assert.equal(result.status,409,"A member may only have one pending or active Spotlight at a time.");
   assert.equal(db.pointsLedger.filter(x=>x.userId===member.id&&x.type==="community_spotlight_redemption").length,1);
 
   result=await call(memberTwo,"POST",{action:"spotlight_request",title:"New creator feature",message:"I share practical guides and creator resources with the RIZORA community.",profileUrl:"https://www.rizora.com.ng/creator/membertwo"});
