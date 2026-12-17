@@ -213,7 +213,7 @@ async function api(path,opt){
   opt=opt||{};
   var method=String(opt.method||"GET").toUpperCase();
   // Preserve community invite attribution across all supported auth/signup providers.
-  if(method==="POST"&&/^\\/api\\/auth\\//.test(String(path||""))&&typeof opt.body==="string"){
+  if(method==="POST"&&String(path||"").indexOf("/api/auth/")===0&&typeof opt.body==="string"){
     try{
       var inviteParams=new URLSearchParams(location.search||"");
       var inviteCode=String(inviteParams.get("ref")||"").trim();
