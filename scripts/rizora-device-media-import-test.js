@@ -26,7 +26,7 @@ assert.match(labs,/name="mediaA"/);assert.match(labs,/name="mediaB"/);
 assert.match(owner,/name="mediaUrl"/,"Owner campaign media must be eligible for the shared device picker.");
 assert.match(favour,/uploadDeviceFile/);assert.match(favour,/name="assetFile"/);
 assert.match(favour,/api\/v2\/media\/uploads\/sign/);assert.match(favour,/api\/v2\/media\/uploads\/complete/);
-assert.match(server,/item\\.ownerId===studioUser\\.id/,"Favour may attach only media uploaded by her own account.");
+assert.match(server,/item\.ownerId===studioUser\.id/,"Favour may attach only media uploaded by her own account.");
 assert.match(server,/Import image and video assets directly from your device/,"Image and video assets cannot be saved as arbitrary remote links.");
 assert.match(html,/rizora-v2-media\.js\?v=20261217-device-image-video/);
 console.log("RIZORA device image/video import coverage and Favour asset upload security: PASS");
