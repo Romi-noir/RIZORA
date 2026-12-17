@@ -729,7 +729,7 @@ function shell(){
     {id:"messages",label:"Inbox",icon:"messages"},
     {id:"profile",label:"Profile",icon:"profile"}
   ];
-  if(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.restrictedAdmin===true)mobile.push({id:"admin",label:"Ops",icon:"grow"});
+
   var unreadCount=Number(state.unreadNotificationCount||0);
   var unreadBadge=unreadCount>0?'<span class="rz-notification-count" aria-label="'+unreadCount+' unread notifications">'+(unreadCount>99?'99+':unreadCount)+'</span>':'';
   document.body.innerHTML=
@@ -1604,7 +1604,7 @@ function wire(){
 function renderView(){view();wire();}
 async function load(){
   if(state.view!=="messages"&&window.RizoraPresence)window.RizoraPresence.stopChatSync();
-  try{if(!state.user){var me=await api("/api/auth/me");state.user=me.user;}var x=await api("/api/v2/me");state.user=x.user;if(!state.initialRouteConsumed){state.initialRouteConsumed=true;var requestedView="";try{requestedView=new URLSearchParams(location.search||"").get("open")||"";}catch(_){}var allowedViews=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts"];if(allowedViews.indexOf(requestedView)>=0)state.view=requestedView;}state.profile=x.profile;window.RIZORA_CURRENT_USER=state.user;state.points=Number(x.user.points||0);if(window.RizoraPresence)window.RizoraPresence.startHeartbeat();}catch(e){if(e&&e.status===401){state.user=null;window.RIZORA_CURRENT_USER=null;auth();}else{toast("RIZORA is reconnecting. Your session is still protected.");}return false;}
+  try{if(!state.user){var me=await api("/api/auth/me");state.user=me.user;}var x=await api("/api/v2/me");state.user=x.user;if(!state.initialRouteConsumed){state.initialRouteConsumed=true;var requestedView="";try{requestedView=new URLSearchParams(location.search||"").get("open")||"";}catch(_){}var allowedViews=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];if(allowedViews.indexOf(requestedView)>=0)state.view=requestedView;}state.profile=x.profile;window.RIZORA_CURRENT_USER=state.user;state.points=Number(x.user.points||0);if(window.RizoraPresence)window.RizoraPresence.startHeartbeat();}catch(e){if(e&&e.status===401){state.user=null;window.RIZORA_CURRENT_USER=null;auth();}else{toast("RIZORA is reconnecting. Your session is still protected.");}return false;}
   try{if(state.view==="home"||state.view==="admin"){var updateResponse=await api("/api/v2/updates");state.updates=updateResponse.updates||[];}}catch(e){state.updates=[];}
   try{if(state.view==="home"){var ob=await api("/api/v2/onboarding");state.onboarding=Array.isArray(ob.tasks)?ob.tasks:[];}}catch(e){state.onboarding=[];}
   try{if(state.view==="home"){var f=await api("/api/v2/feed?tab="+state.feedTab+"&limit=20");state.feed=f.posts||[];}}catch(e){}
