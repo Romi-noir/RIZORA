@@ -44,3 +44,7 @@ assert.ok(worker.includes("v94-favour-design-workspace")&&worker.includes('"/riz
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!worker.includes(legacy),"service worker does not precache "+legacy);
 assert.ok(manifest.icons.length===1&&manifest.icons[0].src==="/rizora-mark.webp"&&manifest.icons[0].type==="image/webp","PWA uses the RIZORA transparent mark");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");
+
+assert.ok(core.includes('if(/^website$/i.test(query))')&&core.includes('href="/info">Open INFO page</a>'),"Website search resolves to the official INFO page.");
+assert.ok(!core.includes(">Website</a>")&&!core.includes("Website | https://"),"The public app does not expose a Website label.");
+assert.ok(!owner.includes("Jamendo"),"Owner interface does not display external catalogue provider brands.");
