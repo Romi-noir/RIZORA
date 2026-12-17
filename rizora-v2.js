@@ -703,6 +703,7 @@ function shell(){
     {id:"home",label:"Home",icon:"home",group:"WORKSPACE"},
     {id:"studio",label:"Music Studio",icon:"studio",group:"WORKSPACE"},
     {id:"discover",label:"Discover",icon:"discover",group:"WORKSPACE"},
+    {id:"communities",label:"Community HQ",icon:"grow",group:"COMMUNITY"},
     {id:"live",label:"Live",icon:"live",group:"COMMUNITY"},
     {id:"notifications",label:"Notifications",icon:"notifications",group:"COMMUNITY"},
     {id:"messages",label:"Messages",icon:"messages",group:"COMMUNITY"},
@@ -803,7 +804,7 @@ function creatorCommandCenter(){
     '<section class="rz-command-hero"><div><div class="rz-kicker">RIZORA MUSIC CREATOR OS '+(owner?'<span class="rz-owner-chip">PREMIUM+ · OWNER</span>':'')+'</div><h2>Good to see you, '+esc(firstName)+'.</h2><p>Make the track, shape the content, release through RIZORA, then grow the audience around your work.</p><div class="rz-command-actions"><button class="rz-btn primary" data-open-music="1">Open Music Studio</button><button class="rz-btn" data-go="ai">Ask NOIR ®</button><button class="rz-btn" data-go="create">Create a post</button></div></div><div class="rz-command-score"><b>'+Number(state.points||0)+'</b><span>creator points</span><div class="rz-command-progress"><i style="width:'+Math.min(100,Math.max(8,Number(state.points||0)%101))+'%"></i></div></div></section>'+
     '<section class="rz-command-grid">'+
       '<article class="rz-command-card"><div class="rz-command-icon">↗</div><div class="rz-kicker">GROW</div><h3>Build momentum</h3><p>'+Number(state.tasks.length||0)+' growth tasks are ready. Track progress and find your next move in one place.</p><div class="rz-command-actions"><button class="rz-btn" data-go="grow">Open Grow</button></div></article>'+
-      '<article class="rz-command-card"><div class="rz-command-icon">◎</div><div class="rz-kicker">COMMUNITY</div><h3>Stay close to your people</h3><p>'+feedCount+' posts in your feed, with messages and live rooms close by.</p><div class="rz-command-actions"><button class="rz-btn" data-go="discover">Open Discover</button><button class="rz-btn" data-go="messages">Inbox</button><button class="rz-btn" data-go="live">Live</button></div></article>'+
+      '<article class="rz-command-card"><div class="rz-command-icon">◎</div><div class="rz-kicker">COMMUNITY</div><h3>Turn your network into progress</h3><p>'+feedCount+' posts in your feed. Join missions, collaborate with creators and earn verified contribution points through Community HQ.</p><div class="rz-command-actions"><button class="rz-btn primary" data-go="communities">Open Community HQ</button><button class="rz-btn" data-go="discover">Discover</button><button class="rz-btn" data-go="messages">Inbox</button></div></article>'+
        '<article class="rz-command-card wide"><div class="rz-kicker">START HERE</div><h3>'+(next?esc(next.title):'Your Creator OS is ready')+'</h3><p>'+(next?esc(next.description||'Complete this step to build your RIZORA foundation.'): 'Publish something, shape your profile, or open Music Studio when you are ready.')+'</p><div class="rz-command-actions">'+(next?'<button class="rz-btn primary" data-onboarding-follow="'+esc(next.username)+'">Follow creator</button>':'<button class="rz-btn primary" data-go="profile">Open profile</button>')+'<button class="rz-btn" data-go="discover">Explore RIZORA</button></div></article>'+ownerCard+
      '</section>'+platformUpdatesMarkup()+featureShowcase()+'</div>';
 }
@@ -1080,9 +1081,7 @@ function storiesView(){
   return card("STORIES","<h2>Creator stories</h2><p class='rz-muted'>Stories expire after 24 hours.</p><form id='storyForm'><textarea id='storyText' class='rz-textarea' placeholder='Add a story'></textarea><input id='storyMedia' type='hidden'><div class='rz-media-picker'><input id='storyMediaFile' class='rz-media-file' type='file' accept='image/*,video/*,audio/*'><div id='storyMediaStatus' class='rz-media-status'></div></div><button class='rz-btn primary'>Publish story</button><div id='storyError' class='rz-error'></div></form><div class='rz-feed'>"+(groups||"<div class='rz-empty'>No active stories yet.</div>")+"</div>");
 }
 function communitiesView(){
-  var body="<h2>Creator communities</h2><p class='rz-muted'>Focused spaces for creators.</p><form id='communityForm'><input id='communityName' class='rz-input' placeholder='Community name' required><textarea id='communityDescription' class='rz-textarea' placeholder='What is it for?'></textarea><button class='rz-btn primary'>Create community</button></form><div class='rz-feed'>";
-  body+=(state.communities||[]).map(function(c){return '<div class="rz-card"><h3>'+esc(c.name)+'</h3><p class="rz-muted">'+esc(c.description)+'</p><span class="rz-badge">'+c.memberCount+' members</span> <button class="rz-btn" data-community="'+esc(c.id)+'">'+(c.joined?"Leave":"Join")+"</button></div>";}).join("")||"<div class='rz-empty'>No communities yet.</div>";
-  return card("COMMUNITIES",body+"</div>");
+  return card("COMMUNITY HQ",'<div id="rzCommunityHQMount"><div class="rz-empty">Connecting your RIZORA community workspace…</div></div>');
 }
 function messagesView(){
   var body="<h2>Messages</h2><p class='rz-muted'>Private conversations with creators. Unread messages stay marked until you open the chat.</p><div class='rz-chat-start'><input id='messageUser' class='rz-input' autocomplete='off' placeholder='Find a creator by username' aria-label='Creator username'><button id='openMessage' class='rz-btn primary'>Start chat</button></div><div class='rz-feed rz-conversation-list' aria-label='Your conversations'>";
@@ -1112,8 +1111,12 @@ function wireStories(){
   $("storyForm").onsubmit=async function(e){e.preventDefault();try{await api("/api/v2/stories",{method:"POST",body:JSON.stringify({text:$("storyText").value,mediaUrl:$("storyMedia").value})});toast("Story published.");load();}catch(err){$("storyError").textContent=err.message;}};bindMediaPicker("storyMediaFile","storyMediaStatus","storyMedia");
 }
 function wireCommunities(){
-  $("communityForm").onsubmit=async function(e){e.preventDefault();try{await api("/api/v2/communities",{method:"POST",body:JSON.stringify({name:$("communityName").value,description:$("communityDescription").value})});toast("Community created.");load();}catch(err){toast(err.message);}};
-  document.querySelectorAll("[data-community]").forEach(function(b){b.onclick=function(){api("/api/v2/communities/"+b.getAttribute("data-community")+"/join",{method:"POST"}).then(load).catch(function(e){toast(e.message);});};});
+  if(window.RIZORA_COMMUNITY_HQ&&typeof window.RIZORA_COMMUNITY_HQ.mount==="function"){
+    window.RIZORA_COMMUNITY_HQ.mount("#rzCommunityHQMount");
+    return;
+  }
+  var mount=document.getElementById("rzCommunityHQMount");
+  if(mount)mount.innerHTML='<div class="rz-empty">Community HQ is loading. Refresh if this message remains.</div>';
 }
 function wireMessages(){
   $("openMessage").onclick=function(){var target=$("messageUser").value.trim();if(target)openChat(target);};
@@ -1623,7 +1626,7 @@ async function load(){
   try{if(state.view==="profile"){state.verification=await api("/api/verification/me");state.safety=await api("/api/v2/safety/me");var profilePostData=await api("/api/v2/profile/posts?tab="+encodeURIComponent(state.profileTab==="notifications"?"posts":(state.profileTab||"posts")));state.profilePosts=profilePostData.posts||[];}}catch(e){state.profilePosts=[];}
   try{if(state.view==="safety"){state.safety=await api("/api/v2/safety/me");}}catch(e){}
   try{if(state.view==="stories"){var st=await api("/api/v2/stories");state.stories=st.stories||[];}}catch(e){}
-  try{if(state.view==="communities"){var co=await api("/api/v2/communities");state.communities=co.communities||[];}}catch(e){}
+  if(state.view==="communities")state.communities=[];
   try{if(state.view==="messages"){var ms=await api("/api/v2/messages");state.conversations=ms.conversations||[];}}catch(e){}
   try{if(state.view==="opportunities"){var op=await api("/api/v2/opportunities");state.opportunities=op.opportunities||[];}}catch(e){}
   try{if(state.view==="analytics"){state.analytics=await api("/api/v2/analytics/overview");}}catch(e){}
