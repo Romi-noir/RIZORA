@@ -3788,7 +3788,7 @@ async function handleRequest(
       studioUser.status === "active" && studioUser.role === "admin" && studioUser.restrictedAdmin === true;
     if (!isFavourWorkspaceUser) return sendError(res, 403, "This workspace is assigned to its designated design administrator.");
 
-    const emptyWorkspace = () => ({tasks:[],briefs:[],components:[],reviews:[],notes:[],releases:[],assets:[],tokens:{accent:"#8b5cf6",radius:18,spacing:16,font:"Inter"}});
+    const emptyWorkspace = () => ({tasks:[],briefs:[],components:[],reviews:[],notes:[],releases:[],assets:[],profileDesigns:[],featureRequests:[],implementations:[],tokens:{accent:"#8b5cf6",radius:18,spacing:16,font:"Inter"}});
     if (method === "GET") {
       const workspace = db.favourStudio && typeof db.favourStudio === "object"
         ? Object.assign(emptyWorkspace(), db.favourStudio) : emptyWorkspace();
@@ -3799,7 +3799,7 @@ async function handleRequest(
       try { body = await readBody(req); } catch (_) { return sendError(res,400,"The workspace request could not be read."); }
       const clean = (value,max) => String(value == null ? "" : value).replace(/\0/g,"").trim().slice(0,max);
       const ws = db.favourStudio && typeof db.favourStudio === "object" ? Object.assign(emptyWorkspace(),db.favourStudio) : emptyWorkspace();
-      ["tasks","briefs","components","reviews","notes","releases","assets"].forEach(k=>{if(!Array.isArray(ws[k]))ws[k]=[];});
+      ["tasks","briefs","components","reviews","notes","releases","assets","profileDesigns","featureRequests","implementations"].forEach(k=>{if(!Array.isArray(ws[k]))ws[k]=[];});
       if(!ws.tokens||typeof ws.tokens!=="object")ws.tokens=emptyWorkspace().tokens;
       const action=clean(body.action,48),stamp=new Date().toISOString(),cap=rows=>rows.slice(0,300);
       if(action==="task_create"){
@@ -3864,6 +3864,43 @@ async function handleRequest(
         const release=ws.releases.find(x=>x.id===clean(body.id,100));if(!release)return sendError(res,404,"Release record not found.");
         const key=clean(body.key,40);if(!["designApproved","mobileQA","desktopQA","accessibility","implementation","releaseReady"].includes(key))return sendError(res,400,"Unknown release checklist item.");
         if(!release.checklist||typeof release.checklist!=="object")release.checklist={};release.checklist[key]=body.checked===true;release.updatedAt=stamp;
+      }else if(action==="profile_design_create"){
+        const name=clean(body.name,120),displayName=clean(body.displayName,80),bio=clean(body.bio,360),accent=clean(body.accent,16),layout=clean(body.layout,24);
+        if(!name||!displayName)return sendError(res,400,"Add a design name and profile display name.");
+        if(!/^#[0-9a-f]{6}$/i.test(accent))return sendError(res,400,"Choose a valid profile accent colour.");
+        if(!["classic","editorial","minimal","creator"].includes(layout))return sendError(res,400,"Choose a supported profile layout.");
+        ws.profileDesigns.unshift({id:uid("fws_profile_design_"),name,displayName,bio,accent:accent.toLowerCase(),layout,
+          tagline:clean(body.tagline,120),buttonLabel:clean(body.buttonLabel,40)||"Follow",notes:clean(body.notes,1000),createdAt:stamp,updatedAt:stamp});
+        ws.profileDesigns=ws.profileDesigns.slice(0,100);
+      }else if(action==="profile_design_delete"){
+        const before=ws.profileDesigns.length;ws.profileDesigns=ws.profileDesigns.filter(x=>x.id!==clean(body.id,120));
+        if(ws.profileDesigns.length===before)return sendError(res,404,"Profile design was not found.");
+      }else if(action==="feature_create"){
+        const title=clean(body.title,140),objective=clean(body.objective,1600);
+        if(!title||!objective)return sendError(res,400,"Add a feature name and a clear objective.");
+        ws.featureRequests.unshift({id:uid("fws_feature_"),title,surface:clean(body.surface,80)||"Creator OS",
+          priority:["low","normal","high","urgent"].includes(clean(body.priority,12))?clean(body.priority,12):"normal",
+          objective,requirements:clean(body.requirements,3600),acceptance:clean(body.acceptance,1800),
+          status:"proposed",createdAt:stamp,updatedAt:stamp});
+        ws.featureRequests=ws.featureRequests.slice(0,200);
+      }else if(action==="feature_update"){
+        const item=ws.featureRequests.find(x=>x.id===clean(body.id,120));if(!item)return sendError(res,404,"Feature proposal was not found.");
+        const status=clean(body.status,24);if(!["proposed","design","implementation","review","released","declined"].includes(status))return sendError(res,400,"Choose a valid feature stage.");
+        item.status=status;item.updatedAt=stamp;
+      }else if(action==="implementation_create"){
+        const title=clean(body.title,140),targetPath=clean(body.targetPath,180),summary=clean(body.summary,1800);
+        if(!title||!summary)return sendError(res,400,"Add an implementation title and change summary.");
+        if(targetPath&&!/^[a-zA-Z0-9_.\/-]+$/.test(targetPath))return sendError(res,400,"Use a repository-relative file path.");
+        ws.implementations.unshift({id:uid("fws_impl_"),title,targetPath,summary,patch:clean(body.patch,12000),
+          tests:clean(body.tests,2200),status:"draft",pullRequestUrl:"",createdAt:stamp,updatedAt:stamp});
+        ws.implementations=ws.implementations.slice(0,200);
+      }else if(action==="implementation_update"){
+        const item=ws.implementations.find(x=>x.id===clean(body.id,120));if(!item)return sendError(res,404,"Implementation record was not found.");
+        const status=clean(body.status,24);if(!["draft","ready","in_review","blocked","released"].includes(status))return sendError(res,400,"Choose a valid implementation stage.");
+        const prUrl=clean(body.pullRequestUrl,500);
+        if(prUrl){let parsed;try{parsed=new URL(prUrl);}catch(_){return sendError(res,400,"Add a valid pull request URL.");}
+          if(parsed.protocol!=="https:"||parsed.hostname!=="github.com")return sendError(res,400,"Pull request links must be on GitHub over HTTPS.");}
+        item.status=status;if(prUrl)item.pullRequestUrl=prUrl;item.updatedAt=stamp;
       }else if(action==="tokens_update"){
         const accent=clean(body.accent,16),radius=Number(body.radius),spacing=Number(body.spacing);
         if(!/^#[0-9a-f]{6}$/i.test(accent))return sendError(res,400,"Use a valid six-digit colour value.");
