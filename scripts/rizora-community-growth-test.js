@@ -4,6 +4,8 @@ const fs=require("node:fs");
 const path=require("node:path");
 const {handleRizoraCommunityHQ}=require("../rizora-community-hq");
 const server=fs.readFileSync(path.join(__dirname,"..","server.js"),"utf8");
+const communityBackend=fs.readFileSync(path.join(__dirname,"..","rizora-community-hq.js"),"utf8");
+const vercelIgnore=fs.readFileSync(path.join(__dirname,"..",".vercelignore"),"utf8");
 const core=fs.readFileSync(path.join(__dirname,"..","rizora-v2.js"),"utf8");
 const index=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
 const worker=fs.readFileSync(path.join(__dirname,"..","service-worker.js"),"utf8");
@@ -111,12 +113,22 @@ async function call(user,method,body){
   assert.equal(result.body.posts.length,1);
 
   for(const marker of [
-    'pathname==="/api/community/hq"',
+    'pathname!=="/api/community/hq"',
+    'action==="task_claim"',
+    'action==="task_submit"',
+    'action==="task_review"',
+    'action==="settings_update"',
+    'action==="event_create"',
+    'action==="feedback_submit"',
+    'function ensureState'
+  ])assert.ok(communityBackend.includes(marker),"Community HQ handler contract missing: "+marker);
+  for(const marker of [
     'status:"pending_activation"',
     'activateReferralIfEligible(db,user,"verified_app_task")',
     'activateReferralIfEligible(db,creator,"approved_social_task")',
-    "function ensureRizoraCommunityHQ"
-  ])assert.ok(server.includes(marker),"Server growth pipeline contract missing: "+marker);
+    'pendingReferralCount'
+  ])assert.ok(server.includes(marker),"Referral activation contract missing: "+marker);
+  assert.ok(server.includes("handleRizoraCommunityHQ")&&vercelIgnore.includes("rizora-community-hq.js"),"Community HQ server handler must be mounted and excluded from public static deployment.");
   assert.ok(core.includes('label:"Community HQ"'),"Community HQ should be reachable in desktop navigation.");
   assert.ok(core.includes("RIZORA_COMMUNITY_HQ.mount"),"Community page must mount the live HQ module.");
 assert.ok(core.includes("rizora_community_referral_code")&&core.includes("referralSource"),"Community referral attribution must survive app navigation and OTP signup.");
