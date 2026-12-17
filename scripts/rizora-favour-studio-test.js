@@ -19,7 +19,7 @@ assert.ok(vercel.rewrites.some(x=>x.source==="/favour-studio"&&x.destination==="
 assert.ok(vercel.rewrites.some(x=>x.source==="/favour-studio/"&&x.destination==="/favour-studio.html"),"Vercel maps the trailing-slash route.");
 
 assert.ok(app.includes('function appAccess()'),"Favour must have a real app access directory.");
-assert.ok(app.includes('href="/favour-app?view='),"App links must enter the authenticated app shell.");
+assert.ok(app.includes('var href="/favour-app?view="+encodeURIComponent(item[1])'),"App links must enter the authenticated app shell.");
 assert.ok(app.includes('function profileLab()'),"Favour must have profile design tools.");
 assert.ok(app.includes('data-profile-task='),"A profile design must have an implementation handoff action.");
 for(const action of ["profile_design_create","profile_design_task"])assert.ok(server.includes(action),"Server must support "+action+".");
