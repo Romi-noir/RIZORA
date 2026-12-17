@@ -48,6 +48,7 @@ jobs:
           node --check rizora-paystack.js
           node --check favour-studio.js
           node --check scripts/rizora-favour-studio-test.js
+          node --check scripts/rizora-device-media-import-test.js
           node --check rizora-v2-messaging.js
           node --check rizora-seo.js
           node --check rizora-v2-media-backend.js
