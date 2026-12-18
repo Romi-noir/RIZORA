@@ -1,7 +1,7 @@
 "use strict";
 
 (function () {
-  const SDK_URL = "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/dist/livekit-client.umd.min.js";
+  const SDK_URL = "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js";
   let sdkPromise = null;
   let activeRoom = null;
   let openSequence = 0;
