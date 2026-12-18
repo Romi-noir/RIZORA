@@ -92,6 +92,8 @@ assert(communityFrontend.includes("function mount(") && communityFrontend.includ
 assert(communityBackend.includes('action==="spotlight_setup"') && communityBackend.includes('action==="spotlight_request"') && communityBackend.includes('action==="spotlight_review"'),"Community HQ point redemption and review routes must be present.");
 assert(communityBackend.includes("community_spotlight_redemption") && communityBackend.includes("community_spotlight_refund"),"Community Spotlight must debit points and refund rejected requests through the ledger.");
 assert(communityFrontend.includes('data-form="spotlightRequest"') && communityFrontend.includes('data-form="spotlightSetup"') && communityFrontend.includes("spotlight-approve") && communityFrontend.includes("spotlight-reject"),"Community Spotlight member and operator controls must be wired.");
+assert(communityBackend.includes("Royal Saents Developers") && communityBackend.includes("https://chat.whatsapp.com/KXXTU2hLiPEFvhUMBHGNUn") && communityBackend.includes('platform==="whatsapp"'),"The supplied Royal Saents Developers GC must be preconfigured and validated as a WhatsApp group.");
+assert(communityFrontend.includes("DEVELOPER GROUP CHAT") && communityFrontend.includes("RIZORA WHATSAPP COMMUNITY") && communityFrontend.includes("Open Royal Saents Developers GC"),"The member UI must connect the developer GC and separate WhatsApp community to the in-app Developer Hub.");
 assert(read("server.js").includes("activationReadyAt") && read("server.js").includes("communityOffer.spotlightEnabled"),"Referral rewards must remain pending until the redemption offer is enabled.");
 assert(server.includes('pathname === "/api/favour/studio"'),"Favour workspace API must be registered in the backend.");
 
