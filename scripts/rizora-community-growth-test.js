@@ -52,6 +52,10 @@ async function call(user,method,body){
   assert.equal(result.status,200);
   assert.equal(result.body.tasks.length,4,"Initial community missions should be seeded.");
   assert.equal(result.body.isOperator,false);
+  assert.equal(result.body.settings.gcPlatform,"whatsapp","The supplied Royal Saents Developers group should be the configured developer GC.");
+  assert.equal(result.body.settings.gcName,"Royal Saents Developers");
+  assert.equal(result.body.settings.gcInviteUrl,"https://chat.whatsapp.com/KXXTU2hLiPEFvhUMBHGNUn");
+  assert.equal(result.body.settings.whatsappInviteUrl,"","The separate wider WhatsApp community must remain a distinct destination.");
   assert.equal(result.body.spotlightOffer.enabled,false,"Community redemption must start disabled.");
   assert.ok(result.body.referral.link.includes("source=community-hq"));
 
@@ -73,6 +77,14 @@ async function call(user,method,body){
   assert.equal(result.body.settings.gcPlatform,"discord");
   assert.equal(result.body.settings.whatsappInviteUrl,"https://chat.whatsapp.com/example");
   assert.equal(result.body.settings.spotlightEnabled,false,"Saving group settings must not accidentally enable redemption.");
+
+  result=await call(operator,"POST",{action:"settings_update",gcPlatform:"whatsapp",gcName:"Royal Saents Developers",gcInviteUrl:"https://chat.whatsapp.com/KXXTU2hLiPEFvhUMBHGNUn",whatsappInviteUrl:"",welcomeMessage:"Coordinate here and track work in RIZORA.",rules:"Be respectful"});
+  assert.equal(result.status,200,"The supplied WhatsApp group invite must be accepted as the developer GC.");
+  assert.equal(result.body.settings.gcPlatform,"whatsapp");
+  assert.equal(result.body.settings.gcInviteUrl,"https://chat.whatsapp.com/KXXTU2hLiPEFvhUMBHGNUn");
+  assert.equal(result.body.settings.whatsappInviteUrl,"");
+  result=await call(operator,"POST",{action:"settings_update",gcPlatform:"whatsapp",gcName:"Royal Saents Developers",gcInviteUrl:"https://discord.gg/not-whatsapp"});
+  assert.equal(result.status,400,"A WhatsApp developer GC must use the official WhatsApp invite host.");
 
   result=await call(operator,"POST",{action:"settings_update",gcPlatform:"discord",whatsappInviteUrl:"https://example.com/not-whatsapp"});
   assert.equal(result.status,400,"Non-WhatsApp URLs must not be accepted as WhatsApp invites.");
@@ -204,5 +216,7 @@ async function call(user,method,body){
   assert.ok(worker.includes("v97-community-growth-hq")&&worker.includes("rizora-community-hq-ui.js"),"Offline shell must cache Community HQ assets.");
   assert.ok(communityUi.includes("data-form=\"spotlightRequest\"")&&communityUi.includes("data-form=\"spotlightSetup\""),"Member and operator Spotlight forms must be present.");
   assert.ok(communityUi.includes("spotlight-approve")&&communityUi.includes("spotlight-reject"),"Spotlight approval and refund controls must be wired.");
+  assert.ok(communityBackend.includes("Royal Saents Developers")&&communityBackend.includes("https://chat.whatsapp.com/KXXTU2hLiPEFvhUMBHGNUn"),"The Royal Saents Developers GC must be seeded from the supplied invite.");
+  assert.ok(communityUi.includes("DEVELOPER GROUP CHAT")&&communityUi.includes("RIZORA WHATSAPP COMMUNITY")&&communityUi.includes("Open Developer Hub"),"The developer GC and separate WhatsApp community must have distinct member actions.");
   console.log("RIZORA Community Growth and Credit Redemption workflow tests: PASS");
 })().catch(error=>{console.error(error);process.exitCode=1;});
