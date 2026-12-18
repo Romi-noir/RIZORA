@@ -39,14 +39,8 @@ setInterval(loadRizoraLivePresence,30000);
 
 function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function avatar(u){
-  var live="";
-  if(window.RIZORA_LIVE_USERS && u && window.RIZORA_LIVE_USERS.indexOf(u.id)!==-1){
-    live="<span class=\"rz-live-badge\">LIVE</span>";
-  }
-
-  var image="<img class=\"rz-avatar\" src=\""+esc(normalizeMediaUrl(u&&u.avatarUrl||"/assets/rizora-default-avatar.jpg"))+"\" alt=\""+esc((u&&(u.displayName||u.username)||"Creator")+" profile")+"\" loading=\"lazy\">";
-
-  return "<span class=\"rz-avatar-wrap"+(live?" rz-avatar-live":"")+"\" data-rz-avatar-user=\""+esc(u&&u.id||"")+"\">"+image+live+"</span>";
+  var image="<img class=\"rz-avatar\" src=\""+esc(normalizeMediaUrl(u&&u.avatarUrl||"/assets/rizora-default-avatar.jpg"))+"\" alt=\""+esc((u&&(u.displayName||u.username)||"Creator")+" profile")+"\" loading=\"lazy\" onerror=\"this.onerror=null;this.src='/assets/rizora-default-avatar.jpg';this.classList.add('rz-avatar-fallback');\">";
+  return "<span class=\"rz-avatar-wrap\" data-rz-avatar-user=\""+esc(u&&u.id||"")+"\">"+image+"</span>";
 }
 var POST_FILTERS=["original","noir","lagos","vintage","warm","cool","bw","cinematic","soft","golden-hour","vivid"];
 var POST_EFFECTS=["none","blur","glow","vhs","grain","slow-zoom","shake","mirror","fisheye","sparkle"];
@@ -271,7 +265,9 @@ async function api(path,opt){
   // the request before executing the route, refreshes the token and returns it
   // in this header. Retry exactly once with that fresh token.
   var csrfRefresh=r.headers&&r.headers.get("X-RIZORA-CSRF-Token");
-  if(r.status===403&&csrfRefresh&&/^[a-f0-9]{64}$/i.test(csrfRefresh)){
+  var csrfRejected=false;
+  if(r.status===403){try{var csrfBody=await r.clone().json();csrfRejected=csrfBody&&csrfBody.code==="CSRF_TOKEN_INVALID";}catch(_){}}
+  if(r.status===403&&(csrfRejected||(csrfRefresh&&/^[a-f0-9]{64}$/i.test(csrfRefresh)))){
     // Re-read the server-issued cookie after the 403 Set-Cookie response.
     var refreshedToken="";
     try{refreshedToken=await ensureRizoraCsrfToken(true);}catch(refreshError){refreshedToken=String(csrfRefresh||"").trim();}
@@ -297,7 +293,9 @@ window.RIZORA_API_CALL=api;
 window.RIZORA_GET_AUTH_TOKEN=getRizoraAuthToken;
 window.RIZORA_SET_AUTH_TOKEN=setRizoraAuthToken;
 window.RIZORA_CLEAR_AUTH_TOKEN=function(){setRizoraAuthToken("");};
-window.RIZORA_AUTH_HEADERS=function(extra){var h=Object.assign({},extra||{}),token=getRizoraAuthToken();if(token&&!h.Authorization)h.Authorization="Bearer "+token;return h;};
+window.RIZORA_AUTH_HEADERS=function(extra){var h=Object.assign({},extra||{}),token=getRizoraAuthToken(),csrf=String(window.RIZORA_CSRF_TOKEN||rizoraCsrfToken||readRizoraCsrfCookie()||"").trim();if(token&&!h.Authorization)h.Authorization="Bearer "+token;if(!h["X-CSRF-Token"]&&/^[a-f0-9]{64}$/i.test(csrf))h["X-CSRF-Token"]=csrf;return h;};
+// Prime the CSRF token before feature modules issue their own fetch() calls.
+ensureRizoraCsrfToken().catch(function(){});
 window.RIZORA_CSRF_HEADERS=async function(extra){var h=Object.assign({},extra||{});if(!h["X-CSRF-Token"])h["X-CSRF-Token"]=await ensureRizoraCsrfToken();return h;};
 window.RIZORA_GOTO=function(view){state.view=String(view||"home");if(state.view==="flow")state.view="discover";shell();load();};
 
