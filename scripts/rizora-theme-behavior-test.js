@@ -44,9 +44,7 @@ const themeSurfaceChecks=[
   ['rizora-v2-suite.css','.rz-suite-overlay','--rzt-bg-rgb'],
   ['rizora-v2-upgrades.css','.rz-upgrade-overlay','--rzt-bg-rgb'],
   ['rizora-v2-media.css','.rz-media-file','--rzt-fg-rgb'],
-  ['rizora-v2-enterprise.css','.rz-enterprise-tools .rz-btn','--rzt-fg-rgb'],
-  ['rizora-v2-studio-page.css','.rzs-page','--rzs-bg'],
-  ['rizora-v2-studio-daw.css','.rzda-studio','--rzda-bg']
+  ['rizora-v2-enterprise.css','.rz-enterprise-tools .rz-btn','--rzt-fg-rgb']
 ];
 for(const [file,selector,token] of themeSurfaceChecks){
   const css=fs.readFileSync(path.join(__dirname,'../'+file),'utf8');
@@ -91,5 +89,9 @@ assert.ok(serviceWorker.includes('v99-white-csrf-live-invites'),"Offline shell c
 assert.ok(indexHtml.includes('rizora-v2-studio-page.css?v=20261218-system-theme-cards')&&indexHtml.includes('rizora-v2-studio-daw.css?v=20261218-system-theme-cards'),"Music Studio stylesheet cache versions must be refreshed.");
 assert.ok(communityFixes.includes('data-rz-profile-wallpaper="plain"')&&communityFixes.includes('data-rz-profile-wallpaper="texture"')&&communityFixes.includes('applyWallpaper(document,selected,true)'),"Plain and Soft texture profile wallpapers must remain functional.");
 assert.ok(settingsUi.includes('data-rz-wallpaper="plain"')&&settingsUi.includes('data-rz-wallpaper="texture"'),"Settings must provide functional Plain and Soft texture wallpaper choices.");
+const studioPageCss=fs.readFileSync(path.join(__dirname,'../rizora-v2-studio-page.css'),'utf8');
+const studioDawCss=fs.readFileSync(path.join(__dirname,'../rizora-v2-studio-daw.css'),'utf8');
+assert.ok(studioPageCss.includes('html[data-rizora-theme="light"] .rzs-page')&&studioPageCss.includes('--rzs-text:#1a1520'),"Music Studio feature pages must use the light System palette.");
+assert.ok(studioDawCss.includes('html[data-rizora-theme="light"] .rzda-studio')&&studioDawCss.includes('--rzda-copy:#1a1520'),"The multitrack workstation must use the light System palette.");
 
 console.log('RIZORA theme behavior: PASS');
