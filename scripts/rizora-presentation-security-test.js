@@ -97,7 +97,7 @@ assert.match(stability, /overflow-wrap:normal!important/);
 assert.match(stability, /word-break:normal!important/);
 assert.match(index, /rizora-presentation-stability\.css\?v=20261217-mobile-ui-final/);
 assert.ok(index.indexOf("rizora-presentation-stability.css") > index.indexOf("rizora-snap-notifications.css"));
-assert.match(sw, /rizora-v2-shell-v97-community-growth-hq/);
+assert.match(sw, /rizora-v2-shell-v98-system-theme-glass-select/);
 assert.match(sw, /rizora-presentation-stability\.css/);
 
 assert.match(server, /sender domain is not verified/);
@@ -106,5 +106,5 @@ assert.match(stability, /\.rzp-track-copy/);
 assert.match(owner, /Platform data loaded\. Checking connected services/);
 assert.match(owner, /function refreshIntegrationHealth\(forceRefresh\)/);
 
-assert.match(index, /rizora-v2-landing-mobile\.css\?v=20261217-mobile-restore/);
+assert.match(index, /rizora-v2-landing-mobile\.css\?v=20261218-glass-select/);
 assert.match(sw, /rizora-v2-landing-mobile\.css/);

@@ -1,32 +1,61 @@
-/* Keeps the .dark class on <html> in sync with RIZORA's data-rizora-theme attribute.
-   Light = no class (:root tokens). Dark / gold / custom = .dark tokens. */
+/* RIZORA appearance preference.
+   System is the default light Favour appearance; Black is the explicit dark option.
+   Legacy saved values are migrated so existing Black users keep their choice. */
 (function () {
   var root = document.documentElement;
-  function sync() {
-    var saved;
-    try { saved=localStorage.getItem("rizora_app_theme") || localStorage.getItem("rizora_profile_theme"); } catch (_) {}
-    var mode=saved || root.getAttribute("data-rizora-theme") || "light";
-    var landing=!!document.querySelector(".rz-public-shell");
-    var effective=landing?"dark":(mode==="light"?"light":"dark");
-    root.classList.toggle("rz-landing",landing);
-    root.classList.toggle("dark",effective!=="light");
-    if(root.getAttribute("data-rizora-theme")!==effective)root.setAttribute("data-rizora-theme",effective);
-    if(document.body&&document.body.getAttribute("data-rizora-theme")!==effective)document.body.setAttribute("data-rizora-theme",effective);
-    root.style.colorScheme=effective;
-    var meta=document.querySelector('meta[name="theme-color"]');
-    if(meta)meta.setAttribute("content",effective==="dark"?"#0f0f0f":"#ffffff");
+
+  function normalizePreference(value) {
+    return value === "black" || value === "dark" ? "black" : "system";
   }
-  window.RIZORA_SYNC_THEME=sync;
-  try {
-    if (!root.getAttribute("data-rizora-theme")) {
-      var saved = localStorage.getItem("rizora_app_theme") || localStorage.getItem("rizora_profile_theme") || "light";
-      root.setAttribute("data-rizora-theme", saved === "light" ? "light" : "dark");
+
+  function readPreference() {
+    try {
+      var saved = localStorage.getItem("rizora_app_theme") || localStorage.getItem("rizora_profile_theme");
+      var preference = normalizePreference(saved);
+      if (!saved || saved !== preference) {
+        localStorage.setItem("rizora_app_theme", preference);
+      }
+      localStorage.setItem("rizora_profile_theme", preference);
+      return preference;
+    } catch (_) {
+      return "system";
     }
-  } catch (_) {}
+  }
+
+  function sync() {
+    var preference = readPreference();
+    var landing = !!document.querySelector(".rz-public-shell");
+    var effective = landing || preference === "black" ? "dark" : "light";
+
+    root.classList.toggle("rz-landing", landing);
+    root.classList.toggle("dark", effective === "dark");
+    if (root.getAttribute("data-rizora-theme") !== effective) {
+      root.setAttribute("data-rizora-theme", effective);
+    }
+    if (document.body && document.body.getAttribute("data-rizora-theme") !== effective) {
+      document.body.setAttribute("data-rizora-theme", effective);
+    }
+    root.style.colorScheme = effective;
+
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", effective === "dark" ? "#0f0f0f" : "#ffffff");
+  }
+
+  window.RIZORA_SYNC_THEME = sync;
+
+  // Apply the default immediately, before the rest of the application is rendered.
   sync();
-  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-rizora-theme", "class"] });
-  /* Landing page is dark-only: re-check when screens change */
-  var t; new MutationObserver(function(){ clearTimeout(t); t = setTimeout(sync, 60); }).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver(sync).observe(root, {
+    attributes: true,
+    attributeFilter: ["data-rizora-theme", "class"]
+  });
+
+  // The public landing is dark-only; re-check after the app shell is mounted.
+  var timer;
+  new MutationObserver(function () {
+    clearTimeout(timer);
+    timer = setTimeout(sync, 60);
+  }).observe(root, { childList: true, subtree: true });
   document.addEventListener("DOMContentLoaded", sync);
 })();
 
