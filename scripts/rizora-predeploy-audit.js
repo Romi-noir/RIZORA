@@ -255,6 +255,7 @@ const vercelIgnore=read(".vercelignore").split(/\r?\n/);
 assert(vercelIgnore.includes("sitemap.xml"),"Static sitemap must be excluded so the dynamic sitemap rewrite can run.");
 assert(vercelIgnore.includes("rizora-seo.js"),"Server-only SEO helper must not be deployed as a static frontend asset.");
 assert(vercelIgnore.includes("rizora-csrf.js"),"Server-only CSRF helper must not be deployed as a static frontend asset.");
+assert(vercelIgnore.includes("rizora-livekit.js"),"LiveKit token-signing helper must remain server-only and never be deployed as a public Vercel asset.");
 assert(vercelIgnore.includes("rizora-community-hq.js"),"Community HQ server handler must not be deployed as a public static asset.");
 const stemEngine=read("rizora-stem-separation.js");
 assert(vercelIgnore.includes("rizora-v2-music.js") && vercelIgnore.includes("rizora-stem-separation.js"),"Server-only music and stem provider modules must not be deployed as public static assets.");
