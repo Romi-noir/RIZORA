@@ -43,6 +43,7 @@ async function call(path,method,user,body,db){
     assert.equal(result.statusCode,200,"Unaccepted invitee can watch the public Live Space");
     const pendingCohostClaims=JSON.parse(Buffer.from(result.body.token.split(".")[1],"base64url").toString("utf8"));
     assert.equal(pendingCohostClaims.video.canPublish,false,"Pending invite does not grant publishing");
+    assert.equal(pendingCohostClaims.video.canPublishData,false,"Pending invite does not grant data publishing");
     result=await call("/api/v2/live/invites/respond","POST",cohost,{inviteId:invite.id,accept:true},db);
     assert.equal(result.statusCode,200);
     result=await call("/api/v2/live/token","POST",cohost,{liveId},db);
@@ -53,6 +54,7 @@ async function call(path,method,user,body,db){
     assert.equal(result.statusCode,200,"Ordinary viewers can watch the public Live Space");
     const viewerClaims=JSON.parse(Buffer.from(result.body.token.split(".")[1],"base64url").toString("utf8"));
     assert.equal(viewerClaims.video.canPublish,false,"Ordinary viewers cannot publish to the Live Space");
+    assert.equal(viewerClaims.video.canPublishData,false,"Ordinary viewers cannot publish data to the Live Space");
     console.log("RIZORA LiveKit access, free-host eligibility, and Live Space invitation tests: PASS");
   }finally{
     if(previous.url===undefined)delete process.env.LIVEKIT_URL;else process.env.LIVEKIT_URL=previous.url;
