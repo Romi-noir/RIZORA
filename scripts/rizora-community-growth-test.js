@@ -218,5 +218,6 @@ async function call(user,method,body){
   assert.ok(communityUi.includes("spotlight-approve")&&communityUi.includes("spotlight-reject"),"Spotlight approval and refund controls must be wired.");
   assert.ok(communityBackend.includes("Royal Saents Developers")&&communityBackend.includes("https://chat.whatsapp.com/KXXTU2hLiPEFvhUMBHGNUn"),"The Royal Saents Developers GC must be seeded from the supplied invite.");
   assert.ok(communityUi.includes("DEVELOPER GROUP CHAT")&&communityUi.includes("RIZORA WHATSAPP COMMUNITY")&&communityUi.includes("Open Developer Hub"),"The developer GC and separate WhatsApp community must have distinct member actions.");
+  assert.ok(communityUi.includes("settings.gcInviteUrl||\"\"")&&communityUi.includes("settings.whatsappInviteUrl||\"\"")&&communityUi.includes("settings.welcomeMessage||\"\""),"Operator settings must prefill existing group links, welcome copy and rules before saving.");
   console.log("RIZORA Community Growth and Credit Redemption workflow tests: PASS");
 })().catch(error=>{console.error(error);process.exitCode=1;});
