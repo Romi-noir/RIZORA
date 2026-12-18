@@ -79,7 +79,11 @@ function renderCreatorProfilePage(options) {
   const description = bio || `${displayName} is a creator on RIZORA.`;
   const canonical = `${base}/creator/${encodeURIComponent(handle)}`;
   const avatar = safeAvatarUrl(creator.avatarUrl || profile.avatarUrl, base);
+  const posts = Array.isArray(input.posts) ? input.posts.slice(0,60) : [];
+  const postsCount = Math.max(0, Number(creator.posts) || posts.length);
   const followers = Math.max(0, Number(creator.followers) || 0);
+  const following = Math.max(0, Number(creator.following) || 0);
+  const likes = Math.max(0, Number(creator.likes) || 0);
   const verified = creator.verified === true || creator.verificationStatus === "verified";
   const person = {
     "@context": "https://schema.org",
@@ -97,6 +101,14 @@ function renderCreatorProfilePage(options) {
     : `<div class="avatar avatar-placeholder" aria-hidden="true">${escapeHtml(displayName.slice(0, 1).toUpperCase())}</div>`;
   const verifiedMarkup = verified ? '<span class="verified" aria-label="Verified creator">Verified</span>' : "";
   const bioMarkup = bio ? `<p class="bio">${escapeHtml(bio)}</p>` : "";
+  const postsMarkup = posts.length ? posts.map(function(post){
+    const media = safeAvatarUrl(post.mediaUrl || post.thumbnailUrl || "", base);
+    const caption = String(post.text || post.caption || "").trim().slice(0,2000);
+    const video = /video/i.test(String(post.mediaType || post.mimeType || ""));
+    const mediaMarkup = media ? (video ? `<video src="${escapeHtml(media)}" controls playsinline preload="metadata"></video>` : `<img src="${escapeHtml(media)}" alt="Creator post" loading="lazy">`) : `<div class="post-text">${escapeHtml(caption || "Creator post")}</div>`;
+    return `<article class="post-item">${mediaMarkup}${media && caption ? `<p>${escapeHtml(caption)}</p>` : ""}</article>`;
+  }).join("") : '<div class="posts-empty">No posts yet.</div>';
+  const postsSection = `<section class="posts-section"><h2>Posts</h2><div class="post-grid">${postsMarkup}</div></section>`;
 
   return `<!doctype html>
 <html lang="en">
@@ -124,7 +136,7 @@ header,main,footer{width:min(100% - 36px,760px);margin-inline:auto}header{paddin
 .avatar-placeholder{display:grid;place-items:center;background:#27251f;color:var(--gold);font-size:36px;font-weight:700}.identity{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:26px}
 h1{margin:0;font-size:clamp(28px,5vw,42px);line-height:1.15}.handle{margin:6px 0 0;color:var(--muted)}.verified{padding:4px 9px;border:1px solid var(--gold);border-radius:999px;color:var(--gold);font-size:12px;font-weight:650}
 .bio{margin:24px 0 0;white-space:pre-wrap;color:#dedbd5}.stats{margin-top:30px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted)}.stats strong{color:var(--text)}
-footer{padding:22px 0 30px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}footer a{color:var(--gold)}
+footer{padding:22px 0 30px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}footer a{color:var(--gold)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0}.stats>div{display:flex;flex-direction:column;gap:3px}.stats strong{font-size:20px}.stats span{font-size:12px;color:var(--muted)}.posts-section{margin-top:26px}.posts-section h2{font-size:18px}.post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.post-item{min-width:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}.post-item img,.post-item video{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#eee}.post-item p{padding:10px;margin:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.post-text{padding:16px;min-height:120px;white-space:pre-wrap;overflow-wrap:anywhere}.posts-empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}@media(max-width:560px){.stats{gap:6px}.stats strong{font-size:17px}.post-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){main{padding:36px 0}.card{padding:25px}}
 </style>
 </head>
@@ -133,8 +145,8 @@ footer{padding:22px 0 30px;border-top:1px solid var(--line);color:var(--muted);f
 <main><article class="card" itemscope itemtype="https://schema.org/Person">
 ${avatarMarkup}<div class="identity"><h1 itemprop="name">${escapeHtml(displayName)}</h1>${verifiedMarkup}</div>
 <p class="handle" itemprop="alternateName">@${escapeHtml(handle)}</p>${bioMarkup}
-<div class="stats"><strong>${followers.toLocaleString("en-US")}</strong> followers</div>
-</article></main>
+<div class="stats"><div><strong>${postsCount.toLocaleString("en-US")}</strong><span>posts</span></div><div><strong>${followers.toLocaleString("en-US")}</strong><span>followers</span></div><div><strong>${following.toLocaleString("en-US")}</strong><span>following</span></div><div><strong>${likes.toLocaleString("en-US")}</strong><span>likes</span></div></div>
+</article>${postsSection}</main>
 <footer>© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</footer>
 </body>
 </html>`;
