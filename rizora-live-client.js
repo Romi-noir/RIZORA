@@ -62,7 +62,7 @@
     if(!liveId)throw new Error("The Live Space ID is missing.");
     var sdk=await loadSdk();
     var credentials=await api("/api/v2/live/token",{method:"POST",body:JSON.stringify({liveId:liveId})});
-    var root=ensureModal(liveId,credentials.canPublish===true);
+    var root=ensureModal(liveId,credentials.isHost===true);
     var status=root.querySelector("#rzLiveRoomStatus");
     try{
       var room=new sdk.Room({adaptiveStream:true,dynacast:true,videoCaptureDefaults:{resolution:sdk.VideoPresets&&sdk.VideoPresets.h720?sdk.VideoPresets.h720.resolution:undefined}});
