@@ -49,6 +49,7 @@ assert(page.includes("2</strong><span>posts</span>"));
 assert(page.includes("18</strong><span>following</span>"));
 assert(page.includes("91</strong><span>likes</span>"));
 assert(page.includes("A safe public post"));
+assert(page.includes('id="creatorFollowButton"')&&page.includes("/api/v2/users/")&&page.includes("X-CSRF-Token"),"Public creator pages must expose a working CSRF-protected Follow action.");
 assert(page.includes("© 2026 RIZORA. All rights reserved. Owned by RoMi Noir."));
 
 console.log("RIZORA public profile SEO checks: PASS");
