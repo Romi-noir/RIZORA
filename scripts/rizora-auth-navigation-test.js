@@ -5,6 +5,7 @@ const path=require("node:path");
 const root=path.join(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 const core=read("rizora-v2.js");
+const communityFixes=read("rizora-v2-community-fixes.js");
 const server=read("server.js");
 const css=read("rizora-v2.css");
 const info=read("info.html");
@@ -22,7 +23,7 @@ assert.ok(core.includes('$("password").required=!otpMode'),"password is not requ
 assert.ok(core.includes('$("password").disabled=otpMode'),"hidden password is disabled in code sign-in mode");
 assert.ok(core.includes("turnstileToken:turnstileToken"),"OTP verification posts a fresh Cloudflare token");
 assert.ok(core.includes("signupReferralCode")&&core.includes("signup_form"),"Account creation exposes an optional referral code field and sends it to OTP verification.");
-assert.ok(core.includes("openPublicProfilePage(button.getAttribute(\"data-profile-user\"))"),"Creator cards open the full public profile view instead of the legacy endpoint.");
+assert.ok(communityFixes.includes("openPublicProfilePage(button.getAttribute(\"data-profile-user\"))"),"Creator cards open the full public profile view instead of the legacy endpoint.");
 assert.ok(core.includes("var refreshedToken=String(csrfRefresh||\"").trim()"),"Mutating requests retry with the exact refreshed CSRF token.");
 assert.ok(core.includes('requestCode("password_reset")'),"password recovery uses first-party RIZORA email OTP");
 assert.ok(!core.includes('api("/api/auth/forgot-password"'),"password reset no longer delegates to Supabase recovery");
