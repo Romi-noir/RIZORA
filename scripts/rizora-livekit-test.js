@@ -167,6 +167,28 @@ async function main() {
       process.env.LIVEKIT_API_KEY=config.apiKey;
       process.env.LIVEKIT_API_SECRET=config.apiSecret;
 
+      const priorFetch=global.fetch;
+      let createdRequest=null;
+      global.fetch=async function(url,options){createdRequest={url,options};return {ok:true,status:200};};
+      const startDb={liveSessions:[],liveViewers:[],liveInvites:[],liveBlocks:[],liveReports:[],creatorCoins:[],walletTransactions:[],gifts:[]};
+      try {
+        const started=await routeRequest("/api/v2/live/start",{title:"Test broadcast"},hostUser,startDb);
+        assert.equal(started.response.statusCode,200);
+        assert.equal(startDb.liveSessions.length,1,"RIZORA must only save a live session after LiveKit creates the SFU room.");
+        assert.equal(createdRequest.url,"https://rizora-test.livekit.cloud/twirp/livekit.RoomService/CreateRoom");
+        assert.equal(JSON.parse(createdRequest.options.body).name,startDb.liveSessions[0].liveKitRoom);
+        const createdRoomId=startDb.liveSessions[0].id;
+        let deletedRequest=null;
+        global.fetch=async function(url,options){deletedRequest={url,options};return {ok:true,status:200};};
+        const ended=await routeRequest("/api/v2/live/end",{},hostUser,startDb);
+        assert.equal(ended.response.statusCode,200);
+        assert.equal(startDb.liveSessions[0].active,false);
+        assert.equal(deletedRequest.url,"https://rizora-test.livekit.cloud/twirp/livekit.RoomService/DeleteRoom");
+        assert.deepEqual(JSON.parse(deletedRequest.options.body),{room:liveKit.liveKitRoomName(createdRoomId)});
+      } finally {
+        global.fetch=priorFetch;
+      }
+
       const roomId="live-room-active";
       const activeLive={id:roomId,userId:hostUser.id,username:hostUser.username,title:"Test Live",startedAt:new Date().toISOString(),active:true,viewers:1,totalViewerJoins:1,peakViewers:1};
       const hostDb={liveSessions:[activeLive],liveViewers:[],liveInvites:[],liveBlocks:[]};
