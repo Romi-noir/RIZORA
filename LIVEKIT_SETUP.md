@@ -46,3 +46,9 @@ The room is only marked active after LiveKit has created it successfully. If Liv
 ## Local checks
 
 Run `npm test` to execute the LiveKit token, permissions, room lifecycle and existing RIZORA regression suites. No real provider account is required for those mocked tests; a real LiveKit project is required for an end-to-end broadcast.
+
+## Broadcast quality
+
+The host camera defaults to Full HD 1080p at up to 30 fps, using the LiveKit SDK's recommended 1080p encoding profile (approximately 3 Mbps). It publishes adaptive 720p and 360p simulcast layers so viewers on smaller screens or weaker connections can receive an appropriate layer. Creators can switch to 720p in the Live panel; Auto keeps the Full HD source with adaptive delivery.
+
+Actual resolution still depends on the camera sensor, browser, device load, upstream bandwidth, and the viewer's connection. For a stable Full HD broadcast, use a 5 GHz Wi-Fi or strong 4G/5G upstream connection, keep the camera lens clean, and avoid running heavy background apps. The viewer layout requests a layer appropriate to the displayed video size.

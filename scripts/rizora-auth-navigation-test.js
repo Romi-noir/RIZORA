@@ -47,7 +47,7 @@ for(const symbol of ["✦","⚙","🌐","👑","⚡","⚖","📸","🎵","✖","
 assert.ok(!/software engineer/i.test(founder)&&/Digital Creator/.test(founder),"founder profile uses Digital Creator");
 assert.ok(!/software developer|software engineer/i.test(creator),"creator SEO page uses Digital Creator");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator+index+worker).includes(legacy),"active UI does not reference "+legacy);
-assert.ok(worker.includes("v100-livekit-broadcast")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"new PWA cache includes logo and restored mobile landing styles");
+assert.ok(worker.includes("v101-livekit-fullhd-quality")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"new PWA cache includes logo and restored mobile landing styles");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!worker.includes(legacy),"service worker does not precache "+legacy);
 assert.ok(manifest.icons.length===1&&manifest.icons[0].src==="/rizora-mark.webp"&&manifest.icons[0].type==="image/webp","PWA uses the RIZORA transparent mark");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");

@@ -37,6 +37,30 @@
     return sdkPromise;
   }
 
+  function mediaProfile(sdk, quality) {
+    const presets = sdk && sdk.VideoPresets ? sdk.VideoPresets : {};
+    const isHd = quality === "720";
+    const primary = (isHd ? presets.h720 : presets.h1080) || presets.h720;
+    const h720 = presets.h720;
+    const h540 = presets.h540;
+    const h360 = presets.h360;
+    if (!primary) throw new Error("This browser media engine does not expose a supported video profile.");
+    const layers = isHd ? [h540, h360] : [h720, h360];
+    return {
+      capture: {
+        resolution: primary.resolution,
+        frameRate: 30,
+        facingMode: "user"
+      },
+      publish: {
+        simulcast: true,
+        videoCodec: "h264",
+        videoEncoding: primary.encoding,
+        videoSimulcastLayers: layers.filter(Boolean)
+      }
+    };
+  }
+
   function text(node, value) {
     if (node) node.textContent = String(value == null ? "" : value);
   }
@@ -51,7 +75,7 @@
       '<section class="rz-live-media-window">' +
         '<header class="rz-live-media-header">' +
           '<div class="rz-live-media-heading"><span class="rz-live-media-eyebrow">RIZORA LIVE</span><h2></h2><p class="rz-live-media-status" data-rz-live-status role="status" aria-live="polite">Preparing secure connection…</p></div>' +
-          '<div class="rz-live-media-header-actions"><span class="rz-live-media-role"></span><button type="button" class="rz-live-media-close" data-rz-live-action="close" aria-label="Leave Live Space">×</button></div>' +
+          '<div class="rz-live-media-header-actions"><label class="rz-live-media-quality" data-rz-live-quality-wrap><span>VIDEO QUALITY</span><select data-rz-live-quality aria-label="Broadcast video quality"><option value="1080" selected>Full HD · 1080p</option><option value="auto">Auto · adaptive</option><option value="720">HD · 720p</option></select></label><span class="rz-live-media-role"></span><button type="button" class="rz-live-media-close" data-rz-live-action="close" aria-label="Leave Live Space">×</button></div>' +
         '</header>' +
         '<div class="rz-live-media-stage"><div class="rz-live-media-grid" data-rz-live-grid></div></div>' +
         '<footer class="rz-live-media-footer">' +
@@ -71,7 +95,10 @@
 
     text(overlay.querySelector("h2"), title || "RIZORA Live Space");
     text(overlay.querySelector(".rz-live-media-role"), role === "host" ? "HOST" : role === "guest" ? "GUEST" : "VIEWER");
-    if (role === "viewer") overlay.querySelector("[data-rz-live-publisher-controls]").hidden = true;
+    if (role === "viewer") {
+      overlay.querySelector("[data-rz-live-publisher-controls]").hidden = true;
+      overlay.querySelector("[data-rz-live-quality-wrap]").hidden = true;
+    }
     if (role === "host") overlay.querySelector("[data-rz-live-action='end']").hidden = false;
     overlay.addEventListener("click", function (event) {
       if (event.target === overlay) close();
@@ -293,13 +320,12 @@
       const sdk = await loadSdk();
       if (sequence !== openSequence || activeRoom !== session) return;
       session.sdk = sdk;
+      const videoProfile = mediaProfile(sdk, session.quality || "1080");
       session.room = new sdk.Room({
         adaptiveStream: true,
         dynacast: true,
-        videoCaptureDefaults: {
-          resolution: sdk.VideoPresets && sdk.VideoPresets.h720 ? sdk.VideoPresets.h720.resolution : { width: 1280, height: 720 },
-          facingMode: "user"
-        },
+        videoCaptureDefaults: videoProfile.capture,
+        publishDefaults: videoProfile.publish,
         audioCaptureDefaults: {
           echoCancellation: true,
           noiseSuppression: true,
@@ -323,10 +349,8 @@
         let cameraReady = false;
         let microphoneReady = false;
         try {
-          await session.room.localParticipant.setCameraEnabled(true, {
-            resolution: sdk.VideoPresets && sdk.VideoPresets.h720 ? sdk.VideoPresets.h720.resolution : undefined,
-            facingMode: "user"
-          });
+          const activeVideoProfile = mediaProfile(sdk, session.quality || "1080");
+          await session.room.localParticipant.setCameraEnabled(true, activeVideoProfile.capture, activeVideoProfile.publish);
           cameraReady = true;
         } catch (cameraError) {
           setStatus(session, "Camera could not start. Check browser camera permission, then use the camera control to retry.", "error");
@@ -385,6 +409,26 @@
     await api("/api/v2/live/end", {});
   }
 
+  async function changeVideoQuality(session, quality) {
+    if (!session || session.role === "viewer") return;
+    session.quality = quality === "720" ? "720" : quality === "auto" ? "auto" : "1080";
+    const participant = session.room && session.room.localParticipant;
+    if (!participant || !participant.isCameraEnabled) {
+      setStatus(session, "Video quality preference saved. It will apply when your camera is on.", "good");
+      return;
+    }
+    try {
+      await participant.setCameraEnabled(false);
+      const profile = mediaProfile(session.sdk, session.quality);
+      await participant.setCameraEnabled(true, profile.capture, profile.publish);
+      updateControls(session);
+      const label = session.quality === "720" ? "HD 720p" : session.quality === "auto" ? "Auto adaptive (up to 1080p)" : "Full HD 1080p";
+      setStatus(session, "Broadcast quality changed to " + label + ".", "good");
+    } catch (error) {
+      setStatus(session, (error && error.message) || "Could not change video quality. Try HD 720p.", "error");
+    }
+  }
+
   async function handleAction(session, action) {
     if (!session) return;
     if (action === "close") return close();
@@ -405,7 +449,14 @@
     const participant = session.room.localParticipant;
     try {
       if (action === "mic") await participant.setMicrophoneEnabled(!participant.isMicrophoneEnabled);
-      else if (action === "camera") await participant.setCameraEnabled(!participant.isCameraEnabled);
+      else if (action === "camera") {
+        if (participant.isCameraEnabled) {
+          await participant.setCameraEnabled(false);
+        } else {
+          const profile = mediaProfile(session.sdk, session.quality || "1080");
+          await participant.setCameraEnabled(true, profile.capture, profile.publish);
+        }
+      }
       else if (action === "screen") await participant.setScreenShareEnabled(!participant.isScreenShareEnabled);
       else if (action === "audio") {
         await session.room.startAudio();
@@ -418,6 +469,16 @@
   }
 
   function wireOverlay(session) {
+    const qualitySelect = session.overlay.querySelector("[data-rz-live-quality]");
+    if (qualitySelect) {
+      qualitySelect.value = session.quality || "1080";
+      qualitySelect.addEventListener("change", function () {
+        qualitySelect.disabled = true;
+        Promise.resolve(changeVideoQuality(session, qualitySelect.value)).finally(function () {
+          if (qualitySelect.isConnected) qualitySelect.disabled = false;
+        });
+      });
+    }
     session.overlay.addEventListener("click", function (event) {
       const button = event.target && event.target.closest ? event.target.closest("[data-rz-live-action]") : null;
       if (!button) return;
@@ -442,7 +503,7 @@
     const sequence = ++openSequence;
     if (activeRoom) await closeSession(activeRoom, activeRoom.role !== "host");
     const overlay = createRoomUi("RIZORA Live Space", requestedRole);
-    const session = { liveId: id, role: requestedRole, overlay: overlay, room: null, sdk: null, closing: false };
+    const session = { liveId: id, role: requestedRole, quality: "1080", overlay: overlay, room: null, sdk: null, closing: false };
     activeRoom = session;
     wireOverlay(session);
     await connect(id, requestedRole, sequence);
