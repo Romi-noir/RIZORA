@@ -590,7 +590,7 @@ function json(res, statusCode, data, extraHeaders = {}) {
     ...(csrfResponseHeader ? { "X-RIZORA-CSRF-Token": String(csrfResponseHeader) } : {}),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "geolocation=(), camera=(), microphone=(self)",
+    "Permissions-Policy": "geolocation=(), camera=(self), microphone=(self)",
     ...extraHeaders
   });
 
@@ -2773,7 +2773,7 @@ const PUBLIC_ROOT_FILES = new Set([
   "rizora-v2-media.css", "rizora-v2-media.js", "rizora-v2-modern.css", "rizora-v2-modern-ui.js",
   "rizora-v2-music-ui.js", "rizora-v2-next.css", "rizora-v2-next.js", "rizora-v2-series.css",
   "rizora-v2-series-ui.js", "rizora-v2-suite.css", "rizora-v2-suite.js", "rizora-v2-upgrades.css",
-  "rizora-v2-upgrades-ui.js", "rizora-v2-voice.js"
+  "rizora-v2-upgrades-ui.js", "rizora-v2-live-client.js", "rizora-v2-live-media.css", "rizora-v2-voice.js"
 ]);
 
 function isAllowedStaticPath(relativePath) {
@@ -2942,7 +2942,7 @@ function applySecurityHeaders(res){
 
   res.setHeader(
     "Permissions-Policy",
-    "camera=(), microphone=(self), geolocation=()"
+    "camera=(self), microphone=(self), geolocation=()"
   );
 
   const connectSources = [
@@ -2952,13 +2952,22 @@ function applySecurityHeaders(res){
     "https://challenges.cloudflare.com"
   ];
   try {
+    const livekitUrl = new URL(String(process.env.LIVEKIT_URL || "").trim());
+    if (["wss:", "ws:"].includes(livekitUrl.protocol)) {
+      connectSources.push(livekitUrl.origin);
+      livekitUrl.protocol = livekitUrl.protocol === "wss:" ? "https:" : "http:";
+      connectSources.push(livekitUrl.origin);
+    }
+  } catch (_) {}
+
+  try {
     const supabaseOrigin = new URL(process.env.SUPABASE_URL || "").origin;
     if (supabaseOrigin !== "null") connectSources.push(supabaseOrigin);
   } catch (_) {}
 
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src " + connectSources.join(" ") + "; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com"
+    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src " + connectSources.join(" ") + "; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com https://cdn.jsdelivr.net"
   );
 
   if(
