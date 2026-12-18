@@ -39,14 +39,8 @@ setInterval(loadRizoraLivePresence,30000);
 
 function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function avatar(u){
-  var live="";
-  if(window.RIZORA_LIVE_USERS && u && window.RIZORA_LIVE_USERS.indexOf(u.id)!==-1){
-    live="<span class=\"rz-live-badge\">LIVE</span>";
-  }
-
   var image="<img class=\"rz-avatar\" src=\""+esc(normalizeMediaUrl(u&&u.avatarUrl||"/assets/rizora-default-avatar.jpg"))+"\" alt=\""+esc((u&&(u.displayName||u.username)||"Creator")+" profile")+"\" loading=\"lazy\">";
-
-  return "<span class=\"rz-avatar-wrap"+(live?" rz-avatar-live":"")+"\" data-rz-avatar-user=\""+esc(u&&u.id||"")+"\">"+image+live+"</span>";
+  return "<span class=\"rz-avatar-wrap\" data-rz-avatar-user=\""+esc(u&&u.id||"")+"\">"+image+"</span>";
 }
 var POST_FILTERS=["original","noir","lagos","vintage","warm","cool","bw","cinematic","soft","golden-hour","vivid"];
 var POST_EFFECTS=["none","blur","glow","vhs","grain","slow-zoom","shake","mirror","fisheye","sparkle"];
@@ -201,7 +195,8 @@ async function ensureRizoraCsrfToken(forceRefresh){
       method:"GET",
       credentials:"include",
       mode:"cors",
-      headers:{"Accept":"application/json"}
+      cache:"no-store",
+      headers:{"Accept":"application/json","Cache-Control":"no-cache","Pragma":"no-cache"}
     });
   }catch(error){
     throw new Error("RIZORA could not prepare a secure session. Refresh the page and try again.");
@@ -250,7 +245,7 @@ async function api(path,opt){
   var timeoutMs=Number(opt.timeoutMs);
   if(!Number.isFinite(timeoutMs)||timeoutMs<=0)timeoutMs=25000;
   timeoutMs=Math.min(timeoutMs,119000);
-  var request=function(h){var controller=typeof AbortController!=="undefined"?new AbortController():null;var timer=controller?setTimeout(function(){controller.abort();},timeoutMs):null;return fetch(API+path,{credentials:"include",mode:"cors",method:method,headers:h,body:opt.body,signal:opt.signal||controller&&controller.signal}).then(function(response){var nextCsrf=response.headers&&response.headers.get("X-RIZORA-CSRF-Token");if(nextCsrf&&/^[a-f0-9]{64}$/i.test(nextCsrf)){rizoraCsrfToken=nextCsrf;window.RIZORA_CSRF_TOKEN=nextCsrf;}return response;}).finally(function(){if(timer)clearTimeout(timer);});};
+  var request=function(h){var controller=typeof AbortController!=="undefined"?new AbortController():null;var timer=controller?setTimeout(function(){controller.abort();},timeoutMs):null;return fetch(API+path,{credentials:"include",mode:"cors",cache:"no-store",method:method,headers:h,body:opt.body,signal:opt.signal||controller&&controller.signal}).then(function(response){var nextCsrf=response.headers&&response.headers.get("X-RIZORA-CSRF-Token");if(nextCsrf&&/^[a-f0-9]{64}$/i.test(nextCsrf)){rizoraCsrfToken=nextCsrf;window.RIZORA_CSRF_TOKEN=nextCsrf;}return response;}).finally(function(){if(timer)clearTimeout(timer);});};
   var r;
   var activeHeaders=headers;
   try{r=await request(activeHeaders);}catch(fetchError){
@@ -272,10 +267,11 @@ async function api(path,opt){
   // in this header. Retry exactly once with that fresh token.
   var csrfRefresh=r.headers&&r.headers.get("X-RIZORA-CSRF-Token");
   if(r.status===403&&csrfRefresh&&/^[a-f0-9]{64}$/i.test(csrfRefresh)){
-    // Re-read the server-issued cookie after the 403 Set-Cookie response.
-    var refreshedToken="";
-    try{refreshedToken=await ensureRizoraCsrfToken(true);}catch(refreshError){refreshedToken=String(csrfRefresh||"").trim();}
+    // Use the exact server-issued token returned with the refreshed cookie.
+    // A second GET can race cookie updates across the frontend and API origins.
+    var refreshedToken=String(csrfRefresh||"").trim();
     if(/^[a-f0-9]{64}$/i.test(refreshedToken)){
+      rizoraCsrfToken=refreshedToken;window.RIZORA_CSRF_TOKEN=refreshedToken;
       activeHeaders=Object.assign({},activeHeaders,{"X-CSRF-Token":refreshedToken});
       try{r=await request(activeHeaders);}catch(fetchError){var csrfRetryError=new Error(fetchError&&fetchError.name==="AbortError"?"RIZORA took too long to respond. Check your connection and try again.":"RIZORA could not connect to its service. Check your connection and try again.");csrfRetryError.code=fetchError&&fetchError.name==="AbortError"?"RIZORA_REQUEST_TIMEOUT":"RIZORA_NETWORK_ERROR";csrfRetryError.cause=fetchError;throw csrfRetryError;}
     }
@@ -366,7 +362,8 @@ function auth(){
   if(mode==="signup"){
     $("loginBox").hidden=true;setAuthControls("loginBox",false);$("authDivider").hidden=false;$("socialAuthButtons").hidden=false;
     $("signupBox").hidden=false;
-    $("signupBox").innerHTML='<div class="rz-field"><label class="rz-label" for="username">Username</label><input id="username" class="rz-input" autocomplete="username" maxlength="30" required></div><div class="rz-field"><label class="rz-label" for="displayName">Display name</label><input id="displayName" class="rz-input" maxlength="80" autocomplete="name"></div><div class="rz-field"><label class="rz-label" for="signupChannel">Sign up with</label><select id="signupChannel" class="rz-input"><option value="email">Email</option><option value="sms">Phone number</option></select></div><div id="signupEmailWrap" class="rz-field"><label class="rz-label" for="email">Email address</label><input id="email" class="rz-input" type="email" autocomplete="email" placeholder="name@example.com"></div><div id="signupPhoneWrap" class="rz-field" hidden><label class="rz-label" for="phone">Phone number</label><input id="phone" class="rz-input" type="tel" inputmode="tel" pattern="\\+[1-9][0-9]{7,14}" maxlength="16" autocomplete="tel" placeholder="+2348012345678"><small class="rz-mini">Include your country calling code. Your number stays private.</small></div><div class="rz-field"><label class="rz-label" for="signupPassword">Password</label><div style="display:flex;gap:8px;align-items:center"><input id="signupPassword" class="rz-input" type="password" autocomplete="new-password" required style="flex:1"><button type="button" class="rz-eye" data-rz-password-toggle="signupPassword" data-rz-password-label="password" aria-label="Show password" title="Show password" aria-pressed="false">'+passwordEyeMarkup(false)+'</button></div></div><div class="rz-field"><label class="rz-label" for="confirmPassword">Confirm password</label><input id="confirmPassword" class="rz-input" type="password" autocomplete="new-password" required></div><p class="rz-auth-legal">By continuing, you agree to <a class="rz-auth-link" href="/terms">Terms</a> and <a class="rz-auth-link" href="/privacy">Privacy</a>.</p>';
+    $("signupBox").innerHTML='<div class="rz-field"><label class="rz-label" for="username">Username</label><input id="username" class="rz-input" autocomplete="username" maxlength="30" required></div><div class="rz-field"><label class="rz-label" for="displayName">Display name</label><input id="displayName" class="rz-input" maxlength="80" autocomplete="name"></div><div class="rz-field"><label class="rz-label" for="signupReferralCode">Referral code (optional)</label><input id="signupReferralCode" class="rz-input" maxlength="100" autocomplete="off" placeholder="Enter a creator’s referral code"></div><div class="rz-field"><label class="rz-label" for="signupChannel">Sign up with</label><select id="signupChannel" class="rz-input"><option value="email">Email</option><option value="sms">Phone number</option></select></div><div id="signupEmailWrap" class="rz-field"><label class="rz-label" for="email">Email address</label><input id="email" class="rz-input" type="email" autocomplete="email" placeholder="name@example.com"></div><div id="signupPhoneWrap" class="rz-field" hidden><label class="rz-label" for="phone">Phone number</label><input id="phone" class="rz-input" type="tel" inputmode="tel" pattern="\\+[1-9][0-9]{7,14}" maxlength="16" autocomplete="tel" placeholder="+2348012345678"><small class="rz-mini">Include your country calling code. Your number stays private.</small></div><div class="rz-field"><label class="rz-label" for="signupPassword">Password</label><div style="display:flex;gap:8px;align-items:center"><input id="signupPassword" class="rz-input" type="password" autocomplete="new-password" required style="flex:1"><button type="button" class="rz-eye" data-rz-password-toggle="signupPassword" data-rz-password-label="password" aria-label="Show password" title="Show password" aria-pressed="false">'+passwordEyeMarkup(false)+'</button></div></div><div class="rz-field"><label class="rz-label" for="confirmPassword">Confirm password</label><input id="confirmPassword" class="rz-input" type="password" autocomplete="new-password" required></div><p class="rz-auth-legal">By continuing, you agree to <a class="rz-auth-link" href="/terms">Terms</a> and <a class="rz-auth-link" href="/privacy">Privacy</a>.</p>';
+    var signupReferralField=$("signupReferralCode");if(signupReferralField){try{var referralQuery=new URLSearchParams(location.search||"");signupReferralField.value=String(referralQuery.get("ref")||sessionStorage.getItem("rizora_community_referral_code")||"").trim().slice(0,100);}catch(_){}}
     bindPasswordToggles(document.getElementById("signupBox"));
     setAuthControls("signupBox",true);
     $("signupChannel").onchange=function(){var phone=this.value==="sms";$("signupEmailWrap").hidden=phone;$("signupPhoneWrap").hidden=!phone;$("email").required=!phone;$("phone").required=phone;};
@@ -505,8 +502,8 @@ function auth(){
       payload.displayName=$("displayName").value.trim();
       try{
         var referralParams=new URLSearchParams(location.search||"");
-        payload.referralCode=String(referralParams.get("ref")||"").trim();
-        payload.referralSource=String(referralParams.get("source")||"direct").trim().slice(0,40);
+        payload.referralCode=String(($("signupReferralCode")&&$("signupReferralCode").value)||referralParams.get("ref")||"").trim().slice(0,100);
+        payload.referralSource=String(($("signupReferralCode")&&$("signupReferralCode").value.trim())?"signup_form":(referralParams.get("source")||"direct")).trim().slice(0,40);
       }catch(_){payload.referralCode="";payload.referralSource="direct";}
       payload.password=$("signupPassword").value;
       payload.confirmPassword=$("confirmPassword").value;
@@ -874,14 +871,21 @@ function creatorStudioView(){
   '</div>';
 }
 function liveView(){
+  var invites=(state.liveInvites||[]).map(function(invite){
+    return '<article class="rz-card rz-live-invite"><div><strong>'+esc(invite.hostDisplayName||invite.hostUsername||"A creator")+' invited you</strong><p class="rz-muted">'+esc(invite.title||"RIZORA Live Space")+'</p></div><div class="rz-actions"><button type="button" class="rz-btn primary" data-live-invite-action="accept" data-invite-id="'+esc(invite.id)+'">Accept</button><button type="button" class="rz-btn" data-live-invite-action="decline" data-invite-id="'+esc(invite.id)+'">Decline</button></div></article>';
+  }).join("");
   var rows=(state.live||[]).map(function(live){
-    var thumb=live.thumbnail?'<img class="rz-live-thumb" src="'+esc(live.thumbnail)+'" alt="">':'<div class="rz-live-thumb rz-live-thumb-empty">LIVE</div>';
-    return '<article class="rz-card rz-live-card">'+thumb+'<div class="rz-live-card-copy"><div class="rz-live-card-top"><span class="rz-badge ok">LIVE NOW</span><span class="rz-mini">'+Number(live.viewers||0)+' watching</span></div><h3>'+esc(live.title||"RIZORA Live")+'</h3><p class="rz-muted">@'+esc(live.username||"creator")+' · '+esc(live.category||"general")+'</p><button type="button" class="rz-btn primary" data-live-join="'+esc(live.id)+'">Join live</button></div></article>';
+    var thumb=live.thumbnail?'<img class="rz-live-thumb" src="'+esc(live.thumbnail)+'" alt="">':'<div class="rz-live-thumb rz-live-thumb-empty">LIVE SPACE</div>';
+    var actions=live.isHost
+      ? '<form class="rz-live-invite-form" data-live-invite-form data-live-id="'+esc(live.id)+'"><label>Invite a creator<input name="username" maxlength="30" autocomplete="off" placeholder="@username" required></label><button type="submit" class="rz-btn">Invite to Live Space</button></form><button type="button" class="rz-btn" data-live-end>End Live Space</button>'
+      : '<button type="button" class="rz-btn primary" data-live-join="'+esc(live.id)+'">Join Live Space</button>';
+    return '<article class="rz-card rz-live-card">'+thumb+'<div class="rz-live-card-copy"><div class="rz-live-card-top"><span class="rz-badge ok">LIVE NOW</span><span class="rz-mini">'+Number(live.viewers||0)+' watching</span></div><h3>'+esc(live.title||"RIZORA Live")+'</h3><p class="rz-muted">@'+esc(live.username||"creator")+' · '+esc(live.category||"general")+'</p><div class="rz-live-card-actions">'+actions+'</div></div></article>';
   }).join("");
   var empty=state.liveError
-    ? '<div class="rz-empty"><strong>Live is taking a moment.</strong><p>'+esc(state.liveError)+'</p><button type="button" class="rz-btn" id="rzLiveRetry">Try again</button></div>'
-    : '<div class="rz-empty"><strong>No one is live right now.</strong><p>Start a room when you are ready, or check back soon for creators going live.</p><div class="rz-actions" style="justify-content:center"><button type="button" class="rz-btn primary" id="rzLiveStart">Start a live room</button><button type="button" class="rz-btn" id="rzLiveRefresh">Refresh</button></div></div>';
-  return card("LIVE","<div class='rz-section-title'><div><h2>Live rooms</h2><p class='rz-muted'>Join the RIZORA community in real time.</p></div><div class='rz-actions'><button type='button' class='rz-btn' id='rzLiveRefreshTop'>Refresh</button><button type='button' class='rz-btn primary' id='rzLiveStartTop'>Start live</button></div></div><div class='rz-live-list'>"+(rows||empty)+"</div>");
+    ? '<div class="rz-empty"><strong>Live Spaces are taking a moment.</strong><p>'+esc(state.liveError)+'</p><button type="button" class="rz-btn" id="rzLiveRetry">Try again</button></div>'
+    : '<div class="rz-empty"><strong>No one is live right now.</strong><p>Create a Live Space and invite another creator to join.</p></div>';
+  var start='<form class="rz-card rz-live-start-form" id="rzLiveStartForm"><label for="rzLiveTitle">Live Space title</label><input id="rzLiveTitle" name="title" maxlength="100" value="RIZORA Live" required><button type="submit" class="rz-btn primary" id="rzLiveStart">Start Live Space</button><p class="rz-mini">Anyone with an active RIZORA account can host. Camera and broadcast controls depend on the live-stream service being connected.</p></form>';
+  return card("LIVE","<div class='rz-section-title'><div><h2>Live Spaces</h2><p class='rz-muted'>Go live, invite creators and join community rooms.</p></div><button type='button' class='rz-btn' id='rzLiveRefreshTop'>Refresh</button></div>"+(invites?"<section class='rz-live-invitations'><h3>Invitations</h3>"+invites+"</section>":"")+start+"<div class='rz-live-list'>"+(rows||empty)+"</div>");
 }
 function aiInline(value){return esc(value).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/`([^`]+)`/g,"<code>$1</code>");}
 function aiFormattedText(value){
@@ -1479,7 +1483,7 @@ function wire(){
   document.querySelectorAll("[data-profile-workflow]").forEach(function(button){button.onclick=function(){var action=button.getAttribute("data-profile-workflow"),opened=false;try{if(action==="series"&&window.RIZORA_SERIES&&window.RIZORA_SERIES.open){window.RIZORA_SERIES.open();opened=true;}else if(action==="ads"&&window.RIZORA_BUSINESS&&window.RIZORA_BUSINESS.ads){window.RIZORA_BUSINESS.ads();opened=true;}else if(action==="membership"&&window.RIZORA_BUSINESS&&window.RIZORA_BUSINESS.freeMembership){window.RIZORA_BUSINESS.freeMembership();opened=true;}else if(action==="gift"&&window.RIZORA_BUSINESS&&window.RIZORA_BUSINESS.membershipGift){window.RIZORA_BUSINESS.membershipGift();opened=true;}else if(action==="events"&&window.RIZORA_EVENTS&&window.RIZORA_EVENTS.open){window.RIZORA_EVENTS.open();opened=true;}else if(action==="feeds"&&window.RIZORA_LABS&&window.RIZORA_LABS.feeds){window.RIZORA_LABS.feeds();opened=true;}}catch(error){toast(error.message||"Creator tool could not open.");return;}if(!opened)toast("This creator tool is loading. Try again in a moment.");};});
   document.querySelectorAll("[data-onboarding-follow]").forEach(function(b){b.onclick=function(){var username=b.getAttribute("data-onboarding-follow");api("/api/v2/onboarding/follow",{method:"POST",body:JSON.stringify({username:username})}).then(function(d){toast("Followed @"+d.username+" · +"+d.awarded+" pts");load();}).catch(function(e){toast(e.message);});};});
   document.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){var destination=b.getAttribute("data-go");if(destination==="create"){state.composerPeopleTags=[];state.pendingPeopleTag=null;}state.view=destination==="flow"?"discover":destination;shell();load();};});
-  document.querySelectorAll("[data-open-music]").forEach(function(b){b.onclick=function(){if(window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.open){window.RIZORA_STUDIO_PAGE.open(b.getAttribute("data-studio-feature")||"beats");return;}if(window.RIZORA_MUSIC&&window.RIZORA_MUSIC.open){window.RIZORA_MUSIC.open();}else{toast("Music Studio is loading.");}};});
+  document.querySelectorAll("[data-open-music]").forEach(function(b){b.onclick=function(){if(window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.open){window.RIZORA_STUDIO_PAGE.open(b.getAttribute("data-studio-feature")||"beats");return;}if(window.RIZORA_GOTO){window.RIZORA_GOTO("studio");window.setTimeout(function(){if(window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.open)window.RIZORA_STUDIO_PAGE.open(b.getAttribute("data-studio-feature")||"beats");else if(window.RIZORA_MUSIC&&window.RIZORA_MUSIC.open)window.RIZORA_MUSIC.open();},300);return;}if(window.RIZORA_MUSIC&&window.RIZORA_MUSIC.open){window.RIZORA_MUSIC.open();}else{toast("Music Studio is unavailable. Refresh RIZORA and try again.");}};});
   document.querySelectorAll("[data-feature-slide]").forEach(function(button){button.onclick=function(){var rail=document.querySelector(".rz-feature-showcase-rail");if(!rail)return;var direction=button.getAttribute("data-feature-slide")==="next"?1:-1;rail.scrollBy({left:direction*Math.max(rail.clientWidth*.82,260),behavior:"smooth"});};});
   document.querySelectorAll(".rz-template-card").forEach(function(card){card.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();card.click();}});});
   if(state.view==="studio"&&window.RIZORA_STUDIO_PAGE&&typeof window.RIZORA_STUDIO_PAGE.wire==="function")window.RIZORA_STUDIO_PAGE.wire($("content"));
@@ -1627,12 +1631,11 @@ function wire(){
   if(state.view==="live"){
     var refreshLive=function(){load();};
     ["rzLiveRefresh","rzLiveRefreshTop","rzLiveRetry"].forEach(function(id){var b=$(id);if(b)b.onclick=refreshLive;});
-    ["rzLiveStart","rzLiveStartTop"].forEach(function(id){var b=$(id);if(b)b.onclick=function(){
-      var title=window.prompt("Live room title","RIZORA Live");
-      if(title===null)return;
-      api("/api/v2/live/start",{method:"POST",body:JSON.stringify({title:title.trim()||"RIZORA Live",category:"general"})}).then(function(){toast("Your live room is open.");load();}).catch(function(e){toast(e.message);});
-    };});
-    document.querySelectorAll("[data-live-join]").forEach(function(b){b.onclick=function(){b.disabled=true;api("/api/v2/live/join",{method:"POST",body:JSON.stringify({liveId:b.getAttribute("data-live-join")})}).then(function(){toast("You joined the live room.");}).catch(function(e){toast(e.message);}).finally(function(){b.disabled=false;});};});
+    var liveStartForm=$("rzLiveStartForm");if(liveStartForm)liveStartForm.onsubmit=function(event){event.preventDefault();var button=liveStartForm.querySelector("button[type=submit]"),title=String(liveStartForm.elements.title.value||"RIZORA Live").trim();if(button)button.disabled=true;api("/api/v2/live/start",{method:"POST",body:JSON.stringify({title:title||"RIZORA Live",category:"general"})}).then(function(){toast("Live Space created. Invite a creator to join.");load();}).catch(function(e){toast(e.message);}).finally(function(){if(button)button.disabled=false;});};
+    document.querySelectorAll("[data-live-join]").forEach(function(b){b.onclick=function(){b.disabled=true;api("/api/v2/live/join",{method:"POST",body:JSON.stringify({liveId:b.getAttribute("data-live-join")})}).then(function(){toast("You joined the Live Space.");load();}).catch(function(e){toast(e.message);}).finally(function(){b.disabled=false;});};});
+    document.querySelectorAll("[data-live-invite-form]").forEach(function(form){form.onsubmit=function(event){event.preventDefault();var button=form.querySelector("button[type=submit]"),username=String(form.elements.username.value||"").trim();if(button)button.disabled=true;api("/api/v2/live/invite",{method:"POST",body:JSON.stringify({liveId:form.getAttribute("data-live-id"),username:username})}).then(function(){toast("Live Space invitation sent.");form.reset();}).catch(function(e){toast(e.message);}).finally(function(){if(button)button.disabled=false;});};});
+    document.querySelectorAll("[data-live-invite-action]").forEach(function(b){b.onclick=function(){b.disabled=true;api("/api/v2/live/invitation/respond",{method:"POST",body:JSON.stringify({inviteId:b.getAttribute("data-invite-id"),action:b.getAttribute("data-live-invite-action")})}).then(function(){toast(b.getAttribute("data-live-invite-action")==="accept"?"You joined the Live Space.":"Invitation declined.");load();}).catch(function(e){toast(e.message);}).finally(function(){b.disabled=false;});};});
+    document.querySelectorAll("[data-live-end]").forEach(function(b){b.onclick=function(){if(!window.confirm("End this Live Space?"))return;b.disabled=true;api("/api/v2/live/end",{method:"POST"}).then(function(){toast("Live Space ended.");load();}).catch(function(e){toast(e.message);}).finally(function(){b.disabled=false;});};});
   }
   if(state.view==="notifications")$("readAll").onclick=function(){api("/api/v2/notifications/read",{method:"POST"}).then(load);};
   if(state.view==="stories")wireStories();
@@ -1671,6 +1674,7 @@ async function load(){
   try{if(state.view==="boosts"){var bx=await api("/api/boosts");state.boosts=bx.boosts||[];}}catch(e){}
   if(state.view==="live"){
     try{var lives=await api("/api/v2/live/discover");state.live=Array.isArray(lives.lives)?lives.lives:[];state.liveError="";}catch(e){state.live=[];state.liveError=e.message||"Unable to load live rooms.";}
+    try{var invitations=await api("/api/v2/live/invitations");state.liveInvites=Array.isArray(invitations.invitations)?invitations.invitations:[];}catch(e){state.liveInvites=[];}
   }
   try{if(state.view==="official"){var of=await api("/api/official/profiles");state.official=of.profiles||[];}}catch(e){}
   try{if(state.view==="admin"&&state.user.role==="super_admin"){state.admin=await api("/api/superadmin/dashboard");}}catch(e){} try{if(state.view==="admin"&&state.user.role==="super_admin"){var vr=await api("/api/superadmin/verification");state.adminVerification=vr.requests||[];}}catch(e){} try{if(state.view==="admin"&&state.user.role==="super_admin"){var sr=await api("/api/social/tasks/review-queue");state.adminSocialReviews=sr.reviews||[];}}catch(e){state.adminSocialReviews=[];}
