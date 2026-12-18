@@ -236,7 +236,7 @@ async function main() {
   const worker=require("node:fs").readFileSync(require("node:path").join(__dirname,"../service-worker.js"),"utf8");
   const server=require("node:fs").readFileSync(require("node:path").join(__dirname,"../server.js"),"utf8");
   assert.ok(client.includes("livekit-client@2.26.3")&&client.includes("events.TrackSubscribed")&&client.includes("setCameraEnabled")&&client.includes("setMicrophoneEnabled")&&client.includes("setScreenShareEnabled"),"The browser must load the LiveKit WebRTC client and publish/subscribe controls.");
-  assert.ok(client.includes("VideoPresets.h1080") && client.includes("videoSimulcastLayers") && client.includes("Full HD · 1080p") && client.includes("changeVideoQuality"),"Hosts and guests must be able to publish Full HD video with adaptive layers and selectable quality.");
+  assert.ok(client.includes("presets.h1080") && client.includes("videoSimulcastLayers") && client.includes("Full HD · 1080p") && client.includes("changeVideoQuality"),"Hosts and guests must be able to publish Full HD video with adaptive layers and selectable quality.");
 
   assert.ok(index.includes("rizora-v2-live-client.js")&&index.includes("rizora-v2-live-media.css"),"The LiveKit media client and responsive room styles must load in the app.");
   assert.ok(worker.includes("rizora-v2-live-client.js")&&worker.includes("rizora-v2-live-media.css"),"PWA cache must include LiveKit media modules.");
