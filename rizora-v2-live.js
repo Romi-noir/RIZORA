@@ -81,7 +81,7 @@ function liveKitAccessToken(config,user,liveId,canPublish){
     name:safeString(user.displayName||user.username||"Creator",80),
     nbf:now-5,
     exp:now+60*60*6,
-    video:{roomJoin:true,room:liveId,canPublish:canPublish===true,canSubscribe:true,canPublishData:true}
+    video:{roomJoin:true,room:liveId,canPublish:canPublish===true,canSubscribe:true,canPublishData:canPublish===true}
   })).toString("base64url");
   const body=header+"."+payload;
   const signature=crypto.createHmac("sha256",config.apiSecret).update(body).digest("base64url");
