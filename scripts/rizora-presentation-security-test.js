@@ -110,5 +110,5 @@ assert.match(stability, /\.rzp-track-copy/);
 assert.match(owner, /Platform data loaded\. Checking connected services/);
 assert.match(owner, /function refreshIntegrationHealth\(forceRefresh\)/);
 
-assert.match(index, /rizora-v2-landing-mobile\.css\?v=20261218-glass-select/);
+assert.match(index, /rizora-v2-landing-mobile\.css\?v=20261218-system-white-glass-select/);
 assert.match(sw, /rizora-v2-landing-mobile\.css/);
