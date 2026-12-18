@@ -4,18 +4,20 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../rizora-theme.js'),'utf8').split('/* Scroll-in')[0];
-let landing=true,saved='light';
+let landing=true,saved='system';
 const attributes={};const classes=new Set();
 const root={getAttribute:k=>attributes[k],setAttribute:(k,v)=>attributes[k]=v,classList:{toggle:(k,on)=>on?classes.add(k):classes.delete(k)},style:{}};
 const body={getAttribute:k=>attributes['body:'+k],setAttribute:(k,v)=>attributes['body:'+k]=v};
-const context={document:{documentElement:root,body,querySelector:s=>s==='.rz-public-shell'&&landing?{}:null,addEventListener:()=>{}},localStorage:{getItem:k=>k==='rizora_app_theme'?saved:null},window:{},MutationObserver:class{observe(){}},setTimeout:()=>0,clearTimeout:()=>{}};
+const context={document:{documentElement:root,body,querySelector:s=>s==='.rz-public-shell'&&landing?{}:null,addEventListener:()=>{}},localStorage:{getItem:k=>k==='rizora_app_theme'?saved:null,setItem:(k,v)=>{if(k==='rizora_app_theme')saved=v;},removeItem:()=>{}},window:{},MutationObserver:class{observe(){}},setTimeout:()=>0,clearTimeout:()=>{}};
 vm.runInNewContext(source,context);
 assert.equal(attributes['data-rizora-theme'],'dark','landing must stay dark even with light preference');
 assert.equal(saved,'light','landing must not overwrite the saved app preference');
 landing=false;context.window.RIZORA_SYNC_THEME();
-assert.equal(attributes['data-rizora-theme'],'light','auth restores the saved light preference');
+assert.equal(attributes['data-rizora-theme'],'light','System must restore the default light appearance');
 assert.equal(classes.has('dark'),false);
-saved='dark';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['body:data-rizora-theme'],'dark');
+saved='black';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['body:data-rizora-theme'],'dark','Black must activate the dark appearance');
+saved='dark';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['body:data-rizora-theme'],'dark','Legacy Dark must remain dark');
+assert.equal(saved,'black','Legacy Dark must migrate to the Black preference value');
 
 // Confirm that the theme stylesheet defines every token used by the updated surfaces.
 const themeCss=fs.readFileSync(path.join(__dirname,'../rizora-theme.css'),'utf8');
@@ -58,13 +60,28 @@ for(const token of ['--rz-theme-accent: var(--rzt-accent)','--rz-action-bg: #6d2
 const defaultAttributes={};const defaultClasses=new Set();
 const defaultRoot={getAttribute:k=>defaultAttributes[k],setAttribute:(k,v)=>defaultAttributes[k]=v,classList:{toggle:(k,on)=>on?defaultClasses.add(k):defaultClasses.delete(k)},style:{}};
 const defaultBody={getAttribute:k=>defaultAttributes['body:'+k],setAttribute:(k,v)=>defaultAttributes['body:'+k]=v};
-const defaultContext={document:{documentElement:defaultRoot,body:defaultBody,querySelector:()=>null,addEventListener:()=>{}},localStorage:{getItem:()=>null},window:{},MutationObserver:class{observe(){}},setTimeout:()=>0,clearTimeout:()=>{}};
+const defaultStorage={};const defaultContext={document:{documentElement:defaultRoot,body:defaultBody,querySelector:()=>null,addEventListener:()=>{}},localStorage:{getItem:k=>defaultStorage[k]||null,setItem:(k,v)=>{defaultStorage[k]=v;},removeItem:k=>{delete defaultStorage[k];}},window:{},MutationObserver:class{observe(){}},setTimeout:()=>0,clearTimeout:()=>{}};
 vm.runInNewContext(source,defaultContext);
-assert.equal(defaultAttributes['data-rizora-theme'],'light','a first-time app visit must default to white');
-assert.equal(defaultClasses.has('dark'),false,'a first-time app visit must not activate dark mode');
+assert.equal(defaultAttributes['data-rizora-theme'],'light','a first-time app visit must default to System light appearance');
+assert.equal(defaultClasses.has('dark'),false,'a first-time app visit must not activate Black mode');
+assert.equal(defaultStorage.rizora_app_theme,'system','a first-time app visit must store System as the default preference');
+assert.equal(defaultStorage.rizora_profile_theme,'system','the profile and Settings appearance preferences must stay aligned');
 const indexHtml=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 assert.ok(indexHtml.includes('rizora-presentation-stability.css'),'presentation stability styles must be loaded');
 assert.ok(indexHtml.includes('rizora-focus-logo.js'),'focus logo behavior must be loaded');
 assert.ok(!indexHtml.includes('rizora-3d-showcase.css'),'desktop 3D showcase stylesheet must be removed');
+
+
+/* System and Black are the only app appearance choices. */
+const communityFixes=fs.readFileSync(path.join(__dirname,'../rizora-v2-community-fixes.js'),'utf8');
+const settingsUi=fs.readFileSync(path.join(__dirname,'../rizora-v2-modern-ui.js'),'utf8');
+const glassSelectCss=fs.readFileSync(path.join(__dirname,'../rizora-v2-landing-mobile.css'),'utf8');
+const serviceWorker=fs.readFileSync(path.join(__dirname,'../service-worker.js'),'utf8');
+assert.ok(communityFixes.includes('data-rz-profile-theme="system"')&&communityFixes.includes('data-rz-profile-theme="black"'),"Profile appearance controls must offer System and Black.");
+assert.ok(settingsUi.includes('data-rz-settings-theme="system"')&&settingsUi.includes('data-rz-settings-theme="black"'),"Settings appearance controls must offer System and Black.");
+assert.ok(!settingsUi.includes('data-rz-settings-theme="light"')&&!communityFixes.includes('data-rz-profile-theme="light"'),"White must not remain a separately named app theme.");
+assert.ok(glassSelectCss.includes('html[data-rizora-theme="dark"] body select')&&glassSelectCss.includes('backdrop-filter: blur(18px)')&&glassSelectCss.includes('background-color: #211d29'),"Dark theme dropdowns and their option lists must use the frosted-glass palette.");
+assert.ok(indexHtml.includes('rizora-theme.js?v=20261218-system-theme')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261218-system-theme')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261218-system-theme')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-glass-select'),"Theme and selector asset cache versions must be refreshed.");
+assert.ok(serviceWorker.includes('v98-system-theme-glass-select'),"Offline shell cache must be refreshed for System theme and glass selectors.");
 
 console.log('RIZORA theme behavior: PASS');
