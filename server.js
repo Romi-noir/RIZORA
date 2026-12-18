@@ -13028,10 +13028,23 @@ if (method === "GET") {
         }
 
         const profile = (db.creatorProfiles && db.creatorProfiles[creator.id]) || {};
+        const social = db.rzV2 || {};
+        const creatorPosts = (social.posts || []).filter(post =>
+          post.userId === creator.id && post.visibility !== "private" && post.deleted !== true
+        ).slice().sort((a,b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0,60);
+        const creatorPostIds = new Set(creatorPosts.map(post => post.id));
+        const follows = social.follows || [];
+        const creatorStats = {
+          posts: creatorPosts.length,
+          followers: follows.filter(row => row.followingId === creator.id).length,
+          following: follows.filter(row => row.followerId === creator.id).length,
+          likes: (social.likes || []).filter(row => creatorPostIds.has(row.postId)).length
+        };
         const html = renderCreatorProfilePage({
           baseUrl: getPublicBaseURL(req),
-          creator,
-          profile
+          creator: Object.assign({}, creator, creatorStats),
+          profile,
+          posts: creatorPosts
         });
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
