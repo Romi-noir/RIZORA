@@ -407,3 +407,42 @@
     display: none !important;
   }
 }
+
+/* RIZORA dark appearance — real frosted-glass selects, including native option lists.
+   Keep the closed control translucent; force its popup palette dark so it never flashes white. */
+html[data-rizora-theme="dark"] body select,
+html[data-rizora-theme="dark"] body .rz-input[type="select"],
+html[data-rizora-theme="dark"] body #rzMusicOverlay .rz-music-form select,
+html[data-rizora-theme="dark"] body .rz-music-form select,
+html[data-rizora-theme="dark"] body .rz-voiceover-form select,
+html[data-rizora-theme="dark"] body .rzda-settings select {
+  color-scheme: dark !important;
+  color: #f7f4ff !important;
+  background-color: rgba(255,255,255,.055) !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 6px 20px rgba(0,0,0,.12) !important;
+}
+html[data-rizora-theme="dark"] body select:not([multiple]):not([size]),
+html[data-rizora-theme="dark"] body .rz-input[type="select"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background-image:
+    linear-gradient(45deg, transparent 50%, rgba(247,244,255,.82) 50%),
+    linear-gradient(135deg, rgba(247,244,255,.82) 50%, transparent 50%) !important;
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50% !important;
+  background-size: 5px 5px, 5px 5px !important;
+  background-repeat: no-repeat !important;
+  padding-right: 38px !important;
+}
+html[data-rizora-theme="dark"] body select option,
+html[data-rizora-theme="dark"] body select optgroup {
+  color: #f7f4ff !important;
+  background-color: #211d29 !important;
+}
+html[data-rizora-theme="dark"] body select:focus {
+  outline: none !important;
+  border-color: rgba(221,214,254,.48) !important;
+  box-shadow: 0 0 0 2px rgba(221,214,254,.12), inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
