@@ -34,6 +34,7 @@ assert.ok(!core.includes("rootSession=await api("),"homepage does not silently r
 assert.ok(!core.includes("rootSession=await api(\"/api/auth/me\")"),"homepage does not silently restore an app session");
 assert.ok(!core.includes('location.replace("/favour-studio")'),"Favour is not forced out of the normal Creator OS");
 assert.ok(core.includes('label:"Product Ops"')&&core.includes('href="/favour-studio"'),"Favour can access Product Ops and her design workspace without losing app access");
+assert.ok(core.includes('id="signupReferralCode"')&&core.includes('payload.referralCode=String(($("signupReferralCode")&&$("signupReferralCode").value)'),"Sign-up must expose and submit an optional referral code.");
 assert.ok(server.includes('pathname === "/api/favour/studio"')&&server.includes('normalizeUsername(studioUser.username) === "favour"'),"Favour API is user-restricted");
 assert.ok(css.includes("html.rz-app-open,html.rz-app-open body")&&css.includes("body.rz-app-open>.rz-social-main>.rz-content"),"app scroll is contained within the selected feature view");
 assert.ok((info.match(/data-info-tab=/g)||[]).length>=10,"Info Hub has explicit page-tab controls");
@@ -43,7 +44,7 @@ for(const symbol of ["✦","⚙","🌐","👑","⚡","⚖","📸","🎵","✖","
 assert.ok(!/software engineer/i.test(founder)&&/Digital Creator/.test(founder),"founder profile uses Digital Creator");
 assert.ok(!/software developer|software engineer/i.test(creator),"creator SEO page uses Digital Creator");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator+index+worker).includes(legacy),"active UI does not reference "+legacy);
-assert.ok(worker.includes("v98-system-theme-glass-select")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"new PWA cache includes logo and restored mobile landing styles");
+assert.ok(worker.includes("v99-white-csrf-live-invites")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"new PWA cache includes logo and restored mobile landing styles");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!worker.includes(legacy),"service worker does not precache "+legacy);
 assert.ok(manifest.icons.length===1&&manifest.icons[0].src==="/rizora-mark.webp"&&manifest.icons[0].type==="image/webp","PWA uses the RIZORA transparent mark");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");

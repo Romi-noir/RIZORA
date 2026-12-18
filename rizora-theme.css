@@ -36,6 +36,21 @@ html.dark:root[data-rizora-theme] {
   --rzt-shadow: 0 12px 32px rgba(0, 0, 0, .35);
 }
 
+/* Explicit White is a crisp, high-contrast alternative to the Favor-approved System palette. */
+html[data-rizora-appearance="white"]:not(.dark) {
+  --rzt-bg: #ffffff;
+  --rzt-bg-rgb: 255 255 255;
+  --rzt-text: #080808;
+  --rzt-fg-rgb: 8 8 8;
+  --rzt-card: #ffffff;
+  --rzt-card-2: #f7f7f7;
+  --rzt-muted: #555555;
+  --rzt-border: #dedede;
+  --rzt-inverse: #080808;
+  --rzt-on-inverse: #ffffff;
+  --rzt-shadow: 0 8px 24px rgba(0, 0, 0, .045);
+}
+
 /* Legacy variable names used across the older stylesheets now follow the tokens. */
 html:root,
 html:root[data-rizora-theme],

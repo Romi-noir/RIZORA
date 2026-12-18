@@ -70,3 +70,84 @@
 @media(prefers-reduced-motion:reduce){.rzs-feature-nav button,.rzs-promo-dots button{transition:none}.rzs-feature-promo:after{animation:none}}
 /* Inline music catalog results and source attribution. */
 .rzp-search-caption{margin:4px 0 12px;color:rgba(235,228,250,.68);font-size:12px}.rzp-external-track{grid-template-columns:minmax(0,1fr) auto auto auto!important}.rzp-source-label{display:inline-flex;align-items:center;padding:5px 7px;border:1px solid rgba(199,166,90,.35);border-radius:7px;color:#e2c982;font-size:9px;font-weight:900;letter-spacing:.07em}.rzp-attribution{display:block!important;margin-top:3px;color:#aaa2b6!important;font-size:10px!important}.rzp-source-link{align-self:center;color:#e2c982!important;font-size:11px;font-weight:800;text-decoration:none;white-space:nowrap}.rzp-source-link:hover{text-decoration:underline}@media(max-width:760px){.rzp-external-track{grid-template-columns:minmax(0,1fr) auto auto!important}.rzp-external-track .rzp-source-link{grid-column:1 / -1;justify-self:start;margin:0 0 8px 56px}.rzp-search-caption{font-size:11px}}
+
+
+/* System / White appearance: keep the Studio workspace readable without changing its feature layout. */
+html[data-rizora-theme="light"] .rzs-page{
+  --rzs-bg:#f7f5fa;
+  --rzs-panel:#ffffff;
+  --rzs-panel-2:#f1edf7;
+  --rzs-border:rgba(47,34,65,.13);
+  --rzs-text:#1a1520;
+  --rzs-muted:#696273;
+  --rzs-gold:#7653b8;
+  --rzs-gold-2:#5f3e9d;
+  --rzs-purple:#7653b8;
+  color:var(--rzs-text);
+}
+html[data-rizora-theme="light"] .rzs-page .rzs-hero,
+html[data-rizora-theme="light"] .rzs-page .rzs-prompt,
+html[data-rizora-theme="light"] .rzs-page .rzs-player,
+html[data-rizora-theme="light"] .rzs-page .rzs-bottom,
+html[data-rizora-theme="light"] .rzs-page .rzs-feature-promo,
+html[data-rizora-theme="light"] .rzs-page .rzs-feature-action-card,
+html[data-rizora-theme="light"] .rzs-page .rzs-local-player,
+html[data-rizora-theme="light"] .rzs-page .rzp-shell{
+  border-color:var(--rzs-border);
+  background:linear-gradient(145deg,#fff,#f7f4fb);
+  color:var(--rzs-text);
+  box-shadow:0 12px 32px rgba(41,26,61,.07);
+}
+html[data-rizora-theme="light"] .rzs-page .rzs-hero p,
+html[data-rizora-theme="light"] .rzs-page .rzs-prompt-hint,
+html[data-rizora-theme="light"] .rzs-page .rzs-feature-note,
+html[data-rizora-theme="light"] .rzs-page .rzs-footnote,
+html[data-rizora-theme="light"] .rzs-page .rzp-search-caption{
+  color:var(--rzs-muted);
+}
+html[data-rizora-theme="light"] .rzs-page :is(h1,h2,h3,h4,strong,label,.rzs-feature-heading){
+  color:var(--rzs-text);
+}
+html[data-rizora-theme="light"] .rzs-page :is(input,textarea,select){
+  border-color:rgba(47,34,65,.17);
+  background:#fff;
+  color:#1a1520;
+}
+html[data-rizora-theme="light"] .rzs-page .rzs-feature-nav{
+  border-color:var(--rzs-border);
+  background:rgba(255,255,255,.94);
+}
+html[data-rizora-theme="light"] .rzs-page .rzs-feature-nav button{
+  color:#655c71;
+}
+html[data-rizora-theme="light"] .rzs-page .rzs-feature-nav button.active,
+html[data-rizora-theme="light"] .rzs-page .rzs-feature-nav button:hover{
+  border-color:rgba(118,83,184,.25);
+  background:rgba(118,83,184,.09);
+  color:#563891;
+}
+html[data-rizora-theme="light"] .rzs-page .rzs-promo-copy p,
+html[data-rizora-theme="light"] .rzs-page .rzs-promo-copy strong{
+  color:var(--rzs-text);
+}
+html[data-rizora-theme="light"] .rzs-page .rzs-btn-ghost,
+html[data-rizora-theme="light"] .rzs-page .rzs-back{
+  border-color:var(--rzs-border);
+  background:#fff;
+  color:#392c4a;
+}
+html[data-rizora-theme="light"] .rzs-page .rzs-feature-pages{
+  scrollbar-color:rgba(118,83,184,.3) transparent;
+}
+@media(min-width:781px) and (max-width:1040px){
+  .rzs-players{grid-template-columns:1fr;gap:12px}
+  .rzs-player-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rzs-player{padding:16px}
+}
+@media(max-width:780px){
+  .rzs-player-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rzs-player-actions .rzs-btn:last-child{grid-column:1/-1}
+  .rzs-cover-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rzs-cover-tools .rzs-btn:last-child{grid-column:1/-1}
+  .rzs-feature-action-card,.rzs-local-player{width:100%;max-width:none}
+}

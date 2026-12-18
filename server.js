@@ -12968,6 +12968,7 @@ if (
       db,
       creator.id
     );
+  const socialStats = calculateCreatorSocialStats(db, creator.id);
 
   sendJSON(
     res,
@@ -12980,10 +12981,10 @@ if (
         publicUsername:creator.publicUsername,
         displayName:creator.displayName,
         avatarUrl:creator.avatarUrl||profile.avatarUrl||"",
-        posts:Number(creator.posts||0),
-        followers:Number(creator.followers||0),
-        following:Number(creator.following||0),
-        likes:Number(creator.likes||0),
+        posts:socialStats.posts,
+        followers:socialStats.followers,
+        following:socialStats.following,
+        likes:socialStats.likes,
         verified:
           creator.verified === true ||
           creator.verificationStatus === "verified",
@@ -12997,9 +12998,10 @@ if (
 }
 
 
-// Server-render public creator profiles so crawlers receive profile content and metadata.
+// Resolve every valid creator URL through the live account record. Static profile snapshots
+// can become stale or hide newly-created accounts, so use the same renderer for every slug.
 if (method === "GET") {
-  const profilePath = pathname.match(/^\/creator\/([^/]+)\/?$/);
+  const profilePath = pathname.match(new RegExp("^/creator/([^/]+)/?$"));
   if (profilePath) {
     let requestedHandle = "";
     try {
@@ -13010,32 +13012,30 @@ if (method === "GET") {
     }
 
     if (creatorPublicSlug({ publicUsername: requestedHandle })) {
-      const existingStaticProfile = path.resolve(ROOT, "creator", requestedHandle, "index.html");
-      if (!fs.existsSync(existingStaticProfile)) {
-        const creator = db.users.find(user =>
-          (!user.status || String(user.status).toLowerCase() === "active") &&
-          (normalizeUsername(user.publicUsername) === normalizeUsername(requestedHandle) ||
-           normalizeUsername(user.username) === normalizeUsername(requestedHandle))
-        );
+      const creator = db.users.find(user =>
+        (!user.status || String(user.status).toLowerCase() === "active") &&
+        (normalizeUsername(user.publicUsername) === normalizeUsername(requestedHandle) ||
+         normalizeUsername(user.username) === normalizeUsername(requestedHandle))
+      );
 
-        if (!creator) {
-          sendError(res, 404, "Creator not found.");
-          return;
-        }
-
-        const profile = (db.creatorProfiles && db.creatorProfiles[creator.id]) || {};
-        const html = renderCreatorProfilePage({
-          baseUrl: getPublicBaseURL(req),
-          creator,
-          profile
-        });
-        res.writeHead(200, {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-cache, no-store, must-revalidate"
-        });
-        res.end(html);
+      if (!creator) {
+        sendError(res, 404, "Creator not found.");
         return;
       }
+
+      const profile = (db.creatorProfiles && db.creatorProfiles[creator.id]) || {};
+      const html = renderCreatorProfilePage({
+        baseUrl: getPublicBaseURL(req),
+        creator,
+        profile,
+        stats: calculateCreatorSocialStats(db, creator.id)
+      });
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-cache, no-store, must-revalidate"
+      });
+      res.end(html);
+      return;
     }
   }
 }
@@ -13055,6 +13055,22 @@ if (method === "GET") {
 // ============================================================
 // GLOBAL ERROR HANDLING
 // ============================================================
+
+function calculateCreatorSocialStats(db, userId) {
+  const social = db && db.rzV2 && typeof db.rzV2 === "object" ? db.rzV2 : {};
+  const posts = (Array.isArray(social.posts) ? social.posts : []).filter(post =>
+    post && post.userId === userId && post.visibility !== "private" && post.deleted !== true
+  );
+  const postIds = new Set(posts.map(post => post.id));
+  const follows = Array.isArray(social.follows) ? social.follows : [];
+  const likes = Array.isArray(social.likes) ? social.likes : [];
+  return {
+    posts: posts.length,
+    followers: follows.filter(row => row && row.followingId === userId).length,
+    following: follows.filter(row => row && row.followerId === userId).length,
+    likes: likes.filter(row => row && postIds.has(row.postId)).length
+  };
+}
 
 async function requestHandler(
   req,

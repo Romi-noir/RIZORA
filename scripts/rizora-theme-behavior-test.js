@@ -14,7 +14,9 @@ assert.equal(attributes['data-rizora-theme'],'dark','landing must stay dark even
 assert.equal(saved,'system','landing must not overwrite the saved app preference');
 landing=false;context.window.RIZORA_SYNC_THEME();
 assert.equal(attributes['data-rizora-theme'],'light','System must restore the default light appearance');
+assert.equal(attributes['data-rizora-appearance'],'system','System must remain the selected preference while using light appearance');
 assert.equal(classes.has('dark'),false);
+saved='white';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['body:data-rizora-theme'],'light','White must use the light color scheme');assert.equal(attributes['body:data-rizora-appearance'],'white','White preference must remain explicit');
 saved='black';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['body:data-rizora-theme'],'dark','Black must activate the dark appearance');
 saved='dark';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['body:data-rizora-theme'],'dark','Legacy Dark must remain dark');
 assert.equal(saved,'black','Legacy Dark must migrate to the Black preference value');
@@ -23,6 +25,7 @@ assert.equal(saved,'black','Legacy Dark must migrate to the Black preference val
 const themeCss=fs.readFileSync(path.join(__dirname,'../rizora-theme.css'),'utf8');
 for(const token of ['--rzt-bg-rgb','--rzt-fg-rgb','--rzt-muted','--rzt-border','--rzt-card']){
   assert.ok(themeCss.includes(token),'theme token '+token+' must be defined');
+assert.ok(themeCss.includes('html[data-rizora-appearance="white"]'),'the explicit White preference must define its own palette');
 }
 assert.ok(!themeCss.includes(".rz-public-feature b){background:var(--rzt-glass-strong)"),"Landing feature action labels must not receive filled glass-button styling.");
 assert.ok(/#rzPublicLanding \.rz-public-feature > b\{[^}]*background:transparent !important/s.test(themeCss),"Landing feature action labels must remain transparent text actions.");
@@ -72,16 +75,26 @@ assert.ok(indexHtml.includes('rizora-focus-logo.js'),'focus logo behavior must b
 assert.ok(!indexHtml.includes('rizora-3d-showcase.css'),'desktop 3D showcase stylesheet must be removed');
 
 
-/* System and Black are the only app appearance choices. */
+/* System, White and Black are the app appearance choices. */
 const communityFixes=fs.readFileSync(path.join(__dirname,'../rizora-v2-community-fixes.js'),'utf8');
 const settingsUi=fs.readFileSync(path.join(__dirname,'../rizora-v2-modern-ui.js'),'utf8');
 const glassSelectCss=fs.readFileSync(path.join(__dirname,'../rizora-v2-landing-mobile.css'),'utf8');
 const serviceWorker=fs.readFileSync(path.join(__dirname,'../service-worker.js'),'utf8');
-assert.ok(communityFixes.includes('data-rz-profile-theme="system"')&&communityFixes.includes('data-rz-profile-theme="black"'),"Profile appearance controls must offer System and Black.");
-assert.ok(settingsUi.includes('data-rz-settings-theme="system"')&&settingsUi.includes('data-rz-settings-theme="black"'),"Settings appearance controls must offer System and Black.");
-assert.ok(!settingsUi.includes('data-rz-settings-theme="light"')&&!communityFixes.includes('data-rz-profile-theme="light"'),"White must not remain a separately named app theme.");
+assert.ok(communityFixes.includes('data-rz-profile-theme="system"')&&communityFixes.includes('data-rz-profile-theme="white"')&&communityFixes.includes('data-rz-profile-theme="black"'),"Profile appearance controls must offer System, White and Black.");
+assert.ok(settingsUi.includes('data-rz-settings-theme="system"')&&settingsUi.includes('data-rz-settings-theme="white"')&&settingsUi.includes('data-rz-settings-theme="black"'),"Settings appearance controls must offer System, White and Black.");
+assert.ok(!settingsUi.includes('data-rz-settings-theme="light"')&&!communityFixes.includes('data-rz-profile-theme="light"'),"Light must not be exposed as a duplicate theme option.");
 assert.ok(glassSelectCss.includes('html[data-rizora-theme="dark"] body select')&&glassSelectCss.includes('backdrop-filter: blur(18px)')&&glassSelectCss.includes('background-color: #211d29'),"Dark theme dropdowns and their option lists must use the frosted-glass palette.");
-assert.ok(indexHtml.includes('rizora-theme.js?v=20261218-system-theme')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261218-system-theme')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261218-system-theme')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-glass-select'),"Theme and selector asset cache versions must be refreshed.");
-assert.ok(serviceWorker.includes('v98-system-theme-glass-select'),"Offline shell cache must be refreshed for System theme and glass selectors.");
+assert.ok(indexHtml.includes('rizora-theme.js?v=20261218-system-white')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261218-white-theme')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261218-white-theme-live-rings')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-glass-select'),"Theme and selector asset cache versions must be refreshed.");
+assert.ok(serviceWorker.includes('v99-white-csrf-live-invites'),"Offline shell cache must be refreshed for System theme and glass selectors.");
+assert.ok(indexHtml.includes('rizora-v2-studio-page.css?v=20261218-system-theme-cards')&&indexHtml.includes('rizora-v2-studio-daw.css?v=20261218-system-theme-cards'),"Music Studio stylesheet cache versions must be refreshed.");
+assert.ok(indexHtml.includes('preference!=="system"&&preference!=="white"&&preference!=="black"'),"Inline boot must preserve System, White and Black preferences.");
+assert.ok(indexHtml.includes('root.setAttribute("data-rizora-appearance",preference)')&&indexHtml.includes('document.body.setAttribute("data-rizora-appearance",preference)'),"Inline boot must keep the root and body appearance attributes aligned.");
+assert.ok(indexHtml.includes('root.removeAttribute("data-rizora-wallpaper")')&&indexHtml.includes('wall==="soft"||wall==="texture"'),"Plain must clear texture and Soft texture must be applied during boot.");
+assert.ok(communityFixes.includes('data-rz-profile-wallpaper="plain"')&&communityFixes.includes('data-rz-profile-wallpaper="soft"')&&communityFixes.includes('applyWallpaper(document,selected,true)'),"Plain and Soft texture profile wallpapers must remain functional.");
+assert.ok(settingsUi.includes('data-rz-settings-wallpaper="plain"')&&settingsUi.includes('data-rz-settings-wallpaper="soft"'),"Settings must provide functional Plain and Soft texture wallpaper choices.");
+const studioPageCss=fs.readFileSync(path.join(__dirname,'../rizora-v2-studio-page.css'),'utf8');
+const studioDawCss=fs.readFileSync(path.join(__dirname,'../rizora-v2-studio-daw.css'),'utf8');
+assert.ok(studioPageCss.includes('html[data-rizora-theme="light"] .rzs-page')&&studioPageCss.includes('--rzs-text:#1a1520'),"Music Studio feature pages must use the light System palette.");
+assert.ok(studioDawCss.includes('html[data-rizora-theme="light"] .rzda-studio')&&studioDawCss.includes('--rzda-copy:#1a1520'),"The multitrack workstation must use the light System palette.");
 
 console.log('RIZORA theme behavior: PASS');
