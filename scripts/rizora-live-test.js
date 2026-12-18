@@ -48,7 +48,9 @@ async function call(path,method,user,body,db){
     const cohostClaims=JSON.parse(Buffer.from(result.body.token.split(".")[1],"base64url").toString("utf8"));
     assert.equal(cohostClaims.video.canPublish,true);
     result=await call("/api/v2/live/token","POST",viewer,{liveId},db);
-    assert.equal(result.statusCode,403,"Ordinary viewers cannot publish");
+    assert.equal(result.statusCode,200,"Ordinary viewers can watch the public Live Space");
+    const viewerClaims=JSON.parse(Buffer.from(result.body.token.split(".")[1],"base64url").toString("utf8"));
+    assert.equal(viewerClaims.video.canPublish,false,"Ordinary viewers cannot publish to the Live Space");
     console.log("RIZORA LiveKit access, free-host eligibility, and Live Space invitation tests: PASS");
   }finally{
     if(previous.url===undefined)delete process.env.LIVEKIT_URL;else process.env.LIVEKIT_URL=previous.url;
