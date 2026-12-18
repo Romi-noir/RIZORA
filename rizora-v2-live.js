@@ -8,6 +8,8 @@ function ensureLive(db){
   db.liveViewers = db.liveViewers || [];
   db.liveReports = db.liveReports || [];
   db.liveBlocks = db.liveBlocks || [];
+  db.liveInvites = Array.isArray(db.liveInvites) ? db.liveInvites : [];
+  db.notifications = Array.isArray(db.notifications) ? db.notifications : [];
 }
 
 function cleanupLiveSessions(db){
@@ -326,6 +328,7 @@ async function handleRizoraLive(ctx){
 
           return {
             id:x.id,
+            isHost:!!(user && x.userId===user.id),
             username:x.username,
             title:x.title || "RIZORA Live",
             category:x.category || "general",
@@ -379,6 +382,54 @@ async function handleRizoraLive(ctx){
   }
 
 
+  if(path==="/api/v2/live/invite" && method==="POST"){
+    if(!user)return sendError(res,401,"Authentication required.");
+    let data={};
+    try{data=await readLiveBody(req);}catch(error){return sendError(res,error.status||400,error.message||"Invalid invite request.");}
+    const liveId=safeString(data.liveId,100);
+    const requested=safeString(data.username||data.handle,80).replace(/^@/,"");
+    if(!liveId||!requested)return sendError(res,400,"Choose a Live room and enter a creator username.");
+    const live=db.liveSessions.find(item=>item.id===liveId&&item.active&&item.userId===user.id);
+    if(!live)return sendError(res,403,"Only the host of an active Live room can invite creators.");
+    const target=(db.users||[]).find(item=>
+      item.id!==user.id&&(!item.status||String(item.status).toLowerCase()==="active")&&
+      (String(item.username||"").toLowerCase()===requested.toLowerCase()||
+       String(item.publicUsername||"").replace(/^@/,"").toLowerCase()===requested.toLowerCase())
+    );
+    if(!target)return sendError(res,404,"Creator not found. Check the username and try again.");
+    const pending=db.liveInvites.find(item=>item.liveId===live.id&&item.inviteeId===target.id&&item.status==="pending");
+    if(pending)return sendError(res,409,"That creator already has a pending invitation.");
+    const invite={id:uid("liveinvite"),liveId:live.id,hostId:user.id,inviteeId:target.id,status:"pending",createdAt:new Date().toISOString()};
+    db.liveInvites.push(invite);
+    db.notifications.push({
+      id:uid("notification"),
+      userId:target.id,
+      title:"Live Space invitation",
+      message:"@"+safeString(user.username||"creator",80)+" invited you to join "+safeString(live.title||"a Live Space",100)+".",
+      type:"live_invite",
+      read:false,
+      createdAt:invite.createdAt,
+      data:{inviteId:invite.id,liveId:live.id,hostUsername:safeString(user.username||"creator",80)}
+    });
+    saveDB(db);
+    return sendJSON(res,201,{success:true,invite:{id:invite.id,username:target.username,status:invite.status}});
+  }
+
+  if(path==="/api/v2/live/invitations/accept" && method==="POST"){
+    if(!user)return sendError(res,401,"Authentication required.");
+    let data={};
+    try{data=await readLiveBody(req);}catch(error){return sendError(res,error.status||400,error.message||"Invalid invitation request.");}
+    const inviteId=safeString(data.inviteId,100);
+    const invite=db.liveInvites.find(item=>item.id===inviteId&&item.inviteeId===user.id&&item.status==="pending");
+    if(!invite)return sendError(res,404,"This Live Space invitation is no longer available.");
+    const live=db.liveSessions.find(item=>item.id===invite.liveId&&item.active);
+    if(!live){invite.status="expired";invite.updatedAt=new Date().toISOString();saveDB(db);return sendError(res,410,"This Live Space has ended.");}
+    invite.status="accepted";
+    invite.acceptedAt=new Date().toISOString();
+    saveDB(db);
+    return sendJSON(res,200,{success:true,live:{id:live.id,title:live.title,username:live.username}});
+  }
+
   if(path==="/api/v2/live/start" && method==="POST"){
 
     if(!user){
@@ -393,37 +444,8 @@ async function handleRizoraLive(ctx){
     }
 
 
-    if(
-      typeof hasPremium === "function" &&
-      !hasPremium(user)
-    ){
-      return sendError(
-        res,
-        403,
-        "Premium subscription required to host live streams."
-      );
-    }
-
-    const followers =
-      Number(
-        user.followersCount ||
-        user.followers ||
-        0
-      );
-
-    const privilegedHost =
-      user.role === "super_admin" ||
-      ["romi","israel"].includes(
-        String(user.username || "").toLowerCase()
-      );
-
-    if(!privilegedHost && followers < 800){
-      return sendError(
-        res,
-        403,
-        "You need at least 800 followers to host live streams."
-      );
-    }
+    // Any active account may host a Live room. Hosting is not gated by
+    // follower count or subscription tier; community safety rules still apply.
 
     const existingLive =
       db.liveSessions.find(
