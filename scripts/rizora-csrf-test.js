@@ -63,5 +63,6 @@ assert.ok(client.includes('cache:"no-store"'),"API and CSRF bootstrap requests m
 assert.ok(client.includes('var refreshedToken=String(csrfRefresh||"").trim()'),"A CSRF rejection retry must use the exact token returned by the server.");
 assert.ok(!client.includes("ensureRizoraCsrfToken(true)"),"CSRF retry must not race a second token bootstrap request.");
 assert.ok(server.includes('res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate")'),"CSRF bootstrap and rejection responses must not be cached.");
+assert.ok(server.includes('res.setHeader("X-RIZORA-CSRF-Token", csrf.token)'),"CSRF rejection responses must expose the refreshed token for the one-time retry.");
 
 console.log("RIZORA CSRF protection tests: PASS");
