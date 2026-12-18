@@ -1,6 +1,6 @@
 "use strict";
 
-const { getLiveKitConfig, isLiveKitConfigured, liveKitRoomName, createParticipantToken, deleteLiveKitRoom } = require("./rizora-livekit");
+const { getLiveKitConfig, isLiveKitConfigured, liveKitRoomName, createLiveKitRoom, createParticipantToken, deleteLiveKitRoom } = require("./rizora-livekit");
 
 function ensureLive(db){
   db.liveSessions = db.liveSessions || [];
@@ -524,7 +524,8 @@ async function handleRizoraLive(ctx){
       blockedCount:0,
     };
     live.liveKitRoom=liveKitRoomName(live.id);
-
+    try{await createLiveKitRoom(live.id,{config:config});}
+    catch(error){return sendError(res,502,error.message||"RIZORA could not create the video broadcast room.");}
 
     db.liveSessions.push(live);
 
