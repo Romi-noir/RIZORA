@@ -13001,7 +13001,7 @@ if (
 // Resolve every valid creator URL through the live account record. Static profile snapshots
 // can become stale or hide newly-created accounts, so use the same renderer for every slug.
 if (method === "GET") {
-  const profilePath = pathname.match(/^\\/creator\\/([^/]+)\\/?$/);
+  const profilePath = pathname.match(new RegExp("^/creator/([^/]+)/?$"));
   if (profilePath) {
     let requestedHandle = "";
     try {
