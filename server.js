@@ -2942,7 +2942,7 @@ function applySecurityHeaders(res){
 
   res.setHeader(
     "Permissions-Policy",
-    "camera=(), microphone=(self), geolocation=()"
+    "camera=(self), microphone=(self), geolocation=()"
   );
 
   const connectSources = [
@@ -2952,13 +2952,17 @@ function applySecurityHeaders(res){
     "https://challenges.cloudflare.com"
   ];
   try {
+    const liveKitOrigin = new URL(process.env.LIVEKIT_URL || "").origin;
+    if (liveKitOrigin !== "null") connectSources.push(liveKitOrigin);
+  } catch (_) {}
+  try {
     const supabaseOrigin = new URL(process.env.SUPABASE_URL || "").origin;
     if (supabaseOrigin !== "null") connectSources.push(supabaseOrigin);
   } catch (_) {}
 
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src " + connectSources.join(" ") + "; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com"
+    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src " + connectSources.join(" ") + "; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com https://cdn.jsdelivr.net"
   );
 
   if(
@@ -13076,7 +13080,7 @@ async function requestHandler(
   if (!res.headersSent) {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-    res.setHeader("Permissions-Policy", "geolocation=(), camera=(), microphone=()");
+    res.setHeader("Permissions-Policy", "geolocation=(), camera=(self), microphone=(self)");
   }
   try {
 
