@@ -12998,9 +12998,10 @@ if (
 }
 
 
-// Server-render public creator profiles so crawlers receive profile content and metadata.
+// Resolve every valid creator URL through the live account record. Static profile snapshots
+// can become stale or hide newly-created accounts, so use the same renderer for every slug.
 if (method === "GET") {
-  const profilePath = pathname.match(/^\/creator\/([^/]+)\/?$/);
+  const profilePath = pathname.match(/^\\/creator\\/([^/]+)\\/?$/);
   if (profilePath) {
     let requestedHandle = "";
     try {
@@ -13011,33 +13012,30 @@ if (method === "GET") {
     }
 
     if (creatorPublicSlug({ publicUsername: requestedHandle })) {
-      const existingStaticProfile = path.resolve(ROOT, "creator", requestedHandle, "index.html");
-      if (!fs.existsSync(existingStaticProfile)) {
-        const creator = db.users.find(user =>
-          (!user.status || String(user.status).toLowerCase() === "active") &&
-          (normalizeUsername(user.publicUsername) === normalizeUsername(requestedHandle) ||
-           normalizeUsername(user.username) === normalizeUsername(requestedHandle))
-        );
+      const creator = db.users.find(user =>
+        (!user.status || String(user.status).toLowerCase() === "active") &&
+        (normalizeUsername(user.publicUsername) === normalizeUsername(requestedHandle) ||
+         normalizeUsername(user.username) === normalizeUsername(requestedHandle))
+      );
 
-        if (!creator) {
-          sendError(res, 404, "Creator not found.");
-          return;
-        }
-
-        const profile = (db.creatorProfiles && db.creatorProfiles[creator.id]) || {};
-        const html = renderCreatorProfilePage({
-          baseUrl: getPublicBaseURL(req),
-          creator,
-          profile,
-          stats: calculateCreatorSocialStats(db, creator.id)
-        });
-        res.writeHead(200, {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-cache, no-store, must-revalidate"
-        });
-        res.end(html);
+      if (!creator) {
+        sendError(res, 404, "Creator not found.");
         return;
       }
+
+      const profile = (db.creatorProfiles && db.creatorProfiles[creator.id]) || {};
+      const html = renderCreatorProfilePage({
+        baseUrl: getPublicBaseURL(req),
+        creator,
+        profile,
+        stats: calculateCreatorSocialStats(db, creator.id)
+      });
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-cache, no-store, must-revalidate"
+      });
+      res.end(html);
+      return;
     }
   }
 }
