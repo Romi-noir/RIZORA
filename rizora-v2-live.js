@@ -1,5 +1,7 @@
 "use strict";
 
+const crypto = require("node:crypto");
+
 function ensureLive(db){
   db.liveSessions = db.liveSessions || [];
   db.creatorCoins = db.creatorCoins || [];
@@ -8,6 +10,8 @@ function ensureLive(db){
   db.liveViewers = db.liveViewers || [];
   db.liveReports = db.liveReports || [];
   db.liveBlocks = db.liveBlocks || [];
+  db.liveInvites = db.liveInvites || [];
+  db.notifications = db.notifications || [];
 }
 
 function cleanupLiveSessions(db){
@@ -58,6 +62,30 @@ async function readLiveBody(req) {
   if (!raw.trim()) return {};
   try { return JSON.parse(raw); }
   catch (_) { throw new Error("Invalid live request JSON."); }
+}
+
+
+function liveKitConfig(){
+  const url=String(process.env.LIVEKIT_URL||"").trim().replace(/\/$/,"");
+  const apiKey=String(process.env.LIVEKIT_API_KEY||"").trim();
+  const apiSecret=String(process.env.LIVEKIT_API_SECRET||"").trim();
+  if(!/^wss?:\/\//i.test(url)||!apiKey||!apiSecret)return null;
+  return {url,apiKey,apiSecret};
+}
+function liveKitAccessToken(config,user,liveId,canPublish){
+  const now=Math.floor(Date.now()/1000);
+  const header=Buffer.from(JSON.stringify({alg:"HS256",typ:"JWT"})).toString("base64url");
+  const payload=Buffer.from(JSON.stringify({
+    iss:config.apiKey,
+    sub:String(user.id),
+    name:safeString(user.displayName||user.username||"Creator",80),
+    nbf:now-5,
+    exp:now+60*60*6,
+    video:{roomJoin:true,room:liveId,canPublish:canPublish===true,canSubscribe:true,canPublishData:true}
+  })).toString("base64url");
+  const body=header+"."+payload;
+  const signature=crypto.createHmac("sha256",config.apiSecret).update(body).digest("base64url");
+  return body+"."+signature;
 }
 
 function coinAccount(db,userId){
@@ -171,6 +199,63 @@ async function handleRizoraLive(ctx){
 
   const user=getCurrentUser(db,req);
 
+
+
+  if(path==="/api/v2/live/token" && method==="POST"){
+    if(!user)return sendError(res,401,"Authentication required.");
+    let data={};try{data=await readLiveBody(req);}catch(error){return sendError(res,error.status||400,error.message||"Invalid live request.");}
+    const liveId=safeString(data.liveId,100);
+    const live=db.liveSessions.find(x=>x.id===liveId&&x.active);
+    if(!live)return sendError(res,404,"This Live Space is no longer active.");
+    const invite=db.liveInvites.find(x=>x.liveId===liveId&&x.userId===user.id&&x.status==="accepted"&&Date.parse(x.expiresAt||"")>Date.now());
+    const isHost=live.userId===user.id;
+    if(!isHost&&!invite)return sendError(res,403,"You need an accepted Live Space invitation to publish. You can still watch this live.");
+    const config=liveKitConfig();
+    if(!config)return sendError(res,503,"Live broadcasting is not configured. Add LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET to the RIZORA Render environment.");
+    return sendJSON(res,200,{success:true,serverUrl:config.url,token:liveKitAccessToken(config,user,liveId,isHost||!!invite),canPublish:isHost||!!invite,liveId});
+  }
+
+  if(path==="/api/v2/live/invite" && method==="POST"){
+    if(!user)return sendError(res,401,"Authentication required.");
+    let data={};try{data=await readLiveBody(req);}catch(error){return sendError(res,error.status||400,error.message||"Invalid invitation request.");}
+    const liveId=safeString(data.liveId,100);
+    const live=db.liveSessions.find(x=>x.id===liveId&&x.active&&x.userId===user.id);
+    if(!live)return sendError(res,404,"Your active Live Space could not be found.");
+    const names=Array.isArray(data.usernames)?data.usernames:[data.username];
+    const invited=[],missing=[];
+    names.map(x=>safeString(x,40).replace(/^@/,"").toLowerCase()).filter(Boolean).slice(0,10).forEach(function(handle){
+      const target=(db.users||[]).find(x=>x&&x.status!=="blocked"&&x.status!=="deleted"&&(String(x.username||"").toLowerCase()===handle||String(x.publicUsername||"").replace(/^@/,"").toLowerCase()===handle));
+      if(!target||target.id===user.id){missing.push(handle);return;}
+      const existing=db.liveInvites.find(x=>x.liveId===liveId&&x.userId===target.id&&x.status==="pending"&&Date.parse(x.expiresAt||"")>Date.now());
+      if(existing){invited.push({username:target.publicUsername||target.username,status:"pending"});return;}
+      const invite={id:uid("liveinvite"),liveId,userId:target.id,hostId:user.id,status:"pending",createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+6*60*60*1000).toISOString()};
+      db.liveInvites.push(invite);
+      db.notifications.push({id:uid("notif"),userId:target.id,title:"Live Space invitation",message:(user.displayName||user.username||"A creator")+" invited you to join "+(live.title||"their Live Space")+". Open Live to accept.",type:"live_invite",read:false,url:"/?open=live&invite="+encodeURIComponent(invite.id),createdAt:new Date().toISOString()});
+      invited.push({username:target.publicUsername||target.username,status:"sent"});
+    });
+    saveDB(db);
+    return sendJSON(res,200,{success:true,invited,notFound:missing});
+  }
+
+  if(path==="/api/v2/live/invites" && method==="GET"){
+    if(!user)return sendError(res,401,"Authentication required.");
+    const invites=db.liveInvites.filter(x=>x.userId===user.id&&x.status==="pending"&&Date.parse(x.expiresAt||"")>Date.now()).map(function(invite){
+      const live=db.liveSessions.find(x=>x.id===invite.liveId&&x.active);
+      const host=(db.users||[]).find(x=>x.id===invite.hostId);
+      return live?{id:invite.id,liveId:live.id,title:live.title,hostUsername:host&&(host.publicUsername||host.username)||"creator",expiresAt:invite.expiresAt}:null;
+    }).filter(Boolean);
+    return sendJSON(res,200,{success:true,invites});
+  }
+
+  if(path==="/api/v2/live/invites/respond" && method==="POST"){
+    if(!user)return sendError(res,401,"Authentication required.");
+    let data={};try{data=await readLiveBody(req);}catch(error){return sendError(res,error.status||400,error.message||"Invalid invitation response.");}
+    const invite=db.liveInvites.find(x=>x.id===safeString(data.inviteId,100)&&x.userId===user.id&&x.status==="pending"&&Date.parse(x.expiresAt||"")>Date.now());
+    if(!invite)return sendError(res,404,"This Live Space invitation has expired or is no longer available.");
+    invite.status=data.accept===true?"accepted":"declined";invite.respondedAt=new Date().toISOString();
+    saveDB(db);
+    return sendJSON(res,200,{success:true,status:invite.status,liveId:invite.liveId});
+  }
 
   if(path==="/api/v2/live/analytics" && method==="GET"){
 
@@ -392,6 +477,8 @@ async function handleRizoraLive(ctx){
       return sendError(res, error.status || 400, error.message || "Invalid live request.");
     }
 
+
+    if(!liveKitConfig())return sendError(res,503,"Live broadcasting is not configured. Add LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET to the RIZORA Render environment.");
 
     const existingLive =
       db.liveSessions.find(
@@ -734,36 +821,15 @@ async function handleRizoraLive(ctx){
     if(live){
 
       if(live.rewardClaimed){
-        return sendError(
-          res,
-          400,
-          "Live reward already claimed."
-        );
+        live.active=false;
+        live.endedAt=live.endedAt||new Date().toISOString();
+      }else{
+        const minutes=Math.max(0,Math.floor((Date.now()-new Date(live.startedAt))/60000));
+        live.active=false;
+        live.endedAt=new Date().toISOString();
+        if(minutes>=5)addCoins(db,user.id,minutes,"live_time_reward");
+        live.rewardClaimed=true;
       }
-
-      const minutes=Math.floor(
-        (Date.now()-new Date(live.startedAt))/60000
-      );
-
-      if(minutes < 5){
-        return sendError(
-          res,
-          400,
-          "Live session must last at least 5 minutes."
-        );
-      }
-
-      live.active=false;
-      live.endedAt=new Date().toISOString();
-
-      addCoins(
-        db,
-        user.id,
-        minutes,
-        "live_time_reward"
-      );
-
-      live.rewardClaimed=true;
 
     }
 
