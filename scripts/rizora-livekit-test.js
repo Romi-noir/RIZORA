@@ -202,7 +202,7 @@ async function main() {
   const index=require("node:fs").readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8");
   const worker=require("node:fs").readFileSync(require("node:path").join(__dirname,"../service-worker.js"),"utf8");
   const server=require("node:fs").readFileSync(require("node:path").join(__dirname,"../server.js"),"utf8");
-  assert.ok(client.includes("livekit-client@2.25.0")&&client.includes("RoomEvent.TrackSubscribed")&&client.includes("setCameraEnabled")&&client.includes("setMicrophoneEnabled")&&client.includes("setScreenShareEnabled"),"The browser must load the LiveKit WebRTC client and publish/subscribe controls.");
+  assert.ok(client.includes("livekit-client@2.25.0")&&client.includes("events.TrackSubscribed")&&client.includes("setCameraEnabled")&&client.includes("setMicrophoneEnabled")&&client.includes("setScreenShareEnabled"),"The browser must load the LiveKit WebRTC client and publish/subscribe controls.");
   assert.ok(index.includes("rizora-v2-live-client.js")&&index.includes("rizora-v2-live-media.css"),"The LiveKit media client and responsive room styles must load in the app.");
   assert.ok(worker.includes("rizora-v2-live-client.js")&&worker.includes("rizora-v2-live-media.css"),"PWA cache must include LiveKit media modules.");
   assert.ok(server.includes("https://cdn.jsdelivr.net")&&server.includes("connectSources.push(livekitUrl.origin)")&&server.includes("camera=(self)"),"Render CSP and Permissions Policy must allow the configured LiveKit transport and local camera.");
