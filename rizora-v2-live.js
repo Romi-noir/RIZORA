@@ -349,8 +349,17 @@ async function handleRizoraLive(ctx){
     if(!live)return sendError(res,404,"This Live Space is no longer active.");
     const isHost=live.userId===user.id;
     const invite=db.liveInvites.find(item=>item.liveId===live.id&&item.invitedUserId===user.id&&item.status==="accepted");
-    const membership=db.liveViewers.find(item=>item.liveId===live.id&&item.userId===user.id&&item.active);
+    let membership=db.liveViewers.find(item=>item.liveId===live.id&&item.userId===user.id&&item.active);
     if(!isHost&&!invite&&!membership)return sendError(res,403,"Join this Live Space or accept its invitation before connecting.");
+    if(invite&&!isHost){
+      const prior=db.liveViewers.find(item=>item.liveId===live.id&&item.userId===user.id);
+      if(prior){prior.active=true;prior.role="guest";prior.joinedAt=prior.joinedAt||new Date().toISOString();membership=prior;}
+      else{membership={id:uid("viewer"),liveId:live.id,userId:user.id,joinedAt:new Date().toISOString(),active:true,role:"guest",invited:true};db.liveViewers.push(membership);}
+      live.totalViewerJoins=Number(live.totalViewerJoins||0)+(prior&&prior.active?0:1);
+      live.viewers=db.liveViewers.filter(item=>item.liveId===live.id&&item.active).length;
+      live.peakViewers=Math.max(Number(live.peakViewers||0),live.viewers);
+      saveDB(db);
+    }
     const blocked=db.liveBlocks.some(item=>item.liveId===live.id&&item.viewerId===user.id);
     if(blocked)return sendError(res,403,"You cannot join this Live Space.");
     const role=isHost?"host":(invite||(membership&&membership.role==="guest"))?"guest":"viewer";
@@ -512,7 +521,6 @@ async function handleRizoraLive(ctx){
       engagementScore:0,
       reports:0,
       blockedCount:0,
-      liveKitRoom:liveKitRoomName("LIVE_ID_PLACEHOLDER")
     };
     live.liveKitRoom=liveKitRoomName(live.id);
 
