@@ -48,6 +48,10 @@ assert.doesNotMatch(app, /rootSession\s*=\s*await api\(["']\/api\/auth\/me["']\)
 const liveStart = live.slice(live.indexOf('if(path==="/api/v2/live/start"'), live.indexOf('if(path==="/api/v2/live/join"'));
 assert.match(liveStart, /data = await readLiveBody\(req\)/);
 assert.match(liveStart, /title:safeString\(data\.title/);
+assert.doesNotMatch(liveStart, /hasPremium|800 followers|Premium subscription required/);
+assert.match(live, /\/api\/v2\/live\/invite/);
+assert.match(live, /\/api\/v2\/live\/invitations/);
+assert.match(live, /\/api\/v2\/live\/invitation\/respond/);
 assert.match(live, /async function readLiveBody\(req\)/);
 
 
@@ -97,7 +101,7 @@ assert.match(stability, /overflow-wrap:normal!important/);
 assert.match(stability, /word-break:normal!important/);
 assert.match(index, /rizora-presentation-stability\.css\?v=20261217-mobile-ui-final/);
 assert.ok(index.indexOf("rizora-presentation-stability.css") > index.indexOf("rizora-snap-notifications.css"));
-assert.match(sw, /rizora-v2-shell-v98-system-theme-glass-select/);
+assert.match(sw, /rizora-v2-shell-v99-system-white-wallpaper-live-invites/);
 assert.match(sw, /rizora-presentation-stability\.css/);
 
 assert.match(server, /sender domain is not verified/);
