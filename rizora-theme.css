@@ -435,3 +435,17 @@ html[data-rizora-theme] body .rz-public-feature > b span {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+
+/* Explicit White appearance: a clean white canvas with restrained neutral surfaces. */
+html[data-rizora-appearance="white"],html[data-rizora-appearance="white"] body{
+  --rzt-bg:#ffffff;--rzt-bg-rgb:255 255 255;--rzt-text:#111111;--rzt-fg-rgb:17 17 17;
+  --rzt-card:#ffffff;--rzt-card-2:#f8f8f8;--rzt-muted:#626262;--rzt-border:#e7e7e7;
+  --rzt-inverse:#111111;--rzt-on-inverse:#ffffff;--rzt-shadow:0 8px 26px rgba(0,0,0,.045);
+}
+html[data-rizora-appearance="white"] body{background:#fff!important;color:#111!important;}
+html[data-rizora-wallpaper="soft"] body,body[data-rizora-wallpaper="soft"]{
+  background-image:repeating-linear-gradient(135deg,rgba(80,80,80,.018) 0,rgba(80,80,80,.018) 1px,transparent 1px,transparent 7px),repeating-linear-gradient(45deg,rgba(80,80,80,.012) 0,rgba(80,80,80,.012) 1px,transparent 1px,transparent 9px)!important;
+  background-attachment:fixed!important;
+}
+html[data-rizora-wallpaper="plain"] body,body[data-rizora-wallpaper="plain"]{background-image:none!important;}

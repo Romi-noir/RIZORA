@@ -15,6 +15,13 @@ services:
         sync: false
       - key: RIZORA_PUBLIC_URL
         value: https://rizora.com.ng
+      # LiveKit Cloud provides real-time video/audio rooms. Keep all credentials server-side.
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
       # External Neon PostgreSQL URL; set it in Render's Dashboard, never in source.
       - key: DATABASE_URL
         sync: false

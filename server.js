@@ -2772,7 +2772,7 @@ const PUBLIC_ROOT_FILES = new Set([
   "rizora-v2-growth-ui.js", "rizora-v2-hub.js", "rizora-v2-labs.css", "rizora-v2-labs-ui.js", "rizora-v2-live.js",
   "rizora-v2-media.css", "rizora-v2-media.js", "rizora-v2-modern.css", "rizora-v2-modern-ui.js",
   "rizora-v2-music-ui.js", "rizora-v2-next.css", "rizora-v2-next.js", "rizora-v2-series.css",
-  "rizora-v2-series-ui.js", "rizora-v2-suite.css", "rizora-v2-suite.js", "rizora-v2-upgrades.css",
+  "rizora-v2-series-ui.js", "rizora-v2-suite.css", "rizora-v2-suite.js", "rizora-live-client.js", "rizora-v2-upgrades.css",
   "rizora-v2-upgrades-ui.js", "rizora-v2-voice.js"
 ]);
 
@@ -2942,7 +2942,7 @@ function applySecurityHeaders(res){
 
   res.setHeader(
     "Permissions-Policy",
-    "camera=(), microphone=(self), geolocation=()"
+    "camera=(self), microphone=(self), geolocation=()"
   );
 
   const connectSources = [
@@ -2952,13 +2952,17 @@ function applySecurityHeaders(res){
     "https://challenges.cloudflare.com"
   ];
   try {
+    const liveKitOrigin = new URL(process.env.LIVEKIT_URL || "").origin;
+    if (liveKitOrigin !== "null") connectSources.push(liveKitOrigin);
+  } catch (_) {}
+  try {
     const supabaseOrigin = new URL(process.env.SUPABASE_URL || "").origin;
     if (supabaseOrigin !== "null") connectSources.push(supabaseOrigin);
   } catch (_) {}
 
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src " + connectSources.join(" ") + "; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com"
+    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src " + connectSources.join(" ") + "; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com https://cdn.jsdelivr.net"
   );
 
   if(
@@ -13024,10 +13028,27 @@ if (method === "GET") {
         }
 
         const profile = (db.creatorProfiles && db.creatorProfiles[creator.id]) || {};
+        const social = db.rzV2 || {};
+        const creatorPosts = (social.posts || []).filter(post =>
+          post.userId === creator.id && post.visibility !== "private" && post.deleted !== true
+        ).slice().sort((a,b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0,60);
+        const creatorPostIds = new Set(creatorPosts.map(post => post.id));
+        const follows = social.follows || [];
+        const creatorStats = {
+          posts: creatorPosts.length,
+          followers: follows.filter(row => row.followingId === creator.id).length,
+          following: follows.filter(row => row.followerId === creator.id).length,
+          likes: (social.likes || []).filter(row => creatorPostIds.has(row.postId)).length
+        };
+        const viewer = getCurrentUser(db, req);
+        const viewerFollowing = !!viewer && follows.some(row => row.followerId === viewer.id && row.followingId === creator.id);
         const html = renderCreatorProfilePage({
           baseUrl: getPublicBaseURL(req),
-          creator,
-          profile
+          creator: Object.assign({}, creator, creatorStats),
+          profile,
+          posts: creatorPosts,
+          viewerFollowing,
+          isSelf: !!viewer && viewer.id === creator.id
         });
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
@@ -13076,7 +13097,7 @@ async function requestHandler(
   if (!res.headersSent) {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-    res.setHeader("Permissions-Policy", "geolocation=(), camera=(), microphone=()");
+    res.setHeader("Permissions-Policy", "geolocation=(), camera=(self), microphone=(self)");
   }
   try {
 

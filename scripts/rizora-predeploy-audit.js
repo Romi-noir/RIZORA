@@ -25,14 +25,14 @@ const requiredScripts=[
   "rizora-v2-global-ui.js","rizora-v2-media.js","rizora-v2-voice.js",
   "rizora-v2-series-ui.js","rizora-v2-events-ui.js","rizora-v2-business-ui.js",
   "rizora-v2-ads-ui.js","rizora-v2-comments-ui.js","rizora-v2-labs-ui.js",
-  "rizora-v2-hub.js","rizora-v2-music-ui.js","rizora-v2-downloads.js","rizora-community-hq-ui.js"
+  "rizora-v2-hub.js","rizora-v2-music-ui.js","rizora-v2-downloads.js","rizora-community-hq-ui.js","rizora-live-client.js"
 ];
 const requiredStyles=[
   "rizora-v2.css","rizora-v2-enterprise.css","rizora-v2-suite.css","rizora-v2-next.css",
   "rizora-v2-growth.css","rizora-v2-modern.css","rizora-v2-upgrades.css","rizora-v2-global.css","rizora-v2-creator-os.css",
   "rizora-v2-media.css","rizora-v2-series.css","rizora-v2-events.css","rizora-v2-business.css",
   "rizora-v2-comments.css","rizora-v2-labs.css","rizora-v2-downloads.css","rizora-v2-experience.css",
-  "rizora-v2-monochrome.css","rizora-community-hq.css"
+  "rizora-v2-monochrome.css","rizora-community-hq.css","rizora-theme.css","rizora-v2-studio-page.css"
 ];
 for(const p of requiredScripts) assert(scripts.includes(p),"index.html does not load "+p);
 for(const p of requiredStyles) assert(styles.includes(p),"index.html does not load "+p);
@@ -63,6 +63,10 @@ const integrations=read("rizora-integrations.js");
 const mediaBackend=read("rizora-v2-media-backend.js");
 const musicUi=read("rizora-v2-music-ui.js");
 const studioPage=read("rizora-v2-studio-page.js");
+const studioCss=read("rizora-v2-studio-page.css");
+const liveBackend=read("rizora-v2-live.js");
+const liveClient=read("rizora-live-client.js");
+const seo=read("rizora-seo.js");
 const brand=read("rizora-brand-system.css");
 const monochrome=read("rizora-v2-monochrome.css");
 const music=read("rizora-v2-music.js");
@@ -126,6 +130,10 @@ for (const key of ["SUPABASE_URL","SUPABASE_ANON_KEY","SUPABASE_SERVICE_ROLE_KEY
   assert(new RegExp("- key: " + key + "\\s+sync: false").test(renderConfig),key+" must be declared as a private Render environment variable.");
   assert(envExample.includes(key+"="),key+" is missing from .env.example.");
 }
+for (const key of ["LIVEKIT_URL","LIVEKIT_API_KEY","LIVEKIT_API_SECRET"]) {
+  assert(new RegExp("- key: " + key + "\\s+sync: false").test(renderConfig),key+" must be declared as a private Render environment variable.");
+  assert(envExample.includes(key+"="),key+" is missing from .env.example.");
+}
 for (const key of ["GOOGLE_CLIENT_ID"]) {
   assert(new RegExp("- key: " + key + "\\s+sync: false").test(renderConfig),key+" must be declared as a private Render environment setting.");
   assert(envExample.includes(key+"="),key+" is missing from .env.example.");
@@ -134,7 +142,7 @@ assert(!/APPLE_CLIENT_ID|APPLE_REDIRECT_URI/.test(server+renderConfig+envExample
 assert(!/Creator Earnings/i.test(businessUi) && !/CREATE\.\s*GROW\.\s*EARN\./i.test(index+email),"The old EARN branding remains visible in the active app.");
 assert(core.includes('usernameOption.value="username"') && core.includes('contact.username||contact.phone||contact.email') && core.includes('channel:pending.channel'),"Login UI must offer username, email and phone with username OTP support.");
 assert(server.includes('const loginUsername = intent === "signup" ? "" : normalizeUsername(body.username || (body.channel === "username" ? body.identifier : ""))') && (server.match(/authContactForUser\(localUser\)/g)||[]).length>=2,"Username login codes must resolve the account contact for both send and verify.");
-assert(communityFixes.includes('||"system"') && communityFixes.includes('data-rz-profile-theme="system"') && communityFixes.includes('data-rz-profile-theme="black"') && !communityFixes.includes('data-rz-profile-theme="light"'),"App theme must default to System and offer Black as the optional dark appearance.");
+assert(communityFixes.includes('||"system"') && communityFixes.includes('data-rz-profile-theme="system"') && communityFixes.includes('data-rz-profile-theme="white"') && communityFixes.includes('data-rz-profile-theme="black"') && !communityFixes.includes('data-rz-profile-theme="light"'),"App theme must default to System and offer White and Black as explicit appearances.");
 assert(core.includes('if(state.view==="create")c.innerHTML=postComposerView()') && core.includes('if(state.view==="discover")c.innerHTML=discoverView()') && !core.includes('if(state.view==="flow")c.innerHTML='),"The post composer must live in Create and post feeds must live in Discover.");
 assert(core.includes('var openDiscover=$("openDiscoverFeed");if(openDiscover)openDiscover.onclick=') && core.includes('state.feedTab="for-you";state.feedOffset=0;state.feed=[]'),"The Create-to-Discover link must open a fresh For You feed.");
 assert(core.includes("data-edit-post") && core.includes('method:"PATCH"') && v2backend.includes('if(method==="PATCH"&&editPostRoute)') && v2backend.includes("You can only edit your own posts."),"Authors need a working, owner-checked post edit flow.");
@@ -143,12 +151,12 @@ assert(growthBackend.includes("mediaStyle:normalizePostMediaStyle(data.mediaStyl
 assert(core.includes('openDiscoverHashtag(button.getAttribute("data-hashtag"))') && v2backend.includes("editTarget.hashtags=nextTags"),"Post hashtags must remain tappable and update on edits.");
 assert(core.includes('id="forgotPasswordBox"') && core.includes('requestCode("password_reset")') && !core.includes('api("/api/auth/forgot-password"') && core.includes("turnstileToken:turnstileToken") && core.includes("function setAuthControls(sectionId,enabled)") && server.includes("function sendRizoraLocalEmailOtp") && server.includes("function verifyRizoraLocalEmailOtp"),"Auth must use RIZORA first-party email OTP for password reset and verify the fresh Cloudflare challenge.");
 assert(monochrome.includes('Auth pages scroll as one document') && monochrome.includes('overflow-y: auto !important') && monochrome.includes('.rz-auth > .rz-site-footer') && monochrome.includes('justify-content: flex-start !important'),"Auth footer and signup content must scroll without covering each other.");
-assert(source.includes('data-rz-settings-theme="system"') && source.includes('data-rz-settings-theme="black"') && !source.includes('data-rz-settings-theme="light"') && source.includes('data-rz-settings-wallpaper="plain"') && source.includes('data-rz-settings-wallpaper="soft"'),"Settings must expose System and optional Black themes plus the plain and soft wallpaper choices.");
+assert(source.includes('data-rz-settings-theme="system"') && source.includes('data-rz-settings-theme="white"') && source.includes('data-rz-settings-theme="black"') && !source.includes('data-rz-settings-theme="light"') && source.includes('data-rz-settings-wallpaper="plain"') && source.includes('data-rz-settings-wallpaper="soft"'),"Settings must expose System, White and Black themes plus the plain and soft wallpaper choices.");
 assert(index.includes('name="color-scheme" content="dark light"'),"Browser theme metadata must support both black and white modes.");
 const systemThemeCss=read("rizora-v2-landing-mobile.css");
 assert(systemThemeCss.includes('html[data-rizora-theme="dark"] body select') && systemThemeCss.includes("backdrop-filter: blur(18px)") && systemThemeCss.includes("background-color: #211d29"),"Black theme selectors and option lists must use the glass dropdown palette.");
-assert(index.includes('meta name="theme-color" content="#ffffff"') && index.includes("rizora-theme.js?v=20261218-system-theme") && index.includes("rizora-v2-modern-ui.js?v=20261218-system-theme") && index.includes("rizora-v2-community-fixes.js?v=20261218-system-theme"),"System theme boot metadata and cache-busted scripts must be deployed.");
-assert(sw.includes("v98-system-theme-glass-select"),"Offline shell cache must include the System theme and glass selector release.");
+assert(index.includes('meta name="theme-color" content="#ffffff"') && index.includes("rizora-theme.js?v=20261218-white-theme-csrf-live") && index.includes("rizora-v2-modern-ui.js?v=20261218-white-theme-settings") && index.includes("rizora-v2-community-fixes.js?v=20261218-white-theme-no-live-ring"),"System/White theme boot metadata and cache-busted scripts must be deployed.");
+assert(sw.includes("v99-white-theme-csrf-live"),"Offline shell cache must include the System/White theme and Live client release.");
 
 assert(renderConfig.includes("SUPABASE_PRIVATE_MEDIA_BUCKET") && renderConfig.includes("value: rizora-private-media"),"Render must target the private RIZORA Supabase media bucket.");
 assert(integrations.includes("turnstile/v0/siteverify") && integrations.includes("function verifyTurnstile"),"Server-side Cloudflare Turnstile verification is missing.");
@@ -267,4 +275,14 @@ const render=read("render.yaml");
 assert(envExample.includes("DATABASE_URL="),"DATABASE_URL is missing from .env.example.");
 assert(/- key:\s*DATABASE_URL\s+sync:\s*false/.test(render),"Render must receive the external PostgreSQL URL through a private environment variable.");
 assert(!/^databases:/m.test(render),"Do not provision a second Render database while production uses the external PostgreSQL URL.");
+
+assert(core.includes('id="signupReferralCode"') && core.includes('$("signupReferralCode").value'),"Account creation must expose and submit an optional referral code.");
+assert(core.includes("data-live-invite-accept") && core.includes("RIZORA_LIVE_CLIENT.open"),"Live invitations and room joins must be wired to the client.");
+assert(liveBackend.includes("liveKitAccessToken") && liveBackend.includes("/api/v2/live/invite") && liveBackend.includes("/api/v2/live/invites/respond") && !/800 followers|Premium subscription required to host live streams/.test(liveBackend),"LiveKit token issuance, co-host invitations and unrestricted creator hosting must be present.");
+assert(liveClient.includes("setCameraEnabled") && liveClient.includes("setMicrophoneEnabled") && liveClient.includes("TrackSubscribed") && liveClient.includes("rzLiveSendInvites"),"Live client must publish camera/microphone, play viewer tracks and invite co-hosts.");
+assert(server.includes("camera=(self), microphone=(self)") && server.includes("https://cdn.jsdelivr.net"),"LiveKit requires secure camera/microphone permissions and its browser SDK origin.");
+assert(seo.includes("postsCount") && seo.includes("following.toLocaleString") && seo.includes("likes.toLocaleString") && server.includes("creatorPosts"),"Public creator pages must show posts, followers, following, likes and public posts.");
+assert(studioCss.includes("grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr))") && studioCss.includes('data-rizora-appearance="white"') && studioPage.includes("page.open=function(feature)"),"Music Studio must have responsive theme-aware cards and functional feature routing.");
+assert(authLayoutCss.includes('data-rizora-appearance="white"') && authLayoutCss.includes('data-rizora-wallpaper="soft"') && authLayoutCss.includes('data-rizora-wallpaper="plain"'),"White theme and both wallpaper modes must have active styling.");
+
 console.log("RIZORA predeploy audit: PASS");
