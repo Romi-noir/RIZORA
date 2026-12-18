@@ -52,8 +52,11 @@
   }
   function overview(){
     var d=state.data||{},settings=d.settings||{},ref=d.referral||{};
+    var spotlightCards=(d.activeSpotlights||[]).map(function(x){return '<article class="rch-spotlight-card"><div class="rch-kicker">COMMUNITY SPOTLIGHT</div><h3>'+esc(x.title)+'</h3><p>'+esc(x.message)+'</p><div class="rch-spotlight-owner">'+esc(x.displayName)+' · @'+esc(x.username)+'</div><a class="rch-button" href="'+esc(x.profileUrl)+'" target="_blank" rel="noopener noreferrer">View creator profile ↗</a><small>Featured until '+date(x.expiresAt)+'</small></article>';}).join("");
     return heading("ONE CONNECTED GROWTH PIPELINE","Community HQ","The group gives you support and collaboration. RIZORA records tasks, activity, referrals and verified rewards.")+
       stats()+memberGroups()+
+      '<section class="rch-panel"><div class="rch-panel-title"><div><div class="rch-kicker">CREATOR VISIBILITY</div><h3>Community Spotlight</h3><p>Members can spend points to request a seven-day feature. Every request is reviewed before it appears.</p></div></div>'+(spotlightCards?'<div class="rch-spotlight-grid">'+spotlightCards+'</div>':empty("No active spotlights","Approved creator spotlights will appear here."))+'</section>'+
+
       '<section class="rch-panel"><div class="rch-panel-title"><div><div class="rch-kicker">HOW IT WORKS</div><h3>From community member to active contributor</h3></div>'+chip("App + GC + WhatsApp","purple")+'</div>'+pipeline()+'</section>'+
       '<section class="rch-panel"><div class="rch-panel-title"><div><div class="rch-kicker">STAKEHOLDER BENEFITS</div><h3>Everyone has a reason to contribute</h3></div></div><div class="rch-stakeholder-grid">'+
         '<article><strong>Creators & members</strong><span>Creator tools, useful connections, support, visibility and growth opportunities.</span></article>'+
@@ -84,10 +87,11 @@
     return '<article class="rch-post"><div class="rch-post-head"><strong>'+esc(p.displayName||p.username||"Creator")+'</strong><small>@'+esc(p.username||"creator")+' · '+date(p.createdAt)+'</small></div><p>'+esc(p.text)+'</p></article>';
   }
   function taskCard(t){
-    var c=t.currentClaim||{},status=c.status||"";
-    var statusHtml=status?chip(status.replace(/_/g," "),status==="approved"?"success":status==="pending"?"pending":status==="rejected"?"warning":"muted"):chip("Available","purple");
+    var c=t.currentClaim||{},status=c.status||"",offer=(state.data&&state.data.spotlightOffer)||{},rewardsEnabled=offer.enabled===true;
+    var statusHtml=status?chip(status.replace(/_/g," "),status==="approved"?"success":status==="pending"?"pending":status==="rejected"?"warning":"muted"):chip(rewardsEnabled?"Available":"Paused","purple");
     var actions="";
-    if(!status||status==="rejected")actions=button("task-claim","Claim task","rch-button-primary",'data-task="'+esc(t.id)+'"');
+    if((!status||status==="rejected")&&rewardsEnabled)actions=button("task-claim","Claim task","rch-button-primary",'data-task="'+esc(t.id)+'"');
+    else if((!status||status==="rejected")&&!rewardsEnabled)actions='<p class="rch-muted">Missions are paused until the community manager publishes a points redemption benefit.</p>';
     else if(status==="claimed"){
       actions+='<form data-form="taskSubmit" class="rch-submit-form"><input type="hidden" name="claimId" value="'+esc(c.id)+'">'+textArea("What did you complete?","evidence","Steps taken, result, link to the work or QA notes…",3,true)+formField("Optional secure proof link","proofUrl","https://…","url",false)+'<button class="rch-button rch-button-primary" type="submit">Submit for review</button></form>';
     }else if(status==="pending")actions='<p class="rch-muted">Your evidence is waiting for a reviewer. You will be notified when it is approved or needs an update.</p>';
@@ -126,12 +130,23 @@
       '<section class="rch-panel"><h3>Keep referrals genuine</h3><p>Do not create duplicate accounts, spam invite links or ask people to perform fake engagement. A referral is counted as active only after a meaningful verified action.</p></section>';
   }
   function rewards(){
-    var d=state.data||{},credits=d.credits||{};
-    var entries=(credits.ledger||[]).map(x=>'<article class="rch-ledger-row"><div><strong>'+esc(String(x.type||"activity").replace(/_/g," "))+'</strong><small>'+date(x.createdAt)+'</small></div><b class="'+(x.amount>=0?"rch-positive":"rch-negative")+'">'+(x.amount>0?"+":"")+moneyless(Math.abs(x.amount))+'</b></article>').join("");
-    return heading("YOUR CONTRIBUTION RECORD","Rewards & points","See verified points earned from approved missions, referrals and other RIZORA activity.")+
+    var d=state.data||{},credits=d.credits||{},offer=d.spotlightOffer||{},requests=d.myRedemptions||[];
+    var entries=(credits.ledger||[]).map(x=>'<article class="rch-ledger-row"><div><strong>'+esc(String(x.type||"activity").replace(/_/g," "))+'</strong><small>'+date(x.createdAt)+'</small></div><b class="'+(x.amount>=0?"rch-positive":"rch-negative")+'">'+(x.amount>0?"+":x.amount<0?"−":"")+moneyless(Math.abs(x.amount))+'</b></article>').join("");
+    var history=requests.map(x=>'<article class="rch-ledger-row"><div><strong>'+esc(x.title)+'</strong><small>'+date(x.createdAt)+' · '+moneyless(x.pointsCost)+' points</small>'+(x.reviewNote?'<small>'+esc(x.reviewNote)+'</small>':'')+'</div>'+chip(x.status,x.status==="active"?"success":x.status==="rejected"?"warning":"pending")+'</article>').join("");
+    var redemption=offer.enabled?
+      '<section class="rch-panel"><div class="rch-panel-title"><div><div class="rch-kicker">REAL IN-APP REDEMPTION</div><h3>Request a seven-day Community Spotlight</h3><p>Spend points to feature your public RIZORA profile in Community HQ. Your request is reviewed before publication.</p></div>'+chip(moneyless(offer.cost)+" points","purple")+'</div><form data-form="spotlightRequest" class="rch-form-grid">'+
+      formField("Spotlight title","title","Your creator name or project","text",true,'maxlength="120"')+
+      formField("Public RIZORA profile URL","profileUrl","https://rizora.com.ng/creator/your-name","url",true)+
+      textArea("What should the community know?","message","Introduce your work, what you create and what collaboration or support you are looking for…",3,true)+
+      '<p class="rch-muted rch-field-wide">The '+moneyless(offer.cost)+' point cost is deducted when you submit. If the reviewer rejects your request, those points are returned to your RIZORA balance and ledger.</p>'+
+      '<button class="rch-button rch-button-primary" type="submit">Request Spotlight · '+moneyless(offer.cost)+' points</button></form></section>':
+      '<section class="rch-panel"><div class="rch-kicker">REDEMPTION NOT OPEN</div><h3>Community points are paused</h3><p class="rch-muted">The community manager must publish a real point redemption price before missions and referral rewards can start earning new points. Existing balances are unchanged.</p></section>';
+    return heading("YOUR CONTRIBUTION RECORD","Rewards & points","See your RIZORA points balance, verified contribution history and published redemption options.")+
       '<section class="rch-referral-card"><div class="rch-kicker">RIZORA POINTS BALANCE</div><div class="rch-referral-code">'+moneyless(credits.balance)+'</div><p>'+moneyless(credits.earned)+' community-task points earned through approved contributions.</p></section>'+
-      '<section class="rch-panel"><div class="rch-panel-title"><h3>Recent points history</h3>'+chip((credits.ledger||[]).length+" entries")+'</div>'+(entries||empty("No points history yet","Complete a verified action or an approved mission to begin building your record."))+'</section>'+
-      '<section class="rch-panel"><h3>Redemption rules</h3><p>These are RIZORA points, not cash. Official redemption options and rates must be published before points can be exchanged for AI usage, promotion or other services. No cash bounty is promised unless a separately funded bounty is published.</p></section>';
+      redemption+
+      '<section class="rch-panel"><div class="rch-panel-title"><h3>My Spotlight requests</h3>'+chip(requests.length+" requests")+'</div>'+(history||empty("No Spotlight requests","When a redemption offer is published, you can spend points here."))+'</section>'+
+      '<section class="rch-panel"><div class="rch-panel-title"><h3>Recent points history</h3>'+chip((credits.ledger||[]).length+" entries")+'</div>'+(entries||empty("No points history yet","Complete a verified action or an approved mission after redemption is enabled."))+'</section>'+
+      '<section class="rch-panel"><h3>What points mean</h3><p>Points are in-app credits, not cash. Community Spotlight is the first published redemption: a seven-day profile feature in Community HQ. Any new redemption option must be separately published with its point cost before members can use it.</p></section>';
   }
   function feedback(){
     var d=state.data||{},tickets=d.tickets||[];
@@ -142,7 +157,11 @@
   function manage(){
     var d=state.data||{},settings=d.settings||{},pending=d.pendingClaims||[];
     var queue=pending.length?pending.map(c=>'<article class="rch-review-card"><div class="rch-review-head"><div><strong>'+esc(c.taskTitle)+'</strong><small>'+esc(c.member.displayName)+' (@'+esc(c.member.username)+') · '+date(c.submittedAt)+'</small></div>'+chip(c.category,"purple")+'</div><p>'+esc(c.evidence)+'</p>'+(c.proofUrl?'<a href="'+esc(c.proofUrl)+'" target="_blank" rel="noopener noreferrer">Open proof ↗</a>':'')+'<div class="rch-review-actions">'+button("review-approve","Approve · "+moneyless(c.reward)+" points","rch-button-primary",'data-claim="'+esc(c.id)+'"')+button("review-reject","Request changes","",'data-claim="'+esc(c.id)+'"')+'</div></article>').join(""):empty("No submissions waiting","Member evidence will appear here when a task is submitted.");
+    var spotlightSetup='<section class="rch-panel"><div class="rch-panel-title"><div><div class="rch-kicker">PUBLISH A REAL REDEMPTION</div><h3>Community Spotlight price</h3></div>'+chip(settings.spotlightEnabled?"Enabled":"Paused",settings.spotlightEnabled?"success":"warning")+'</div><form data-form="spotlightSetup" class="rch-form-grid"><label class="rch-field"><span>Seven-day Spotlight point cost</span><input name="spotlightCost" type="number" min="0" max="10000" step="1" value="'+moneyless(settings.spotlightCost||0)+'" required></label><p class="rch-muted">Set 100–10,000 to publish this redemption. Set 0 to pause it. New community mission approvals and referral rewards stay paused until an active redemption price is published.</p><button class="rch-button rch-button-primary" type="submit">Publish redemption price</button></form></section>';
+    var pendingSpotlights=d.pendingSpotlights||[];
+    var spotlightReview='<section class="rch-panel"><div class="rch-panel-title"><h3>Community Spotlight requests</h3>'+chip(pendingSpotlights.length+" waiting",pendingSpotlights.length?"pending":"success")+'</div>'+(pendingSpotlights.length?'<div class="rch-review-grid">'+pendingSpotlights.map(x=>'<article class="rch-review-card"><div class="rch-review-head"><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.member.displayName)+' (@'+esc(x.member.username)+') · '+date(x.createdAt)+'</small></div>'+chip(moneyless(x.pointsCost)+" points","purple")+'</div><p>'+esc(x.message)+'</p><a href="'+esc(x.profileUrl)+'" target="_blank" rel="noopener noreferrer">Review RIZORA profile ↗</a><div class="rch-review-actions">'+button("spotlight-approve","Approve seven-day feature","rch-button-primary",'data-spotlight="'+esc(x.id)+'"')+button("spotlight-reject","Reject & refund","",'data-spotlight="'+esc(x.id)+'"')+'</div></article>').join("")+'</div>':empty("No Spotlight requests pending","Member redemption requests will appear here for review."))+'</section>';
     return heading("COMMUNITY MANAGER WORKSPACE","Manage Community HQ","Configure the real group destinations, publish tasks/events and review contributor evidence.")+
+      spotlightSetup+spotlightReview+
       '<section class="rch-panel"><div class="rch-panel-title"><h3>Group connections</h3>'+chip("Operator only","purple")+'</div><form data-form="settings" class="rch-form-grid">'+
         '<label class="rch-field"><span>Main GC platform</span><select name="gcPlatform"><option value="">Choose later</option>'+["telegram","discord","facebook","other"].map(x=>'<option value="'+x+'" '+(settings.gcPlatform===x?"selected":"")+'>'+x[0].toUpperCase()+x.slice(1)+'</option>').join("")+'</select></label>'+
         formField("Group name","gcName","RIZORA Community","text",true)+
@@ -224,6 +243,13 @@
         if(decision==="reject"&&!note)return;
         run(b,()=>post({action:"task_review",claimId:b.getAttribute("data-claim"),decision,note}),decision==="approve"?"Contribution approved and points issued.":"Feedback sent to contributor.");return;
       }
+      if(action==="spotlight-approve"||action==="spotlight-reject"){
+        var spotlightDecision=action==="spotlight-approve"?"approve":"reject";
+        var spotlightNote=spotlightDecision==="reject"?window.prompt("Reason for rejecting this Spotlight? The points will be refunded."):"";
+        if(spotlightDecision==="reject"&&!spotlightNote)return;
+        run(b,()=>post({action:"spotlight_review",spotlightId:b.getAttribute("data-spotlight"),decision:spotlightDecision,note:spotlightNote}),spotlightDecision==="approve"?"Community Spotlight published for seven days.":"Spotlight rejected and points refunded.");
+        return;
+      }
     });
     root.addEventListener("submit",function(event){
       var form=event.target.closest("form[data-form]");
@@ -240,6 +266,8 @@
       }
       if(type==="taskCreate"){values.reward=Number(values.reward);values.maxClaims=Number(values.maxClaims);payload=Object.assign({action:"task_create"},values);message="Community task published.";}
       if(type==="eventCreate"){payload=Object.assign({action:"event_create"},values);message="Community event published.";}
+      if(type==="spotlightSetup"){values.spotlightCost=Number(values.spotlightCost);payload=Object.assign({action:"spotlight_setup"},values);message=values.spotlightCost>=100?"Redemption price published. Community points are now enabled.":"Community redemption paused; new points are held.";}
+      if(type==="spotlightRequest"){payload=Object.assign({action:"spotlight_request"},values);message="Spotlight requested. Points are deducted and the request is waiting for review.";}
       if(!payload)return;
       run(btn,()=>post(payload),message);
     },true);

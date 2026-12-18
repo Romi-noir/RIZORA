@@ -2441,6 +2441,17 @@ function applyReferral(db,newUser,referralCode,sourceLabel){
 
 function activateReferralIfEligible(db,referredUser,activationType){
   if(!db||!referredUser||referredUser.status!=="active")return null;
+  const communityOffer=db.communityHQ&&db.communityHQ.settings;
+  if(!communityOffer||communityOffer.spotlightEnabled!==true||!Number.isFinite(Number(communityOffer.spotlightCost))||Number(communityOffer.spotlightCost)<100){
+    db.referrals ||= [];
+    const readyReferral=db.referrals.find(item=>item.referredUserId===referredUser.id&&item.status==="pending_activation");
+    if(readyReferral&&!readyReferral.activationReadyAt){
+      readyReferral.activationReadyAt=new Date().toISOString();
+      readyReferral.activationType=cleanString(activationType,50)||"verified_app_action";
+      saveDB(db);
+    }
+    return null;
+  }
   db.referrals ||= [];
   const referral=db.referrals.find(item=>item.referredUserId===referredUser.id&&item.status==="pending_activation");
   if(!referral)return null;

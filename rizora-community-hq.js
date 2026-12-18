@@ -4,8 +4,11 @@ function ensureState(db,uid){
   let changed=false;
   if(!db.communityHQ||typeof db.communityHQ!=="object"){db.communityHQ={};changed=true;}
   const h=db.communityHQ;
-  if(!h.settings){h.settings={gcPlatform:"",gcName:"RIZORA Community",gcInviteUrl:"",whatsappInviteUrl:"",welcomeMessage:"Create, learn, collaborate and grow together. Complete useful work in RIZORA to earn verified points.",rules:["Be respectful and helpful.","No spam, fake referrals or engagement manipulation.","Submit honest evidence for tasks.","Keep private account information out of group chats."],updatedAt:null};changed=true;}
-  for(const key of ["tasks","claims","events"])if(!Array.isArray(h[key])){h[key]=[];changed=true;}
+  if(!h.settings){h.settings={gcPlatform:"",gcName:"RIZORA Community",gcInviteUrl:"",whatsappInviteUrl:"",welcomeMessage:"Create, learn, collaborate and grow together. Complete useful work in RIZORA to earn verified points.",rules:["Be respectful and helpful.","No spam, fake referrals or engagement manipulation.","Submit honest evidence for tasks.","Keep private account information out of group chats."],spotlightCost:0,spotlightEnabled:false,spotlightDurationDays:7,updatedAt:null};changed=true;}
+  if(!Number.isFinite(Number(h.settings.spotlightCost))){h.settings.spotlightCost=0;changed=true;}
+  if(typeof h.settings.spotlightEnabled!=="boolean"){h.settings.spotlightEnabled=false;changed=true;}
+  if(!Number.isFinite(Number(h.settings.spotlightDurationDays))){h.settings.spotlightDurationDays=7;changed=true;}
+  for(const key of ["tasks","claims","events","spotlights"])if(!Array.isArray(h[key])){h[key]=[];changed=true;}
   if(!h.seeded){
     const now=new Date().toISOString();
     h.tasks=[
@@ -44,8 +47,19 @@ function payload(ctx,user,h){
   const leaderboard={};
   approved.forEach(c=>{const t=h.tasks.find(x=>x.id===c.taskId),u=db.users.find(x=>x.id===c.userId);if(!u)return;const v=leaderboard[u.id]||(leaderboard[u.id]={username:u.username||"creator",displayName:u.displayName||u.username||"Creator",credits:0,tasks:0});v.credits+=Number(c.reward||(t&&t.reward)||0);v.tasks++;});
   const code=user.referralCode||"",link=code?ctx.getPublicBaseURL(ctx.req)+"/?ref="+encodeURIComponent(code)+"&source=community-hq":"";
+  const spotlightOffer={enabled:h.settings.spotlightEnabled===true&&Number(h.settings.spotlightCost)>=100,cost:Number(h.settings.spotlightCost||0),durationDays:7};
+  const activeSpotlights=h.spotlights.filter(x=>x.status==="active"&&Date.parse(x.expiresAt||"")>Date.now()).map(x=>{
+    const owner=db.users.find(u=>u.id===x.userId)||{};
+    return {id:x.id,title:x.title,message:x.message,profileUrl:x.profileUrl,username:owner.username||"creator",displayName:owner.displayName||owner.username||"Creator",expiresAt:x.expiresAt};
+  });
+  const myRedemptions=h.spotlights.filter(x=>x.userId===user.id).slice().sort((a,b)=>Date.parse(b.createdAt||"")-Date.parse(a.createdAt||"")).slice(0,20).map(x=>({id:x.id,title:x.title,message:x.message,profileUrl:x.profileUrl,pointsCost:Number(x.pointsCost||0),status:x.status,createdAt:x.createdAt,expiresAt:x.expiresAt||null,reviewNote:x.reviewNote||""}));
+  const pendingSpotlights=operator?h.spotlights.filter(x=>x.status==="pending").slice(0,100).map(x=>{
+    const owner=db.users.find(u=>u.id===x.userId)||{};
+    return {id:x.id,title:x.title,message:x.message,profileUrl:x.profileUrl,pointsCost:Number(x.pointsCost||0),createdAt:x.createdAt,member:{id:owner.id||"",username:owner.username||"creator",displayName:owner.displayName||owner.username||"Creator"}};
+  }):[];
   return {
     success:true,isOperator:operator,
+    spotlightOffer,activeSpotlights,myRedemptions,pendingSpotlights,
     user:{id:user.id,username:user.username,displayName:user.displayName||user.username,points:balance},
     settings:h.settings,
     stats:{activeUsers:(db.users||[]).filter(x=>x.status==="active").length,activeMissions:h.tasks.filter(x=>x.status==="active").length,developerTasks:h.tasks.filter(x=>x.status==="active"&&["developer","design","qa"].includes(x.category)).length,pendingReviews:operator?reviewQueue.length:own.filter(x=>x.status==="pending").length,completedTasks:mine.length,creditsEarned:mine.reduce((n,x)=>n+Number(x.reward||0),0)},
@@ -75,6 +89,7 @@ async function handleRizoraCommunityHQ(ctx){
   const action=ctx.cleanString(body.action,40).toLowerCase(),now=new Date().toISOString();
 
   if(action==="task_claim"){
+    if(!(h.settings.spotlightEnabled===true&&Number(h.settings.spotlightCost)>=100)){ctx.sendError(res,409,"Community missions are paused until a real points redemption benefit is published.");return true;}
     const task=h.tasks.find(x=>x.id===ctx.cleanString(body.taskId,140)&&x.status==="active");
     if(!task){ctx.sendError(res,404,"This community task is no longer available.");return true;}
     const due=Date.parse(task.dueAt||"");if(Number.isFinite(due)&&due<=Date.now()){task.status="expired";ctx.saveDB(db);ctx.sendError(res,409,"This task has expired.");return true;}
@@ -107,6 +122,7 @@ async function handleRizoraCommunityHQ(ctx){
     if(!["approve","reject"].includes(decision)){ctx.sendError(res,400,"Choose approve or reject.");return true;}
     const task=h.tasks.find(x=>x.id===claim.taskId),member=db.users.find(x=>x.id===claim.userId);
     if(decision==="approve"){
+      if(!(h.settings.spotlightEnabled===true&&Number(h.settings.spotlightCost)>=100)){ctx.sendError(res,409,"Community points are paused until a real redemption benefit is published.");return true;}
       if(!task||task.status!=="active"||!member||member.status!=="active"){ctx.sendError(res,409,"The task or contributor is no longer eligible.");return true;}
       const reward=Math.max(0,Math.min(1000,Math.floor(Number(task.reward||0))));
       if(reward<=0){ctx.sendError(res,409,"This task has no approved points reward.");return true;}
@@ -152,7 +168,70 @@ async function handleRizoraCommunityHQ(ctx){
     ctx.sendJSON(res,201,{success:true,post:{id:post.id,text:post.text,createdAt:post.createdAt}});return true;
   }
 
+  if(action==="spotlight_request"){
+    const offerCost=Math.floor(Number(h.settings.spotlightCost||0));
+    if(h.settings.spotlightEnabled!==true||offerCost<100){ctx.sendError(res,409,"Community Spotlight redemption is not available yet.");return true;}
+    const title=ctx.cleanString(body.title,120),message=ctx.cleanString(body.message,600),profileUrl=safeHttps(body.profileUrl,ctx.cleanString);
+    if(title.length<5||message.length<20){ctx.sendError(res,400,"Add a spotlight title and at least 20 characters describing your work.");return true;}
+    if(!profileUrl){ctx.sendError(res,400,"Add your public RIZORA profile URL using HTTPS.");return true;}
+    const profileHost=new URL(profileUrl).hostname.toLowerCase();
+    if(!["rizora.com.ng","www.rizora.com.ng"].includes(profileHost)){ctx.sendError(res,400,"Spotlight links must point to a public RIZORA profile.");return true;}
+    const already=h.spotlights.some(x=>x.userId===user.id&&(x.status==="pending"||(x.status==="active"&&Date.parse(x.expiresAt||"")>Date.now())));
+    if(already){ctx.sendError(res,409,"You already have a pending or active Community Spotlight.");return true;}
+    const balance=Math.max(0,Math.floor(Number(user.points||0)));
+    if(balance<offerCost){ctx.sendError(res,409,"You need "+offerCost+" points. Your current balance is "+balance+".");return true;}
+    user.points=balance-offerCost;
+    const item={id:ctx.uid("community_spotlight_"),userId:user.id,title,message,profileUrl,pointsCost:offerCost,status:"pending",createdAt:now,reviewedAt:null,reviewedBy:null,publishedAt:null,expiresAt:null,reviewNote:""};
+    h.spotlights.unshift(item);h.spotlights=h.spotlights.slice(0,500);
+    ctx.addLedger(db,user.id,"community_spotlight_redemption",-offerCost,{spotlightId:item.id,durationDays:7});
+    db.notifications||=[];db.notifications.unshift({id:ctx.uid("notif_"),userId:user.id,title:"Community Spotlight requested",message:"Your seven-day Community Spotlight request is waiting for review.",type:"activity",read:false,createdAt:now});
+    ctx.saveDB(db);ctx.audit(db,"community_spotlight_requested",user,{spotlightId:item.id,pointsCost:offerCost});
+    ctx.sendJSON(res,201,{success:true,spotlight:{id:item.id,status:item.status,pointsCost:offerCost}});return true;
+  }
+
   if(!operator){ctx.sendError(res,403,"Community management permissions required.");return true;}
+  if(action==="spotlight_setup"){
+    const cost=Math.floor(Number(body.spotlightCost||0));
+    if(!Number.isFinite(cost)||(cost!==0&&(cost<100||cost>10000))){ctx.sendError(res,400,"Set the seven-day Spotlight price between 100 and 10,000 points, or enter 0 to pause redemptions.");return true;}
+    h.settings.spotlightCost=cost;
+    h.settings.spotlightEnabled=cost>=100;
+    h.settings.spotlightDurationDays=7;
+    if(h.settings.spotlightEnabled){
+      (db.referrals||[]).filter(x=>x.status==="pending_activation"&&x.activationReadyAt).forEach(x=>{
+        const referred=db.users.find(u=>u.id===x.referredUserId);
+        if(referred)ctx.activateReferralIfEligible(db,referred,x.activationType||"verified_app_action");
+      });
+    }
+    h.settings.spotlightUpdatedAt=now;
+    h.settings.spotlightUpdatedBy=user.id;
+    ctx.saveDB(db);ctx.audit(db,"community_spotlight_offer_updated",user,{enabled:h.settings.spotlightEnabled,cost,durationDays:7});
+    ctx.sendJSON(res,200,{success:true,spotlightOffer:{enabled:h.settings.spotlightEnabled,cost,durationDays:7}});return true;
+  }
+  if(action==="spotlight_review"){
+    const item=h.spotlights.find(x=>x.id===ctx.cleanString(body.spotlightId,140)&&x.status==="pending");
+    if(!item){ctx.sendError(res,404,"Pending Community Spotlight request was not found.");return true;}
+    if(item.userId===user.id){ctx.sendError(res,403,"You cannot approve your own spotlight request.");return true;}
+    const decision=ctx.cleanString(body.decision,20).toLowerCase();
+    if(!["approve","reject"].includes(decision)){ctx.sendError(res,400,"Choose approve or reject.");return true;}
+    const member=db.users.find(x=>x.id===item.userId);
+    if(!member){ctx.sendError(res,404,"The requesting member no longer exists.");return true;}
+    if(decision==="approve"){
+      item.status="active";item.reviewedAt=now;item.reviewedBy=user.id;item.publishedAt=now;
+      item.expiresAt=new Date(Date.now()+7*24*60*60*1000).toISOString();
+      item.reviewNote="";
+      db.notifications||=[];db.notifications.unshift({id:ctx.uid("notif_"),userId:member.id,title:"Your Community Spotlight is live",message:"Your profile is featured in Community HQ for seven days.",type:"activity",read:false,createdAt:now});
+    }else{
+      const refund=Math.max(0,Math.floor(Number(item.pointsCost||0)));
+      member.points=Number(member.points||0)+refund;
+      item.status="rejected";item.reviewedAt=now;item.reviewedBy=user.id;
+      item.reviewNote=ctx.cleanString(body.note,400)||"Your spotlight request was not approved. Points have been refunded.";
+      item.refundedAt=now;
+      ctx.addLedger(db,member.id,"community_spotlight_refund",refund,{spotlightId:item.id});
+      db.notifications||=[];db.notifications.unshift({id:ctx.uid("notif_"),userId:member.id,title:"Community Spotlight request refunded",message:item.reviewNote,type:"activity",read:false,createdAt:now});
+    }
+    ctx.saveDB(db);ctx.audit(db,"community_spotlight_"+decision,user,{spotlightId:item.id,memberId:member.id,pointsCost:item.pointsCost});
+    ctx.sendJSON(res,200,{success:true,spotlight:{id:item.id,status:item.status,expiresAt:item.expiresAt||null,refunded:decision==="reject"?Number(item.pointsCost||0):0}});return true;
+  }
   if(action==="settings_update"){
     const platform=ctx.cleanString(body.gcPlatform,30).toLowerCase();
     if(!["","telegram","discord","facebook","other"].includes(platform)){ctx.sendError(res,400,"Choose a supported group platform.");return true;}
@@ -160,7 +239,7 @@ async function handleRizoraCommunityHQ(ctx){
     if(body.gcInviteUrl&&!gc){ctx.sendError(res,400,"The GC invite must be a secure HTTPS link.");return true;}
     if(body.whatsappInviteUrl&&(!wa||new URL(wa).hostname.toLowerCase()!=="chat.whatsapp.com")){ctx.sendError(res,400,"Use the official WhatsApp group invite URL.");return true;}
     const rules=String(body.rules||"").split(/\r?\n/).map(x=>ctx.cleanString(x,180)).filter(Boolean).slice(0,10);
-    h.settings={gcPlatform:platform,gcName:ctx.cleanString(body.gcName,80)||"RIZORA Community",gcInviteUrl:gc,whatsappInviteUrl:wa,welcomeMessage:ctx.cleanString(body.welcomeMessage,500)||"Create, learn, collaborate and grow together.",rules,updatedAt:now,updatedBy:user.id};
+    h.settings={gcPlatform:platform,gcName:ctx.cleanString(body.gcName,80)||"RIZORA Community",gcInviteUrl:gc,whatsappInviteUrl:wa,welcomeMessage:ctx.cleanString(body.welcomeMessage,500)||"Create, learn, collaborate and grow together.",rules,spotlightCost:Number(h.settings.spotlightCost||0),spotlightEnabled:h.settings.spotlightEnabled===true,spotlightDurationDays:7,updatedAt:now,updatedBy:user.id};
     ctx.saveDB(db);ctx.audit(db,"community_hq_settings_updated",user,{gcPlatform:platform,gcConfigured:!!gc,whatsappConfigured:!!wa});
     ctx.sendJSON(res,200,{success:true,settings:h.settings});return true;
   }
