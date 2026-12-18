@@ -109,6 +109,8 @@ async function main() {
   const premiumUiSource = require("fs").readFileSync("rizora-v2-enterprise-ui.js", "utf8");
   const coreUiSource = require("fs").readFileSync("rizora-v2.js", "utf8");
   const themeUiSource = require("fs").readFileSync("rizora-v2-modern-ui.js", "utf8");
+  const themeBootstrapSource = require("fs").readFileSync("rizora-theme.js", "utf8");
+  const profileThemeUiSource = require("fs").readFileSync("rizora-v2-community-fixes.js", "utf8");
   const monochromeUiSource = require("fs").readFileSync("rizora-v2-monochrome.css", "utf8");
   const csrfBackendSource = require("fs").readFileSync("rizora-csrf.js", "utf8");
   const serverSource = require("fs").readFileSync("server.js", "utf8");
@@ -127,7 +129,7 @@ async function main() {
   assert(!indexSource.includes("rizora-3d-showcase.css") && !indexSource.includes("rizora-3d-showcase.js") && indexSource.includes("rizora-presentation-stability.css") && indexSource.includes("rizora-focus-logo.js"), "Legacy 3D showcase must be removed while retaining the desktop focus logo");
   assert(!coreUiSource.includes("loadDesktopShowcase") && !coreUiSource.includes('id="rzShowcase"'), "The old 3D landing scene and loader must be removed.");
   assert(!serviceWorkerSource.includes("rizora-3d-showcase.js") && !serviceWorkerSource.includes("rizora-3d-showcase.css"), "PWA install must not pre-cache the retired 3D scene.");
-  assert(indexSource.includes("/rizora-v2-landing-mobile.css?v=20261217-mobile-restore") && serviceWorkerSource.includes("/rizora-v2-landing-mobile.css"), "The previous dedicated mobile landing stylesheet must be restored and cached.");
+  assert(indexSource.includes("/rizora-v2-landing-mobile.css?v=20261218-glass-select") && serviceWorkerSource.includes("/rizora-v2-landing-mobile.css"), "The restored mobile landing and final glass-selector stylesheet must be loaded and cached.");
   assert(coreUiSource.includes('if((routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry){landing();return;}') && coreUiSource.includes("var hasPrivateEntry=allowedViews.indexOf(requestedView)>=0;") && coreUiSource.includes('if(hasPrivateEntry){location.replace("/login?next="+encodeURIComponent("/?open="+requestedView));}'), "The public root must remain the default; only an explicitly requested app view can enter the authenticated workspace.");
   assert(coreUiSource.includes('if(/^website$/i.test(query))') && coreUiSource.includes('href="/info">Open INFO page</a>'), "Searching for Website must resolve to the public INFO page.");
   assert(favourShellSource.includes("favour-studio.css") && favourShellSource.includes("favour-studio.js") && favourShellSource.includes("favour-studio.webmanifest"), "Favour desktop workspace shell assets are missing.");
@@ -188,7 +190,7 @@ async function main() {
   assert(coreUiSource.includes("rzPremiumVerificationHint"), "Premium suggestion block is missing");
   assert(coreUiSource.includes("rzDismissPremiumSuggestion"), "Premium suggestion dismiss control is missing");
   assert(coreUiSource.includes('usernameOption.value="username"') && coreUiSource.includes('contact.username||contact.phone||contact.email'), "Login form must accept username, email, or phone.");
-  assert(indexSource.includes("||\"light\"") && themeUiSource.includes('data-rz-settings-theme="dark"') && themeUiSource.includes('data-rz-settings-theme="light"') && themeUiSource.includes("White is the default.") && !themeUiSource.includes('>Custom</button>'), "App appearance must default to white and offer only black and white.");
+  assert(themeBootstrapSource.includes('return "system"') && themeUiSource.includes('data-rz-settings-theme="system"') && themeUiSource.includes('data-rz-settings-theme="black"') && profileThemeUiSource.includes('data-rz-profile-theme="system"') && profileThemeUiSource.includes('data-rz-profile-theme="black"') && !themeUiSource.includes('data-rz-settings-theme="light"') && themeUiSource.includes("System is the default light RIZORA appearance"), "App appearance must default to System and offer Black as the optional dark theme.");
   const assetRefs = [
     ...Array.from(indexSource.matchAll(/src=["']\/([^"'?]+\.js)(?:\?[^"']*)?["']/g)).map(m => m[1]),
     ...Array.from(indexSource.matchAll(/href=["']\/([^"'?]+\.css)(?:\?[^"']*)?["']/g)).map(m => m[1])
