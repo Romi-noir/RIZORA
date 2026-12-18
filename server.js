@@ -3119,6 +3119,7 @@ async function handleRequest(
     const csrf = csrfTokenForRequest(req);
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     res.setHeader("Pragma", "no-cache");
+    res.setHeader("X-RIZORA-CSRF-Token", csrf.token);
     setCSRFCookie(res, csrf.token);
     return sendJSON(res, 403, {
       error: "Your RIZORA security token was refreshed. Retry the request.",
