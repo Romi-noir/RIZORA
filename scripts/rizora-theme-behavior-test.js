@@ -18,9 +18,12 @@ assert.equal(classes.has('dark'),false);
 saved='black';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['body:data-rizora-theme'],'dark','Black must activate the dark appearance');
 saved='dark';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['body:data-rizora-theme'],'dark','Legacy Dark must remain dark');
 assert.equal(saved,'black','Legacy Dark must migrate to the Black preference value');
+saved='white';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['data-rizora-theme'],'light','White must use the light colour scheme');assert.equal(attributes['data-rizora-appearance'],'white','White must remain distinct from System');assert.equal(attributes['body:data-rizora-appearance'],'white','White preference must sync to the body');
 
 // Confirm that the theme stylesheet defines every token used by the updated surfaces.
 const themeCss=fs.readFileSync(path.join(__dirname,'../rizora-theme.css'),'utf8');
+assert.ok(themeCss.includes('data-rizora-appearance=\"white\"'),'White appearance tokens must be defined');
+assert.ok(themeCss.includes('data-rizora-wallpaper=\"soft\"')&&themeCss.includes('data-rizora-wallpaper=\"plain\"'),'Plain and Soft texture wallpapers must both apply');
 for(const token of ['--rzt-bg-rgb','--rzt-fg-rgb','--rzt-muted','--rzt-border','--rzt-card']){
   assert.ok(themeCss.includes(token),'theme token '+token+' must be defined');
 }
