@@ -108,7 +108,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "microphone=(self)"
+          "value": "geolocation=(), camera=(self), microphone=(self)"
         }
       ]
     }

@@ -1,0 +1,49 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.join(__dirname, "..");
+const read = name => fs.readFileSync(path.join(root, name), "utf8");
+
+const pageCss = read("rizora-v2-studio-page.css");
+const pageJs = read("rizora-v2-studio-page.js");
+const core = read("rizora-v2.js");
+const communityJs = read("rizora-v2-community-fixes.js");
+const communityCss = read("rizora-v2-community-fixes.css");
+const live = read("rizora-v2-live.js");
+const index = read("index.html");
+const worker = read("service-worker.js");
+const server = read("server.js");
+const vercelConfig = JSON.parse(read("vercel.json"));
+
+// Studio feature rooms and tool actions must be wired to real handlers/routes.
+for (const feature of ["beats", "player", "production", "voice", "releases", "collaboration", "library"]) {
+  assert.ok(pageJs.includes("'" + feature + "'"), "Music Studio must include the " + feature + " workspace.");
+}
+assert.ok(pageJs.includes("pageRoot.addEventListener('click'"), "Studio feature navigation and action buttons must have a click handler.");
+assert.ok(pageJs.includes("history.pushState({rizoraStudio:true,feature:feature}"), "Studio tabs must update deep-link routes.");
+assert.ok(pageJs.includes("window.RIZORA_PLAYER.wire(root)"), "Studio must wire the music player controls.");
+assert.ok(pageJs.includes("data-rzs-open-releases") && pageJs.includes("data-rzs-open-deals") && pageJs.includes("data-rzs-open-hub"), "Studio shortcuts must expose their connected app actions.");
+assert.match(pageCss, /\.rzs-feature-mount\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, "Studio feature cards must use balanced desktop columns.");
+assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-template-columns:minmax\(0,1fr\)/, "Studio feature cards must stack on mobile.");
+assert.match(pageCss, /\.rzs-feature-mount>\.rzda-studio[\s\S]*grid-column:1\/-1/, "The DAW must span the full feature mount.");
+assert.ok(index.includes("rizora-v2-studio-page.css?v=20261218-studio-layout-repair"), "The repaired Studio layout stylesheet must be cache-busted.");
+assert.ok(index.includes("rizora-v2-studio-page.js?v=20261218-studio-actions-layout"), "The Studio route/action module must be cache-busted.");
+
+// The LIVE ring should not be injected by avatar rendering or community decoration.
+assert.ok(!core.includes("rz-avatar-live") && !core.includes("rz-live-badge"), "App avatar rendering must not inject a LIVE ring.");
+assert.ok(!communityJs.includes("rz-avatar-live") && !communityCss.includes("rz-avatar-live"), "Community decoration and styles must not restore LIVE avatar rings.");
+
+// Live Spaces allow any authenticated creator to host and support guest invitations.
+const liveStart = live.slice(live.indexOf('if(path==="/api/v2/live/start"'), live.indexOf('if(path==="/api/v2/live/join"'));
+assert.ok(liveStart.length > 0, "Live start route must exist.");
+assert.doesNotMatch(liveStart, /hasPremium|800 followers|Premium subscription required/, "Live hosting must not be blocked by premium/follower gates.");
+for (const route of ["/api/v2/live/invite", "/api/v2/live/invitations", "/api/v2/live/invitation/respond"]) {
+  assert.ok(live.includes(route), "Live Space route must exist: " + route);
+}
+
+assert.ok(server.includes('Permissions-Policy", "geolocation=(), camera=(self), microphone=(self)'), "Live camera/microphone access must be allowed on RIZORA only.");
+assert.ok(vercelConfig.headers.some(entry=>entry.headers.some(header=>header.key==="Permissions-Policy"&&header.value==="geolocation=(), camera=(self), microphone=(self)")), "Vercel must allow same-origin camera/microphone while keeping geolocation disabled.");
+// Favor's media import/workspace modules remain part of the cache shell and are guarded by their own suite.
+assert.ok(worker.includes('"/favour-studio.html"') && worker.includes('"/favour-studio.js"'), "Favor workspace assets must remain available.");
+console.log("RIZORA Studio layout, navigation and Live Space tests: PASS");

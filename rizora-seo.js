@@ -79,7 +79,26 @@ function renderCreatorProfilePage(options) {
   const description = bio || `${displayName} is a creator on RIZORA.`;
   const canonical = `${base}/creator/${encodeURIComponent(handle)}`;
   const avatar = safeAvatarUrl(creator.avatarUrl || profile.avatarUrl, base);
-  const followers = Math.max(0, Number(creator.followers) || 0);
+  const stats = {
+    posts: Math.max(0, Number(creator.posts) || 0),
+    followers: Math.max(0, Number(creator.followers) || 0),
+    following: Math.max(0, Number(creator.following) || 0),
+    likes: Math.max(0, Number(creator.likes) || 0)
+  };
+  const posts = Array.isArray(input.posts) ? input.posts.slice(0, 24) : [];
+  const postMarkup = posts.length ? posts.map(post => {
+    const media = safeAvatarUrl(post.mediaUrl, base);
+    const mime = String(post.mimeType || "").toLowerCase();
+    let mediaMarkup = "";
+    if (media && (mime.startsWith("video/") || /\.(mp4|webm|mov)(?:[?#]|$)/i.test(media))) {
+      mediaMarkup = `<video controls playsinline preload="metadata" src="${escapeHtml(media)}"></video>`;
+    } else if (media && (mime.startsWith("audio/") || /\.(mp3|wav|m4a|ogg)(?:[?#]|$)/i.test(media))) {
+      mediaMarkup = `<audio controls preload="none" src="${escapeHtml(media)}"></audio>`;
+    } else if (media) {
+      mediaMarkup = `<img loading="lazy" src="${escapeHtml(media)}" alt="Creator post">`;
+    }
+    return `<article class="public-post">${mediaMarkup}<p>${escapeHtml(String(post.text || "").slice(0, 2000))}</p><time>${escapeHtml(post.createdAt ? new Date(post.createdAt).toLocaleDateString("en-US") : "")}</time></article>`;
+  }).join("") : '<p class="posts-empty">No public posts yet.</p>';
   const verified = creator.verified === true || creator.verificationStatus === "verified";
   const person = {
     "@context": "https://schema.org",
@@ -116,14 +135,14 @@ ${avatar ? `<meta property="og:image" content="${escapeHtml(avatar)}">` : ""}
 <meta name="twitter:card" content="${avatar ? "summary_large_image" : "summary"}">
 <script type="application/ld+json">${htmlJson}</script>
 <style>
-:root{color-scheme:dark;--ink:#101010;--surface:#181818;--text:#f5f3ef;--muted:#aaa69e;--gold:#c3a66b;--line:#33312d}
+:root{color-scheme:light dark;--ink:#ffffff;--surface:#f6f4fa;--text:#17131f;--muted:#625d6d;--gold:#8558e8;--line:#e5e0ed}@media(prefers-color-scheme:dark){:root{--ink:#0f0d14;--surface:#191520;--text:#f7f4fc;--muted:#aaa2b5;--line:#342d40}}
 *{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 header,main,footer{width:min(100% - 36px,760px);margin-inline:auto}header{padding:26px 0;border-bottom:1px solid var(--line)}
 .brand{color:var(--text);font-size:14px;font-weight:750;letter-spacing:.22em;text-decoration:none}main{padding:64px 0 72px}
 .card{padding:36px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}.avatar{display:block;width:112px;height:112px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
-.avatar-placeholder{display:grid;place-items:center;background:#27251f;color:var(--gold);font-size:36px;font-weight:700}.identity{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:26px}
+.avatar-placeholder{display:grid;place-items:center;background:var(--surface);color:var(--gold);font-size:36px;font-weight:700}.identity{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:26px}
 h1{margin:0;font-size:clamp(28px,5vw,42px);line-height:1.15}.handle{margin:6px 0 0;color:var(--muted)}.verified{padding:4px 9px;border:1px solid var(--gold);border-radius:999px;color:var(--gold);font-size:12px;font-weight:650}
-.bio{margin:24px 0 0;white-space:pre-wrap;color:#dedbd5}.stats{margin-top:30px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted)}.stats strong{color:var(--text)}
+.bio{margin:24px 0 0;white-space:pre-wrap;color:#dedbd5}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:30px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted);text-align:center}.stats span{display:grid;gap:2px}.stats strong{color:var(--text);font-size:20px}.public-posts{margin-top:32px}.public-posts h2{font-size:20px}.public-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.public-post{min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.public-post img,.public-post video{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:9px}.public-post audio{width:100%}.public-post p{overflow-wrap:anywhere;white-space:pre-wrap}.public-post time,.posts-empty{color:var(--muted);font-size:12px}@media(max-width:560px){.stats{gap:4px}.stats strong{font-size:17px}.public-post-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 footer{padding:22px 0 30px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}footer a{color:var(--gold)}
 @media(max-width:560px){main{padding:36px 0}.card{padding:25px}}
 </style>
@@ -133,7 +152,8 @@ footer{padding:22px 0 30px;border-top:1px solid var(--line);color:var(--muted);f
 <main><article class="card" itemscope itemtype="https://schema.org/Person">
 ${avatarMarkup}<div class="identity"><h1 itemprop="name">${escapeHtml(displayName)}</h1>${verifiedMarkup}</div>
 <p class="handle" itemprop="alternateName">@${escapeHtml(handle)}</p>${bioMarkup}
-<div class="stats"><strong>${followers.toLocaleString("en-US")}</strong> followers</div>
+<div class="stats"><span><strong>${stats.posts.toLocaleString("en-US")}</strong> posts</span><span><strong>${stats.followers.toLocaleString("en-US")}</strong> followers</span><span><strong>${stats.following.toLocaleString("en-US")}</strong> following</span><span><strong>${stats.likes.toLocaleString("en-US")}</strong> likes</span></div>
+<section class="public-posts"><h2>Posts</h2><div class="public-post-grid">${postMarkup}</div></section>
 </article></main>
 <footer>© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</footer>
 </body>

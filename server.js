@@ -590,7 +590,7 @@ function json(res, statusCode, data, extraHeaders = {}) {
     ...(csrfResponseHeader ? { "X-RIZORA-CSRF-Token": String(csrfResponseHeader) } : {}),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "geolocation=(), camera=(), microphone=(self)",
+    "Permissions-Policy": "geolocation=(), camera=(self), microphone=(self)",
     ...extraHeaders
   });
 
@@ -2773,7 +2773,7 @@ const PUBLIC_ROOT_FILES = new Set([
   "rizora-v2-media.css", "rizora-v2-media.js", "rizora-v2-modern.css", "rizora-v2-modern-ui.js",
   "rizora-v2-music-ui.js", "rizora-v2-next.css", "rizora-v2-next.js", "rizora-v2-series.css",
   "rizora-v2-series-ui.js", "rizora-v2-suite.css", "rizora-v2-suite.js", "rizora-v2-upgrades.css",
-  "rizora-v2-upgrades-ui.js", "rizora-v2-voice.js"
+  "rizora-v2-upgrades-ui.js", "rizora-v2-live-client.js", "rizora-v2-live-media.css", "rizora-v2-voice.js"
 ]);
 
 function isAllowedStaticPath(relativePath) {
@@ -2942,7 +2942,7 @@ function applySecurityHeaders(res){
 
   res.setHeader(
     "Permissions-Policy",
-    "camera=(), microphone=(self), geolocation=()"
+    "camera=(self), microphone=(self), geolocation=()"
   );
 
   const connectSources = [
@@ -2952,13 +2952,22 @@ function applySecurityHeaders(res){
     "https://challenges.cloudflare.com"
   ];
   try {
+    const livekitUrl = new URL(String(process.env.LIVEKIT_URL || "").trim());
+    if (["wss:", "ws:"].includes(livekitUrl.protocol)) {
+      connectSources.push(livekitUrl.origin);
+      livekitUrl.protocol = livekitUrl.protocol === "wss:" ? "https:" : "http:";
+      connectSources.push(livekitUrl.origin);
+    }
+  } catch (_) {}
+
+  try {
     const supabaseOrigin = new URL(process.env.SUPABASE_URL || "").origin;
     if (supabaseOrigin !== "null") connectSources.push(supabaseOrigin);
   } catch (_) {}
 
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src " + connectSources.join(" ") + "; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com"
+    "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src " + connectSources.join(" ") + "; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com https://cdn.jsdelivr.net"
   );
 
   if(
@@ -3117,6 +3126,9 @@ async function handleRequest(
   const earlyRequestPath = new URL(req.url, "http://rizora.local").pathname;
   if (requiresCsrf(req, earlyRequestPath) && !validateCsrfRequest(req)) {
     const csrf = csrfTokenForRequest(req);
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("X-RIZORA-CSRF-Token", csrf.token);
     setCSRFCookie(res, csrf.token);
     return sendJSON(res, 403, {
       error: "Your RIZORA security token was refreshed. Retry the request.",
@@ -3776,6 +3788,8 @@ async function handleRequest(
   }
 
   if (method === "GET" && pathname === "/api/auth/csrf") {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.setHeader("Pragma", "no-cache");
     const result = csrfTokenForRequest(req);
     if (result.created) setCSRFCookie(res, result.token);
     else res.setHeader("X-RIZORA-CSRF-Token", result.token);
@@ -13024,10 +13038,36 @@ if (method === "GET") {
         }
 
         const profile = (db.creatorProfiles && db.creatorProfiles[creator.id]) || {};
+        const rz = db.rzV2 || {};
+        const publicPosts = (rz.posts || []).filter(post =>
+          post && post.userId === creator.id && post.visibility !== "private" && post.deleted !== true
+        );
+        const publicPostIds = new Set(publicPosts.map(post => post.id));
+        const follows = rz.follows || [];
+        const likes = rz.likes || [];
+        const creatorWithStats = Object.assign({}, creator, {
+          posts: publicPosts.length,
+          followers: follows.filter(row => row.followingId === creator.id).length,
+          following: follows.filter(row => row.followerId === creator.id).length,
+          likes: likes.filter(row => publicPostIds.has(row.postId)).length
+        });
+        const pagePosts = publicPosts.slice().sort((a, b) =>
+          Date.parse(b.createdAt || "") - Date.parse(a.createdAt || "")
+        ).slice(0, 24).map(post => {
+          const media = post.mediaId && (rz.media || []).find(item => item.id === post.mediaId);
+          return {
+            id: post.id,
+            text: post.text || "",
+            mediaUrl: post.mediaUrl || media && media.url || "",
+            mimeType: post.mimeType || media && media.mimeType || "",
+            createdAt: post.createdAt || ""
+          };
+        });
         const html = renderCreatorProfilePage({
           baseUrl: getPublicBaseURL(req),
-          creator,
-          profile
+          creator: creatorWithStats,
+          profile,
+          posts: pagePosts
         });
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
@@ -13076,7 +13116,7 @@ async function requestHandler(
   if (!res.headersSent) {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-    res.setHeader("Permissions-Policy", "geolocation=(), camera=(), microphone=()");
+    res.setHeader("Permissions-Policy", "geolocation=(), camera=(self), microphone=(self)");
   }
   try {
 

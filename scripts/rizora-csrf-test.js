@@ -1,6 +1,8 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const {
   cookieValue,
   isValidCsrfToken,
@@ -54,5 +56,13 @@ assert.equal(validateCsrfRequest(request("POST", "/api/v2/messages", "rizora_ses
 assert.equal(validateCsrfRequest(request("POST", "/api/v2/messages", "rizora_session=session; rizora_csrf=" + token, otherToken)), false);
 assert.equal(validateCsrfRequest(request("POST", "/api/v2/messages", "rizora_session=session", token)), false);
 assert.equal(validateCsrfRequest(request("POST", "/api/v2/messages", "rizora_session=session; rizora_csrf=" + token, "not-a-token")), false);
+
+const client = fs.readFileSync(path.join(__dirname,"../rizora-v2.js"),"utf8");
+const server = fs.readFileSync(path.join(__dirname,"../server.js"),"utf8");
+assert.ok(client.includes('cache:"no-store"'),"API and CSRF bootstrap requests must not use stale browser cache entries.");
+assert.ok(client.includes('var refreshedToken=String(csrfRefresh||"").trim()'),"A CSRF rejection retry must use the exact token returned by the server.");
+assert.ok(!client.includes("ensureRizoraCsrfToken(true)"),"CSRF retry must not race a second token bootstrap request.");
+assert.ok(server.includes('res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate")'),"CSRF bootstrap and rejection responses must not be cached.");
+assert.ok(server.includes('res.setHeader("X-RIZORA-CSRF-Token", csrf.token)'),"CSRF rejection responses must expose the refreshed token for the one-time retry.");
 
 console.log("RIZORA CSRF protection tests: PASS");
