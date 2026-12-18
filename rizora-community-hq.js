@@ -4,7 +4,8 @@ function ensureState(db,uid){
   let changed=false;
   if(!db.communityHQ||typeof db.communityHQ!=="object"){db.communityHQ={};changed=true;}
   const h=db.communityHQ;
-  if(!h.settings){h.settings={gcPlatform:"",gcName:"RIZORA Community",gcInviteUrl:"",whatsappInviteUrl:"",welcomeMessage:"Create, learn, collaborate and grow together. Complete useful work in RIZORA to earn verified points.",rules:["Be respectful and helpful.","No spam, fake referrals or engagement manipulation.","Submit honest evidence for tasks.","Keep private account information out of group chats."],spotlightCost:0,spotlightEnabled:false,spotlightDurationDays:7,updatedAt:null};changed=true;}
+  if(!h.settings){h.settings={gcPlatform:"whatsapp",gcName:"Royal Saents Developers",gcInviteUrl:"https://chat.whatsapp.com/KXXTU2hLiPEFvhUMBHGNUn",whatsappInviteUrl:"",welcomeMessage:"Welcome to the Royal Saents Developers GC. Coordinate here, then use RIZORA Community HQ to claim tasks, submit work, report issues and track approved credits.",rules:["Be respectful and helpful.","No spam, fake referrals or engagement manipulation.","Submit honest evidence for tasks.","Keep private account information out of group chats."],spotlightCost:0,spotlightEnabled:false,spotlightDurationDays:7,updatedAt:null};changed=true;}
+  if(!h.settings.gcInviteUrl && !h.settings.gcPlatform && (!h.settings.gcName || h.settings.gcName==="RIZORA Community")){h.settings.gcPlatform="whatsapp";h.settings.gcName="Royal Saents Developers";h.settings.gcInviteUrl="https://chat.whatsapp.com/KXXTU2hLiPEFvhUMBHGNUn";changed=true;}
   if(!Number.isFinite(Number(h.settings.spotlightCost))){h.settings.spotlightCost=0;changed=true;}
   if(typeof h.settings.spotlightEnabled!=="boolean"){h.settings.spotlightEnabled=false;changed=true;}
   if(!Number.isFinite(Number(h.settings.spotlightDurationDays))){h.settings.spotlightDurationDays=7;changed=true;}
@@ -234,9 +235,10 @@ async function handleRizoraCommunityHQ(ctx){
   }
   if(action==="settings_update"){
     const platform=ctx.cleanString(body.gcPlatform,30).toLowerCase();
-    if(!["","telegram","discord","facebook","other"].includes(platform)){ctx.sendError(res,400,"Choose a supported group platform.");return true;}
+    if(!["","whatsapp","telegram","discord","facebook","other"].includes(platform)){ctx.sendError(res,400,"Choose a supported group platform.");return true;}
     const gc=safeHttps(body.gcInviteUrl,ctx.cleanString),wa=safeHttps(body.whatsappInviteUrl,ctx.cleanString);
     if(body.gcInviteUrl&&!gc){ctx.sendError(res,400,"The GC invite must be a secure HTTPS link.");return true;}
+    if(platform==="whatsapp"&&gc&&new URL(gc).hostname.toLowerCase()!=="chat.whatsapp.com"){ctx.sendError(res,400,"The Royal Saents Developers GC must use its official WhatsApp group invite link.");return true;}
     if(body.whatsappInviteUrl&&(!wa||new URL(wa).hostname.toLowerCase()!=="chat.whatsapp.com")){ctx.sendError(res,400,"Use the official WhatsApp group invite URL.");return true;}
     const rules=String(body.rules||"").split(/\r?\n/).map(x=>ctx.cleanString(x,180)).filter(Boolean).slice(0,10);
     h.settings={gcPlatform:platform,gcName:ctx.cleanString(body.gcName,80)||"RIZORA Community",gcInviteUrl:gc,whatsappInviteUrl:wa,welcomeMessage:ctx.cleanString(body.welcomeMessage,500)||"Create, learn, collaborate and grow together.",rules,spotlightCost:Number(h.settings.spotlightCost||0),spotlightEnabled:h.settings.spotlightEnabled===true,spotlightDurationDays:7,updatedAt:now,updatedBy:user.id};
