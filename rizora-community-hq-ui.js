@@ -33,8 +33,8 @@
   function memberGroups(){
     var d=state.data||{},settings=d.settings||{},gc=settings.gcInviteUrl,wa=settings.whatsappInviteUrl;
     return '<section class="rch-group-links">'+
-      '<article class="rch-group-card"><div class="rch-group-icon">GC</div><div class="rch-kicker">MAIN COMMUNITY</div><h3>'+esc(settings.gcName||"RIZORA Community")+'</h3><p>'+(gc?"Join the main discussion and collaboration space.":"The main group invite is not configured yet.")+'</p>'+(gc?'<a class="rch-button rch-button-primary" href="'+esc(gc)+'" target="_blank" rel="noopener noreferrer">Join the GC ↗</a>':chip("Invite pending","muted"))+'</article>'+
-      '<article class="rch-group-card"><div class="rch-group-icon">WA</div><div class="rch-kicker">WHATSAPP UPDATES</div><h3>Announcements & onboarding</h3><p>'+(wa?"Get onboarding notes, weekly reminders and event alerts.":"The WhatsApp invite is not configured yet.")+'</p>'+(wa?'<a class="rch-button" href="'+esc(wa)+'" target="_blank" rel="noopener noreferrer">Join WhatsApp ↗</a>':chip("Invite pending","muted"))+'</article>'+
+      '<article class="rch-group-card"><div class="rch-group-icon">RS</div><div class="rch-kicker">DEVELOPER GROUP CHAT</div><h3>'+esc(settings.gcName||"Royal Saents Developers")+'</h3><p>Coordinate builds, QA, design and developer missions here. Claim work, submit evidence and receive approved credits inside RIZORA.</p>'+(gc?'<a class="rch-button rch-button-primary" href="'+esc(gc)+'" target="_blank" rel="noopener noreferrer">Open Developers GC ↗</a>':chip("Invite pending","muted"))+'<button type="button" class="rch-button" data-tab="developer">Open Developer Hub</button></article>'+
+      '<article class="rch-group-card"><div class="rch-group-icon">WA</div><div class="rch-kicker">RIZORA WHATSAPP COMMUNITY</div><h3>Creators & community</h3><p>Welcome new users, share announcements and event reminders, then guide members back to RIZORA to activate their accounts and use its features.</p>'+(wa?'<a class="rch-button" href="'+esc(wa)+'" target="_blank" rel="noopener noreferrer">Join WhatsApp Community ↗</a>':chip("Separate invite not configured","muted"))+'</article>'+
     '</section>';
   }
   function pipeline(){
@@ -109,10 +109,12 @@
       '<div class="rch-callout">Joining a group or clicking a button does not earn points. Useful, verifiable work does.</div>'+taskList();
   }
   function developer(){
-    return heading("BUILD THE PRODUCT","Developer Hub","Bugs, QA passes, interface design and implementation tasks. Submit reproducible details or a link to your work.")+
+    var settings=(state.data&&state.data.settings)||{},gc=settings.gcInviteUrl;
+    return heading("BUILD THE PRODUCT","Developer Hub","The Royal Saents Developers GC coordinates people. This hub turns that coordination into assigned work, evidence, product fixes and a verified contribution record.")+
+      '<section class="rch-panel"><div class="rch-panel-title"><div><div class="rch-kicker">DEVELOPER WORKSPACE</div><h3>Coordinate in the GC. Deliver inside RIZORA.</h3><p>Use the group to discuss and agree on work; use RIZORA to claim a task, attach proof, receive review and track credits.</p></div></div>'+(gc?'<a class="rch-button rch-button-primary" href="'+esc(gc)+'" target="_blank" rel="noopener noreferrer">Open Royal Saents Developers GC ↗</a>':'<p class="rch-muted">Developer GC invite is not configured.</p>')+'</section>'+
       '<div class="rch-benefits"><article><strong>Developers</strong><span>Accepted bug fixes and approved implementation tasks earn points and contributor recognition.</span></article><article><strong>Designers</strong><span>Useful screen improvements and responsive prototypes earn points after review.</span></article><article><strong>Testers</strong><span>Reproducible QA reports help improve the product and build a track record.</span></article></div>'+
       taskList(["developer","design","qa"])+
-      '<div class="rch-panel"><div class="rch-kicker">CONTRIBUTOR PATH</div><h3>Claim → Build → Submit → Review → Credit</h3><p>Your task record and reviewer decision stay inside RIZORA. Share only public PRs, screenshots or test results; do not post credentials, private user data or production secrets.</p></div>';
+      '<div class="rch-panel"><div class="rch-kicker">CONTRIBUTOR PATH</div><h3>Claim → Build → Submit → Review → Credit</h3><p>Task ownership, evidence, approval and points remain recorded inside RIZORA. Share only public PRs, screenshots or test results; never post credentials, private user data or production secrets in the group.</p></div>';
   }
   function events(){
     var rows=(state.data&&state.data.events)||[];
@@ -163,13 +165,13 @@
     return heading("COMMUNITY MANAGER WORKSPACE","Manage Community HQ","Configure the real group destinations, publish tasks/events and review contributor evidence.")+
       spotlightSetup+spotlightReview+
       '<section class="rch-panel"><div class="rch-panel-title"><h3>Group connections</h3>'+chip("Operator only","purple")+'</div><form data-form="settings" class="rch-form-grid">'+
-        '<label class="rch-field"><span>Main GC platform</span><select name="gcPlatform"><option value="">Choose later</option>'+["telegram","discord","facebook","other"].map(x=>'<option value="'+x+'" '+(settings.gcPlatform===x?"selected":"")+'>'+x[0].toUpperCase()+x.slice(1)+'</option>').join("")+'</select></label>'+
-        formField("Group name","gcName","RIZORA Community","text",true)+
-        formField("Main GC invite link","gcInviteUrl","https://…","url",false)+formField("WhatsApp invite link","whatsappInviteUrl","https://chat.whatsapp.com/…","url",false)+
+        '<label class="rch-field"><span>Developer GC platform</span><select name="gcPlatform"><option value="">Choose later</option>'+["whatsapp","telegram","discord","facebook","other"].map(x=>'<option value="'+x+'" '+(settings.gcPlatform===x?"selected":"")+'>'+x[0].toUpperCase()+x.slice(1)+'</option>').join("")+'</select></label>'+
+        formField("Developer GC name","gcName","Royal Saents Developers","text",true)+
+        formField("Developer GC invite link","gcInviteUrl","https://chat.whatsapp.com/…","url",false)+formField("Separate WhatsApp community invite link","whatsappInviteUrl","https://chat.whatsapp.com/…","url",false)+
         textArea("Welcome message","welcomeMessage", "What should a new member expect and do first?",3,false)+
         textArea("Community rules (one per line)","rules",(settings.rules||[]).join("\n"),4,false)+
         '<button class="rch-button rch-button-primary" type="submit">Save group settings</button></form>'+
-        '<p class="rch-muted">Use real invite links that your group administrators control. WhatsApp links are validated against chat.whatsapp.com. RIZORA does not post into or moderate external groups automatically.</p></section>'+
+        '<p class="rch-muted">The Developer GC and the separate WhatsApp community are different destinations. Use invite links controlled by the group administrators. RIZORA records app tasks and member activity; it does not automatically post to or moderate external WhatsApp groups.</p></section>'+
       '<section class="rch-panel"><div class="rch-panel-title"><h3>Publish a community task</h3>'+chip("Review required","pending")+'</div><form data-form="taskCreate" class="rch-form-grid">'+
         formField("Task title","title","Fix a mobile layout issue","text",true)+
         '<label class="rch-field"><span>Task category</span><select name="category"><option value="developer">Developer</option><option value="qa">QA / Testing</option><option value="design">Design</option><option value="creator">Creator</option><option value="ambassador">Ambassador</option><option value="moderator">Moderator</option></select></label>'+
