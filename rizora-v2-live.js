@@ -252,6 +252,11 @@ async function handleRizoraLive(ctx){
     const invite=db.liveInvites.find(x=>x.id===safeString(data.inviteId,100)&&x.userId===user.id&&x.status==="pending"&&Date.parse(x.expiresAt||"")>Date.now());
     if(!invite)return sendError(res,404,"This Live Space invitation has expired or is no longer available.");
     invite.status=data.accept===true?"accepted":"declined";invite.respondedAt=new Date().toISOString();
+    if(invite.status==="accepted"){
+      const live=db.liveSessions.find(x=>x.id===invite.liveId&&x.active);
+      const existing=db.liveViewers.find(x=>x.liveId===invite.liveId&&x.userId===user.id&&x.active);
+      if(live&&!existing){db.liveViewers.push({id:uid("viewer"),liveId:invite.liveId,userId:user.id,joinedAt:new Date().toISOString(),active:true,role:"cohost"});live.totalViewerJoins=Number(live.totalViewerJoins||0)+1;live.viewers=db.liveViewers.filter(x=>x.liveId===invite.liveId&&x.active).length;live.peakViewers=Math.max(Number(live.peakViewers||0),live.viewers);}
+    }
     saveDB(db);
     return sendJSON(res,200,{success:true,status:invite.status,liveId:invite.liveId});
   }
