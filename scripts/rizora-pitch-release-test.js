@@ -23,6 +23,6 @@ assert.ok(server.includes("captchaToken: supabaseAuthCaptchaEnabled ? body.turns
 assert.ok(info.includes('rel="canonical" href="https://rizora.com.ng/info"')&&info.includes("rizorainfo"));
 assert.ok(founder.includes('rel="canonical" href="https://rizora.com.ng/romi-noir"')&&founder.includes("rominoir")&&founder.includes("Ajiboye Hallelujah Oluwaromi"));
 assert.ok(manifest.icons.some(x=>x.src==="/rizora-mark.webp"&&x.type==="image/webp"));
-assert.ok(sw.includes("v99-system-white-wallpaper-live-invites")&&sw.includes('"/info.html"')&&sw.includes('"/romi-noir.html"')&&sw.includes('"/rizora-mark.webp"'));
+assert.ok(sw.includes("v100-livekit-broadcast")&&sw.includes('"/info.html"')&&sw.includes('"/romi-noir.html"')&&sw.includes('"/rizora-mark.webp"'));
 assert.ok(index.includes("rizora-mark.webp")&&index.includes("RIZORA information"));
 console.log("RIZORA pitch, email OTP, local password, locked navigation, loader and SEO checks: PASS");
