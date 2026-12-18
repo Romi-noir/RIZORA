@@ -21,6 +21,9 @@ assert.ok(core.includes('setAuthControls("forgotPasswordBox",false)'),"hidden re
 assert.ok(core.includes('$("password").required=!otpMode'),"password is not required in code sign-in mode");
 assert.ok(core.includes('$("password").disabled=otpMode'),"hidden password is disabled in code sign-in mode");
 assert.ok(core.includes("turnstileToken:turnstileToken"),"OTP verification posts a fresh Cloudflare token");
+assert.ok(core.includes("signupReferralCode")&&core.includes("signup_form"),"Account creation exposes an optional referral code field and sends it to OTP verification.");
+assert.ok(core.includes("openPublicProfilePage(button.getAttribute(\"data-profile-user\"))"),"Creator cards open the full public profile view instead of the legacy endpoint.");
+assert.ok(core.includes("var refreshedToken=String(csrfRefresh||\"").trim()"),"Mutating requests retry with the exact refreshed CSRF token.");
 assert.ok(core.includes('requestCode("password_reset")'),"password recovery uses first-party RIZORA email OTP");
 assert.ok(!core.includes('api("/api/auth/forgot-password"'),"password reset no longer delegates to Supabase recovery");
 assert.ok(server.includes("RIZORA_LOCAL_PASSWORD_AUTH")&&server.includes("RIZORA_LOCAL_EMAIL_OTP"),"RIZORA local auth modes are wired");
@@ -43,7 +46,7 @@ for(const symbol of ["✦","⚙","🌐","👑","⚡","⚖","📸","🎵","✖","
 assert.ok(!/software engineer/i.test(founder)&&/Digital Creator/.test(founder),"founder profile uses Digital Creator");
 assert.ok(!/software developer|software engineer/i.test(creator),"creator SEO page uses Digital Creator");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator+index+worker).includes(legacy),"active UI does not reference "+legacy);
-assert.ok(worker.includes("v98-system-theme-glass-select")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"new PWA cache includes logo and restored mobile landing styles");
+assert.ok(worker.includes("v99-system-white-wallpaper-live-invites")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"new PWA cache includes logo and restored mobile landing styles");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!worker.includes(legacy),"service worker does not precache "+legacy);
 assert.ok(manifest.icons.length===1&&manifest.icons[0].src==="/rizora-mark.webp"&&manifest.icons[0].type==="image/webp","PWA uses the RIZORA transparent mark");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");
