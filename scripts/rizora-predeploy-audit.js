@@ -147,7 +147,7 @@ assert(source.includes('data-rz-settings-theme="system"') && source.includes('da
 assert(index.includes('name="color-scheme" content="dark light"'),"Browser theme metadata must support both black and white modes.");
 const systemThemeCss=read("rizora-v2-landing-mobile.css");
 assert(systemThemeCss.includes('html[data-rizora-theme="dark"] body select') && systemThemeCss.includes("backdrop-filter: blur(18px)") && systemThemeCss.includes("background-color: #211d29"),"Black theme selectors and option lists must use the glass dropdown palette.");
-assert(index.includes('meta name="theme-color" content="#ffffff"') && index.includes("rizora-theme.js?v=20261218-system-white-theme") && index.includes("rizora-v2-modern-ui.js?v=20261218-system-white-theme") && index.includes("rizora-v2-community-fixes.js?v=20261218-system-white-theme"),"System theme boot metadata and cache-busted scripts must be deployed.");
+assert(index.includes('meta name="theme-color" content="#ffffff"') && index.includes("rizora-theme.js?v=20261218-system-white-theme") && index.includes("rizora-v2-modern-ui.js?v=20261218-system-white-theme") && index.includes("rizora-v2-community-fixes.js?v=20261218-system-white-theme") && index.includes("rizora-v2.js?v=20261218-auth-live-referrals") && index.includes("rizora-v2-studio-page.css?v=20261218-studio-layout-repair"),"System theme, auth and Music Studio cache-busted assets must be deployed.");
 assert(sw.includes("v99-system-white-wallpaper-live-invites"),"Offline shell cache must include the System theme and glass selector release.");
 
 assert(renderConfig.includes("SUPABASE_PRIVATE_MEDIA_BUCKET") && renderConfig.includes("value: rizora-private-media"),"Render must target the private RIZORA Supabase media bucket.");
