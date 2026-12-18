@@ -40,7 +40,9 @@ async function call(path,method,user,body,db){
     assert.equal(result.body.invited.length,1);
     const invite=db.liveInvites[0];
     result=await call("/api/v2/live/token","POST",cohost,{liveId},db);
-    assert.equal(result.statusCode,403,"Unaccepted invite does not grant publishing");
+    assert.equal(result.statusCode,200,"Unaccepted invitee can watch the public Live Space");
+    const pendingCohostClaims=JSON.parse(Buffer.from(result.body.token.split(".")[1],"base64url").toString("utf8"));
+    assert.equal(pendingCohostClaims.video.canPublish,false,"Pending invite does not grant publishing");
     result=await call("/api/v2/live/invites/respond","POST",cohost,{inviteId:invite.id,accept:true},db);
     assert.equal(result.statusCode,200);
     result=await call("/api/v2/live/token","POST",cohost,{liveId},db);
