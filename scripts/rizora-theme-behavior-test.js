@@ -14,6 +14,7 @@ assert.equal(attributes['data-rizora-theme'],'dark','landing must stay dark even
 assert.equal(saved,'system','landing must not overwrite the saved app preference');
 landing=false;context.window.RIZORA_SYNC_THEME();
 assert.equal(attributes['data-rizora-theme'],'light','System must restore the default light appearance');
+assert.equal(attributes['data-rizora-appearance'],'system','System must remain the selected preference while using light appearance');
 assert.equal(classes.has('dark'),false);
 saved='white';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['body:data-rizora-theme'],'light','White must use the light color scheme');assert.equal(attributes['body:data-rizora-appearance'],'white','White preference must remain explicit');
 saved='black';context.window.RIZORA_SYNC_THEME();assert.equal(attributes['body:data-rizora-theme'],'dark','Black must activate the dark appearance');
@@ -24,6 +25,7 @@ assert.equal(saved,'black','Legacy Dark must migrate to the Black preference val
 const themeCss=fs.readFileSync(path.join(__dirname,'../rizora-theme.css'),'utf8');
 for(const token of ['--rzt-bg-rgb','--rzt-fg-rgb','--rzt-muted','--rzt-border','--rzt-card']){
   assert.ok(themeCss.includes(token),'theme token '+token+' must be defined');
+assert.ok(themeCss.includes('html[data-rizora-appearance="white"]'),'the explicit White preference must define its own palette');
 }
 assert.ok(!themeCss.includes(".rz-public-feature b){background:var(--rzt-glass-strong)"),"Landing feature action labels must not receive filled glass-button styling.");
 assert.ok(/#rzPublicLanding \.rz-public-feature > b\{[^}]*background:transparent !important/s.test(themeCss),"Landing feature action labels must remain transparent text actions.");
