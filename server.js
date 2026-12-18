@@ -13040,11 +13040,15 @@ if (method === "GET") {
           following: follows.filter(row => row.followerId === creator.id).length,
           likes: (social.likes || []).filter(row => creatorPostIds.has(row.postId)).length
         };
+        const viewer = getCurrentUser(db, req);
+        const viewerFollowing = !!viewer && follows.some(row => row.followerId === viewer.id && row.followingId === creator.id);
         const html = renderCreatorProfilePage({
           baseUrl: getPublicBaseURL(req),
           creator: Object.assign({}, creator, creatorStats),
           profile,
-          posts: creatorPosts
+          posts: creatorPosts,
+          viewerFollowing,
+          isSelf: !!viewer && viewer.id === creator.id
         });
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
