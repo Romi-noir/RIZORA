@@ -79,7 +79,11 @@ function renderCreatorProfilePage(options) {
   const description = bio || `${displayName} is a creator on RIZORA.`;
   const canonical = `${base}/creator/${encodeURIComponent(handle)}`;
   const avatar = safeAvatarUrl(creator.avatarUrl || profile.avatarUrl, base);
-  const followers = Math.max(0, Number(creator.followers) || 0);
+  const stats = input.stats || {};
+  const postCount = Math.max(0, Number(stats.posts != null ? stats.posts : creator.posts) || 0);
+  const followers = Math.max(0, Number(stats.followers != null ? stats.followers : creator.followers) || 0);
+  const following = Math.max(0, Number(stats.following != null ? stats.following : creator.following) || 0);
+  const likes = Math.max(0, Number(stats.likes != null ? stats.likes : creator.likes) || 0);
   const verified = creator.verified === true || creator.verificationStatus === "verified";
   const person = {
     "@context": "https://schema.org",
@@ -93,7 +97,7 @@ function renderCreatorProfilePage(options) {
 
   const htmlJson = JSON.stringify(person).replace(/</g, "\\u003c");
   const avatarMarkup = avatar
-    ? `<img class="avatar" src="${escapeHtml(avatar)}" alt="${escapeHtml(displayName)}" width="112" height="112">`
+    ? `<img class="avatar" src="${escapeHtml(avatar)}" alt="${escapeHtml(displayName)}" width="112" height="112" onerror="this.hidden=true;this.nextElementSibling.hidden=false;"><div class="avatar avatar-placeholder" aria-hidden="true" hidden>${escapeHtml(displayName.slice(0, 1).toUpperCase())}</div>`
     : `<div class="avatar avatar-placeholder" aria-hidden="true">${escapeHtml(displayName.slice(0, 1).toUpperCase())}</div>`;
   const verifiedMarkup = verified ? '<span class="verified" aria-label="Verified creator">Verified</span>' : "";
   const bioMarkup = bio ? `<p class="bio">${escapeHtml(bio)}</p>` : "";
@@ -121,9 +125,9 @@ ${avatar ? `<meta property="og:image" content="${escapeHtml(avatar)}">` : ""}
 header,main,footer{width:min(100% - 36px,760px);margin-inline:auto}header{padding:26px 0;border-bottom:1px solid var(--line)}
 .brand{color:var(--text);font-size:14px;font-weight:750;letter-spacing:.22em;text-decoration:none}main{padding:64px 0 72px}
 .card{padding:36px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}.avatar{display:block;width:112px;height:112px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
-.avatar-placeholder{display:grid;place-items:center;background:#27251f;color:var(--gold);font-size:36px;font-weight:700}.identity{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:26px}
+.avatar-placeholder{display:grid;place-items:center;background:#27251f;color:var(--gold);font-size:36px;font-weight:700}.avatar-placeholder[hidden]{display:none!important}.identity{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:26px}
 h1{margin:0;font-size:clamp(28px,5vw,42px);line-height:1.15}.handle{margin:6px 0 0;color:var(--muted)}.verified{padding:4px 9px;border:1px solid var(--gold);border-radius:999px;color:var(--gold);font-size:12px;font-weight:650}
-.bio{margin:24px 0 0;white-space:pre-wrap;color:#dedbd5}.stats{margin-top:30px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted)}.stats strong{color:var(--text)}
+.bio{margin:24px 0 0;white-space:pre-wrap;color:#dedbd5}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:30px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted)}.stats span{display:grid;gap:3px;font-size:13px}.stats strong{color:var(--text);font-size:20px;font-variant-numeric:tabular-nums}
 footer{padding:22px 0 30px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}footer a{color:var(--gold)}
 @media(max-width:560px){main{padding:36px 0}.card{padding:25px}}
 </style>
@@ -133,7 +137,7 @@ footer{padding:22px 0 30px;border-top:1px solid var(--line);color:var(--muted);f
 <main><article class="card" itemscope itemtype="https://schema.org/Person">
 ${avatarMarkup}<div class="identity"><h1 itemprop="name">${escapeHtml(displayName)}</h1>${verifiedMarkup}</div>
 <p class="handle" itemprop="alternateName">@${escapeHtml(handle)}</p>${bioMarkup}
-<div class="stats"><strong>${followers.toLocaleString("en-US")}</strong> followers</div>
+<div class="stats" aria-label="Creator statistics"><span><strong>${postCount.toLocaleString("en-US")}</strong> posts</span><span><strong>${followers.toLocaleString("en-US")}</strong> followers</span><span><strong>${following.toLocaleString("en-US")}</strong> following</span><span><strong>${likes.toLocaleString("en-US")}</strong> likes</span></div>
 </article></main>
 <footer>© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</footer>
 </body>
