@@ -127,6 +127,31 @@ function liveKitHttpBase(wsUrl) {
   return parsed.origin;
 }
 
+async function createLiveKitRoom(liveId, options) {
+  const settings = options || {};
+  const config = settings.config || getLiveKitConfig(settings.env);
+  const fetchImpl = settings.fetch || global.fetch;
+  if (typeof fetchImpl !== "function") throw new Error("The server fetch API is unavailable.");
+  const room = liveKitRoomName(liveId);
+  const token = createRoomControlToken(config);
+  const response = await fetchImpl(liveKitHttpBase(config.wsUrl) + "/twirp/livekit.RoomService/CreateRoom", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      name: room,
+      emptyTimeout: 300,
+      departureTimeout: 30
+    }),
+    signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined
+  });
+  if (response.ok) return room;
+  if (response.status === 409) return room;
+  throw new Error("LiveKit could not create the broadcast room (HTTP " + response.status + ").");
+}
+
 async function deleteLiveKitRoom(liveId, options) {
   const settings = options || {};
   const config = settings.config || getLiveKitConfig(settings.env);
@@ -156,5 +181,6 @@ module.exports = {
   createParticipantToken,
   createRoomControlToken,
   liveKitHttpBase,
+  createLiveKitRoom,
   deleteLiveKitRoom
 };
