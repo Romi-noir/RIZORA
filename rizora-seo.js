@@ -97,7 +97,7 @@ function renderCreatorProfilePage(options) {
 
   const htmlJson = JSON.stringify(person).replace(/</g, "\\u003c");
   const avatarMarkup = avatar
-    ? `<img class="avatar" src="${escapeHtml(avatar)}" alt="${escapeHtml(displayName)}" width="112" height="112">`
+    ? `<img class="avatar" src="${escapeHtml(avatar)}" alt="${escapeHtml(displayName)}" width="112" height="112" onerror="this.onerror=null;this.src=\'/assets/rizora-default-avatar.jpg\';">`
     : `<div class="avatar avatar-placeholder" aria-hidden="true">${escapeHtml(displayName.slice(0, 1).toUpperCase())}</div>`;
   const verifiedMarkup = verified ? '<span class="verified" aria-label="Verified creator">Verified</span>' : "";
   const bioMarkup = bio ? `<p class="bio">${escapeHtml(bio)}</p>` : "";
