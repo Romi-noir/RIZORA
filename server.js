@@ -12968,6 +12968,7 @@ if (
       db,
       creator.id
     );
+  const socialStats = calculateCreatorSocialStats(db, creator.id);
 
   sendJSON(
     res,
@@ -12980,10 +12981,10 @@ if (
         publicUsername:creator.publicUsername,
         displayName:creator.displayName,
         avatarUrl:creator.avatarUrl||profile.avatarUrl||"",
-        posts:Number(creator.posts||0),
-        followers:Number(creator.followers||0),
-        following:Number(creator.following||0),
-        likes:Number(creator.likes||0),
+        posts:socialStats.posts,
+        followers:socialStats.followers,
+        following:socialStats.following,
+        likes:socialStats.likes,
         verified:
           creator.verified === true ||
           creator.verificationStatus === "verified",
@@ -13027,7 +13028,8 @@ if (method === "GET") {
         const html = renderCreatorProfilePage({
           baseUrl: getPublicBaseURL(req),
           creator,
-          profile
+          profile,
+          stats: calculateCreatorSocialStats(db, creator.id)
         });
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
@@ -13055,6 +13057,22 @@ if (method === "GET") {
 // ============================================================
 // GLOBAL ERROR HANDLING
 // ============================================================
+
+function calculateCreatorSocialStats(db, userId) {
+  const social = db && db.rzV2 && typeof db.rzV2 === "object" ? db.rzV2 : {};
+  const posts = (Array.isArray(social.posts) ? social.posts : []).filter(post =>
+    post && post.userId === userId && post.visibility !== "private" && post.deleted !== true
+  );
+  const postIds = new Set(posts.map(post => post.id));
+  const follows = Array.isArray(social.follows) ? social.follows : [];
+  const likes = Array.isArray(social.likes) ? social.likes : [];
+  return {
+    posts: posts.length,
+    followers: follows.filter(row => row && row.followingId === userId).length,
+    following: follows.filter(row => row && row.followerId === userId).length,
+    likes: likes.filter(row => row && postIds.has(row.postId)).length
+  };
+}
 
 async function requestHandler(
   req,
