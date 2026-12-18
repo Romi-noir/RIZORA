@@ -39,14 +39,11 @@ setInterval(loadRizoraLivePresence,30000);
 
 function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function avatar(u){
-  var live="";
-  if(window.RIZORA_LIVE_USERS && u && window.RIZORA_LIVE_USERS.indexOf(u.id)!==-1){
-    live="<span class=\"rz-live-badge\">LIVE</span>";
-  }
-
-  var image="<img class=\"rz-avatar\" src=\""+esc(normalizeMediaUrl(u&&u.avatarUrl||"/assets/rizora-default-avatar.jpg"))+"\" alt=\""+esc((u&&(u.displayName||u.username)||"Creator")+" profile")+"\" loading=\"lazy\">";
-
-  return "<span class=\"rz-avatar-wrap"+(live?" rz-avatar-live":"")+"\" data-rz-avatar-user=\""+esc(u&&u.id||"")+"\">"+image+live+"</span>";
+  var fallback="/assets/rizora-default-avatar.jpg";
+  var source=normalizeMediaUrl(u&&u.avatarUrl||fallback);
+  var label=(u&&(u.displayName||u.username)||"Creator")+" profile";
+  var image="<img class=\"rz-avatar\" src=\""+esc(source)+"\" alt=\""+esc(label)+"\" loading=\"lazy\" onerror=\"this.onerror=null;this.src='/assets/rizora-default-avatar.jpg';\">";
+  return "<span class=\"rz-avatar-wrap\" data-rz-avatar-user=\""+esc(u&&u.id||"")+"\">"+image+"</span>";
 }
 var POST_FILTERS=["original","noir","lagos","vintage","warm","cool","bw","cinematic","soft","golden-hour","vivid"];
 var POST_EFFECTS=["none","blur","glow","vhs","grain","slow-zoom","shake","mirror","fisheye","sparkle"];
@@ -177,19 +174,21 @@ function getRizoraAuthToken(){return String(window.RIZORA_AUTH_TOKEN||"").trim()
 var rizoraCsrfToken="";
 function readRizoraCsrfCookie(){
   try{
-    var parts=String(document.cookie||"").split(";");
+    var parts=String(document.cookie||"").split(";"),lastToken="";
+    // Match the server cookie parser: the last duplicate cookie is authoritative.
     for(var i=0;i<parts.length;i++){
       var entry=parts[i].trim();
       if(entry.indexOf("rizora_csrf=")===0){
         var value=entry.slice("rizora_csrf=".length);
-        try{return decodeURIComponent(value);}catch(_){return value;}
+        try{lastToken=decodeURIComponent(value);}catch(_){lastToken=value;}
       }
     }
+    return lastToken;
   }catch(_){}
   return "";
 }
 async function ensureRizoraCsrfToken(forceRefresh){
-  var token=String(window.RIZORA_CSRF_TOKEN||rizoraCsrfToken||readRizoraCsrfCookie()||"").trim();
+  var token=String(readRizoraCsrfCookie()||window.RIZORA_CSRF_TOKEN||rizoraCsrfToken||"").trim();
   if(!forceRefresh&&/^[a-f0-9]{64}$/i.test(token)){
     rizoraCsrfToken=token;
     window.RIZORA_CSRF_TOKEN=token;
@@ -267,14 +266,16 @@ async function api(path,opt){
     delete activeHeaders.Authorization;
     try{r=await request(activeHeaders);}catch(fetchError){var retryError=new Error(fetchError&&fetchError.name==="AbortError"?"RIZORA took too long to respond. Check your connection and try again.":"RIZORA could not connect to its service. Check your connection and try again.");retryError.code=fetchError&&fetchError.name==="AbortError"?"RIZORA_REQUEST_TIMEOUT":"RIZORA_NETWORK_ERROR";retryError.cause=fetchError;throw retryError;}
   }
-  // If a session outlived or lost its readable CSRF cookie, the server rejects
-  // the request before executing the route, refreshes the token and returns it
-  // in this header. Retry exactly once with that fresh token.
-  var csrfRefresh=r.headers&&r.headers.get("X-RIZORA-CSRF-Token");
-  if(r.status===403&&csrfRefresh&&/^[a-f0-9]{64}$/i.test(csrfRefresh)){
-    // Re-read the server-issued cookie after the 403 Set-Cookie response.
+  // A CSRF rejection is retried once with the token the server has just issued.
+  // Do not depend on the exposed response header alone: some proxies strip it.
+  var csrfRefresh=r.headers&&r.headers.get("X-RIZORA-CSRF-Token"),csrfRejected=false;
+  if(r.status===403){
+    try{var csrfBody=await r.clone().json();csrfRejected=!!(csrfBody&&csrfBody.code==="CSRF_TOKEN_INVALID");}catch(_){}
+  }
+  if(r.status===403&&(csrfRejected||/^[a-f0-9]{64}$/i.test(String(csrfRefresh||"")))){
     var refreshedToken="";
     try{refreshedToken=await ensureRizoraCsrfToken(true);}catch(refreshError){refreshedToken=String(csrfRefresh||"").trim();}
+    if(!/^[a-f0-9]{64}$/i.test(refreshedToken)&&/^[a-f0-9]{64}$/i.test(String(csrfRefresh||"")))refreshedToken=String(csrfRefresh).trim();
     if(/^[a-f0-9]{64}$/i.test(refreshedToken)){
       activeHeaders=Object.assign({},activeHeaders,{"X-CSRF-Token":refreshedToken});
       try{r=await request(activeHeaders);}catch(fetchError){var csrfRetryError=new Error(fetchError&&fetchError.name==="AbortError"?"RIZORA took too long to respond. Check your connection and try again.":"RIZORA could not connect to its service. Check your connection and try again.");csrfRetryError.code=fetchError&&fetchError.name==="AbortError"?"RIZORA_REQUEST_TIMEOUT":"RIZORA_NETWORK_ERROR";csrfRetryError.cause=fetchError;throw csrfRetryError;}
@@ -1479,7 +1480,7 @@ function wire(){
   document.querySelectorAll("[data-profile-workflow]").forEach(function(button){button.onclick=function(){var action=button.getAttribute("data-profile-workflow"),opened=false;try{if(action==="series"&&window.RIZORA_SERIES&&window.RIZORA_SERIES.open){window.RIZORA_SERIES.open();opened=true;}else if(action==="ads"&&window.RIZORA_BUSINESS&&window.RIZORA_BUSINESS.ads){window.RIZORA_BUSINESS.ads();opened=true;}else if(action==="membership"&&window.RIZORA_BUSINESS&&window.RIZORA_BUSINESS.freeMembership){window.RIZORA_BUSINESS.freeMembership();opened=true;}else if(action==="gift"&&window.RIZORA_BUSINESS&&window.RIZORA_BUSINESS.membershipGift){window.RIZORA_BUSINESS.membershipGift();opened=true;}else if(action==="events"&&window.RIZORA_EVENTS&&window.RIZORA_EVENTS.open){window.RIZORA_EVENTS.open();opened=true;}else if(action==="feeds"&&window.RIZORA_LABS&&window.RIZORA_LABS.feeds){window.RIZORA_LABS.feeds();opened=true;}}catch(error){toast(error.message||"Creator tool could not open.");return;}if(!opened)toast("This creator tool is loading. Try again in a moment.");};});
   document.querySelectorAll("[data-onboarding-follow]").forEach(function(b){b.onclick=function(){var username=b.getAttribute("data-onboarding-follow");api("/api/v2/onboarding/follow",{method:"POST",body:JSON.stringify({username:username})}).then(function(d){toast("Followed @"+d.username+" · +"+d.awarded+" pts");load();}).catch(function(e){toast(e.message);});};});
   document.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){var destination=b.getAttribute("data-go");if(destination==="create"){state.composerPeopleTags=[];state.pendingPeopleTag=null;}state.view=destination==="flow"?"discover":destination;shell();load();};});
-  document.querySelectorAll("[data-open-music]").forEach(function(b){b.onclick=function(){if(window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.open){window.RIZORA_STUDIO_PAGE.open(b.getAttribute("data-studio-feature")||"beats");return;}if(window.RIZORA_MUSIC&&window.RIZORA_MUSIC.open){window.RIZORA_MUSIC.open();}else{toast("Music Studio is loading.");}};});
+  document.querySelectorAll("[data-open-music]").forEach(function(b){b.onclick=function(){if(window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.open){window.RIZORA_STUDIO_PAGE.open(b.getAttribute("data-studio-feature")||"beats");return;}if(window.RIZORA_MUSIC&&window.RIZORA_MUSIC.open){window.RIZORA_MUSIC.open();return;}if(window.RIZORA_GOTO){window.RIZORA_GOTO("studio");return;}toast("Music Studio could not be opened. Refresh and try again.");};});
   document.querySelectorAll("[data-feature-slide]").forEach(function(button){button.onclick=function(){var rail=document.querySelector(".rz-feature-showcase-rail");if(!rail)return;var direction=button.getAttribute("data-feature-slide")==="next"?1:-1;rail.scrollBy({left:direction*Math.max(rail.clientWidth*.82,260),behavior:"smooth"});};});
   document.querySelectorAll(".rz-template-card").forEach(function(card){card.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();card.click();}});});
   if(state.view==="studio"&&window.RIZORA_STUDIO_PAGE&&typeof window.RIZORA_STUDIO_PAGE.wire==="function")window.RIZORA_STUDIO_PAGE.wire($("content"));
