@@ -75,16 +75,16 @@ assert.ok(indexHtml.includes('rizora-focus-logo.js'),'focus logo behavior must b
 assert.ok(!indexHtml.includes('rizora-3d-showcase.css'),'desktop 3D showcase stylesheet must be removed');
 
 
-/* System and Black are the only app appearance choices. */
+/* System is the default; White and Black are explicit appearance choices. */
 const communityFixes=fs.readFileSync(path.join(__dirname,'../rizora-v2-community-fixes.js'),'utf8');
 const settingsUi=fs.readFileSync(path.join(__dirname,'../rizora-v2-modern-ui.js'),'utf8');
 const glassSelectCss=fs.readFileSync(path.join(__dirname,'../rizora-v2-landing-mobile.css'),'utf8');
 const serviceWorker=fs.readFileSync(path.join(__dirname,'../service-worker.js'),'utf8');
-assert.ok(communityFixes.includes('data-rz-profile-theme="system"')&&communityFixes.includes('data-rz-profile-theme="black"'),"Profile appearance controls must offer System and Black.");
-assert.ok(settingsUi.includes('data-rz-settings-theme="system"')&&settingsUi.includes('data-rz-settings-theme="black"'),"Settings appearance controls must offer System and Black.");
-assert.ok(!settingsUi.includes('data-rz-settings-theme="light"')&&!communityFixes.includes('data-rz-profile-theme="light"'),"White must not remain a separately named app theme.");
+assert.ok(communityFixes.includes('data-rz-profile-theme="system"')&&communityFixes.includes('data-rz-profile-theme="white"')&&communityFixes.includes('data-rz-profile-theme="black"'),"Profile appearance controls must offer System, White and Black.");
+assert.ok(settingsUi.includes('data-rz-settings-theme="system"')&&settingsUi.includes('data-rz-settings-theme="white"')&&settingsUi.includes('data-rz-settings-theme="black"'),"Settings appearance controls must offer System, White and Black.");
+assert.ok(!settingsUi.includes('data-rz-settings-theme="light"')&&!communityFixes.includes('data-rz-profile-theme="light"'),"Legacy Light must not remain a theme option.");
 assert.ok(glassSelectCss.includes('html[data-rizora-theme="dark"] body select')&&glassSelectCss.includes('backdrop-filter: blur(18px)')&&glassSelectCss.includes('background-color: #211d29'),"Dark theme dropdowns and their option lists must use the frosted-glass palette.");
-assert.ok(indexHtml.includes('rizora-theme.js?v=20261218-system-theme')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261218-system-theme')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261218-system-theme')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-glass-select'),"Theme and selector asset cache versions must be refreshed.");
-assert.ok(serviceWorker.includes('v98-system-theme-glass-select'),"Offline shell cache must be refreshed for System theme and glass selectors.");
+assert.ok(indexHtml.includes('rizora-theme.js?v=20261218-white-theme-csrf-live')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261218-white-theme-settings')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261218-white-theme-no-live-ring')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-glass-select'),"Theme and selector asset cache versions must be refreshed.");
+assert.ok(serviceWorker.includes('v99-white-theme-csrf-live'),"Offline shell cache must be refreshed for System theme and glass selectors.");
 
 console.log('RIZORA theme behavior: PASS');
