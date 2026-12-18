@@ -25,14 +25,14 @@ const requiredScripts=[
   "rizora-v2-global-ui.js","rizora-v2-media.js","rizora-v2-voice.js",
   "rizora-v2-series-ui.js","rizora-v2-events-ui.js","rizora-v2-business-ui.js",
   "rizora-v2-ads-ui.js","rizora-v2-comments-ui.js","rizora-v2-labs-ui.js",
-  "rizora-v2-hub.js","rizora-v2-music-ui.js","rizora-v2-downloads.js","rizora-community-hq-ui.js"
+  "rizora-v2-hub.js","rizora-v2-music-ui.js","rizora-v2-downloads.js","rizora-community-hq-ui.js","rizora-v2-live-client.js"
 ];
 const requiredStyles=[
   "rizora-v2.css","rizora-v2-enterprise.css","rizora-v2-suite.css","rizora-v2-next.css",
   "rizora-v2-growth.css","rizora-v2-modern.css","rizora-v2-upgrades.css","rizora-v2-global.css","rizora-v2-creator-os.css",
   "rizora-v2-media.css","rizora-v2-series.css","rizora-v2-events.css","rizora-v2-business.css",
   "rizora-v2-comments.css","rizora-v2-labs.css","rizora-v2-downloads.css","rizora-v2-experience.css",
-  "rizora-v2-monochrome.css","rizora-community-hq.css"
+  "rizora-v2-monochrome.css","rizora-community-hq.css","rizora-v2-live-media.css"
 ];
 for(const p of requiredScripts) assert(scripts.includes(p),"index.html does not load "+p);
 for(const p of requiredStyles) assert(styles.includes(p),"index.html does not load "+p);
@@ -147,7 +147,7 @@ assert(source.includes('data-rz-settings-theme="system"') && source.includes('da
 assert(index.includes('name="color-scheme" content="dark light"'),"Browser theme metadata must support both black and white modes.");
 const systemThemeCss=read("rizora-v2-landing-mobile.css");
 assert(systemThemeCss.includes('html[data-rizora-theme="dark"] body select') && systemThemeCss.includes("backdrop-filter: blur(18px)") && systemThemeCss.includes("background-color: #211d29"),"Black theme selectors and option lists must use the glass dropdown palette.");
-assert(index.includes('meta name="theme-color" content="#ffffff"') && index.includes("rizora-theme.js?v=20261218-system-white-theme") && index.includes("rizora-v2-modern-ui.js?v=20261218-system-white-theme") && index.includes("rizora-v2-community-fixes.js?v=20261218-system-white-theme") && index.includes("rizora-v2.js?v=20261218-auth-live-referrals") && index.includes("rizora-v2-studio-page.css?v=20261218-studio-layout-repair"),"System theme, auth and Music Studio cache-busted assets must be deployed.");
+assert(index.includes('meta name="theme-color" content="#ffffff"') && index.includes("rizora-theme.js?v=20261218-system-white-theme") && index.includes("rizora-v2-modern-ui.js?v=20261218-system-white-theme") && index.includes("rizora-v2-community-fixes.js?v=20261218-system-white-theme") && index.includes("rizora-v2.js?v=20261218-auth-live-referrals") && index.includes("rizora-v2-studio-page.css?v=20261218-studio-layout-repair") && index.includes("rizora-v2-live-client.js?v=20261218-livekit-broadcast") && index.includes("rizora-v2-live-media.css?v=20261218-livekit-broadcast"),"System theme, auth, Music Studio and LiveKit assets must be deployed.");
 assert(sw.includes("v99-system-white-wallpaper-live-invites"),"Offline shell cache must include the System theme and glass selector release.");
 
 assert(renderConfig.includes("SUPABASE_PRIVATE_MEDIA_BUCKET") && renderConfig.includes("value: rizora-private-media"),"Render must target the private RIZORA Supabase media bucket.");
@@ -232,7 +232,7 @@ assert(envExample.includes("JAMENDO_CLIENT_ID=") && envExample.includes("JAMENDO
 assert(/- key: JAMENDO_CLIENT_ID\s+sync: false/.test(renderConfig) && /- key: JAMENDO_PLAY_APPROVED\s+value: "false"/.test(renderConfig) && /- key: MUSICBRAINZ_COMMERCIAL_USE_APPROVED\s+value: "false"/.test(renderConfig) && /- key: LRCLIB_LYRICS_DISPLAY_APPROVED\s+value: "false"/.test(renderConfig),"Render must keep Jamendo, MusicBrainz and full-lyrics permission gates disabled by default.");
 assert(index.includes("rizora-landing-splash.css") && index.includes("rizora-chatroom.css") && index.includes("rizora-snap-notifications.css"),"Landing splash and chat notification styles must be linked.");
 assert(index.includes("rizora-landing-splash.js") && index.includes("rizora-chatroom.js") && index.includes("rizora-snap-notifications.js"),"Landing splash and chat notification scripts must be linked.");
-assert(sw.includes("v99-system-white-wallpaper-live-invites") && sw.includes("rizora-community-hq-ui.js") && sw.includes("rizora-community-hq.css") && sw.includes("rizora-mark.webp") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js") && sw.includes("rizora-presentation-stability.css") && sw.includes("rizora-v2-landing-mobile.css") && sw.includes("favour-studio.html") && sw.includes("favour-studio.js"),"Service worker cache version, theme assets, restored mobile landing or Favour workspace assets are stale.");
+assert(sw.includes("v99-system-white-wallpaper-live-invites") && sw.includes("rizora-v2-live-client.js") && sw.includes("rizora-v2-live-media.css") && sw.includes("rizora-community-hq-ui.js") && sw.includes("rizora-community-hq.css") && sw.includes("rizora-mark.webp") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js") && sw.includes("rizora-presentation-stability.css") && sw.includes("rizora-v2-landing-mobile.css") && sw.includes("favour-studio.html") && sw.includes("favour-studio.js"),"Service worker cache version, theme assets, restored mobile landing or Favour workspace assets are stale.");
 for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3","rizora-ad-3-orekelewa.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
 assert(player.includes("function ensureSoundGraph") && player.includes("function isEnhanceableTrack") && player.includes("player.setSoundEnhance=setSoundEnhance"),"RIZORA Clarity audio processing is missing.");
 assert(player.includes('track.source==="external"') && player.includes("setSoundEnhance"),"Rights-aware external streams must retain the expected audio enhancement path.");
