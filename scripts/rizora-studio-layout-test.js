@@ -14,6 +14,7 @@ const live = read("rizora-v2-live.js");
 const index = read("index.html");
 const worker = read("service-worker.js");
 const server = read("server.js");
+const vercelConfig = JSON.parse(read("vercel.json"));
 
 // Studio feature rooms and tool actions must be wired to real handlers/routes.
 for (const feature of ["beats", "player", "production", "voice", "releases", "collaboration", "library"]) {
@@ -42,6 +43,7 @@ for (const route of ["/api/v2/live/invite", "/api/v2/live/invitations", "/api/v2
 }
 
 assert.ok(server.includes('Permissions-Policy", "geolocation=(), camera=(self), microphone=(self)'), "Live camera/microphone access must be allowed on RIZORA only.");
+assert.ok(vercelConfig.headers.some(entry=>entry.headers.some(header=>header.key==="Permissions-Policy"&&header.value==="geolocation=(), camera=(self), microphone=(self)")), "Vercel must allow same-origin camera/microphone while keeping geolocation disabled.");
 // Favor's media import/workspace modules remain part of the cache shell and are guarded by their own suite.
 assert.ok(worker.includes('"/favour-studio.html"') && worker.includes('"/favour-studio.js"'), "Favor workspace assets must remain available.");
 console.log("RIZORA Studio layout, navigation and Live Space tests: PASS");
