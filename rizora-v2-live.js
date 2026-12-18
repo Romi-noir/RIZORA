@@ -209,7 +209,6 @@ async function handleRizoraLive(ctx){
     if(!live)return sendError(res,404,"This Live Space is no longer active.");
     const invite=db.liveInvites.find(x=>x.liveId===liveId&&x.userId===user.id&&x.status==="accepted"&&Date.parse(x.expiresAt||"")>Date.now());
     const isHost=live.userId===user.id;
-    if(!isHost&&!invite)return sendError(res,403,"You need an accepted Live Space invitation to publish. You can still watch this live.");
     const config=liveKitConfig();
     if(!config)return sendError(res,503,"Live broadcasting is not configured. Add LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET to the RIZORA Render environment.");
     return sendJSON(res,200,{success:true,serverUrl:config.url,token:liveKitAccessToken(config,user,liveId,isHost||!!invite),canPublish:isHost||!!invite,isHost:isHost,liveId});
