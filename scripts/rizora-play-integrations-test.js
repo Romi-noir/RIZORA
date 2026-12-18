@@ -46,6 +46,24 @@ async function main() {
 
     if (url.hostname === "api.audius.co") {
       assert.strictEqual(options.headers["x-api-key"], "test-audius-key");
+      if (url.pathname === "/v1/tracks/trending") {
+        assert.strictEqual(url.searchParams.get("limit"), "40");
+        assert.strictEqual(url.searchParams.get("time"), "week");
+        assert.strictEqual(url.searchParams.get("genre"), "Electronic");
+        return { ok: true, json: async () => ({ data: [{
+          id: "audius-trending-001",
+          title: "Afterglow",
+          duration: 204,
+          genre: "Electronic",
+          artwork: { "480x480": "https://cdn.example/trending.jpg" },
+          permalink: "/sample-artist/afterglow",
+          is_streamable: true,
+          is_stream_gated: false,
+          license: "open_music_license",
+          copyright_line: "© Sample Artist",
+          user: { name: "Sample Artist", permalink: "/sample-artist" }
+        }] }) };
+      }
       assert.strictEqual(url.searchParams.get("limit"), "100", "Audius should search beyond its first page so filtered results are not needlessly sparse.");
       const query = url.searchParams.get("query").toLowerCase();
       const baseTrack = {
@@ -202,6 +220,23 @@ async function main() {
     assert.strictEqual(audiusAlias.status, 200);
     assert.strictEqual(audiusAlias.data.tracks[0].providerName, "Audius");
     assert.strictEqual(audiusAlias.data.tracks[0].providerTrackUrl, "https://audius.co/sample-artist/night-drive");
+
+    const invalidTrendingPeriod = await request("/api/music/trending?time=day", "127.0.0.88");
+    assert.strictEqual(invalidTrendingPeriod.status, 400, "Trending must reject unsupported time ranges.");
+    const trending = await request("/api/music/trending?time=week&genre=Electronic", "127.0.0.89");
+    assert.strictEqual(trending.status, 200);
+    assert.strictEqual(trending.data.success, true);
+    assert.strictEqual(trending.data.tracks.length, 1);
+    assert.strictEqual(trending.data.tracks[0].title, "Afterglow");
+    assert.strictEqual(trending.data.tracks[0].providerName, "Audius");
+    assert.strictEqual(trending.data.tracks[0].providerTrackUrl, "https://audius.co/sample-artist/afterglow");
+    assert.strictEqual(trending.data.tracks[0].downloadable, false);
+    assert.strictEqual(trending.data.tracks[0].licenseLabel, "Open Music License (OML)");
+    const upstreamTrendCalls = calls.filter(call => call.url.pathname === "/v1/tracks/trending").length;
+    const trendingCached = await request("/api/music/trending?time=week&genre=Electronic", "127.0.0.90");
+    assert.strictEqual(trendingCached.status, 200);
+    assert.strictEqual(calls.filter(call => call.url.pathname === "/v1/tracks/trending").length, upstreamTrendCalls, "Trending responses should use the short-lived server cache.");
+
     const preview = search.data.tracks.find(track => track.id === "stream_j_jamendo-preview");
     assert(preview);
     assert.strictEqual(preview.downloadable, false);
