@@ -1,5 +1,7 @@
 "use strict";
 
+const { getLiveKitConfig, isLiveKitConfigured, liveKitRoomName, createParticipantToken, deleteLiveKitRoom } = require("./rizora-livekit");
+
 function ensureLive(db){
   db.liveSessions = db.liveSessions || [];
   db.creatorCoins = db.creatorCoins || [];
@@ -338,6 +340,31 @@ async function handleRizoraLive(ctx){
     return sendJSON(res,200,{success:true,status:invite.status,liveId:live.id});
   }
 
+  if(path==="/api/v2/live/token" && method==="POST"){
+    if(!user)return sendError(res,401,"Authentication required.");
+    let data={};
+    try{data=await readLiveBody(req);}catch(error){return sendError(res,error.status||400,error.message||"Invalid Live Space request.");}
+    const liveId=safeString(data.liveId,100);
+    const live=db.liveSessions.find(item=>item.id===liveId&&item.active);
+    if(!live)return sendError(res,404,"This Live Space is no longer active.");
+    const isHost=live.userId===user.id;
+    const invite=db.liveInvites.find(item=>item.liveId===live.id&&item.invitedUserId===user.id&&item.status==="accepted");
+    const membership=db.liveViewers.find(item=>item.liveId===live.id&&item.userId===user.id&&item.active);
+    if(!isHost&&!invite&&!membership)return sendError(res,403,"Join this Live Space or accept its invitation before connecting.");
+    const blocked=db.liveBlocks.some(item=>item.liveId===live.id&&item.viewerId===user.id);
+    if(blocked)return sendError(res,403,"You cannot join this Live Space.");
+    const role=isHost?"host":(invite||(membership&&membership.role==="guest"))?"guest":"viewer";
+    let config;
+    try{config=getLiveKitConfig();}catch(error){return sendJSON(res,error.status||503,{success:false,error:error.message,code:error.code||"LIVEKIT_NOT_CONFIGURED"});}
+    try{
+      const room=liveKitRoomName(live.id);
+      const participant=createParticipantToken(config,{room,userId:user.id,displayName:user.displayName||user.username||"RIZORA creator",role});
+      return sendJSON(res,200,{success:true,liveId:live.id,title:live.title||"RIZORA Live Space",serverUrl:config.wsUrl,roomName:room,identity:participant.identity,role:participant.role,token:participant.token,expiresAt:participant.expiresAt});
+    }catch(error){
+      return sendError(res,500,"RIZORA could not prepare the secure Live connection.");
+    }
+  }
+
   if(path==="/api/v2/live/discover" && method==="GET"){
 
     const lives =
@@ -443,13 +470,15 @@ async function handleRizoraLive(ctx){
       return sendError(res,401,"Authentication required.");
     }
 
+    let config;
+    try{config=getLiveKitConfig();}catch(error){return sendJSON(res,error.status||503,{success:false,error:error.message,code:error.code||"LIVEKIT_NOT_CONFIGURED"});}
+
     let data = {};
     try {
       data = await readLiveBody(req);
     } catch (error) {
       return sendError(res, error.status || 400, error.message || "Invalid live request.");
     }
-
 
     const existingLive =
       db.liveSessions.find(
@@ -482,8 +511,10 @@ async function handleRizoraLive(ctx){
       giftRevenue:0,
       engagementScore:0,
       reports:0,
-      blockedCount:0
+      blockedCount:0,
+      liveKitRoom:liveKitRoomName("LIVE_ID_PLACEHOLDER")
     };
+    live.liveKitRoom=liveKitRoomName(live.id);
 
 
     db.liveSessions.push(live);
@@ -536,29 +567,12 @@ async function handleRizoraLive(ctx){
       );
     }
 
-    const existing =
-      db.liveViewers.find(
-        x=>
-          x.liveId===liveId &&
-          x.userId===user.id &&
-          x.active
-      );
-
-    if(existing){
-      return sendError(
-        res,
-        400,
-        "Already joined."
-      );
-    }
-
-    db.liveViewers.push({
-      id:uid("viewer"),
-      liveId,
-      userId:user.id,
-      joinedAt:new Date().toISOString(),
-      active:true
-    });
+    const blocked=db.liveBlocks.some(item=>item.liveId===liveId&&item.viewerId===user.id);
+    if(blocked)return sendError(res,403,"You cannot join this Live Space.");
+    const existing=db.liveViewers.find(item=>item.liveId===liveId&&item.userId===user.id);
+    if(existing&&existing.active)return sendJSON(res,200,{success:true,viewers:live.viewers||0,alreadyJoined:true});
+    if(existing){existing.active=true;existing.joinedAt=new Date().toISOString();}
+    else db.liveViewers.push({id:uid("viewer"),liveId,userId:user.id,joinedAt:new Date().toISOString(),active:true,role:"viewer"});
 
     live.totalViewerJoins =
       Number(live.totalViewerJoins || 0) + 1;
@@ -784,10 +798,11 @@ async function handleRizoraLive(ctx){
     }
 
 
-    const live=db.liveSessions.find(
-      x=>x.userId===user.id && x.active
-    );
+    const live=db.liveSessions.find(x=>x.userId===user.id&&x.active);
 
+    if(live&&isLiveKitConfigured()){
+      try{await deleteLiveKitRoom(live.id);}catch(error){return sendError(res,502,error.message||"RIZORA could not close the live broadcast. Try again.");}
+    }
 
     if(live){
       const minutes=Math.max(0,Math.floor((Date.now()-new Date(live.startedAt).getTime())/60000));
