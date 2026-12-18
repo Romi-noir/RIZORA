@@ -235,7 +235,7 @@
     setStatus("Searching RIZORA music…");
     player.searchTimer=setTimeout(function(){searchStreamingCatalog(query,sequence);},300);
   }
-  async function loadAudiusTrending(time){
+  async function loadTrendingCatalog(time){
     var root=activeRoot(),search=root&&root.querySelector("#rzpSearch");
     player.query="";player.trendingMode=true;player.view="all";player.externalCatalog=[];player.searchSeq++;
     if(player.searchTimer)clearTimeout(player.searchTimer);
@@ -413,8 +413,8 @@
       if(button.id==="rzpShuffle"){toggleShuffle();return;}
       if(button.id==="rzpRepeat"){cycleRepeat();return;}
       if(button.id==="rzpNowLike"){if(player.current){var currentId=String(player.current.id);player.liked.has(currentId)?player.liked.delete(currentId):player.liked.add(currentId);saveLikes();renderNow();}return;}
-      if(button.id==="rzpRetry"){if(player.trendingMode)loadAudiusTrending("week");else loadCatalog();return;}
-      if(button.id==="rzpTrending"){loadAudiusTrending("week");return;}
+      if(button.id==="rzpRetry"){if(player.trendingMode)loadTrendingCatalog("week");else loadCatalog();return;}
+      if(button.id==="rzpTrending"){loadTrendingCatalog("week");return;}
       var view=button.getAttribute("data-rzp-view");if(view){player.view=view;player.trendingMode=false;player.externalCatalog=[];player.query="";var searchBox=mount.querySelector("#rzpSearch");if(searchBox)searchBox.value="";mount.querySelectorAll("[data-rzp-view]").forEach(function(item){item.classList.toggle("active",item===button);});renderTracks();return;}
     });
     var search=mount.querySelector("#rzpSearch");
