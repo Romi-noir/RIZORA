@@ -195,7 +195,19 @@
     var user=current();if(!user||!window.RIZORA_API_CALL){updateNotificationBadges(0);return;}var userId=String(user.id||user.username||"");if(userId!==lastNotificationUser){lastNotificationUser=userId;seenNotifications=null;lastPoll=0;}if(Date.now()-lastPoll<10000)return;lastPoll=Date.now();
     try{var data=await call("/api/v2/notifications"),items=Array.isArray(data.notifications)?data.notifications:[],unread=items.filter(function(n){return !n.read;}).length;updateNotificationBadges(unread);if(!seenNotifications){seenNotifications=new Set(items.map(function(n){return n.id;}).filter(Boolean));return;}items.slice().reverse().forEach(function(n){if(!n.id||seenNotifications.has(n.id))return;seenNotifications.add(n.id);if(window.RIZORA_POPUP)window.RIZORA_POPUP(n.title||"RIZORA notification",n.message||"You have a new update.","success");});}catch(_){}
   }
-  function run(){patchOpenChat();mountMediaLab();decorateDiscover();profileThemeControls();liveBanner();pollNotifications();}
+  function installImageFallbacks(){
+    if(document.__rzImageFallbacksInstalled)return;
+    document.__rzImageFallbacksInstalled=true;
+    document.addEventListener("error",function(event){
+      var image=event.target;if(!image||image.tagName!=="IMG")return;
+      if(!image.matches(".rz-avatar,.rz-profile-avatar,.rz-profile-cover-image,.rz-public-profile-avatar img,.rz-public-profile-cover img,.rz-public-profile-head img"))return;
+      if(image.getAttribute("data-rz-fallback")==="1"){image.style.visibility="hidden";return;}
+      image.setAttribute("data-rz-fallback","1");
+      var cover=image.matches(".rz-profile-cover-image,.rz-public-profile-cover img");
+      image.src=cover?"/assets/rizora-creator-banner.svg":"/assets/rizora-default-avatar.jpg";
+    },true);
+  }
+  function run(){installImageFallbacks();patchOpenChat();mountMediaLab();decorateDiscover();profileThemeControls();liveBanner();pollNotifications();}
   setInterval(pollNotifications,22000);setInterval(run,1800);
   if(document.body)new MutationObserver(run).observe(document.body,{childList:true,subtree:true});
   window.RIZORA_COMMUNITY_FIXES={openPublicProfile:openPublicProfilePage,generateImage:generateImage,generateVideo:generateVideo};
