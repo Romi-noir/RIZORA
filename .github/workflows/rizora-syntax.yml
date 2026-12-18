@@ -48,6 +48,8 @@ jobs:
           node --check rizora-theme.js
           node --check rizora-live-client.js
           node --check rizora-v2-live.js
+          node --check rizora-v2-studio-page.js
+          node --check rizora-v2-studio-daw.js
           node --check rizora-paystack.js
           node --check favour-studio.js
           node --check scripts/rizora-favour-studio-test.js
