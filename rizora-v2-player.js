@@ -415,7 +415,7 @@
       if(button.id==="rzpNowLike"){if(player.current){var currentId=String(player.current.id);player.liked.has(currentId)?player.liked.delete(currentId):player.liked.add(currentId);saveLikes();renderNow();}return;}
       if(button.id==="rzpRetry"){loadCatalog();return;}
       if(button.id==="rzpTrending"){loadAudiusTrending("week");return;}
-      var view=button.getAttribute("data-rzp-view");if(view){player.view=view;mount.querySelectorAll("[data-rzp-view]").forEach(function(item){item.classList.toggle("active",item===button);});renderTracks();return;}
+      var view=button.getAttribute("data-rzp-view");if(view){player.view=view;player.trendingMode=false;player.externalCatalog=[];player.query="";var searchBox=mount.querySelector("#rzpSearch");if(searchBox)searchBox.value="";mount.querySelectorAll("[data-rzp-view]").forEach(function(item){item.classList.toggle("active",item===button);});renderTracks();return;}
     });
     var search=mount.querySelector("#rzpSearch");
     if(search){search.oninput=beginSearch;search.addEventListener("keydown",function(event){if(event.key==="Enter"){event.preventDefault();beginSearch();if(player.searchTimer){clearTimeout(player.searchTimer);player.searchTimer=null;}if(player.query.length>=2)searchStreamingCatalog(search.value.trim(),player.searchSeq);}});}
