@@ -8,6 +8,7 @@ function ensureLive(db){
   db.liveViewers = db.liveViewers || [];
   db.liveReports = db.liveReports || [];
   db.liveBlocks = db.liveBlocks || [];
+  db.liveInvites = db.liveInvites || [];
 }
 
 function cleanupLiveSessions(db){
@@ -281,6 +282,62 @@ async function handleRizoraLive(ctx){
 
   }
 
+  if(path==="/api/v2/live/invitations" && method==="GET"){
+    if(!user)return sendError(res,401,"Authentication required.");
+    const invitations=db.liveInvites.filter(invite=>invite.invitedUserId===user.id&&invite.status==="pending").map(invite=>{
+      const host=(db.users||[]).find(candidate=>candidate.id===invite.hostUserId);
+      const live=db.liveSessions.find(item=>item.id===invite.liveId&&item.active);
+      return live?{id:invite.id,liveId:live.id,title:live.title||"RIZORA Live Space",hostUsername:host&&host.username||invite.hostUsername||"creator",hostDisplayName:host&&host.displayName||invite.hostUsername||"creator",createdAt:invite.createdAt}:null;
+    }).filter(Boolean).slice(0,30);
+    return sendJSON(res,200,{success:true,invitations});
+  }
+
+  if(path==="/api/v2/live/invite" && method==="POST"){
+    if(!user)return sendError(res,401,"Authentication required.");
+    let data={};try{data=await readLiveBody(req);}catch(error){return sendError(res,error.status||400,error.message||"Invalid invitation.");}
+    const liveId=safeString(data.liveId,100),handle=safeString(data.username,40).replace(/^@/,"").toLowerCase();
+    const live=db.liveSessions.find(item=>item.id===liveId&&item.userId===user.id&&item.active);
+    if(!live)return sendError(res,403,"Only the host can invite creators to this Live Space.");
+    if(!/^[a-z0-9_.-]{3,30}$/i.test(handle))return sendError(res,400,"Enter a valid creator username.");
+    const target=(db.users||[]).find(candidate=>candidate.status==="active"&&(String(candidate.username||"").toLowerCase()===handle||String(candidate.publicUsername||"").toLowerCase()===handle));
+    if(!target)return sendError(res,404,"That RIZORA creator could not be found.");
+    if(target.id===user.id)return sendError(res,400,"You cannot invite yourself.");
+    const existing=db.liveInvites.find(invite=>invite.liveId===live.id&&invite.invitedUserId===target.id&&invite.status==="pending");
+    if(existing)return sendError(res,409,"That creator already has a pending invitation.");
+    const invite={id:uid("live_invite"),liveId:live.id,hostUserId:user.id,hostUsername:user.username,invitedUserId:target.id,status:"pending",createdAt:new Date().toISOString()};
+    db.liveInvites.push(invite);
+    db.notifications=db.notifications||[];
+    db.notifications.unshift({id:uid("notif"),userId:target.id,title:"Live Space invitation",message:(user.displayName||user.username||"A creator")+" invited you to join "+(live.title||"their Live Space")+". Open Live to respond.",type:"live_invitation",read:false,createdAt:new Date().toISOString(),data:{liveInviteId:invite.id,liveId:live.id}});
+    saveDB(db);
+    return sendJSON(res,201,{success:true,invitation:{id:invite.id,liveId:live.id,username:target.username,status:invite.status}});
+  }
+
+  if(path==="/api/v2/live/invitation/respond" && method==="POST"){
+    if(!user)return sendError(res,401,"Authentication required.");
+    let data={};try{data=await readLiveBody(req);}catch(error){return sendError(res,error.status||400,error.message||"Invalid invitation response.");}
+    const inviteId=safeString(data.inviteId,100),action=safeString(data.action,20).toLowerCase();
+    if(action!=="accept"&&action!=="decline")return sendError(res,400,"Choose accept or decline.");
+    const invite=db.liveInvites.find(item=>item.id===inviteId&&item.invitedUserId===user.id&&item.status==="pending");
+    if(!invite)return sendError(res,404,"This invitation is no longer available.");
+    const live=db.liveSessions.find(item=>item.id===invite.liveId&&item.active);
+    if(!live){invite.status="expired";invite.respondedAt=new Date().toISOString();saveDB(db);return sendError(res,410,"This Live Space has ended.");}
+    invite.status=action==="accept"?"accepted":"declined";
+    invite.respondedAt=new Date().toISOString();
+    if(action==="accept"){
+      const existing=db.liveViewers.find(item=>item.liveId===live.id&&item.userId===user.id&&item.active);
+      if(!existing)db.liveViewers.push({id:uid("viewer"),liveId:live.id,userId:user.id,joinedAt:new Date().toISOString(),active:true,role:"guest",invited:true});
+      live.guests=Array.isArray(live.guests)?live.guests:[];
+      if(!live.guests.some(guest=>guest.userId===user.id))live.guests.push({userId:user.id,username:user.username,joinedAt:new Date().toISOString()});
+      live.totalViewerJoins=Number(live.totalViewerJoins||0)+(existing?0:1);
+      live.viewers=db.liveViewers.filter(item=>item.liveId===live.id&&item.active).length;
+      live.peakViewers=Math.max(Number(live.peakViewers||0),live.viewers);
+    }
+    db.notifications=db.notifications||[];
+    db.notifications.unshift({id:uid("notif"),userId:invite.hostUserId,title:action==="accept"?"Live Space invitation accepted":"Live Space invitation declined",message:(user.displayName||user.username||"A creator")+(action==="accept"?" joined your Live Space.":" declined your invitation."),type:"live_invitation",read:false,createdAt:new Date().toISOString(),data:{liveId:live.id,inviteId:invite.id}});
+    saveDB(db);
+    return sendJSON(res,200,{success:true,status:invite.status,liveId:live.id});
+  }
+
   if(path==="/api/v2/live/discover" && method==="GET"){
 
     const lives =
@@ -333,7 +390,8 @@ async function handleRizoraLive(ctx){
             thumbnail:x.thumbnail || "",
             viewers:Number(x.viewers || 0),
             giftRevenue:Number(x.giftRevenue || 0),
-            engagementScore
+            engagementScore,
+            isHost:Boolean(user&&x.userId===user.id)
           };
 
         }
@@ -392,38 +450,6 @@ async function handleRizoraLive(ctx){
       return sendError(res, error.status || 400, error.message || "Invalid live request.");
     }
 
-
-    if(
-      typeof hasPremium === "function" &&
-      !hasPremium(user)
-    ){
-      return sendError(
-        res,
-        403,
-        "Premium subscription required to host live streams."
-      );
-    }
-
-    const followers =
-      Number(
-        user.followersCount ||
-        user.followers ||
-        0
-      );
-
-    const privilegedHost =
-      user.role === "super_admin" ||
-      ["romi","israel"].includes(
-        String(user.username || "").toLowerCase()
-      );
-
-    if(!privilegedHost && followers < 800){
-      return sendError(
-        res,
-        403,
-        "You need at least 800 followers to host live streams."
-      );
-    }
 
     const existingLive =
       db.liveSessions.find(
@@ -764,39 +790,16 @@ async function handleRizoraLive(ctx){
 
 
     if(live){
-
-      if(live.rewardClaimed){
-        return sendError(
-          res,
-          400,
-          "Live reward already claimed."
-        );
-      }
-
-      const minutes=Math.floor(
-        (Date.now()-new Date(live.startedAt))/60000
-      );
-
-      if(minutes < 5){
-        return sendError(
-          res,
-          400,
-          "Live session must last at least 5 minutes."
-        );
-      }
-
+      const minutes=Math.max(0,Math.floor((Date.now()-new Date(live.startedAt).getTime())/60000));
       live.active=false;
       live.endedAt=new Date().toISOString();
-
-      addCoins(
-        db,
-        user.id,
-        minutes,
-        "live_time_reward"
-      );
-
-      live.rewardClaimed=true;
-
+      if(minutes>=5&&!live.rewardClaimed){
+        addCoins(db,user.id,minutes,"live_time_reward");
+        live.rewardClaimed=true;
+      }
+      db.liveViewers.forEach(viewer=>{if(viewer.liveId===live.id&&viewer.active){viewer.active=false;viewer.leftAt=live.endedAt;}});
+      db.liveInvites.forEach(invite=>{if(invite.liveId===live.id&&invite.status==="pending"){invite.status="expired";invite.respondedAt=live.endedAt;}});
+      live.viewers=0;
     }
 
 
