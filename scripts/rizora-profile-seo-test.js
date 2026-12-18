@@ -33,14 +33,19 @@ const page = renderCreatorProfilePage({
     followers: 1234,
     verified: true
   },
-  profile: { bio: '<script>alert("x")</script> Creator bio' }
+  profile: { bio: '<script>alert("x")</script> Creator bio' },
+  stats: { posts: 12, followers: 1234, following: 56, likes: 789 }
 });
 assert(page.includes('<link rel="canonical" href="https://rizora.com.ng/creator/romi.noir">'));
 assert(page.includes('name="robots" content="index,follow"'));
 assert(page.includes('"@type":"Person"'));
 assert(page.includes("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;"));
 assert(!page.includes('<script>alert("x")</script>'));
+assert(page.includes("12</strong> posts"));
 assert(page.includes("1,234</strong> followers"));
+assert(page.includes("56</strong> following"));
+assert(page.includes("789</strong> likes"));
+assert(page.includes("onerror=\\"this.hidden=true;this.nextElementSibling.hidden=false;\\""));
 assert(page.includes("© 2026 RIZORA. All rights reserved. Owned by RoMi Noir."));
 
 console.log("RIZORA public profile SEO checks: PASS");
