@@ -10,8 +10,8 @@ const root={getAttribute:k=>attributes[k],setAttribute:(k,v)=>attributes[k]=v,cl
 const body={getAttribute:k=>attributes['body:'+k],setAttribute:(k,v)=>attributes['body:'+k]=v};
 const context={document:{documentElement:root,body,querySelector:s=>s==='.rz-public-shell'&&landing?{}:null,addEventListener:()=>{}},localStorage:{getItem:k=>k==='rizora_app_theme'?saved:null,setItem:(k,v)=>{if(k==='rizora_app_theme')saved=v;},removeItem:()=>{}},window:{},MutationObserver:class{observe(){}},setTimeout:()=>0,clearTimeout:()=>{}};
 vm.runInNewContext(source,context);
-assert.equal(attributes['data-rizora-theme'],'dark','landing must stay dark even with light preference');
-assert.equal(saved,'light','landing must not overwrite the saved app preference');
+assert.equal(attributes['data-rizora-theme'],'dark','landing must stay dark even with System preference');
+assert.equal(saved,'system','landing must not overwrite the saved app preference');
 landing=false;context.window.RIZORA_SYNC_THEME();
 assert.equal(attributes['data-rizora-theme'],'light','System must restore the default light appearance');
 assert.equal(classes.has('dark'),false);
