@@ -5,7 +5,7 @@
   var root = document.documentElement;
 
   function normalizePreference(value) {
-    return value === "black" || value === "dark" ? "black" : "system";
+    return value === "white" ? "white" : (value === "black" || value === "dark" ? "black" : "system");
   }
 
   function readPreference() {
@@ -26,9 +26,12 @@
     var preference = readPreference();
     var landing = !!document.querySelector(".rz-public-shell");
     var effective = landing || preference === "black" ? "dark" : "light";
+    var appearance = landing ? "landing" : preference;
 
     root.classList.toggle("rz-landing", landing);
     root.classList.toggle("dark", effective === "dark");
+    root.setAttribute("data-rizora-appearance", appearance);
+    if (document.body) document.body.setAttribute("data-rizora-appearance", appearance);
     if (root.getAttribute("data-rizora-theme") !== effective) {
       root.setAttribute("data-rizora-theme", effective);
     }
