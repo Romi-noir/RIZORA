@@ -157,6 +157,7 @@
       const play = element.play();
       if (play && typeof play.catch === "function") play.catch(function () {});
     } else {
+      if (local) { element.remove(); return; }
       element.autoplay = true;
       element.playsInline = true;
       element.className = "rz-live-media-hidden-audio";
@@ -285,8 +286,8 @@
       session.role = credentials.role || requestedRole;
       text(session.overlay.querySelector("h2"), credentials.title || "RIZORA Live Space");
       text(session.overlay.querySelector(".rz-live-media-role"), session.role === "host" ? "HOST" : session.role === "guest" ? "GUEST" : "VIEWER");
-      if (session.role === "viewer") session.overlay.querySelector("[data-rz-live-publisher-controls]").hidden = true;
-      if (session.role === "host") session.overlay.querySelector("[data-rz-live-action='end']").hidden = false;
+      session.overlay.querySelector("[data-rz-live-publisher-controls]").hidden = session.role === "viewer";
+      session.overlay.querySelector("[data-rz-live-action='end']").hidden = session.role !== "host";
 
       setStatus(session, "Loading the real-time media engine…");
       const sdk = await loadSdk();
