@@ -90,8 +90,8 @@ assert.ok(indexHtml.includes('rizora-v2-studio-page.css?v=20261218-system-theme-
 assert.ok(indexHtml.includes('preference!=="system"&&preference!=="white"&&preference!=="black"'),"Inline boot must preserve System, White and Black preferences.");
 assert.ok(indexHtml.includes('root.setAttribute("data-rizora-appearance",preference)')&&indexHtml.includes('document.body.setAttribute("data-rizora-appearance",preference)'),"Inline boot must keep the root and body appearance attributes aligned.");
 assert.ok(indexHtml.includes('root.removeAttribute("data-rizora-wallpaper")')&&indexHtml.includes('wall==="soft"||wall==="texture"'),"Plain must clear texture and Soft texture must be applied during boot.");
-assert.ok(communityFixes.includes('data-rz-profile-wallpaper="plain"')&&communityFixes.includes('data-rz-profile-wallpaper="texture"')&&communityFixes.includes('applyWallpaper(document,selected,true)'),"Plain and Soft texture profile wallpapers must remain functional.");
-assert.ok(settingsUi.includes('data-rz-wallpaper="plain"')&&settingsUi.includes('data-rz-wallpaper="texture"'),"Settings must provide functional Plain and Soft texture wallpaper choices.");
+assert.ok(communityFixes.includes('data-rz-profile-wallpaper="plain"')&&communityFixes.includes('data-rz-profile-wallpaper="soft"')&&communityFixes.includes('applyWallpaper(document,selected,true)'),"Plain and Soft texture profile wallpapers must remain functional.");
+assert.ok(settingsUi.includes('data-rz-wallpaper="plain"')&&settingsUi.includes('data-rz-wallpaper="soft"'),"Settings must provide functional Plain and Soft texture wallpaper choices.");
 const studioPageCss=fs.readFileSync(path.join(__dirname,'../rizora-v2-studio-page.css'),'utf8');
 const studioDawCss=fs.readFileSync(path.join(__dirname,'../rizora-v2-studio-daw.css'),'utf8');
 assert.ok(studioPageCss.includes('html[data-rizora-theme="light"] .rzs-page')&&studioPageCss.includes('--rzs-text:#1a1520'),"Music Studio feature pages must use the light System palette.");
