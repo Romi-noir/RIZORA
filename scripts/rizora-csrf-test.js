@@ -1,6 +1,8 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const {
   cookieValue,
   isValidCsrfToken,
@@ -54,5 +56,11 @@ assert.equal(validateCsrfRequest(request("POST", "/api/v2/messages", "rizora_ses
 assert.equal(validateCsrfRequest(request("POST", "/api/v2/messages", "rizora_session=session; rizora_csrf=" + token, otherToken)), false);
 assert.equal(validateCsrfRequest(request("POST", "/api/v2/messages", "rizora_session=session", token)), false);
 assert.equal(validateCsrfRequest(request("POST", "/api/v2/messages", "rizora_session=session; rizora_csrf=" + token, "not-a-token")), false);
+
+const appClient = fs.readFileSync(path.join(__dirname, "../rizora-v2.js"), "utf8");
+assert.ok(appClient.includes("var parts=String(document.cookie||\"\").split(\";\"),lastToken=\"\""), "browser CSRF reader must select the final duplicate cookie like the backend");
+assert.ok(appClient.includes('readRizoraCsrfCookie()||window.RIZORA_CSRF_TOKEN||rizoraCsrfToken'), "fresh cookie must take priority over stale in-memory tokens");
+assert.ok(appClient.includes('csrfBody.code==="CSRF_TOKEN_INVALID"'), "CSRF retry must recognize the structured invalid-token response even when a proxy strips the response header");
+assert.ok(appClient.includes('ensureRizoraCsrfToken(true)'), "CSRF rejection must trigger a forced token refresh");
 
 console.log("RIZORA CSRF protection tests: PASS");
