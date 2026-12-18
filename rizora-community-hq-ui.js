@@ -24,11 +24,11 @@
   function button(action,label,kind,attrs){return '<button type="button" class="rch-button '+(kind||"")+'" data-action="'+esc(action)+'" '+(attrs||"")+'>'+esc(label)+'</button>';}
   function heading(kicker,title,copy){return '<div class="rch-heading"><div><div class="rch-kicker">'+esc(kicker)+'</div><h2>'+esc(title)+'</h2><p>'+esc(copy||"")+'</p></div></div>';}
   function empty(title,copy){return '<div class="rch-empty"><strong>'+esc(title)+'</strong><p>'+esc(copy||"")+'</p></div>';}
-  function formField(label,name,placeholder,type,required,extra){
-    return '<label class="rch-field"><span>'+esc(label)+'</span><input name="'+esc(name)+'" type="'+(type||"text")+'" placeholder="'+esc(placeholder||"")+'" '+(required?"required":"")+' '+(extra||"")+'></label>';
+  function formField(label,name,placeholder,type,required,extra,value){
+    return '<label class="rch-field"><span>'+esc(label)+'</span><input name="'+esc(name)+'" type="'+(type||"text")+'" placeholder="'+esc(placeholder||"")+'" '+(value!=null?'value="'+esc(value)+'"':"")+' '+(required?"required":"")+' '+(extra||"")+'></label>';
   }
-  function textArea(label,name,placeholder,rows,required){
-    return '<label class="rch-field rch-field-wide"><span>'+esc(label)+'</span><textarea name="'+esc(name)+'" rows="'+(rows||3)+'" placeholder="'+esc(placeholder||"")+'" '+(required?"required":"")+'></textarea></label>';
+  function textArea(label,name,placeholder,rows,required,value){
+    return '<label class="rch-field rch-field-wide"><span>'+esc(label)+'</span><textarea name="'+esc(name)+'" rows="'+(rows||3)+'" placeholder="'+esc(placeholder||"")+'" '+(required?"required":"")+'>'+esc(value==null?"":value)+'</textarea></label>';
   }
   function memberGroups(){
     var d=state.data||{},settings=d.settings||{},gc=settings.gcInviteUrl,wa=settings.whatsappInviteUrl;
@@ -166,10 +166,10 @@
       spotlightSetup+spotlightReview+
       '<section class="rch-panel"><div class="rch-panel-title"><h3>Group connections</h3>'+chip("Operator only","purple")+'</div><form data-form="settings" class="rch-form-grid">'+
         '<label class="rch-field"><span>Developer GC platform</span><select name="gcPlatform"><option value="">Choose later</option>'+["whatsapp","telegram","discord","facebook","other"].map(x=>'<option value="'+x+'" '+(settings.gcPlatform===x?"selected":"")+'>'+x[0].toUpperCase()+x.slice(1)+'</option>').join("")+'</select></label>'+
-        formField("Developer GC name","gcName","Royal Saents Developers","text",true)+
-        formField("Developer GC invite link","gcInviteUrl","https://chat.whatsapp.com/…","url",false)+formField("Separate WhatsApp community invite link","whatsappInviteUrl","https://chat.whatsapp.com/…","url",false)+
-        textArea("Welcome message","welcomeMessage", "What should a new member expect and do first?",3,false)+
-        textArea("Community rules (one per line)","rules",(settings.rules||[]).join("\n"),4,false)+
+        formField("Developer GC name","gcName","Royal Saents Developers","text",true,'maxlength="80"',settings.gcName||"Royal Saents Developers")+
+        formField("Developer GC invite link","gcInviteUrl","https://chat.whatsapp.com/…","url",false,"",settings.gcInviteUrl||"")+formField("Separate WhatsApp community invite link","whatsappInviteUrl","https://chat.whatsapp.com/…","url",false,"",settings.whatsappInviteUrl||"")+
+        textArea("Welcome message","welcomeMessage", "What should a new member expect and do first?",3,false,settings.welcomeMessage||"")+
+        textArea("Community rules (one per line)","rules",(settings.rules||[]).join("\n"),4,false,(settings.rules||[]).join("\n"))+
         '<button class="rch-button rch-button-primary" type="submit">Save group settings</button></form>'+
         '<p class="rch-muted">The Developer GC and the separate WhatsApp community are different destinations. Use invite links controlled by the group administrators. RIZORA records app tasks and member activity; it does not automatically post to or moderate external WhatsApp groups.</p></section>'+
       '<section class="rch-panel"><div class="rch-panel-title"><h3>Publish a community task</h3>'+chip("Review required","pending")+'</div><form data-form="taskCreate" class="rch-form-grid">'+
