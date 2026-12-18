@@ -43,7 +43,11 @@ function requiresCsrf(req, pathname) {
   if (SAFE_METHODS.has(method)) return false;
   if (!path.startsWith("/api/")) return false;
   if (CSRF_EXEMPT_PATHS.has(path)) return false;
-  const sessionCookie = cookieValue(req && req.headers && req.headers.cookie, "rizora_session");
+  const headers = req && req.headers || {};
+  // Bearer credentials are attached explicitly by the caller and are not ambient browser cookies.
+  // CSRF protection is required only when the request relies on the session cookie.
+  if (/^Bearer\s+\S+/i.test(String(headers.authorization || ""))) return false;
+  const sessionCookie = cookieValue(headers.cookie, "rizora_session");
   return Boolean(sessionCookie);
 }
 
