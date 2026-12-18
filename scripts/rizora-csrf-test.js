@@ -45,6 +45,9 @@ assert.equal(requiresCsrf(request("HEAD", "/api/v2/feed", "rizora_session=sessio
 assert.equal(requiresCsrf(request("OPTIONS", "/api/v2/feed", "rizora_session=session")), false);
 assert.equal(requiresCsrf(request("POST", "/api/v2/messages", ""), "/api/v2/messages"), false);
 assert.equal(requiresCsrf(request("POST", "/api/v2/messages", "rizora_session=session"), "/api/v2/messages"), true);
+const bearerRequest=request("POST","/api/v2/messages","rizora_session=session",token);
+bearerRequest.headers.authorization="Bearer explicit-token";
+assert.equal(requiresCsrf(bearerRequest,"/api/v2/messages"),false,"explicit bearer auth must not be blocked by cookie CSRF validation");
 assert.equal(requiresCsrf(request("PATCH", "/api/v2/profile", "rizora_session=session"), "/api/v2/profile"), true);
 assert.equal(requiresCsrf(request("DELETE", "/api/v2/posts/1", "rizora_session=session"), "/api/v2/posts/1"), true);
 assert.equal(requiresCsrf(request("POST", "/api/paystack/webhook", "rizora_session=session"), "/api/paystack/webhook"), false);
