@@ -1,7 +1,7 @@
 (function(){
   "use strict";
   var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,"");
-  var player={root:null,catalog:[],externalCatalog:[],lyrics:null,lyricLines:[],lyricsTrackId:"",current:null,queue:[],history:[],liked:new Set(),view:"all",query:"",shuffle:false,repeatMode:"off",audio:new Audio(),localUrls:[],searchTimer:null,searchSeq:0,startsSinceAd:0,adDue:false,isAd:false,activeAd:null,adIndex:0,pendingTrack:null};
+  var player={root:null,catalog:[],externalCatalog:[],lyrics:null,lyricLines:[],lyricsTrackId:"",current:null,queue:[],history:[],liked:new Set(),view:"all",query:"",trendingMode:false,shuffle:false,repeatMode:"off",audio:new Audio(),localUrls:[],searchTimer:null,searchSeq:0,startsSinceAd:0,adDue:false,isAd:false,activeAd:null,adIndex:0,pendingTrack:null};
   var AUDIO_ADS=[
     {id:"rizora_ad_1",title:"RIZORA Audio Ad",artist:"RIZORA",artwork:"/rizora-cover.png",audioUrl:"/assets/ads/rizora-ad-1.mp3",source:"ad"},
     {id:"rizora_ad_2",title:"RIZORA Audio Ad",artist:"RIZORA",artwork:"/rizora-cover.png",audioUrl:"/assets/ads/rizora-ad-2.mp3",source:"ad"},
@@ -227,7 +227,7 @@
   }
   function beginSearch(){
     var root=activeRoot(),search=root&&root.querySelector("#rzpSearch"),query=String(search&&search.value||"").trim();
-    player.query=query.toLowerCase();player.externalCatalog=[];player.searchSeq++;
+    player.query=query.toLowerCase();player.trendingMode=false;player.externalCatalog=[];player.searchSeq++;
     var sequence=player.searchSeq;
     if(player.searchTimer)clearTimeout(player.searchTimer);
     renderTracks();
@@ -235,9 +235,30 @@
     setStatus("Searching RIZORA music…");
     player.searchTimer=setTimeout(function(){searchStreamingCatalog(query,sequence);},300);
   }
+  async function loadAudiusTrending(time){
+    var root=activeRoot(),search=root&&root.querySelector("#rzpSearch");
+    player.query="";player.trendingMode=true;player.externalCatalog=[];player.searchSeq++;
+    if(player.searchTimer)clearTimeout(player.searchTimer);
+    if(search)search.value="";
+    renderTracks();setStatus("Loading trending music…");
+    var sequence=player.searchSeq;
+    try{
+      var data=await window.RIZORA_API_CALL("/api/music/trending?time="+encodeURIComponent(time||"week"));
+      if(sequence!==player.searchSeq)return;
+      player.externalCatalog=(Array.isArray(data.tracks)?data.tracks:[]).map(safeTrack).filter(function(item){return item.id&&item.audioUrl;});
+      renderTracks();
+      setStatus(player.externalCatalog.length?"Trending tracks are ready to play or queue.":"No eligible trending tracks are available right now.");
+    }catch(error){
+      if(sequence!==player.searchSeq)return;
+      player.externalCatalog=[];renderTracks();
+      setStatus(error.message||"Trending music is temporarily unavailable.",true);
+    }
+  }
   function visibleTracks(){
     var rows=player.catalog.slice();
-    if(player.query){
+    if(player.trendingMode){
+      rows=player.externalCatalog.slice();
+    }else if(player.query){
       // The catalogue has already matched title, tags, description and metadata.
       // Only filter local RIZORA releases here; a second title/artist-only filter
       // was hiding valid provider matches whose query appeared in tags or metadata.
@@ -393,6 +414,7 @@
       if(button.id==="rzpRepeat"){cycleRepeat();return;}
       if(button.id==="rzpNowLike"){if(player.current){var currentId=String(player.current.id);player.liked.has(currentId)?player.liked.delete(currentId):player.liked.add(currentId);saveLikes();renderNow();}return;}
       if(button.id==="rzpRetry"){loadCatalog();return;}
+      if(button.id==="rzpTrending"){loadAudiusTrending("week");return;}
       var view=button.getAttribute("data-rzp-view");if(view){player.view=view;mount.querySelectorAll("[data-rzp-view]").forEach(function(item){item.classList.toggle("active",item===button);});renderTracks();return;}
     });
     var search=mount.querySelector("#rzpSearch");
