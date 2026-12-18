@@ -353,9 +353,10 @@ async function handleRizoraLive(ctx){
     if(!isHost&&!invite&&!membership)return sendError(res,403,"Join this Live Space or accept its invitation before connecting.");
     if(invite&&!isHost){
       const prior=db.liveViewers.find(item=>item.liveId===live.id&&item.userId===user.id);
+      const wasActive=!!(prior&&prior.active);
       if(prior){prior.active=true;prior.role="guest";prior.joinedAt=prior.joinedAt||new Date().toISOString();membership=prior;}
       else{membership={id:uid("viewer"),liveId:live.id,userId:user.id,joinedAt:new Date().toISOString(),active:true,role:"guest",invited:true};db.liveViewers.push(membership);}
-      live.totalViewerJoins=Number(live.totalViewerJoins||0)+(prior&&prior.active?0:1);
+      live.totalViewerJoins=Number(live.totalViewerJoins||0)+(wasActive?0:1);
       live.viewers=db.liveViewers.filter(item=>item.liveId===live.id&&item.active).length;
       live.peakViewers=Math.max(Number(live.peakViewers||0),live.viewers);
       saveDB(db);
