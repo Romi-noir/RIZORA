@@ -49,6 +49,12 @@ const liveStart = live.slice(live.indexOf('if(path==="/api/v2/live/start"'), liv
 assert.match(liveStart, /data = await readLiveBody\(req\)/);
 assert.match(liveStart, /title:safeString\(data\.title/);
 assert.match(live, /async function readLiveBody\(req\)/);
+assert.match(live, /liveKitAccessToken/);
+assert.match(live, /LIVEKIT_API_SECRET/);
+assert.doesNotMatch(live, /800 followers|Premium subscription required to host live streams/);
+assert.match(server, /camera=\(self\), microphone=\(self\)/);
+assert.match(server, /https:\/\/cdn\.jsdelivr\.net/);
+assert.match(index, /rizora-live-client\.js/);
 
 
 // Image analysis uses a server-side Gemini key and validates uploaded image data.
@@ -97,7 +103,7 @@ assert.match(stability, /overflow-wrap:normal!important/);
 assert.match(stability, /word-break:normal!important/);
 assert.match(index, /rizora-presentation-stability\.css\?v=20261217-mobile-ui-final/);
 assert.ok(index.indexOf("rizora-presentation-stability.css") > index.indexOf("rizora-snap-notifications.css"));
-assert.match(sw, /rizora-v2-shell-v98-system-theme-glass-select/);
+assert.match(sw, /rizora-v2-shell-v99-white-theme-csrf-live/);
 assert.match(sw, /rizora-presentation-stability\.css/);
 
 assert.match(server, /sender domain is not verified/);
