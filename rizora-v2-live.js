@@ -393,38 +393,6 @@ async function handleRizoraLive(ctx){
     }
 
 
-    if(
-      typeof hasPremium === "function" &&
-      !hasPremium(user)
-    ){
-      return sendError(
-        res,
-        403,
-        "Premium subscription required to host live streams."
-      );
-    }
-
-    const followers =
-      Number(
-        user.followersCount ||
-        user.followers ||
-        0
-      );
-
-    const privilegedHost =
-      user.role === "super_admin" ||
-      ["romi","israel"].includes(
-        String(user.username || "").toLowerCase()
-      );
-
-    if(!privilegedHost && followers < 800){
-      return sendError(
-        res,
-        403,
-        "You need at least 800 followers to host live streams."
-      );
-    }
-
     const existingLive =
       db.liveSessions.find(
         x=>x.userId===user.id && x.active
