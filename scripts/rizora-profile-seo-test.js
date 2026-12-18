@@ -45,7 +45,7 @@ assert(page.includes("12</strong> posts"));
 assert(page.includes("1,234</strong> followers"));
 assert(page.includes("56</strong> following"));
 assert(page.includes("789</strong> likes"));
-assert(page.includes("onerror=\\"this.hidden=true;this.nextElementSibling.hidden=false;\\""));
+assert.match(page, /onerror="this\\.hidden=true;this\\.nextElementSibling\\.hidden=false;"/);
 assert(page.includes("© 2026 RIZORA. All rights reserved. Owned by RoMi Noir."));
 
 console.log("RIZORA public profile SEO checks: PASS");
