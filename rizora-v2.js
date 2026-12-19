@@ -751,13 +751,17 @@ function shell(){
     {id:"ai",label:"NOIR ®",icon:"ai",group:"CREATOR TOOLS"},
     {id:"profile",label:"Profile",icon:"profile",group:"ACCOUNT"}
   ];
-  if(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.restrictedAdmin===true){
+  var isFavourStudioUser=!!(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.restrictedAdmin===true);
+  if(isFavourStudioUser){
     desktopItems.push({id:"admin",label:"Product Ops",icon:"grow",group:"MANAGEMENT"});
+    desktopItems.push({id:"favour-studio",label:"Favour Studio",icon:"studio",group:"MANAGEMENT",href:"/favour-studio"});
   }
   var side="",activeGroup="";
   desktopItems.forEach(function(item){
     if(item.group!==activeGroup){activeGroup=item.group;side+='<div class="rz-xnav-heading">'+activeGroup+'</div>';}
-    if(item.locked){
+    if(item.href){
+      side+='<a class="rz-xnav-item rz-xnav-link" href="'+item.href+'"><span class="rz-xnav-icon">'+navIcon(item.icon)+'</span><span>'+item.label+'</span></a>';
+    }else if(item.locked){
       side+='<button type="button" class="rz-xnav-item rz-xnav-item-locked" disabled aria-disabled="true" title="'+item.label+' is locked"><span class="rz-xnav-icon">'+navIcon(item.icon)+'</span><span>'+item.label+'</span><span class="rz-xnav-lock" aria-label="Locked"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span></button>';
     }else{
       side+='<button class="rz-xnav-item '+(state.view===item.id?"active":"")+'" data-nav="'+item.id+'"><span class="rz-xnav-icon">'+navIcon(item.icon)+'</span><span>'+item.label+'</span></button>';
@@ -777,7 +781,7 @@ function shell(){
     '<div class="rz-top"><div class="rz-shell rz-top-inner">'+
       '<button class="rz-btn rz-brand rz-top-brand" id="brand"><img src="/rizora-mark.webp" alt="RIZORA"><span>RIZORA</span><small>CREATOR OS</small></button><a class="rz-top-info" href="/info" aria-label="About RIZORA">INFO</a>'+
       '<div class="rz-top-search"><input id="rzGlobalSearch" class="rz-input" placeholder="Search creators, posts, hashtags" aria-label="Search RIZORA"><button id="rzGlobalSearchBtn" class="rz-btn">Search</button></div>'+
-      '<div class="rz-actions"><button class="rz-btn rz-top-ai" id="rzTopAi">NOIR ®</button>'+(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.role==="admin"&&state.user.restrictedAdmin===true?'<button class="rz-btn rz-top-ops" id="rzTopOps">Ops</button>':'')+'<button class="rz-notification-trigger" id="rzTopNotifications" type="button" aria-label="Notifications'+(unreadCount?' ('+unreadCount+' unread)':'')+'">'+navIcon('notifications')+unreadBadge+'</button><button class="rz-btn" id="refresh">Refresh</button><button class="rz-top-avatar" id="rzTopProfile">'+avatar(state.user)+'</button></div>'+
+      '<div class="rz-actions"><button class="rz-btn rz-top-ai" id="rzTopAi">NOIR ®</button>'+(isFavourStudioUser?'<a class="rz-btn rz-top-studio" href="/favour-studio">Favour Studio</a><button class="rz-btn rz-top-ops" id="rzTopOps">Product Ops</button>':'')+'<button class="rz-notification-trigger" id="rzTopNotifications" type="button" aria-label="Notifications'+(unreadCount?' ('+unreadCount+' unread)':'')+'">'+navIcon('notifications')+unreadBadge+'</button><button class="rz-btn" id="refresh">Refresh</button><button class="rz-top-avatar" id="rzTopProfile">'+avatar(state.user)+'</button></div>'+
     '</div></div>'+
     '<main class="rz-shell rz-social-main">'+
       '<aside class="rz-sidebar rz-x-sidebar">'+
