@@ -2,7 +2,8 @@
 
 const crypto = require("crypto");
 const { STEM_KEYS, createStemPrediction, getStemPrediction, normalizeStemOutputs, downloadStemFile } = require("./rizora-stem-separation");
-const { createPrivateDownloadUrl, integrationsConfig } = require("./rizora-integrations");
+const { createPrivateDownloadUrl, integrationsConfig, integrationStatus } = require("./rizora-integrations");
+const { isAceStepConfigured, submitAceStepRequest, getAceStepRequestStatus, getAceStepRequestResult, downloadAceStepAudio } = require("./rizora-ace-step");
 const { handleRizoraMusicServices } = require("./rizora-v2-music-services");
 
 
@@ -440,6 +441,31 @@ function beatConcept(body={},generateAI,userId){
 
 const REGISTERED_MUSIC_PATCHES = new Set();
 const AUDIUS_SEARCH_LIMITS = new Map();
+const ACE_STEP_RATE_LIMITS = new Map();
+
+function allowAceStepGeneration(userId) {
+  const key = String(userId || "");
+  const now = Date.now();
+  const windowMs = 60 * 60 * 1000;
+  const limit = 5;
+  let state = ACE_STEP_RATE_LIMITS.get(key);
+  if (!state || now >= state.resetAt) state = { count: 0, resetAt: now + windowMs };
+  if (state.count >= limit) return false;
+  state.count += 1;
+  ACE_STEP_RATE_LIMITS.set(key, state);
+  if (ACE_STEP_RATE_LIMITS.size > 3000) {
+    for (const [id, item] of ACE_STEP_RATE_LIMITS.entries()) {
+      if (!item || now >= item.resetAt) ACE_STEP_RATE_LIMITS.delete(id);
+    }
+  }
+  return true;
+}
+
+function musicGenerationStorageReady() {
+  const storage = integrationStatus();
+  return String(process.env.NODE_ENV || "").toLowerCase() !== "production" ||
+    Boolean(storage.publicStorage || storage.privateStorage);
+}
 
 async function handleRizoraMusic(ctx){
 
@@ -529,13 +555,99 @@ ensureMusic(db);
 
 if(method==="GET" && path==="/api/music/audio-status"){
  const missingSettings=typeof musicAudioRequirements==="function"?musicAudioRequirements():[];
+ const aceStorageReady=musicGenerationStorageReady();
+ const aceStepReady=isAceStepConfigured()&&aceStorageReady;
+ const legacyReady=typeof musicAudioConfigured==="function"&&musicAudioConfigured()&&missingSettings.length===0;
+ const aceMissing=[];
+ if(!isAceStepConfigured())aceMissing.push("FAL_KEY");
+ if(!aceStorageReady)aceMissing.push("persistent RIZORA media storage (Cloudinary or Supabase private storage)");
  return writeJSON({
   success:true,
-  provider:"ElevenLabs",
-  configured:typeof musicAudioConfigured==="function"&&musicAudioConfigured()&&missingSettings.length===0,
-  missingSettings,
+  provider:"RIZORA Music",
+  configured:aceStepReady||legacyReady,
+  generator:aceStepReady?"ace-step":(legacyReady?"legacy":"unavailable"),
+  missingSettings:aceStepReady?[]:(aceMissing.length?aceMissing:missingSettings),
   durationOptionsSeconds:[15,30,60]
  });
+}
+
+
+if(method==="GET" && path==="/api/music/generate-audio-status"){
+ const jobId=musicText(url.searchParams.get("jobId"),"",160);
+ const job=db.musicAIJobs.find(item=>item&&item.id===jobId&&item.userId===user.id&&item.type==="ace_step_audio");
+ if(!job)return writeError(404,"Music generation job was not found.");
+ if(job.status==="ready")return writeJSON({success:true,done:true,output:job.output,media:job.media});
+ if(job.status==="failed")return writeJSON({success:true,done:true,failed:true,error:job.error||"Music generation failed. Try again."});
+ if(job.status==="finalizing"){
+  const finalizingAge=Date.now()-new Date(job.updatedAt||job.createdAt||0).getTime();
+  if(Number.isFinite(finalizingAge)&&finalizingAge<90000)return writeJSON({success:true,done:false,status:"FINALIZING",queuePosition:null});
+  job.status="processing";
+ }
+
+ let queueStatus;
+ try{
+  queueStatus=await getAceStepRequestStatus(job.requestId);
+ }catch(error){
+  return writeError(error.status||503,error.message||"Music generation status could not be checked.");
+ }
+ const providerStatus=String(queueStatus&&queueStatus.status||"").toUpperCase();
+ job.queuePosition=Number.isFinite(Number(queueStatus&&queueStatus.queue_position))?Number(queueStatus.queue_position):null;
+ job.updatedAt=new Date().toISOString();
+
+ if(providerStatus==="IN_QUEUE"||providerStatus==="IN_PROGRESS"){
+  job.status=providerStatus==="IN_QUEUE"?"queued":"processing";
+  saveDB(db);
+  return writeJSON({success:true,done:false,status:providerStatus,queuePosition:job.queuePosition});
+ }
+ if(providerStatus==="FAILED"||(queueStatus&&queueStatus.error)){
+  job.status="failed";
+  job.error="The music service could not generate this track. Please adjust the prompt and try again.";
+  job.failedAt=new Date().toISOString();
+  saveDB(db);
+  return writeJSON({success:true,done:true,failed:true,error:job.error});
+ }
+ if(providerStatus!=="COMPLETED"){
+  return writeError(502,"The music service returned an unrecognized generation status. Try again shortly.");
+ }
+
+ job.status="finalizing";
+ job.updatedAt=new Date().toISOString();
+ saveDB(db);
+ try{
+  const result=await getAceStepRequestResult(job.requestId);
+  const audioFile=result&&(result.audio||result.output&&result.output.audio);
+  const generated=await downloadAceStepAudio(audioFile);
+  const media=await storeGeneratedAudio(db,user.id,generated.buffer,generated.filename,generated.mimeType);
+  const output={
+   id:uid("music_output"),
+   userId:user.id,
+   mediaId:media.id,
+   audioUrl:media.url,
+   provider:"RIZORA",
+   modelId:"fal-ai/ace-step/prompt-to-audio",
+   durationMs:job.durationMs,
+   forceInstrumental:job.forceInstrumental===true,
+   prompt:job.prompt,
+   status:"ready",
+   createdAt:new Date().toISOString()
+  };
+  db.musicOutputs.push(output);
+  job.status="ready";
+  job.output=output;
+  job.media=media;
+  job.mimeType=generated.mimeType;
+  job.completedAt=new Date().toISOString();
+  job.updatedAt=job.completedAt;
+  saveDB(db);
+  return writeJSON({success:true,done:true,output,media});
+ }catch(error){
+  job.status="failed";
+  job.error=error&&error.message?String(error.message).slice(0,240):"The generated track could not be saved.";
+  job.failedAt=new Date().toISOString();
+  job.updatedAt=job.failedAt;
+  saveDB(db);
+  return writeJSON({success:true,done:true,failed:true,error:job.error});
+ }
 }
 
 
@@ -579,13 +691,47 @@ if(method==="POST" && path==="/api/music/generate-audio"){
  const genre=musicText(body.genre,"Afrobeats",80);
  const mood=musicText(body.mood,"Modern",80);
  const format=musicText(body.format,"Full track",80);
+ const fullPrompt=[genre,mood,format,prompt].filter(Boolean).join(". ");
+ const instrumental=body.forceInstrumental===true;
  const allowedDurations=new Set([15000,30000,60000]);
  if(prompt.length<8)return writeError(400,"Describe the music you want in at least 8 characters.");
  if(!allowedDurations.has(durationMs))return writeError(400,"Choose a 15, 30 or 60 second generation.");
- if(typeof musicAudioConfigured!=="function"||!musicAudioConfigured()){
-  return writeError(503,"Audio generation is not ready. Configure the provider key and durable media storage before enabling it.");
+ if(typeof storeGeneratedAudio!=="function")return writeError(503,"RIZORA media storage is not available right now.");
+
+ // Prefer ACE-Step when its server key and durable production storage are ready.
+ if(isAceStepConfigured()&&musicGenerationStorageReady()){
+  if(!allowAceStepGeneration(user.id))return writeError(429,"You've reached the music generation limit. Try again later.");
+  try{
+   const submitted=await submitAceStepRequest({prompt:fullPrompt,durationSeconds:durationMs/1000,instrumental:instrumental});
+   const job={
+    id:uid("music_job"),
+    type:"ace_step_audio",
+    userId:user.id,
+    requestId:submitted.requestId,
+    queuePosition:submitted.queuePosition,
+    status:"queued",
+    durationMs,
+    forceInstrumental:instrumental,
+    prompt:fullPrompt,
+    createdAt:new Date().toISOString(),
+    updatedAt:new Date().toISOString()
+   };
+   db.musicAIJobs.unshift(job);
+   if(db.musicAIJobs.length>1000)db.musicAIJobs=db.musicAIJobs.slice(0,1000);
+   saveDB(db);
+   sendJSONResponse(res,202,{success:true,pending:true,job:{id:job.id,status:job.status,queuePosition:job.queuePosition}});
+   return true;
+  }catch(error){
+   return writeError(error.status||503,error.message||"RIZORA music generation could not be started.");
+  }
  }
- if(typeof generateMusicAudio!=="function"||typeof storeGeneratedAudio!=="function"){
+
+ // Keep the existing provider as a backward-compatible fallback, and retain
+ // its existing use for installations that have not added the ACE-Step key.
+ if(typeof musicAudioConfigured!=="function"||!musicAudioConfigured()){
+  return writeError(503,"Audio generation is not ready. Configure FAL_KEY (or the existing music provider) and durable media storage.");
+ }
+ if(typeof generateMusicAudio!=="function"){
   return writeError(503,"RIZORA audio generation is not available right now.");
  }
 
@@ -593,26 +739,26 @@ if(method==="POST" && path==="/api/music/generate-audio"){
  try{
   generated=await generateMusicAudio({
    userId:user.id,
-   prompt:[genre,mood,format,prompt].filter(Boolean).join(". "),
+   prompt:fullPrompt,
    durationMs,
-   forceInstrumental:body.forceInstrumental===true
+   forceInstrumental:instrumental
   });
  }catch(error){
   return writeError(error.status||503,error.message||"Audio generation failed. Try again shortly.");
  }
 
  try{
-  const media=await storeGeneratedAudio(db,user.id,generated&&generated.buffer,"rizora-generated-track.mp3");
+  const media=await storeGeneratedAudio(db,user.id,generated&&generated.buffer,"rizora-generated-track.mp3","audio/mpeg");
   const output={
    id:uid("music_output"),
    userId:user.id,
    mediaId:media.id,
    audioUrl:media.url,
-   provider:"ElevenLabs",
+   provider:"RIZORA",
    modelId:"music_v2_5",
    durationMs,
-   forceInstrumental:body.forceInstrumental===true,
-   prompt:[genre,mood,format,prompt].filter(Boolean).join(". "),
+   forceInstrumental:instrumental,
+   prompt:fullPrompt,
    status:"ready",
    createdAt:new Date().toISOString()
   };
