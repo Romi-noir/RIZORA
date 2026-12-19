@@ -260,7 +260,7 @@ function publicMedia(record){
   };
 }
 
-async function storeGeneratedAudio(db, ownerId, buffer, filename){
+async function storeGeneratedAudio(db, ownerId, buffer, filename, requestedMimeType){
   ensureState(db);
   if(!Buffer.isBuffer(buffer) || !buffer.length || buffer.length > MAX_FILE_BYTES){
     const error = new Error("Generated audio is empty or exceeds the media size limit.");
@@ -274,8 +274,16 @@ async function storeGeneratedAudio(db, ownerId, buffer, filename){
   }
 
   const id = mediaUid("media_");
-  const mimeType = "audio/mpeg";
-  const safeFilename = safeName(filename || "rizora-generated-track.mp3");
+  const requestedType = String(requestedMimeType || "audio/mpeg").toLowerCase().trim();
+  const mimeType = requestedType === "audio/x-wav" ? "audio/wav" : requestedType;
+  if(!["audio/mpeg","audio/mp4","audio/wav","audio/ogg","audio/webm"].includes(mimeType)){
+    const error = new Error("Generated audio uses an unsupported format.");
+    error.status = 415;
+    throw error;
+  }
+  const extension = extFor(mimeType, filename);
+  const rawFilename = safeName(filename || "rizora-generated-track." + extension);
+  const safeFilename = rawFilename.replace(/\.[^.]+$/, "") + "." + extension;
   let record;
   if(integrationStatus().publicStorage){
     const intent=createCloudinaryUploadIntent({id,ownerId,mimeType});
@@ -295,17 +303,17 @@ async function storeGeneratedAudio(db, ownerId, buffer, filename){
     }
     record={
       id,ownerId,filename:safeFilename,mimeType,bytes:buffer.length,
-      url:"/api/v2/media/"+encodeURIComponent(id)+".mp3",
+      url:"/api/v2/media/"+encodeURIComponent(id)+"."+extension,
       provider:"cloudinary",publicId:intent.publicId,resourceType:intent.resourceType,
       remoteUrl:uploaded.secure_url,createdAt:new Date().toISOString()
     };
   }else if(integrationStatus().privateStorage){
-    const objectPath=String(ownerId).replace(/[^a-zA-Z0-9_-]/g,"")+"/"+id+".mp3";
+    const objectPath=String(ownerId).replace(/[^a-zA-Z0-9_-]/g,"")+"/"+id+"."+extension;
     const privateUpload=await uploadPrivateObject(objectPath,buffer,mimeType);
     const config=integrationsConfig();
     record={
       id,ownerId,filename:safeFilename,mimeType,bytes:buffer.length,
-      url:"/api/v2/media/"+encodeURIComponent(id)+".mp3",
+      url:"/api/v2/media/"+encodeURIComponent(id)+"."+extension,
       provider:"supabase",bucket:privateUpload.bucket||config.supabasePrivateBucket,
       objectPath:privateUpload.objectPath,remoteUrl:"",createdAt:new Date().toISOString()
     };
@@ -315,15 +323,14 @@ async function storeGeneratedAudio(db, ownerId, buffer, filename){
       error.status=503;
       throw error;
     }
-    const paths=buildPaths(ownerId,id,extFor(mimeType,safeFilename));
+    const paths=buildPaths(ownerId,id,extension);
     fs.writeFileSync(paths.file,buffer);
-    record={id,ownerId,filename:safeFilename,mimeType,bytes:buffer.length,url:"/api/v2/media/"+encodeURIComponent(id)+".mp3",path:paths.file,createdAt:new Date().toISOString()};
+    record={id,ownerId,filename:safeFilename,mimeType,bytes:buffer.length,url:"/api/v2/media/"+encodeURIComponent(id)+"."+extension,path:paths.file,createdAt:new Date().toISOString()};
   }
   db.rzV2.media.push(record);
   addUsage(db, ownerId, buffer.length);
   return publicMedia(record);
 }
-
 function buildPaths(userId, id, ext){
   const base = path.join(mediaRoot(), safeName(userId));
   fs.mkdirSync(base, {recursive:true});
