@@ -28,7 +28,7 @@ assert.match(pageCss, /\.rzs-feature-mount\{display:grid;grid-template-columns:r
 assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-template-columns:minmax\(0,1fr\)/, "Studio feature cards must stack on mobile.");
 assert.match(pageCss, /\.rzs-feature-mount>\.rzda-studio[\s\S]*grid-column:1\/-1/, "The DAW must span the full feature mount.");
 assert.ok(index.includes("rizora-v2-studio-page.css?v=20261219-manual-song-workspace"), "The manual/song workspace stylesheet must be cache-busted.");
-assert.ok(index.includes("rizora-v2-studio-page.js?v=20261219-noir-full-song-polling"), "The Studio song generation module must be cache-busted.");
+assert.ok(index.includes("rizora-v2-studio-page.js?v=20261219-noir-full-song-polling-ai-beat-arrangement"), "The Studio song generation module must be cache-busted.");
 
 // The LIVE ring should not be injected by avatar rendering or community decoration.
 assert.ok(!core.includes("rz-avatar-live") && !core.includes("rz-live-badge"), "App avatar rendering must not inject a LIVE ring.");
