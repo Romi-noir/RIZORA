@@ -152,7 +152,39 @@
       if(timer)clearTimeout(timer);
     }
   }
-  async function generateAi(root,prompt){var track=tracks.ai,node=root.querySelector('[data-player-status="ai"]'),title=root.querySelector('[data-track-title="ai"]'),meta=track.meta||parsePrompt(prompt);node.textContent="NOIR ® is composing your beat…";title.textContent="Creating your instrumental…";root.querySelector('[data-meter="ai"]').classList.add("is-loading");try{var response=await window.RIZORA_API_CALL("/api/music/generate-audio",{method:"POST",timeoutMs:119000,body:JSON.stringify({prompt:prompt,genre:meta.genre,mood:meta.vibe,durationMs:15000,forceInstrumental:true,format:"Instrumental beat"})});var audioUrl=String(response.output&&response.output.audioUrl||response.media&&response.media.url||"");if(!audioUrl)throw new Error("The music service returned no saved audio.");track.audioUrl=/^https?:\/\//i.test(audioUrl)?audioUrl:API+audioUrl;track.ready=true;root.querySelector("#rzsAudio-ai").src=track.audioUrl;title.textContent="AI beat ready";node.textContent="Generated instrumental · ready to play";root.querySelector('[data-meter="ai"]').classList.remove("is-loading");root.querySelector('[data-meter="ai"]').classList.add("is-live");return;}catch(error){root.querySelector('[data-meter="ai"]').classList.remove("is-loading");title.textContent="AI beat unavailable";node.textContent=error.message||"AI generation failed. Organic is still ready.";return null;}}
+  async function generateAi(root,prompt,settings){
+    settings=settings||{};
+    var track=tracks.ai,node=root.querySelector('[data-player-status="ai"]'),title=root.querySelector('[data-track-title="ai"]'),meta=track.meta||parsePrompt(prompt);
+    var instrumental=settings.instrumental===true,modelId=settings.modelId||(instrumental?"noir-fast":"noir-song-pro"),durationMs=Number(settings.durationMs)||60000,lyrics=cleanPrompt(settings.lyrics||""),kindLabel=instrumental?"instrumental":"full song";
+    node.textContent="NOIR ® is preparing your "+kindLabel+"…";title.textContent="Starting "+kindLabel+" generation…";root.querySelector('[data-meter="ai"]').classList.add("is-loading");
+    try{
+      var response=await window.RIZORA_API_CALL("/api/music/generate-audio",{method:"POST",timeoutMs:45000,body:JSON.stringify({prompt:prompt,lyrics:lyrics,genre:meta.genre,mood:meta.vibe,durationMs:durationMs,forceInstrumental:instrumental,format:instrumental?"Instrumental":"Full song with vocals",modelId:modelId})});
+      if(response&&response.pending&&response.job&&response.job.id){
+        var jobId=String(response.job.id),completed=null;
+        for(var attempt=0;attempt<180;attempt++){
+          await new Promise(function(resolve){window.setTimeout(resolve,2000);});
+          var progress=await window.RIZORA_API_CALL("/api/music/generate-audio-status?jobId="+encodeURIComponent(jobId),{method:"GET",timeoutMs:30000});
+          if(progress&&progress.done){if(progress.failed)throw new Error(progress.error||"NOIR could not finish this generation.");completed=progress;break;}
+          var queue=progress&&progress.status==="IN_QUEUE"?"Queued for generation…":progress&&progress.status==="FINALIZING"?"Finishing and saving your audio…":"Generating your "+kindLabel+"…";
+          if(progress&&progress.queuePosition!=null)queue+=" Queue position "+progress.queuePosition+".";node.textContent=queue;
+          title.textContent="NOIR ® "+(modelId==="noir-song-pro"?"Song Pro":modelId==="noir-lyrics"?"Lyrics Engine":"Fast")+" is working…";
+        }
+        if(!completed)throw new Error("This generation is taking longer than expected. Your job is still saved; reopen Music Studio and try again.");
+        response=completed;
+      }
+      if(response&&response.failed)throw new Error(response.error||"NOIR could not finish this generation.");
+      var output=response&&response.output||{},media=response&&response.media||{},audioUrl=String(output.audioUrl||media.url||"");
+      if(!audioUrl)throw new Error("The music service finished without returning a playable saved file.");
+      track.audioUrl=/^https?:\\/\\//i.test(audioUrl)?audioUrl:API+audioUrl;track.ready=true;track.output=output;track.lyrics=output.lyrics||lyrics;track.modelId=output.modelId||modelId;
+      var audio=root.querySelector("#rzsAudio-ai");audio.src=track.audioUrl;audio.load();
+      title.textContent=instrumental?"Instrumental ready":"Song ready";
+      node.textContent=(output.engineLabel||"NOIR generation")+" · "+(instrumental?"instrumental":"vocals and music")+" · saved to your RIZORA media";
+      root.querySelector('[data-meter="ai"]').classList.remove("is-loading");root.querySelector('[data-meter="ai"]').classList.add("is-live");return output;
+    }catch(error){
+      root.querySelector('[data-meter="ai"]').classList.remove("is-loading");title.textContent="Generation failed";
+      node.textContent=error&&error.message?error.message:"NOIR could not complete generation. Try again.";status(root,node.textContent,"error");return null;
+    }
+  }
   async function generateCover(root,kind,prompt){var node=root.querySelector('[data-cover-status="'+kind+'"]');node.textContent="NOIR ® is creating cover art…";try{var imagePrompt="Square album cover: "+prompt+", polished amapiano and Afrobeats cover design, cinematic light, rich color, no letters or watermarks",blob=await apiBlob("/api/ai/image",{prompt:imagePrompt});setCover(root,kind,URL.createObjectURL(blob),"AI");}catch(error){node.textContent=error.message||"AI image generation failed. Import artwork or try again.";}}
   function resetTrack(root,kind,meta){var old=tracks[kind];if(old.audioUrl&&kind==="ai")URL.revokeObjectURL(old.audioUrl);tracks[kind]={kind:kind,audioUrl:"",coverUrl:"",coverSource:"",meta:meta,ready:kind==="organic",wav:null};root.querySelector('[data-track-meta="'+kind+'"]').textContent=metaLine(meta);root.querySelector('[data-track-title="'+kind+'"]').textContent=kind==="organic"?"Quick sketch ready":"Waiting for AI generation";root.querySelector('[data-player-status="'+kind+'"]').textContent=kind==="organic"?"Local starter groove · ready to play.":"AI beat is being prepared…";root.querySelector('[data-meter="'+kind+'"]').className=kind==="organic"?"is-live":"";coverMarkup(root,kind,"");}
   function saveLibrary(root){var prompt=cleanPrompt(root.querySelector("#rzsPromptInput").value);if(!prompt){status(root,"Give the studio a prompt before saving.","error");return;}var entry={id:"rzs_"+Date.now(),prompt:prompt,meta:tracks.organic.meta||parsePrompt(prompt),organicReady:tracks.organic.ready,aiReady:tracks.ai.ready,coverOrganic:!!tracks.organic.coverUrl,coverAi:!!tracks.ai.coverUrl,createdAt:new Date().toISOString()};try{var rows=JSON.parse(localStorage.getItem("rizora_studio_library")||"[]");rows.unshift(entry);localStorage.setItem("rizora_studio_library",JSON.stringify(rows.slice(0,50)));}catch(e){}status(root,"Saved to your RIZORA Studio library.","success");}
