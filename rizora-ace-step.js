@@ -41,10 +41,13 @@ function modelLabel(modelId) {
   return "NOIR Fast";
 }
 
-function validateRequestId(requestId) {
+function validateRequestId(requestId, invalidStatus) {
   const value = String(requestId || "").trim();
   if (!/^[A-Za-z0-9_-]{16,100}$/.test(value)) {
-    throw aceStepError(502, "The music service returned an invalid generation request. Start a new track.");
+    const status = Number(invalidStatus) || 400;
+    throw aceStepError(status, status === 400
+      ? "The music generation request is invalid. Start a new track."
+      : "The music service returned an invalid generation request. Start a new track.");
   }
   return value;
 }
@@ -153,7 +156,7 @@ async function submitAceStepRequest(options, settings) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request.input)
   }, settings);
-  const requestId = validateRequestId(payload.request_id);
+  const requestId = validateRequestId(payload.request_id, 502);
   return {
     requestId,
     modelId: request.modelId,
