@@ -26,6 +26,9 @@ assert.ok(studioTools.includes("rzsAlignOffset"), "Manual vocal alignment must e
 assert.ok(studioTools.includes("data-tool=\"align-manual\""), "Manual alignment action should be wired.");
 assert.ok(studioTools.includes("Import a beat or export one from Manual Production"), "Mixing must require an actual beat source.");
 assert.ok(studioTools.includes("Pitch correction") && studioTools.includes("Master track"), "Local voice processing should be labelled accurately.");
+assert.ok(studioTools.includes("async function secureFetch") && studioTools.includes("RIZORA_CSRF_HEADERS"), "Studio media and processing requests must use the authenticated CSRF flow.");
+assert.ok(studioTools.includes('await musicApi("/api/music/distribute"'), "Studio release publishing must use the shared authenticated API helper.");
+assert.ok(studioPage.includes('X-RIZORA-CSRF-Token'), "Cover generation must retry once with a refreshed CSRF token.");
 assert.ok(!studioTools.includes("Organic align") && !studioTools.includes("AI ARRANGEMENT"), "Obsolete Organic/AI arrangement labels must be removed.");
 assert.ok(studioDaw.includes("data-rzda-action=\"add-drums\"") && studioDaw.includes("data-rzda-action=\"add-instrument\""), "Manual Production must support drums and instrument tracks.");
 assert.ok(studioDaw.includes("data-rzda-action=\"export\"") && studioDaw.includes("data-rzda-action=\"toggle-step\""), "Manual Production must support step programming and WAV export.");
