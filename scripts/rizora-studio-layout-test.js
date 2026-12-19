@@ -14,6 +14,7 @@ const live = read("rizora-v2-live.js");
 const index = read("index.html");
 const worker = read("service-worker.js");
 const server = read("server.js");
+const studioTools = read("rizora-v2-studio-tools.js");
 const vercelConfig = JSON.parse(read("vercel.json"));
 
 // Studio feature rooms and tool actions must be wired to real handlers/routes.
@@ -28,7 +29,9 @@ assert.match(pageCss, /\.rzs-feature-mount\{display:grid;grid-template-columns:r
 assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-template-columns:minmax\(0,1fr\)/, "Studio feature cards must stack on mobile.");
 assert.match(pageCss, /\.rzs-feature-mount>\.rzda-studio[\s\S]*grid-column:1\/-1/, "The DAW must span the full feature mount.");
 assert.ok(index.includes("rizora-v2-studio-page.css?v=20261219-manual-song-workspace"), "The manual/song workspace stylesheet must be cache-busted.");
-assert.ok(index.includes("rizora-v2-studio-page.js?v=20261219-noir-full-song-polling"), "The Studio song generation module must be cache-busted.");
+assert.ok(index.includes("rizora-v2-studio-page.js?v=20261219-noir-full-song-polling-ai-beat-arrangement"), "The Studio song generation module must be cache-busted.");
+assert.ok(pageJs.includes('id="rzsBeatsToolsMount"')&&pageJs.includes("['#rzsMerge',beats]"),"AI Arrangement and beat/vocal merge must live in the AI & Beats panel.");
+assert.ok(studioTools.includes('id="rzsVoiceFile"')&&studioTools.includes('id="rzsBeatFile"')&&studioTools.includes("function mergeAudio(root)"),"Voice Tools and AI & Beats share the same vocal take and beat merge state.");
 
 // The LIVE ring should not be injected by avatar rendering or community decoration.
 assert.ok(!core.includes("rz-avatar-live") && !core.includes("rz-live-badge"), "App avatar rendering must not inject a LIVE ring.");

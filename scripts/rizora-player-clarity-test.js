@@ -62,6 +62,6 @@ const owned={id:"owned",title:"RIZORA release",artist:"Artist",audioUrl:"/api/v2
   assert.ok(core.includes('id="rzpEnhance"'),"The player UI must expose the Clarity control.");
   assert.ok(css.includes("#rzpEnhance.active"),"The active state must be styled.");
   assert.ok(index.includes("/rizora-v2-player.js?v=20261218-audius-trending"),"The updated player script must be cache-busted.");
-  assert.ok(sw.includes("rizora-v2-shell-v102-rizora-brand-icons-avatar"),"The service worker shell cache must be refreshed.");
+  assert.ok(sw.includes("rizora-v2-shell-v104-session-navigation-info-scroll"),"The service worker shell cache must be refreshed.");
   console.log("RIZORA Clarity audio tests: PASS");
 })().catch(error=>{console.error(error);process.exitCode=1;});

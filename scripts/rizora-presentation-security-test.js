@@ -38,8 +38,9 @@ assert.match(dashboardRoute, /requireProductOperator\(/);
 const integrationHealthRoute = server.slice(server.indexOf('pathname === "/api/superadmin/integrations/health"'));
 assert.match(integrationHealthRoute, /requireProductOperator\(res, user\)/);
 
-// Plain homepage stays public; only explicit authenticated app links open Creator OS.
-assert.ok(app.includes('(routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry'));
+// Normal homepage visits restore valid sessions; guests remain on the public landing.
+assert.ok(app.includes('var m=await api("/api/auth/me")')&&app.includes("state.user=m.user"));
+assert.ok(!app.includes('(routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry'));
 assert.ok(app.includes("hasPrivateEntry")&&app.includes("allowedViews.indexOf(requestedView)>=0"));
 assert.doesNotMatch(app, /location\.replace\("\/favour-studio"\)/);
 assert.doesNotMatch(app, /rootSession\s*=\s*await api\(["']\/api\/auth\/me["']\)/);
@@ -101,7 +102,7 @@ assert.match(stability, /overflow-wrap:normal!important/);
 assert.match(stability, /word-break:normal!important/);
 assert.match(index, /rizora-presentation-stability\.css\?v=20261217-mobile-ui-final/);
 assert.ok(index.indexOf("rizora-presentation-stability.css") > index.indexOf("rizora-snap-notifications.css"));
-assert.match(sw, /rizora-v2-shell-v102-rizora-brand-icons-avatar/);
+assert.match(sw, /rizora-v2-shell-v104-session-navigation-info-scroll/);
 assert.match(sw, /rizora-presentation-stability\.css/);
 
 assert.match(server, /sender domain is not verified/);
