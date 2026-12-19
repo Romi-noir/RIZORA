@@ -91,7 +91,14 @@ jobs:
           node --check rizora-v2-music.js
           node --check rizora-v2-music-ui.js
           node --check rizora-ace-step.js
+          node --check rizora-v2-music.js
+          node --check rizora-v2-music-ui.js
+          node --check rizora-v2-studio-page.js
+          node --check rizora-v2-studio-daw.js
+          node --check rizora-v2-studio-tools.js
           node --check scripts/rizora-ace-step-test.js
+          node --check scripts/rizora-music-creation-test.js
+          node --check scripts/rizora-manual-studio-test.js
           node --check rizora-stem-separation.js
           node --check rizora-v2-studio-tools.js
           node --check rizora-email.js
