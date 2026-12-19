@@ -46,10 +46,10 @@ for(const id of ["pillars","handles","founder","tech","legal"])assert.ok(new Reg
 for(const symbol of ["✦","⚙","🌐","👑","⚡","⚖","📸","🎵","✖","✉"])assert.ok(!info.includes(symbol),"Info Hub decorative symbol "+symbol+" was removed");
 assert.ok(!/software engineer/i.test(founder)&&/Digital Creator/.test(founder),"founder profile uses Digital Creator");
 assert.ok(!/software developer|software engineer/i.test(creator),"creator SEO page uses Digital Creator");
-for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator+index+worker).includes(legacy),"active UI does not reference "+legacy);
+for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator).includes(legacy),"creator UI does not use legacy icon asset "+legacy);
 assert.ok(worker.includes("v102-rizora-brand-icons-avatar")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"new PWA cache includes logo and restored mobile landing styles");
-for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!worker.includes(legacy),"service worker does not precache "+legacy);
-assert.ok(manifest.icons.length===1&&manifest.icons[0].src==="/rizora-mark.webp"&&manifest.icons[0].type==="image/webp","PWA uses the RIZORA transparent mark");
+for(const icon of ["/rizora-icon-32.png","/rizora-icon-128.png"])assert.ok(worker.includes(icon),"service worker precaches PWA icon "+icon);
+assert.ok(manifest.icons.some(icon=>icon.src==="/assets/logo-neon.png"&&icon.type==="image/png"&&icon.sizes==="512x512"),"PWA uses the supported RIZORA 512px PNG app icon");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");
 
 assert.ok(core.includes('if(/^website$/i.test(query))')&&core.includes('href="/info">Open INFO page</a>'),"Website search resolves to the official INFO page.");
