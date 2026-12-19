@@ -11,7 +11,7 @@ assert.ok(server.includes('requestedPath === "/info"')&&server.includes('request
 assert.ok(vercel.rewrites.some(x=>x.source==="/info"&&x.destination==="/info.html"));
 assert.ok(vercel.rewrites.some(x=>x.source==="/romi-noir"&&x.destination==="/romi-noir.html"));
 assert.ok(!core.includes('id:"distribution"')&&!core.includes('id:"new-features"'),"unavailable placeholder navigation is not shown as an app feature");
-assert.ok(core.includes('class="rz-btn rz-brand rz-top-brand" id="brand"')&&!core.includes("Back to RIZORA"));
+assert.ok(core.includes('class="rz-btn rz-brand rz-top-brand" id="brand"')&&core.includes('class="rz-auth-back" href="/"')&&core.includes('class="rz-auth-info" href="/info"'),"Login Back and INFO controls must stay separate.");
 assert.ok(!core.includes("New features are coming")&&!info.includes("New features are coming")&&!seo.includes("New features are coming"));
 assert.ok(core.includes('src="/rizora-mark.webp"'));
 assert.ok(css.includes(".rz-xnav-item.rz-xnav-item-locked"));
