@@ -252,7 +252,7 @@ function boot(){
   var user=data.user||{};
   if(String(user.username||"").trim().toLowerCase()!=="favour"||user.role!=="admin"||user.restrictedAdmin!==true||user.status!=="active"){gate("Workspace access is restricted","This private design and implementation workspace is assigned to its designated Favour account.");return;}
   state.user=user;return getWorkspace().then(function(){render();bind();});
- }).catch(function(error){if(error.status===401){location.replace("/login?next=%2Ffavour-studio");return;}gate("Workspace unavailable",error.message||"The private workspace could not be opened. Refresh and try again.");});
+ }).catch(function(error){if(error.status===401){location.replace("/login?next=%2Ffavour-command-centre");return;}gate("Workspace unavailable",error.message||"The private workspace could not be opened. Refresh and try again.");});
 }
 boot();
 })();
