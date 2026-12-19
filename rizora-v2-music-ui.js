@@ -92,17 +92,18 @@
       releaseLocalBeatSketch();localAudioUrl='';button.disabled=true;button.textContent='Generating…';message.textContent='Composing your original audio. This can take a little while.';player.innerHTML='';
       try{
         var result=await api('/api/music/generate-audio',{method:'POST',timeoutMs:119000,body:JSON.stringify({prompt:prompt,genre:genre?genre.value:'Afrobeats',mood:mood?mood.value:'Modern',format:format?format.value:'Full track',durationMs:durationMs,forceInstrumental:studio.querySelector('#rzMusicAudioInstrumental').checked})});
+        var audioJobId=result.job&&result.job.id?String(result.job.id):'';
         var pollCount=0;
-        while(result.pending&&result.job&&result.job.id&&pollCount<150){
+        while(audioJobId&&!result.done&&pollCount<150){
           await new Promise(function(resolve){setTimeout(resolve,2000);});
           pollCount+=1;
-          result=await api('/api/music/generate-audio-status?jobId='+encodeURIComponent(result.job.id));
+          result=await api('/api/music/generate-audio-status?jobId='+encodeURIComponent(audioJobId));
           if(!result.done){
             var queueState=String(result.status||'IN_PROGRESS').toLowerCase().replace(/_/g,' ');
             message.textContent='Your track is '+queueState+'. RIZORA is preparing the audio…';
           }
         }
-        if(result.pending&&!result.done)throw new Error('Your track is still processing. Reopen Music Studio and try checking again shortly.');
+        if(audioJobId&&!result.done)throw new Error('Your track is still processing. Reopen Music Studio and try checking again shortly.');
         if(result.failed)throw new Error(result.error||'Music generation failed. Try another prompt.');
         var media=result.media||{},url=API+(media.url||'');
         if(!media.url)throw new Error('The generated audio was not saved. Try again.');
