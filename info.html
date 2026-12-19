@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark" data-rizora-theme="dark">
+<html lang="en" data-rizora-theme="system">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,6 +17,7 @@
   <meta name="theme-color" content="#0f0f0f">
   <link rel="icon" type="image/png" sizes="32x32" href="/rizora-mark.webp?v=20261214-final-mark">
   <link rel="stylesheet" href="/rizora-theme.css">
+  <script src="/rizora-theme.js"></script>
 
   <style>
     :root {
@@ -330,6 +331,24 @@
 .rz-info-layout main>section[hidden]{display:none!important;}
 .rz-handle-icon{font-size:10px!important;letter-spacing:.05em;font-weight:800;}
 @media(max-width:900px){.rz-info-layout{padding-bottom:110px;}.rz-mobile-pills{scrollbar-width:none;}.rz-mobile-pills::-webkit-scrollbar{display:none;}}
+/* INFO uses shared System / White / Black appearance preferences. */
+:root{--rz-bg:#f7f5fb;--rz-card:rgba(255,255,255,.84);--rz-border:rgba(35,24,52,.12);--rz-border-hover:rgba(132,58,210,.34);--rz-text:#211a2d;--rz-muted:#6d6578;--rz-purple:#843ad2;--rz-purple-glow:rgba(132,58,210,.14);}
+html[data-rizora-theme="dark"]{--rz-bg:#0f0d14;--rz-card:rgba(26,23,34,.84);--rz-border:rgba(255,255,255,.09);--rz-border-hover:rgba(168,85,247,.4);--rz-text:#f7f4fb;--rz-muted:#aaa2b6;--rz-purple:#c084fc;--rz-purple-glow:rgba(168,85,247,.22);}
+html,body{min-height:100%;background:var(--rz-bg);color:var(--rz-text);}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(168,85,247,.10),transparent 42%),var(--rz-bg);}
+.rz-info-header{background:color-mix(in srgb,var(--rz-bg) 82%,transparent);border-bottom:1px solid var(--rz-border);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);}
+.rz-info-brand,.rz-info-brand-title,.rz-hero-title,.rz-info-layout h2,.rz-info-layout h3,.rz-card{color:var(--rz-text);}
+.rz-info-brand-slogan,.rz-hero-desc,.rz-info-layout p,.rz-info-footer{color:var(--rz-muted);}
+.rz-card,.rz-info-sidebar{background:var(--rz-card);border-color:var(--rz-border);box-shadow:0 14px 38px rgba(30,16,48,.06);}
+.rz-sidebar-link,.rz-pill,.rz-dock-item{color:var(--rz-muted);border-color:var(--rz-border);}
+.rz-sidebar-link:hover,.rz-sidebar-link.active{color:var(--rz-text);background:var(--rz-purple-glow);}
+.rz-pill.active{color:var(--rz-text);background:var(--rz-purple-glow);border-color:var(--rz-border-hover);}
+.rz-btn-glass{color:var(--rz-text);border-color:var(--rz-border);background:var(--rz-card);}
+.rz-info-footer{border-color:var(--rz-border);}.rz-info-footer-links a{color:var(--rz-muted);}
+.rz-mobile-dock{background:color-mix(in srgb,var(--rz-bg) 86%,transparent);border-color:var(--rz-border);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);}
+.rz-handle-name,.rz-handle-sub{color:var(--rz-text);}
+@media(max-width:900px){.rz-info-layout{padding-inline:14px;}.rz-info-layout main{gap:24px!important;}.rz-info-header{padding-inline:14px;}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;}}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://rizora.com.ng/#organization","name":"RIZORA","url":"https://rizora.com.ng/info","logo":"https://rizora.com.ng/rizora-mark.webp","sameAs":["https://www.tiktok.com/@official_rizora.hq","https://www.instagram.com/rizora.hq","https://x.com/Rizora_hq"]},{"@type":"WebPage","@id":"https://rizora.com.ng/info#webpage","name":"RIZORA Info Hub","url":"https://rizora.com.ng/info","description":"Official information about RIZORA Creator OS, creator tools, Music Studio, NOIR AI and community.","about":{"@id":"https://rizora.com.ng/#organization"}},{"@type":"Person","@id":"https://rizora.com.ng/romi-noir#person","name":"RoMi Noir","alternateName":["Ajiboye Hallelujah Oluwaromi","romi.noir","rominoir"],"url":"https://rizora.com.ng/info#founder","jobTitle":"Founder & Creator of RIZORA","worksFor":{"@id":"https://rizora.com.ng/#organization"}}]}</script>
 </head>
