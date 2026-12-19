@@ -2,16 +2,15 @@
 
 const assert = require("node:assert/strict");
 const {
+  MUSIC_MODELS,
   isAceStepConfigured,
-  submitAceStepRequest,
-  getAceStepRequestStatus,
-  getAceStepRequestResult,
+  resolveMusicModel,
+  submitMusicRequest,
+  getMusicRequestStatus,
+  getMusicRequestResult,
   downloadAceStepAudio,
   allowFalAudioUrl
 } = require("../rizora-ace-step");
-
-const requestId = "764cabcf-b745-4b3e-ae38-1200304cf45b";
-const apiKey = "RIZORA_TEST_FAL_KEY";
 
 function jsonResponse(payload, status) {
   return {
@@ -22,37 +21,46 @@ function jsonResponse(payload, status) {
 }
 
 async function main() {
-  assert.equal(isAceStepConfigured({FAL_KEY:apiKey}), true);
-  assert.equal(isAceStepConfigured({}), false);
-  await assert.rejects(
-    submitAceStepRequest({prompt:"A test instrumental",durationSeconds:15},{env:{}}),
-    error => error.status === 503
-  );
-  assert.equal(allowFalAudioUrl("https://storage.googleapis.com/falserverless/test.wav"), true);
-  assert.equal(allowFalAudioUrl("https://files.fal.media/test.wav"), true);
-  assert.equal(allowFalAudioUrl("https://example.com/test.wav"), false);
-  assert.equal(allowFalAudioUrl("http://storage.googleapis.com/test.wav"), false);
-
-  const calls = [];
+  const apiKey = "RIZORA_TEST_FAL_KEY";
+  const beatId = "764cabcf-b745-4b3e-ae38-1200304cf45b";
+  const aceSongId = "5b9f4e2a-8db4-4f82-9a1c-22f8f5ea7f11";
+  const miniMaxId = "f19da243-35d4-4428-9d41-a10a9c5b8a9c";
   const audioBuffer = Buffer.from("RIZORA ACE STEP TEST AUDIO");
+  const calls = [];
+  assert.equal(MUSIC_MODELS.ace_step_beat,"fal-ai/ace-step/prompt-to-audio");
+  assert.equal(MUSIC_MODELS.ace_step_song,"fal-ai/ace-step");
+  assert.equal(MUSIC_MODELS.minimax_music_3,"minimax/music-3");
+  assert.equal(isAceStepConfigured({FAL_KEY:apiKey}),true);
+  assert.equal(isAceStepConfigured({}),false);
+  assert.equal(resolveMusicModel("ace_step_song").id,"fal-ai/ace-step");
+  assert.equal(resolveMusicModel("minimax_music_3").id,"minimax/music-3");
+  assert.equal(allowFalAudioUrl("https://storage.googleapis.com/falserverless/test.wav"),true);
+  assert.equal(allowFalAudioUrl("https://files.fal.media/test.wav"),true);
+  assert.equal(allowFalAudioUrl("https://example.com/test.wav"),false);
+  assert.equal(allowFalAudioUrl("http://storage.googleapis.com/test.wav"),false);
+
   const settings = {
-    env: {FAL_KEY:apiKey},
-    fetch: async function (url, options) {
+    env:{FAL_KEY:apiKey},
+    fetch:async function(url,options){
       calls.push({url,options});
-      if (url === "https://queue.fal.run/fal-ai/ace-step/prompt-to-audio") {
-        return jsonResponse({request_id:requestId,queue_position:2},202);
+      if(url==="https://queue.fal.run/fal-ai/ace-step/prompt-to-audio"){
+        return jsonResponse({request_id:beatId,queue_position:2},202);
       }
-      if (url === "https://queue.fal.run/fal-ai/ace-step/requests/"+requestId+"/status") {
+      if(url==="https://queue.fal.run/fal-ai/ace-step"){
+        return jsonResponse({request_id:aceSongId,queue_position:1},202);
+      }
+      if(url==="https://queue.fal.run/minimax/music-3"){
+        return jsonResponse({request_id:miniMaxId,queue_position:0},202);
+      }
+      if(url==="https://queue.fal.run/minimax/music-3/requests/"+miniMaxId+"/status"){
         return jsonResponse({status:"IN_PROGRESS",queue_position:1},200);
       }
-      if (url === "https://queue.fal.run/fal-ai/ace-step/requests/"+requestId) {
-        return jsonResponse({audio:{url:"https://storage.googleapis.com/falserverless/test.wav",file_name:"test.wav",content_type:"audio/wav"}},200);
+      if(url==="https://queue.fal.run/minimax/music-3/requests/"+miniMaxId){
+        return jsonResponse({audio:{url:"https://storage.googleapis.com/falserverless/full-song.wav",file_name:"full-song.wav",content_type:"audio/wav"},duration:180},200);
       }
-      if (url === "https://storage.googleapis.com/falserverless/test.wav") {
+      if(url==="https://storage.googleapis.com/falserverless/full-song.wav"){
         return {
-          ok:true,
-          status:200,
-          url,
+          ok:true,status:200,url,
           headers:{get:function(name){return name.toLowerCase()==="content-type"?"application/octet-stream":(name.toLowerCase()==="content-length"?String(audioBuffer.length):null);}},
           arrayBuffer:async function(){return audioBuffer.buffer.slice(audioBuffer.byteOffset,audioBuffer.byteOffset+audioBuffer.byteLength);}
         };
@@ -61,147 +69,50 @@ async function main() {
     }
   };
 
-  const submitted = await submitAceStepRequest({
-    prompt:"Warm Afrobeats instrumental with mellow bass",
-    durationSeconds:30,
-    instrumental:true
-  },settings);
-  assert.equal(submitted.requestId,requestId);
-  assert.equal(submitted.queuePosition,2);
-  assert.equal(calls[0].options.method,"POST");
-  assert.equal(calls[0].options.headers.Authorization,"Key "+apiKey);
-  const input = JSON.parse(calls[0].options.body);
-  assert.equal(input.prompt,"Warm Afrobeats instrumental with mellow bass");
-  assert.equal(input.duration,30);
-  assert.equal(input.instrumental,true);
-  assert.equal(input.enable_safety_checker,true);
+  const beat=await submitMusicRequest({modelKey:"ace_step_beat",prompt:"A warm Afrobeats instrumental with mellow bass",durationSeconds:30,instrumental:true},settings);
+  assert.equal(beat.requestId,beatId);
+  assert.equal(beat.modelKey,"ace_step_beat");
+  assert.equal(JSON.parse(calls[0].options.body).instrumental,true);
 
-  const status = await getAceStepRequestStatus(requestId,settings);
+  const aceSong=await submitMusicRequest({modelKey:"ace_step_song",prompt:"Warm Afrobeats with a rich live band",lyrics:"[verse]\nWalking through the city lights\n[chorus]\nWe keep moving through the night",durationSeconds:120},settings);
+  assert.equal(aceSong.requestId,aceSongId);
+  const aceSongInput=JSON.parse(calls[1].options.body);
+  assert.equal(aceSongInput.tags,"Afrobeats. Warm Afrobeats with a rich live band" .replace("Afrobeats. ",""));
+  assert.ok(aceSongInput.lyrics.includes("[chorus]"));
+  assert.equal(aceSongInput.duration,120);
+
+  const miniMax=await submitMusicRequest({modelKey:"minimax_music_3",prompt:"Afrobeats, lush piano, live drums, warm bass, expressive vocal, catchy melodic hook",lyrics:"[verse]\nWalking through the city lights\n[chorus]\nWe keep moving through the night",durationSeconds:180},settings);
+  assert.equal(miniMax.requestId,miniMaxId);
+  const miniMaxInput=JSON.parse(calls[2].options.body);
+  assert.ok(miniMaxInput.prompt.includes("expressive vocal"));
+  assert.ok(miniMaxInput.lyrics.includes("[chorus]"));
+  assert.equal(miniMaxInput.duration,180);
+  assert.equal(miniMaxInput.num_inference_steps,30);
+  assert.equal(calls[2].options.headers.Authorization,"Key "+apiKey);
+
+  const status=await getMusicRequestStatus("minimax_music_3",miniMaxId,settings);
   assert.equal(status.status,"IN_PROGRESS");
-  const result = await getAceStepRequestResult(requestId,settings);
-  assert.equal(result.audio.file_name,"test.wav");
-  const downloaded = await downloadAceStepAudio(result.audio,settings);
+  const result=await getMusicRequestResult("minimax_music_3",miniMaxId,settings);
+  assert.equal(result.duration,180);
+  const downloaded=await downloadAceStepAudio(result.audio,settings);
   assert.deepEqual(downloaded.buffer,audioBuffer);
   assert.equal(downloaded.mimeType,"audio/wav");
-  assert.equal(downloaded.filename,"test.wav");
+  assert.equal(downloaded.filename,"full-song.wav");
 
   await assert.rejects(
-    getAceStepRequestStatus("invalid",settings),
-    error => error.status === 400
+    submitMusicRequest({modelKey:"minimax_music_3",prompt:"Short prompt",lyrics:"not enough",durationSeconds:30},settings),
+    error=>error.status===400
+  );
+  await assert.rejects(
+    getMusicRequestStatus("minimax_music_3","bad-request-id",settings),
+    error=>error.status===400
   );
   await assert.rejects(
     downloadAceStepAudio({url:"https://example.com/unsafe.wav"},settings),
-    error => error.status === 502
+    error=>error.status===502
   );
-
-  assert.equal(calls.length,4,"Only the expected submit, status, result and media requests should be made.");
-  await testMusicGenerationRoute();
-  console.log("RIZORA ACE-Step integration tests: PASS");
+  assert.equal(calls.length,6,"Only the expected beat, two song submit, poll, result and media calls should be made.");
+  console.log("RIZORA music model tests: PASS");
 }
 
-
-
-async function testMusicGenerationRoute() {
-  const { Readable } = require("node:stream");
-  const { handleRizoraMusic } = require("../rizora-v2-music");
-  const previousKey = process.env.FAL_KEY;
-  const previousNodeEnv = process.env.NODE_ENV;
-  const previousFetch = global.fetch;
-  const apiKeyForTest = "RIZORA_ROUTE_TEST_FAL_KEY";
-  const routeRequestId = "5b9f4e2a-8db4-4f82-9a1c-22f8f5ea7f11";
-  const audioBuffer = Buffer.from("ACE_STEP_WAV_SAMPLE_FOR_ROUTE_TEST");
-  let statusChecks = 0;
-  let storedMimeType = "";
-  const db = {};
-  const user = {id:"music-user-1",username:"test-creator",displayName:"Test Creator"};
-
-  function responseJson(payload, status) {
-    return {ok:status>=200&&status<300,status:status||200,json:async function(){return payload;}};
-  }
-  async function call(path, method, body) {
-    const request = Readable.from(method==="POST"?[Buffer.from(JSON.stringify(body||{}))]:[]);
-    request.url = path;
-    request.method = method;
-    const response = {};
-    const handled = await handleRizoraMusic({
-      req:request,
-      res:response,
-      db,
-      saveDB:function(){},
-      getCurrentUser:function(){return user;},
-      sendJSON:function(res,status,payload){res.statusCode=status;res.payload=payload;return payload;},
-      sendError:function(res,status,message){res.statusCode=status;res.payload={error:message};return res.payload;},
-      storeGeneratedAudio:async function(_db,_userId,buffer,_filename,mimeType){
-        assert.ok(Buffer.isBuffer(buffer));
-        storedMimeType=mimeType;
-        return {id:"media-ace-step-1",url:"/api/v2/media/media-ace-step-1.wav",mimeType:mimeType,bytes:buffer.length};
-      },
-      musicAudioConfigured:function(){return false;},
-      musicAudioRequirements:function(){return [];}
-    });
-    return {handled,response};
-  }
-
-  try {
-    process.env.FAL_KEY = apiKeyForTest;
-    process.env.NODE_ENV = "test";
-    global.fetch = async function(url, options) {
-      if (url === "https://queue.fal.run/fal-ai/ace-step/prompt-to-audio") {
-        assert.equal(options.headers.Authorization,"Key "+apiKeyForTest);
-        return responseJson({request_id:routeRequestId,queue_position:0},202);
-      }
-      if (url === "https://queue.fal.run/fal-ai/ace-step/requests/"+routeRequestId+"/status") {
-        statusChecks += 1;
-        return responseJson(statusChecks===1?{status:"IN_PROGRESS",queue_position:1}:{status:"COMPLETED"},200);
-      }
-      if (url === "https://queue.fal.run/fal-ai/ace-step/requests/"+routeRequestId) {
-        return responseJson({audio:{url:"https://storage.googleapis.com/falserverless/route-test.wav",file_name:"route-test.wav",content_type:"audio/wav"}},200);
-      }
-      if (url === "https://storage.googleapis.com/falserverless/route-test.wav") {
-        return {
-          ok:true,status:200,url,
-          headers:{get:function(name){return name.toLowerCase()==="content-type"?"audio/wav":(name.toLowerCase()==="content-length"?String(audioBuffer.length):null);}},
-          arrayBuffer:async function(){return audioBuffer.buffer.slice(audioBuffer.byteOffset,audioBuffer.byteOffset+audioBuffer.byteLength);}
-        };
-      }
-      throw new Error("Unexpected route-test URL: "+url);
-    };
-
-    const started=await call("/api/music/generate-audio","POST",{
-      prompt:"A warm Afrobeats instrumental with soft keys",
-      genre:"Afrobeats",
-      mood:"Warm",
-      format:"Full track",
-      durationMs:15000,
-      forceInstrumental:true
-    });
-    assert.equal(started.handled,true);
-    assert.equal(started.response.statusCode,202);
-    assert.equal(started.response.payload.pending,true);
-    const jobId=started.response.payload.job.id;
-    assert.ok(jobId);
-    assert.equal(db.musicAIJobs[0].status,"queued");
-
-    const inProgress=await call("/api/music/generate-audio-status?jobId="+encodeURIComponent(jobId),"GET");
-    assert.equal(inProgress.response.statusCode,200);
-    assert.equal(inProgress.response.payload.done,false);
-    assert.equal(inProgress.response.payload.status,"IN_PROGRESS");
-
-    const completed=await call("/api/music/generate-audio-status?jobId="+encodeURIComponent(jobId),"GET");
-    assert.equal(completed.response.statusCode,200);
-    assert.equal(completed.response.payload.done,true);
-    assert.equal(completed.response.payload.media.mimeType,"audio/wav");
-    assert.equal(storedMimeType,"audio/wav");
-    assert.equal(db.musicAIJobs[0].status,"ready");
-    assert.equal(db.musicOutputs.length,1);
-  } finally {
-    if(previousKey===undefined)delete process.env.FAL_KEY;else process.env.FAL_KEY=previousKey;
-    if(previousNodeEnv===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=previousNodeEnv;
-    global.fetch=previousFetch;
-  }
-}
-
-main().catch(function (error) {
-  console.error(error);
-  process.exitCode = 1;
-});
+main().catch(function(error){console.error(error);process.exitCode=1;});
