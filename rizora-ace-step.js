@@ -1,8 +1,12 @@
 "use strict";
 
-const QUEUE_MODEL_URL = "https://queue.fal.run/fal-ai/ace-step/prompt-to-audio";
-const QUEUE_REQUESTS_URL = "https://queue.fal.run/fal-ai/ace-step/requests";
-const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
+const QUEUE_BASE_URL = "https://queue.fal.run/";
+const MAX_AUDIO_BYTES = 64 * 1024 * 1024;
+const MUSIC_MODELS = Object.freeze({
+  ace_step_beat: "fal-ai/ace-step/prompt-to-audio",
+  ace_step_song: "fal-ai/ace-step",
+  minimax_music_3: "minimax/music-3"
+});
 const AUDIO_MIME_EXTENSIONS = {
   "audio/wav": "wav",
   "audio/x-wav": "wav",
@@ -24,10 +28,18 @@ function isAceStepConfigured(env) {
   return Boolean(getApiKey(env));
 }
 
+function resolveMusicModel(modelKey) {
+  const key = String(modelKey || "ace_step_beat").trim();
+  if (Object.prototype.hasOwnProperty.call(MUSIC_MODELS, key)) return { key, id: MUSIC_MODELS[key] };
+  const entry = Object.entries(MUSIC_MODELS).find(function (item) { return item[1] === key; });
+  if (entry) return { key: entry[0], id: entry[1] };
+  throw aceStepError(400, "Choose a supported RIZORA music generation mode.");
+}
+
 function validateRequestId(requestId) {
   const value = String(requestId || "").trim();
-  if (!/^[A-Za-z0-9_-]{16,80}$/.test(value)) {
-    throw aceStepError(400, "The music generation request is invalid. Start a new track.");
+  if (!/^[A-Za-z0-9_-]{16,100}$/.test(value)) {
+    throw aceStepError(502, "The music generation service returned an invalid request reference.");
   }
   return value;
 }
@@ -49,6 +61,7 @@ function allowFalAudioUrl(value) {
 function falErrorMessage(payload) {
   const detail = payload && (payload.detail || payload.error || payload.message);
   if (typeof detail === "string" && detail.trim()) return detail.trim().slice(0, 240);
+  if (Array.isArray(detail)) return detail.map(function (item) { return item && item.msg || ""; }).filter(Boolean).join(" ").slice(0, 240);
   return "";
 }
 
@@ -64,7 +77,7 @@ async function fetchFalJson(url, options, settings) {
       headers: Object.assign({}, options && options.headers || {}, {
         Authorization: "Key " + apiKey
       }),
-      signal: options && options.signal ? options.signal : AbortSignal.timeout(25000)
+      signal: options && options.signal ? options.signal : AbortSignal.timeout(30000)
     }));
   } catch (_) {
     throw aceStepError(503, "The music generation service could not be reached. Try again shortly.");
@@ -72,57 +85,91 @@ async function fetchFalJson(url, options, settings) {
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 422) {
-      throw aceStepError(422, falErrorMessage(payload) || "This music prompt could not be accepted. Adjust it and try again.");
+    if (response.status === 400 || response.status === 422) {
+      throw aceStepError(422, falErrorMessage(payload) || "This music request could not be accepted. Check the lyrics and description, then try again.");
     }
-    if (response.status === 429) {
-      throw aceStepError(429, "Music generation is busy. Try again shortly.");
-    }
+    if (response.status === 429) throw aceStepError(429, "Music generation is busy. Try again shortly.");
     if (response.status === 401 || response.status === 403) {
-      throw aceStepError(503, "RIZORA's music generation credentials were rejected. Check the server configuration.");
+      throw aceStepError(503, "RIZORA's music-generation credentials were rejected. Check the server configuration.");
     }
     throw aceStepError(503, "The music generation service could not complete the request.");
   }
   return payload;
 }
 
-async function submitAceStepRequest(options, settings) {
-  options = options || {};
-  const prompt = String(options.prompt || "").trim().slice(0, 1200);
+function buildMusicInput(model, options) {
+  const prompt = String(options.prompt || "").trim().slice(0, 1600);
+  const lyrics = String(options.lyrics || "").trim().slice(0, 7000);
   const duration = Math.round(Number(options.durationSeconds) || 0);
+  const maxDuration = model.key === "minimax_music_3" ? 300 : 240;
+  const minDuration = model.key === "minimax_music_3" ? 1 : 5;
   if (prompt.length < 8) throw aceStepError(400, "Describe the music you want in at least 8 characters.");
-  if (!Number.isFinite(duration) || duration < 5 || duration > 240) {
-    throw aceStepError(400, "Choose a music duration between 5 and 240 seconds.");
+  if (!Number.isFinite(duration) || duration < minDuration || duration > maxDuration) {
+    throw aceStepError(400, "Choose a supported music duration for this generation mode.");
   }
 
-  const payload = await fetchFalJson(QUEUE_MODEL_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+  if (model.key === "ace_step_beat") {
+    return {
       prompt,
-      instrumental: options.instrumental === true,
+      instrumental: true,
       duration,
       enable_safety_checker: true
-    })
-  }, settings);
+    };
+  }
 
+  if (lyrics.length < 20) {
+    throw aceStepError(400, "Add your lyrics or use NOIR to draft them before generating a song.");
+  }
+
+  if (model.key === "ace_step_song") {
+    return {
+      tags: prompt,
+      lyrics,
+      duration,
+      enable_safety_checker: true
+    };
+  }
+
+  return {
+    prompt,
+    lyrics,
+    duration,
+    num_inference_steps: 30,
+    guidance_scale: 1.7,
+    enable_safety_checker: true
+  };
+}
+
+async function submitMusicRequest(options, settings) {
+  options = options || {};
+  const model = resolveMusicModel(options.modelKey || options.modelId);
+  const input = buildMusicInput(model, options);
+  const payload = await fetchFalJson(QUEUE_BASE_URL + model.id, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  }, settings);
   const requestId = validateRequestId(payload.request_id);
   return {
     requestId,
+    modelKey: model.key,
+    modelId: model.id,
     queuePosition: Number.isFinite(Number(payload.queue_position)) ? Number(payload.queue_position) : null
   };
 }
 
-async function getAceStepRequestStatus(requestId, settings) {
+async function getMusicRequestStatus(modelKey, requestId, settings) {
+  const model = resolveMusicModel(modelKey);
   const safeId = validateRequestId(requestId);
-  return fetchFalJson(QUEUE_REQUESTS_URL + "/" + encodeURIComponent(safeId) + "/status", {
+  return fetchFalJson(QUEUE_BASE_URL + model.id + "/requests/" + encodeURIComponent(safeId) + "/status", {
     method: "GET"
   }, settings);
 }
 
-async function getAceStepRequestResult(requestId, settings) {
+async function getMusicRequestResult(modelKey, requestId, settings) {
+  const model = resolveMusicModel(modelKey);
   const safeId = validateRequestId(requestId);
-  return fetchFalJson(QUEUE_REQUESTS_URL + "/" + encodeURIComponent(safeId), {
+  return fetchFalJson(QUEUE_BASE_URL + model.id + "/requests/" + encodeURIComponent(safeId), {
     method: "GET"
   }, settings);
 }
@@ -140,7 +187,7 @@ async function downloadAceStepAudio(file, settings) {
     response = await fetchImpl(fileUrl, {
       method: "GET",
       redirect: "follow",
-      signal: AbortSignal.timeout(45000)
+      signal: AbortSignal.timeout(60000)
     });
   } catch (_) {
     throw aceStepError(503, "The generated track could not be downloaded. Check again shortly.");
@@ -174,12 +221,14 @@ async function downloadAceStepAudio(file, settings) {
   }
 
   const declaredSize = Number(response.headers && response.headers.get("content-length"));
-  if (Number.isFinite(declaredSize) && declaredSize > MAX_AUDIO_BYTES) {
-    throw aceStepError(413, "The generated track exceeds RIZORA's 25 MB audio limit.");
+  const providerSize = Number(file && file.file_size);
+  if ((Number.isFinite(declaredSize) && declaredSize > MAX_AUDIO_BYTES) ||
+      (Number.isFinite(providerSize) && providerSize > MAX_AUDIO_BYTES)) {
+    throw aceStepError(413, "The generated track exceeds RIZORA's 64 MB audio limit.");
   }
   const buffer = Buffer.from(await response.arrayBuffer());
   if (!buffer.length || buffer.length > MAX_AUDIO_BYTES) {
-    throw aceStepError(413, "The generated track is empty or exceeds RIZORA's 25 MB audio limit.");
+    throw aceStepError(413, "The generated track is empty or exceeds RIZORA's 64 MB audio limit.");
   }
 
   const ext = AUDIO_MIME_EXTENSIONS[mimeType];
@@ -193,8 +242,24 @@ async function downloadAceStepAudio(file, settings) {
   return { buffer, mimeType, filename };
 }
 
+// Backward-compatible wrappers for the original ACE-Step instrumental route.
+function submitAceStepRequest(options, settings) {
+  return submitMusicRequest(Object.assign({}, options, { modelKey: "ace_step_beat" }), settings);
+}
+function getAceStepRequestStatus(requestId, settings) {
+  return getMusicRequestStatus("ace_step_beat", requestId, settings);
+}
+function getAceStepRequestResult(requestId, settings) {
+  return getMusicRequestResult("ace_step_beat", requestId, settings);
+}
+
 module.exports = {
+  MUSIC_MODELS,
   isAceStepConfigured,
+  resolveMusicModel,
+  submitMusicRequest,
+  getMusicRequestStatus,
+  getMusicRequestResult,
   submitAceStepRequest,
   getAceStepRequestStatus,
   getAceStepRequestResult,
