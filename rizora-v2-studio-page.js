@@ -173,7 +173,7 @@
       if(response&&response.failed)throw new Error(response.error||"NOIR could not finish this generation.");
       var output=response&&response.output||{},media=response&&response.media||{},audioUrl=String(output.audioUrl||media.url||"");
       if(!audioUrl)throw new Error("The music service finished without returning a playable saved track.");
-      track.audioUrl=/^https?:\\/\\//i.test(audioUrl)?audioUrl:API+audioUrl;track.ready=true;track.output=output;track.media=media;track.lyrics=output.lyrics||lyrics;track.modelId=output.modelId||modelId;
+      track.audioUrl=/^https?:\/\//i.test(audioUrl)?audioUrl:API+audioUrl;track.ready=true;track.output=output;track.media=media;track.lyrics=output.lyrics||lyrics;track.modelId=output.modelId||modelId;
       var audio=root.querySelector("#rzsAudio-ai");audio.src=track.audioUrl;audio.load();
       title.textContent=instrumental?"Instrumental ready":"Song ready";
       node.textContent=(output.engineLabel||"NOIR generation")+" · "+(instrumental?"instrumental":"vocals and music")+" · saved to your RIZORA media";
