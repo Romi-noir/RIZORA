@@ -3131,7 +3131,7 @@ async function handleRequest(
     res.setHeader("X-RIZORA-CSRF-Token", csrf.token);
     setCSRFCookie(res, csrf.token);
     return sendJSON(res, 403, {
-      error: "Your RIZORA security token was refreshed. Retry the request.",
+      error: "We couldn't verify this request. Refresh the page and try again.",
       code: "CSRF_TOKEN_INVALID"
     });
   }
