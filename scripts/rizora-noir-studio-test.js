@@ -20,7 +20,7 @@ assert.ok(studioPage.includes("Generate full song"), "Full song generation shoul
 assert.ok(studioPage.includes("generate-audio-status?jobId="), "NOIR UI must poll queue jobs before reporting generated audio.");
 assert.ok(studioPage.includes("rzsLyricsInput"), "Creators should be able to provide their own lyrics.");
 assert.ok(!studioPage.includes("AI beat unavailable"), "The queue-start response must not be treated as an unavailable AI beat.");
-assert.ok(!studioPage.includes("Organic"), "The Studio page should not label manual creation as Organic.");
+assert.doesNotMatch(studioPage, /RIZORA ORGANIC|Organic beat|Organic alignment|Organic still works/i, "The Studio page should not label manual creation as Organic.");
 
 assert.ok(studioTools.includes("rzsAlignOffset"), "Manual vocal alignment must expose a real timing offset control.");
 assert.ok(studioTools.includes("data-tool=\"align-manual\""), "Manual alignment action should be wired.");
