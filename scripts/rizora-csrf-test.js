@@ -61,6 +61,10 @@ const client = fs.readFileSync(path.join(__dirname,"../rizora-v2.js"),"utf8");
 const server = fs.readFileSync(path.join(__dirname,"../server.js"),"utf8");
 assert.ok(client.includes('cache:"no-store"'),"API and CSRF bootstrap requests must not use stale browser cache entries.");
 assert.ok(client.includes('var refreshedToken=String(csrfRefresh||"").trim()'),"A CSRF rejection retry must use the exact token returned by the server.");
+assert.ok(client.includes("latest=decodeURIComponent(value)"),"The browser must read the last duplicate CSRF cookie, matching server cookie parsing.");
+assert.ok(client.includes("readRizoraCsrfCookie()||window.RIZORA_CSRF_TOKEN"),"A current browser cookie must take precedence over stale in-memory CSRF state.");
+assert.ok(server.includes('error: "We couldn\'t verify this request. Refresh the page and try again."'),"Raw token-refresh implementation details must not be exposed to users.");
+
 assert.ok(!client.includes("ensureRizoraCsrfToken(true)"),"CSRF retry must not race a second token bootstrap request.");
 assert.ok(server.includes('res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate")'),"CSRF bootstrap and rejection responses must not be cached.");
 assert.ok(server.includes('res.setHeader("X-RIZORA-CSRF-Token", csrf.token)'),"CSRF rejection responses must expose the refreshed token for the one-time retry.");

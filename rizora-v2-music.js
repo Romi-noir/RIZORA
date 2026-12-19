@@ -567,7 +567,8 @@ if(method==="GET" && path==="/api/music/audio-status"){
   configured:aceStepReady||legacyReady,
   generator:aceStepReady?"ace-step":(legacyReady?"legacy":"unavailable"),
   missingSettings:aceStepReady||legacyReady?[]:(aceMissing.length?aceMissing:missingSettings),
-  durationOptionsSeconds:[15,30,60]
+  durationOptionsSeconds:[15,30,60,90,120],
+  availableEngines:["noir-fast","noir-lyrics","noir-song-pro"]
  });
 }
 
@@ -586,7 +587,7 @@ if(method==="GET" && path==="/api/music/generate-audio-status"){
 
  let queueStatus;
  try{
-  queueStatus=await getAceStepRequestStatus(job.requestId);
+  queueStatus=await getAceStepRequestStatus(job.requestId,job.modelId||"noir-fast");
  }catch(error){
   return writeError(error.status||503,error.message||"Music generation status could not be checked.");
  }
@@ -614,7 +615,7 @@ if(method==="GET" && path==="/api/music/generate-audio-status"){
  job.updatedAt=new Date().toISOString();
  saveDB(db);
  try{
-  const result=await getAceStepRequestResult(job.requestId);
+  const result=await getAceStepRequestResult(job.requestId,job.modelId||"noir-fast");
   const audioFile=result&&(result.audio||result.output&&result.output.audio);
   const generated=await downloadAceStepAudio(audioFile);
   const media=await storeGeneratedAudio(db,user.id,generated.buffer,generated.filename,generated.mimeType);
@@ -624,10 +625,14 @@ if(method==="GET" && path==="/api/music/generate-audio-status"){
    mediaId:media.id,
    audioUrl:media.url,
    provider:"RIZORA",
-   modelId:"fal-ai/ace-step/prompt-to-audio",
+   modelId:job.modelId||"noir-fast",
+   engineLabel:job.engineLabel||"NOIR Fast",
    durationMs:job.durationMs,
    forceInstrumental:job.forceInstrumental===true,
    prompt:job.prompt,
+   lyrics:musicText(result&&result.lyrics,job.lyrics||"",3500),
+   tags:musicText(result&&result.tags,"",300),
+   seed:Number.isFinite(Number(result&&result.seed))?Number(result.seed):null,
    status:"ready",
    createdAt:new Date().toISOString()
   };
@@ -686,40 +691,53 @@ if(method==="POST" && path==="/api/music/generate-voice"){
 
 if(method==="POST" && path==="/api/music/generate-audio"){
  const body=await readBody(req);
- const prompt=musicText(body.prompt,"",1000);
- const durationMs=Math.round(Number(body.durationMs)||0);
+ const prompt=musicText(body.prompt,"",1200);
+ const lyrics=musicText(body.lyrics,"",3500);
+ const durationMs=Math.round(Number(body.durationMs)||60000);
  const genre=musicText(body.genre,"Afrobeats",80);
  const mood=musicText(body.mood,"Modern",80);
- const format=musicText(body.format,"Full track",80);
- const fullPrompt=[genre,mood,format,prompt].filter(Boolean).join(". ");
+ const format=musicText(body.format,"Full song",80);
+ const modelId=musicText(body.modelId,"noir-fast",48);
  const instrumental=body.forceInstrumental===true;
- const allowedDurations=new Set([15000,30000,60000]);
+ const fullPrompt=[genre,mood,format,prompt].filter(Boolean).join(". ");
+ const allowedDurations=new Set([15000,30000,60000,90000,120000]);
  if(prompt.length<8)return writeError(400,"Describe the music you want in at least 8 characters.");
- if(!allowedDurations.has(durationMs))return writeError(400,"Choose a 15, 30 or 60 second generation.");
+ if(!allowedDurations.has(durationMs))return writeError(400,"Choose a supported 15–120 second generation length.");
+ if(!["noir-fast","noir-lyrics","noir-song-pro"].includes(modelId))return writeError(400,"Choose a supported NOIR music engine.");
  if(typeof storeGeneratedAudio!=="function")return writeError(503,"RIZORA media storage is not available right now.");
 
- // Prefer ACE-Step when its server key and durable production storage are ready.
+ // The default engine creates songs and vocals from the prompt. Explicit lyrics
+ // are sent to the lyrics-aware model; the premium-quality engine remains optional.
  if(isAceStepConfigured()&&musicGenerationStorageReady()){
   if(!allowAceStepGeneration(user.id))return writeError(429,"You've reached the music generation limit. Try again later.");
   try{
-   const submitted=await submitAceStepRequest({prompt:fullPrompt,durationSeconds:durationMs/1000,instrumental:instrumental});
+   const submitted=await submitAceStepRequest({
+    prompt:fullPrompt,
+    lyrics:lyrics,
+    durationSeconds:durationMs/1000,
+    instrumental:instrumental,
+    modelId:modelId
+   });
    const job={
     id:uid("music_job"),
     type:"ace_step_audio",
     userId:user.id,
     requestId:submitted.requestId,
+    modelId:submitted.modelId,
+    engineLabel:submitted.modelLabel,
     queuePosition:submitted.queuePosition,
     status:"queued",
     durationMs,
     forceInstrumental:instrumental,
     prompt:fullPrompt,
+    lyrics:lyrics,
     createdAt:new Date().toISOString(),
     updatedAt:new Date().toISOString()
    };
    db.musicAIJobs.unshift(job);
    if(db.musicAIJobs.length>1000)db.musicAIJobs=db.musicAIJobs.slice(0,1000);
    saveDB(db);
-   sendJSONResponse(res,202,{success:true,pending:true,job:{id:job.id,status:job.status,queuePosition:job.queuePosition}});
+   sendJSONResponse(res,202,{success:true,pending:true,job:{id:job.id,status:job.status,queuePosition:job.queuePosition,engineLabel:job.engineLabel}});
    return true;
   }catch(error){
    return writeError(error.status||503,error.message||"RIZORA music generation could not be started.");

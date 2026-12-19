@@ -170,20 +170,23 @@ function bindPasswordToggles(root){(root||document).querySelectorAll("[data-rz-p
 function getRizoraAuthToken(){return String(window.RIZORA_AUTH_TOKEN||"").trim();}
 var rizoraCsrfToken="";
 function readRizoraCsrfCookie(){
+  // Duplicate cookies can exist after a domain/path migration. The server parses
+  // the last cookie with this name, so the client must use that same value.
+  var latest="";
   try{
     var parts=String(document.cookie||"").split(";");
     for(var i=0;i<parts.length;i++){
       var entry=parts[i].trim();
       if(entry.indexOf("rizora_csrf=")===0){
         var value=entry.slice("rizora_csrf=".length);
-        try{return decodeURIComponent(value);}catch(_){return value;}
+        try{latest=decodeURIComponent(value);}catch(_){latest=value;}
       }
     }
   }catch(_){}
-  return "";
+  return latest;
 }
 async function ensureRizoraCsrfToken(forceRefresh){
-  var token=String(window.RIZORA_CSRF_TOKEN||rizoraCsrfToken||readRizoraCsrfCookie()||"").trim();
+  var token=String(readRizoraCsrfCookie()||window.RIZORA_CSRF_TOKEN||rizoraCsrfToken||"").trim();
   if(!forceRefresh&&/^[a-f0-9]{64}$/i.test(token)){
     rizoraCsrfToken=token;
     window.RIZORA_CSRF_TOKEN=token;
