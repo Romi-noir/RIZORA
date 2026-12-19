@@ -725,90 +725,73 @@ if(method==="POST" && path==="/api/music/generate-voice"){
 
 if(method==="POST" && path==="/api/music/generate-audio"){
  const body=await readBody(req);
- const prompt=musicText(body.prompt,"",1000);
- const durationMs=Math.round(Number(body.durationMs)||0);
+ const prompt=musicText(body.prompt,"",1200);
+ const durationSeconds=Math.round(Number(body.durationSeconds)||Number(body.durationMs)/1000||0);
+ const durationMs=durationSeconds*1000;
  const genre=musicText(body.genre,"Afrobeats",80);
  const mood=musicText(body.mood,"Modern",80);
- const format=musicText(body.format,"Full track",80);
+ const format=musicText(body.format,"Full song",80);
+ const lyrics=String(body.lyrics||"").trim().slice(0,7000);
+ const requestedModel=String(body.modelKey||"").trim();
+ const instrumental=body.forceInstrumental===true||requestedModel==="ace_step_beat"||body.generationType==="instrumental";
+ const modelKey=requestedModel||(instrumental?"ace_step_beat":"minimax_music_3");
+ let model;
+ try{model=resolveMusicModel(modelKey);}catch(error){return writeError(error.status||400,error.message||"Choose a supported music generation mode.");}
  const fullPrompt=[genre,mood,format,prompt].filter(Boolean).join(". ");
- const instrumental=body.forceInstrumental===true;
- const allowedDurations=new Set([15000,30000,60000]);
- if(prompt.length<8)return writeError(400,"Describe the music you want in at least 8 characters.");
- if(!allowedDurations.has(durationMs))return writeError(400,"Choose a 15, 30 or 60 second generation.");
- if(typeof storeGeneratedAudio!=="function")return writeError(503,"RIZORA media storage is not available right now.");
 
- // Prefer ACE-Step when its server key and durable production storage are ready.
+ if(prompt.length<8)return writeError(400,"Describe the music you want in at least 8 characters.");
+ if(typeof storeGeneratedAudio!=="function")return writeError(503,"RIZORA media storage is not available right now.");
+ if(model.key!=="ace_step_beat"&&lyrics.length<20)return writeError(400,"Add your lyrics or use NOIR to draft them before generating a song.");
+ const maxDuration=model.key==="minimax_music_3"?300:240;
+ const minDuration=model.key==="minimax_music_3"?1:5;
+ if(!Number.isFinite(durationSeconds)||durationSeconds<minDuration||durationSeconds>maxDuration){
+  return writeError(400,"Choose a duration between "+minDuration+" and "+maxDuration+" seconds for this creation mode.");
+ }
+
  if(isAceStepConfigured()&&musicGenerationStorageReady()){
   if(!allowAceStepGeneration(user.id))return writeError(429,"You've reached the music generation limit. Try again later.");
   try{
-   const submitted=await submitAceStepRequest({prompt:fullPrompt,durationSeconds:durationMs/1000,instrumental:instrumental});
+   const submitted=await submitMusicRequest({modelKey:model.key,prompt:fullPrompt,lyrics:lyrics,durationSeconds:durationSeconds,instrumental:instrumental});
    const job={
     id:uid("music_job"),
-    type:"ace_step_audio",
+    type:"fal_music_audio",
     userId:user.id,
     requestId:submitted.requestId,
+    modelKey:submitted.modelKey,
+    modelId:submitted.modelId,
+    generationType:instrumental?"instrumental":"song",
     queuePosition:submitted.queuePosition,
     status:"queued",
-    durationMs,
+    durationMs:durationMs,
     forceInstrumental:instrumental,
     prompt:fullPrompt,
+    lyrics:lyrics,
     createdAt:new Date().toISOString(),
     updatedAt:new Date().toISOString()
    };
    db.musicAIJobs.unshift(job);
    if(db.musicAIJobs.length>1000)db.musicAIJobs=db.musicAIJobs.slice(0,1000);
    saveDB(db);
-   sendJSONResponse(res,202,{success:true,pending:true,job:{id:job.id,status:job.status,queuePosition:job.queuePosition}});
+   sendJSONResponse(res,202,{success:true,pending:true,job:{id:job.id,status:job.status,queuePosition:job.queuePosition,generationType:job.generationType}});
    return true;
   }catch(error){
    return writeError(error.status||503,error.message||"RIZORA music generation could not be started.");
   }
  }
 
- // Keep the existing provider as a backward-compatible fallback, and retain
- // its existing use for installations that have not added the ACE-Step key.
- if(typeof musicAudioConfigured!=="function"||!musicAudioConfigured()){
-  return writeError(503,"Audio generation is not ready. Configure FAL_KEY (or the existing music provider) and durable media storage.");
- }
- if(typeof generateMusicAudio!=="function"){
-  return writeError(503,"RIZORA audio generation is not available right now.");
- }
+ if(model.key!=="ace_step_beat")return writeError(503,"Full-song generation needs the configured RIZORA song engine. Check FAL_KEY and media storage.");
+ if(typeof musicAudioConfigured!=="function"||!musicAudioConfigured())return writeError(503,"Audio generation is not ready. Configure FAL_KEY and durable RIZORA media storage.");
+ if(typeof generateMusicAudio!=="function")return writeError(503,"RIZORA audio generation is not available right now.");
 
  let generated;
- try{
-  generated=await generateMusicAudio({
-   userId:user.id,
-   prompt:fullPrompt,
-   durationMs,
-   forceInstrumental:instrumental
-  });
- }catch(error){
-  return writeError(error.status||503,error.message||"Audio generation failed. Try again shortly.");
- }
-
+ try{generated=await generateMusicAudio({userId:user.id,prompt:fullPrompt,durationMs:durationMs,forceInstrumental:true});}
+ catch(error){return writeError(error.status||503,error.message||"Audio generation failed. Try again shortly.");}
  try{
   const media=await storeGeneratedAudio(db,user.id,generated&&generated.buffer,"rizora-generated-track.mp3","audio/mpeg");
-  const output={
-   id:uid("music_output"),
-   userId:user.id,
-   mediaId:media.id,
-   audioUrl:media.url,
-   provider:"ElevenLabs",
-   modelId:"music_v2_5",
-   durationMs,
-   forceInstrumental:instrumental,
-   prompt:fullPrompt,
-   status:"ready",
-   createdAt:new Date().toISOString()
-  };
-  db.musicOutputs.push(output);
-  saveDB(db);
-  return writeJSON({success:true,output,media});
- }catch(error){
-  return writeError(error.status||500,error.status?error.message:"Generated audio could not be saved.");
- }
+  const output={id:uid("music_output"),userId:user.id,mediaId:media.id,audioUrl:media.url,provider:"ElevenLabs",modelId:"music_v2_5",modelKey:"legacy",generationType:"instrumental",durationMs:durationMs,forceInstrumental:true,prompt:fullPrompt,status:"ready",createdAt:new Date().toISOString()};
+  db.musicOutputs.push(output);saveDB(db);return writeJSON({success:true,output,media});
+ }catch(error){return writeError(error.status||500,error.status?error.message:"Generated audio could not be saved.");}
 }
-
 
 
 /*
