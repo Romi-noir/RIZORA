@@ -1713,26 +1713,31 @@ async function boot(){
   var routePath=String(location.pathname||"/").replace(new RegExp("/+$"),"").toLowerCase();
   var requestedView="";
   try{requestedView=new URLSearchParams(location.search||"").get("open")||"";}catch(_){}
+  var studioRoute=routePath.indexOf("/studio")===0?routePath.split("/")[2]||"beats":"";
   var allowedViews=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];
+  if(routePath.indexOf("/studio")===0)requestedView="studio";
   var hasPrivateEntry=allowedViews.indexOf(requestedView)>=0;
   if(routePath==="/signup"){state.authMode="signup";auth();return;}
   if(routePath==="/login"){state.authMode="login";auth();return;}
-  // Public homepage stays public unless an authenticated app route was explicitly requested.
-  if((routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry){landing();return;}
-  // Keep the landing screen visible while restoring an explicitly requested app view.
+  // Restore an existing first-party session on normal visits, search URLs and refreshes.
   landing();
   try{
     var m=await api("/api/auth/me");
     if(m&&m.user){
       state.user=m.user;
-      if(hasPrivateEntry)state.view=requestedView;
+      state.view=hasPrivateEntry?requestedView:"home";
+      state.initialRouteConsumed=true;
+      var appUrl=location.pathname+location.search;
+      if(routePath.indexOf("/studio")!==0){var params=new URLSearchParams(location.search||"");params.set("open",state.view);appUrl=location.pathname+"?"+params.toString();}
+      try{history.replaceState({rizoraApp:true,view:state.view},"",appUrl);}catch(_){}
       await load();
+      if(state.view==="studio"&&window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.showFeature)window.RIZORA_STUDIO_PAGE.showFeature(studioRoute||"beats");
     }else if(hasPrivateEntry){
-      location.replace("/login?next="+encodeURIComponent("/?open="+requestedView));
+      location.replace("/login?next="+encodeURIComponent(location.pathname+location.search));
     }
   }catch(e){
-    if(hasPrivateEntry){location.replace("/login?next="+encodeURIComponent("/?open="+requestedView));}
-    // Logged-out public visitors stay on the landing screen.
+    if(hasPrivateEntry&&e&&e.status===401)location.replace("/login?next="+encodeURIComponent(location.pathname+location.search));
+    // Logged-out visitors remain public; a failed request never fabricates or clears a session.
   }
 }
 setInterval(function(){refreshUnreadNotifications();},15000);
