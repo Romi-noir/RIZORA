@@ -32,6 +32,8 @@ assert.ok(!core.includes('api("/api/auth/forgot-password"'),"password reset no l
 assert.ok(server.includes("RIZORA_LOCAL_PASSWORD_AUTH")&&server.includes("RIZORA_LOCAL_EMAIL_OTP"),"RIZORA local auth modes are wired");
 assert.ok(server.includes("verifyRizoraLocalEmailOtp")&&server.includes("sendRizoraLocalEmailOtp"),"RIZORA first-party email OTP endpoints are available");
 assert.ok(server.includes("crypto.timingSafeEqual"),"email OTP verification compares hashes safely");
+assert.ok(!server.includes("Your RIZORA security token was refreshed. Retry the request."),"Internal CSRF token refresh wording is never exposed to users.");
+assert.ok(server.includes("We couldn't verify this request. Refresh the page and try again."),"CSRF failures use a neutral user-facing message.");
 assert.ok(server.includes('identifier === "romi.noir"'),"owner bootstrap recognizes the public founder username alias");
 assert.ok(core.includes('document.body.classList.add("rz-app-open")'),"authenticated app sets the fixed app viewport class");
 assert.ok(core.includes('var m=await api("/api/auth/me")')&&core.includes("state.user=m.user"),"a valid existing session is restored on normal homepage visits and refreshes");
