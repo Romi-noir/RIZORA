@@ -2788,7 +2788,7 @@ function serveStatic(
 ) {
   let requestedPath = pathname;
 
-  if (requestedPath === "/favour-studio" || requestedPath === "/favour-studio/") requestedPath = "/favour-studio.html";
+  if (requestedPath === "/favour-studio" || requestedPath === "/favour-studio/" || requestedPath === "/favour-command-centre" || requestedPath === "/favour-command-centre/") requestedPath = "/favour-studio.html";
   if (requestedPath === "/login" || requestedPath === "/signup" || requestedPath === "/join") requestedPath = "/index.html";
   if (requestedPath === "/verification" || requestedPath === "/verification/") requestedPath = "/verification.html";
   if (requestedPath === "/terms" || requestedPath === "/terms/") requestedPath = "/terms.html";
