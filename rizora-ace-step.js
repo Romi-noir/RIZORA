@@ -150,8 +150,12 @@ async function downloadAceStepAudio(file, settings) {
     throw aceStepError(502, "The music service returned an unsupported audio location.");
   }
 
-  const contentType = String(response.headers && response.headers.get("content-type") || "")
+  const responseContentType = String(response.headers && response.headers.get("content-type") || "")
     .split(";")[0].trim().toLowerCase();
+  const declaredContentType = String(file && file.content_type || "").split(";")[0].trim().toLowerCase();
+  const contentType = responseContentType && responseContentType !== "application/octet-stream"
+    ? responseContentType
+    : declaredContentType || responseContentType;
   const fileName = String(file && file.file_name || "").trim();
   const pathName = (() => {
     try { return new URL(fileUrl).pathname; } catch (_) { return ""; }
