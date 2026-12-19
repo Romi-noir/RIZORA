@@ -131,6 +131,14 @@
     if(controller)options.signal=controller.signal;
     try{
       var response=await fetch(API+path,options);
+      if(response.status===403){
+        var refreshed=String(response.headers&&response.headers.get("X-RIZORA-CSRF-Token")||"").trim();
+        if(/^[a-f0-9]{64}$/i.test(refreshed)){
+          window.RIZORA_CSRF_TOKEN=refreshed;
+          options.headers["X-CSRF-Token"]=refreshed;
+          response=await fetch(API+path,options);
+        }
+      }
       if(!response.ok){var data={};try{data=await response.json();}catch(e){}throw new Error(data.error||data.message||"AI media generation failed.");}
       var blob=await response.blob();
       if(!blob.size)throw new Error("The AI service returned an empty file.");
