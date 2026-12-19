@@ -1083,7 +1083,7 @@ async function runDiscoverSearch(remember){
 
 async function openDiscoverHashtag(value){
   var tag=String(value||"").replace(/^#/,'').trim().toLowerCase();if(!tag)return;
-  var needsShell=state.view!=="discover";state.view="discover";if(needsShell)shell();
+  var needsShell=state.view!=="discover";if(needsShell)navigateView("discover",{skipLoad:true});else state.view="discover";
   state.activeHashtag=tag;state.focusedPostId="";state.focusedPost=null;state.hashtagDetail=null;state.query="";state.search=null;state.searchSequence+=1;
   try{state.hashtagDetail=await api("/api/v2/hashtags/"+encodeURIComponent(tag));view();wire();}
   catch(error){state.activeHashtag="";toast(error.message||"Hashtag posts could not be loaded.");view();wire();}
@@ -1552,7 +1552,7 @@ function wire(){
       }
     };
   });
-  document.querySelectorAll("[data-task-open]").forEach(function(button){button.onclick=function(){var destination=button.getAttribute("data-task-open");if(destination==="referrals"){if(window.RIZORA_SUITE&&window.RIZORA_SUITE.open)window.RIZORA_SUITE.open();else toast("Referrals are loading.");return;}state.view=destination;shell();load();};});
+  document.querySelectorAll("[data-task-open]").forEach(function(button){button.onclick=function(){var destination=button.getAttribute("data-task-open");if(destination==="referrals"){if(window.RIZORA_SUITE&&window.RIZORA_SUITE.open)window.RIZORA_SUITE.open();else toast("Referrals are loading.");return;}navigateView(destination);};});
   document.querySelectorAll("[data-task-share]").forEach(function(button){button.onclick=async function(){if(!navigator.share||!state.referralLink){toast("Open Creator Suite → Referrals to copy or share your personal invite link.");return;}button.disabled=true;try{var link=state.referralLink;await navigator.share({title:"Join me on RIZORA",text:"Create and grow with me on RIZORA.",url:link});await api("/api/tasks/start",{method:"POST",body:JSON.stringify({taskId:button.getAttribute("data-task-share")})});await api("/api/tasks/share",{method:"POST",body:JSON.stringify({taskId:button.getAttribute("data-task-share")})});button.textContent="Shared · verifying…";window.setTimeout(async function(){try{var result=await api("/api/tasks/complete",{method:"POST",body:JSON.stringify({taskId:button.getAttribute("data-task-share")})});toast("RIZORA shared · +"+Number(result.reward||result.points||0)+" points.");load();}catch(error){button.disabled=false;button.textContent="Share RIZORA";toast(error.message||"The reward could not be verified.");}},20000);}catch(error){button.disabled=false;if(error&&error.name!=="AbortError")toast(error.message||"RIZORA could not be shared.");}};});
   document.querySelectorAll("[data-social-proof-file]").forEach(function(input){
     input.onchange=async function(){
