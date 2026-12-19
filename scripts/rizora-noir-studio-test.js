@@ -35,6 +35,6 @@ assert.ok(musicBackend.includes("modelId:submitted.modelId"), "Queued generation
 assert.ok(musicEngine.includes("fal-ai/minimax-music/v2.6"), "The complete song engine must route to the verified full-song model.");
 assert.ok(musicEngine.includes("lyrics_optimizer"), "The full-song model should draft lyrics when none are supplied.");
 assert.ok(server.includes("fal-ai/flux-2/klein/9b"), "NOIR cover art must have a FAL_KEY-backed image fallback.");
-assert.ok(server.includes("imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||\"\"").replace("||process.env.FAL_KEY", "||process.env.FAL_KEY")), "AI media status should recognize the FAL image fallback key.");
+assert.ok(server.includes('imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim())'), "AI media status should recognize the FAL image fallback key.");
 
 console.log("RIZORA NOIR songs, manual production and cover fallback tests: PASS");
