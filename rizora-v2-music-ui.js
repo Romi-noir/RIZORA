@@ -92,13 +92,26 @@
       releaseLocalBeatSketch();localAudioUrl='';button.disabled=true;button.textContent='Generating…';message.textContent='Composing your original audio. This can take a little while.';player.innerHTML='';
       try{
         var result=await api('/api/music/generate-audio',{method:'POST',timeoutMs:119000,body:JSON.stringify({prompt:prompt,genre:genre?genre.value:'Afrobeats',mood:mood?mood.value:'Modern',format:format?format.value:'Full track',durationMs:durationMs,forceInstrumental:studio.querySelector('#rzMusicAudioInstrumental').checked})});
+        var pollCount=0;
+        while(result.pending&&result.job&&result.job.id&&pollCount<150){
+          await new Promise(function(resolve){setTimeout(resolve,2000);});
+          pollCount+=1;
+          result=await api('/api/music/generate-audio-status?jobId='+encodeURIComponent(result.job.id));
+          if(!result.done){
+            var queueState=String(result.status||'IN_PROGRESS').toLowerCase().replace(/_/g,' ');
+            message.textContent='Your track is '+queueState+'. RIZORA is preparing the audio…';
+          }
+        }
+        if(result.pending&&!result.done)throw new Error('Your track is still processing. Reopen Music Studio and try checking again shortly.');
+        if(result.failed)throw new Error(result.error||'Music generation failed. Try another prompt.');
         var media=result.media||{},url=API+(media.url||'');
         if(!media.url)throw new Error('The generated audio was not saved. Try again.');
+        var downloadName=media.mimeType==='audio/wav'?'rizora-generated-track.wav':(media.mimeType==='audio/ogg'?'rizora-generated-track.ogg':(media.mimeType==='audio/mp4'?'rizora-generated-track.m4a':'rizora-generated-track.mp3'));
         var audioField=root.querySelector('#rzMusicAudioUrl'),audioStatus=root.querySelector('#rzMusicAudioStatus'),audioPreview=root.querySelector('#rzMusicAudioPreview');
         if(audioField)audioField.value=url;
         if(audioStatus)audioStatus.textContent='Generated audio attached to this release draft.';
         if(audioPreview)audioPreview.innerHTML='<audio controls preload="metadata" src="'+esc(url)+'"></audio>';if(root.__rzMusicSetTrack)root.__rzMusicSetTrack(url,'Generated track',genre+' · '+mood);
-        player.innerHTML='<audio controls preload="metadata" src="'+esc(url)+'"></audio><a class="rz-music-download" href="'+esc(url)+'" download="rizora-generated-track.mp3">Download audio</a>';
+        player.innerHTML='<audio controls preload="metadata" src="'+esc(url)+'"></audio><a class="rz-music-download" href="'+esc(url)+'" download="'+esc(downloadName)+'">Download audio</a>';
         if(window.RIZORA_MEDIA_BIND_PLAYBACK)window.RIZORA_MEDIA_BIND_PLAYBACK(player);
         message.textContent='Audio is ready and attached. Save the release draft to keep it in your catalog.';
       }catch(error){message.textContent=error.message||'Audio generation failed. Try again.';}
