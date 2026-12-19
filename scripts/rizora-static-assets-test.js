@@ -21,4 +21,19 @@ for(const file of ['info.html','romi-noir.html','favour-studio.html','favour-stu
 assert.ok(server.includes('pathname === "/api/favour/studio"'),'Favour studio API route is registered');
 assert.ok(worker.includes('/favour-studio.js')&&worker.includes('/rizora-v2-landing-mobile.css'),'PWA caches workspace and restored mobile sheet');
 assert.ok(!worker.includes('rizora-3d-showcase.js')&&!worker.includes('rizora-3d-showcase.css'),'Legacy 3D scene is not precached');
+
+const manifest=JSON.parse(read('manifest.json'));
+const communityFixes=read('rizora-v2-community-fixes.js');
+assert.equal(manifest.theme_color.toLowerCase(),'#ffffff','PWA theme colour must match the white System default.');
+assert.equal(manifest.background_color.toLowerCase(),'#ffffff','PWA launch surface must match the white System default.');
+assert.ok(manifest.icons.some(icon=>icon.src==='/assets/logo-neon.png'&&icon.sizes==='512x512'&&icon.type==='image/png'),'PWA must use the supported 512px PNG RIZORA brand icon.');
+assert.ok(manifest.icons.some(icon=>icon.src==='/rizora-icon-128.png'),'PWA must include the 128px PNG icon.');
+assert.ok(index.includes('apple-touch-icon')&&index.includes('/assets/logo-neon.png?v=20261219-branded-icon'),'Apple touch icon must use a supported PNG, not WebP.');
+assert.ok(index.includes('/rizora-icon-32.png?v=20261219-branded-icon')&&index.includes('/rizora-icon-128.png?v=20261219-branded-icon'),'Browser favicons must use the correct PNG sizes.');
+assert.ok(core.includes('/assets/rizora-default-avatar.svg')&&!core.includes('/assets/rizora-default-avatar.jpg'),'Core profile avatars must use the branded default.');
+assert.ok(communityFixes.includes('/assets/rizora-default-avatar.svg')&&!communityFixes.includes('/assets/rizora-default-avatar.jpg'),'Broken remote profile images must fall back to the branded avatar.');
+for(const asset of ['/assets/rizora-default-avatar.svg','/rizora-icon-32.png','/rizora-icon-128.png','/assets/logo-neon.png']){
+ assert.ok(worker.includes(asset),'PWA must precache '+asset);
+}
+
 console.log('RIZORA Render static asset allowlist: PASS');
