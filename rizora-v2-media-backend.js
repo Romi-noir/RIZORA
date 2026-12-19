@@ -17,6 +17,7 @@ const {
 } = require("./rizora-integrations");
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_GENERATED_AUDIO_BYTES = 64 * 1024 * 1024;
 const SIMPLE_UPLOAD_MAX = 600 * 1024;
 const CHUNK_BYTES = 512 * 1024;
 const MAX_DAILY_BYTES = 250 * 1024 * 1024;
@@ -262,8 +263,8 @@ function publicMedia(record){
 
 async function storeGeneratedAudio(db, ownerId, buffer, filename, requestedMimeType){
   ensureState(db);
-  if(!Buffer.isBuffer(buffer) || !buffer.length || buffer.length > MAX_FILE_BYTES){
-    const error = new Error("Generated audio is empty or exceeds the media size limit.");
+  if(!Buffer.isBuffer(buffer) || !buffer.length || buffer.length > MAX_GENERATED_AUDIO_BYTES){
+    const error = new Error("Generated audio is empty or exceeds RIZORA's 64 MB generated-audio limit.");
     error.status = 413;
     throw error;
   }
