@@ -3,7 +3,7 @@
 const crypto = require("crypto");
 const { STEM_KEYS, createStemPrediction, getStemPrediction, normalizeStemOutputs, downloadStemFile } = require("./rizora-stem-separation");
 const { createPrivateDownloadUrl, integrationsConfig, integrationStatus } = require("./rizora-integrations");
-const { isAceStepConfigured, submitAceStepRequest, getAceStepRequestStatus, getAceStepRequestResult, downloadAceStepAudio } = require("./rizora-ace-step");
+const { isAceStepConfigured, resolveMusicModel, submitMusicRequest, getMusicRequestStatus, getMusicRequestResult, downloadAceStepAudio } = require("./rizora-ace-step");
 const { handleRizoraMusicServices } = require("./rizora-v2-music-services");
 
 
@@ -555,26 +555,30 @@ ensureMusic(db);
 
 if(method==="GET" && path==="/api/music/audio-status"){
  const missingSettings=typeof musicAudioRequirements==="function"?musicAudioRequirements():[];
- const aceStorageReady=musicGenerationStorageReady();
- const aceStepReady=isAceStepConfigured()&&aceStorageReady;
+ const storageReady=musicGenerationStorageReady();
+ const falReady=isAceStepConfigured()&&storageReady;
  const legacyReady=typeof musicAudioConfigured==="function"&&musicAudioConfigured()&&missingSettings.length===0;
- const aceMissing=[];
- if(!isAceStepConfigured())aceMissing.push("FAL_KEY");
- if(!aceStorageReady)aceMissing.push("persistent RIZORA media storage (Cloudinary or Supabase private storage)");
+ const lyricWriterReady=Boolean(String(process.env.GROQ_API_KEY||"").trim());
+ const missing=[];
+ if(!isAceStepConfigured())missing.push("FAL_KEY");
+ if(!storageReady)missing.push("persistent RIZORA media storage (Cloudinary or Supabase private storage)");
  return writeJSON({
   success:true,
   provider:"RIZORA Music",
-  configured:aceStepReady||legacyReady,
-  generator:aceStepReady?"ace-step":(legacyReady?"legacy":"unavailable"),
-  missingSettings:aceStepReady||legacyReady?[]:(aceMissing.length?aceMissing:missingSettings),
-  durationOptionsSeconds:[15,30,60]
+  configured:falReady||legacyReady,
+  generator:falReady?"RIZORA AI":(legacyReady?"legacy":"unavailable"),
+  fullSongConfigured:falReady,
+  instrumentalConfigured:falReady||legacyReady,
+  lyricWriterConfigured:lyricWriterReady,
+  missingSettings:falReady||legacyReady?[]:(missing.length?missing:missingSettings),
+  durationOptionsSeconds:[15,30,60,120,180,240,300]
  });
 }
 
 
 if(method==="GET" && path==="/api/music/generate-audio-status"){
  const jobId=musicText(url.searchParams.get("jobId"),"",160);
- const job=db.musicAIJobs.find(item=>item&&item.id===jobId&&item.userId===user.id&&item.type==="ace_step_audio");
+ const job=db.musicAIJobs.find(item=>item&&item.id===jobId&&item.userId===user.id&&(item.type==="fal_music_audio"||item.type==="ace_step_audio"));
  if(!job)return writeError(404,"Music generation job was not found.");
  if(job.status==="ready")return writeJSON({success:true,done:true,output:job.output,media:job.media});
  if(job.status==="failed")return writeJSON({success:true,done:true,failed:true,error:job.error||"Music generation failed. Try again."});
@@ -584,9 +588,10 @@ if(method==="GET" && path==="/api/music/generate-audio-status"){
   job.status="processing";
  }
 
+ const modelKey=job.modelKey||"ace_step_beat";
  let queueStatus;
  try{
-  queueStatus=await getAceStepRequestStatus(job.requestId);
+  queueStatus=await getMusicRequestStatus(modelKey,job.requestId);
  }catch(error){
   return writeError(error.status||503,error.message||"Music generation status could not be checked.");
  }
@@ -614,20 +619,26 @@ if(method==="GET" && path==="/api/music/generate-audio-status"){
  job.updatedAt=new Date().toISOString();
  saveDB(db);
  try{
-  const result=await getAceStepRequestResult(job.requestId);
+  const result=await getMusicRequestResult(modelKey,job.requestId);
   const audioFile=result&&(result.audio||result.output&&result.output.audio);
+  if(!audioFile)throw Object.assign(new Error("The music model completed without returning an audio file."),{status:502});
   const generated=await downloadAceStepAudio(audioFile);
   const media=await storeGeneratedAudio(db,user.id,generated.buffer,generated.filename,generated.mimeType);
+  const actualDurationMs=Math.round(Number(result.duration||0)*1000)||job.durationMs;
   const output={
    id:uid("music_output"),
    userId:user.id,
    mediaId:media.id,
    audioUrl:media.url,
    provider:"RIZORA",
-   modelId:"fal-ai/ace-step/prompt-to-audio",
-   durationMs:job.durationMs,
+   modelId:job.modelId||resolveMusicModel(modelKey).id,
+   modelKey:modelKey,
+   generationType:job.generationType||"instrumental",
+   durationMs:actualDurationMs,
+   requestedDurationMs:job.durationMs,
    forceInstrumental:job.forceInstrumental===true,
    prompt:job.prompt,
+   lyrics:job.lyrics||"",
    status:"ready",
    createdAt:new Date().toISOString()
   };
@@ -648,6 +659,34 @@ if(method==="GET" && path==="/api/music/generate-audio-status"){
   saveDB(db);
   return writeJSON({success:true,done:true,failed:true,error:job.error});
  }
+}
+
+
+if(method==="POST" && path==="/api/music/write-lyrics"){
+ const body=await readBody(req);
+ const idea=musicText(body.prompt,"",1000);
+ const genre=musicText(body.genre,"Afrobeats",80);
+ const mood=musicText(body.mood,"Modern",80);
+ const language=musicText(body.language,"English",50);
+ const theme=musicText(body.theme,"",240);
+ if(idea.length<4)return writeError(400,"Describe the song idea before drafting lyrics.");
+ if(typeof generateMusicAI!=="function")return writeError(503,"NOIR lyric writing is not available right now.");
+ let response;
+ try{
+  response=await generateMusicAI({userId:user.id,messages:[
+   {role:"system",content:"You are NOIR, RIZORA's original-song lyric writer. Write fresh, singable lyrics from the creator's brief. Do not imitate, quote, or name another artist. Use section tags on their own lines exactly where helpful: [intro], [verse], [pre-chorus], [chorus], [post-chorus], [bridge], [instrumental], [outro]. Aim for a memorable hook, natural phrasing, and a complete short song. Return lyrics only, without commentary or markdown fences."},
+   {role:"user",content:JSON.stringify({genre,mood,language,theme,idea})}
+  ]});
+ }catch(error){
+  return writeError(error.status||503,error.message||"NOIR could not draft the lyrics. Try again.");
+ }
+ if(!response)return writeError(503,"NOIR lyric writing is not configured right now.");
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)return writeError(response.status===429?429:503,response.status===429?"NOIR is busy. Try again shortly.":"NOIR could not draft these lyrics.");
+ let lyrics=String(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content||"").trim();
+ lyrics=lyrics.replace(/^\x60{3}(?:[a-z]+)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim().slice(0,7000);
+ if(lyrics.length<30)return writeError(502,"NOIR returned an incomplete lyric draft. Try a more detailed song idea.");
+ return writeJSON({success:true,lyrics:lyrics,genre,mood});
 }
 
 
