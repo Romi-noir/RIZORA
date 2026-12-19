@@ -566,7 +566,7 @@ if(method==="GET" && path==="/api/music/audio-status"){
   provider:"RIZORA Music",
   configured:aceStepReady||legacyReady,
   generator:aceStepReady?"ace-step":(legacyReady?"legacy":"unavailable"),
-  missingSettings:aceStepReady?[]:(aceMissing.length?aceMissing:missingSettings),
+  missingSettings:aceStepReady||legacyReady?[]:(aceMissing.length?aceMissing:missingSettings),
   durationOptionsSeconds:[15,30,60]
  });
 }
