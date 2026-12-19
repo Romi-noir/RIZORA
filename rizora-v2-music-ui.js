@@ -66,58 +66,82 @@
     if(!card||card.querySelector('#rzMusicAudioGenerate'))return;
     var studio=document.createElement('section');
     studio.className='rz-music-audio-studio';
-    studio.innerHTML='<div class="rz-kicker">ORIGINAL AUDIO</div><h3>Generate music</h3><p class="rz-music-muted">Create a local beat sketch now or generate a full track with the connected music provider.</p><p class="rz-music-muted">Commercial-use rights depend on the provider plan. Confirm rights before distribution.</p><div class="rz-music-audio-controls"><label>Length<select id="rzMusicAudioLength"><option value="15000">15 seconds</option><option value="30000" selected>30 seconds</option><option value="60000">60 seconds</option></select></label><label class="rz-music-audio-instrumental"><input id="rzMusicAudioInstrumental" type="checkbox" checked> Instrumental</label></div><div class="rz-music-actions"><button type="button" class="rz-btn" id="rzMusicAudioSketch">Create beat sketch</button><button type="button" class="rz-btn primary" id="rzMusicAudioGenerate">Generate full track</button></div><div id="rzMusicAudioMessage" class="rz-music-message" role="status" aria-live="polite"></div><div id="rzMusicGeneratedPlayer" class="rz-music-generated-player"></div>';
+    studio.innerHTML='<div class="rz-kicker">ORIGINAL AUDIO</div><h3>Create a beat or full song</h3><p class="rz-music-muted">Generate an instrumental, or create a complete vocal song from your own lyrics. NOIR can draft lyrics for you. Your finished audio is saved to your RIZORA media library.</p><div class="rz-music-audio-controls"><label>Creation<select id="rzMusicAudioMode"><option value="ace_step_beat">Instrumental beat</option><option value="minimax_music_3">Full song · vocals + instrumental</option><option value="ace_step_song">Full song · ACE-Step</option></select></label><label>Length<select id="rzMusicAudioLength"><option value="30" selected>30 seconds</option><option value="60">60 seconds</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="240">4 minutes</option><option value="300">5 minutes</option></select></label></div><div id="rzMusicSongLyricsPanel" class="rz-music-lyrics-panel" hidden><label for="rzMusicSongLyrics">Lyrics<textarea id="rzMusicSongLyrics" class="rz-textarea" maxlength="7000" rows="8" placeholder="[verse]&#10;Write or paste your lyrics…&#10;&#10;[chorus]&#10;Your hook goes here…"></textarea></label><button type="button" class="rz-btn" id="rzMusicWriteLyrics">✦ Draft lyrics with NOIR</button><small class="rz-music-muted">Edit NOIR’s draft or paste your own lyrics before generating the song.</small></div><div class="rz-music-actions"><button type="button" class="rz-btn" id="rzMusicAudioSketch">Create quick rhythm sketch</button><button type="button" class="rz-btn primary" id="rzMusicAudioGenerate">Generate music</button></div><div id="rzMusicAudioMessage" class="rz-music-message" role="status" aria-live="polite"></div><div id="rzMusicGeneratedPlayer" class="rz-music-generated-player"></div>';
     card.appendChild(studio);
-    var button=studio.querySelector('#rzMusicAudioGenerate'),sketchButton=studio.querySelector('#rzMusicAudioSketch'),message=studio.querySelector('#rzMusicAudioMessage'),player=studio.querySelector('#rzMusicGeneratedPlayer'),localAudioUrl='';
+    var button=studio.querySelector('#rzMusicAudioGenerate'),sketchButton=studio.querySelector('#rzMusicAudioSketch'),writeButton=studio.querySelector('#rzMusicWriteLyrics'),message=studio.querySelector('#rzMusicAudioMessage'),player=studio.querySelector('#rzMusicGeneratedPlayer'),mode=studio.querySelector('#rzMusicAudioMode'),length=studio.querySelector('#rzMusicAudioLength'),lyrics=studio.querySelector('#rzMusicSongLyrics'),lyricsPanel=studio.querySelector('#rzMusicSongLyricsPanel'),localAudioUrl='';
+    function isSongMode(){return mode.value!=='ace_step_beat';}
+    function updateMode(){
+      var song=isSongMode();
+      lyricsPanel.hidden=!song;
+      if(song&&Number(length.value)<60)length.value="180";
+      if(!song&&Number(length.value)>240)length.value="60";
+    }
+    mode.onchange=updateMode;
     api('/api/music/audio-status').then(function(status){
-      if(status.configured){message.textContent='Audio generation is connected.';return;}
+      if(status.configured){message.textContent=status.fullSongConfigured?'Instrumental and full-song generation are connected.':'Instrumental generation is connected; full-song status is unavailable.';return;}
       button.disabled=true;
-      message.textContent='Connect a music-generation provider and persistent media storage to enable audio generation.';
-    }).catch(function(){button.disabled=true;message.textContent='Audio generation status is unavailable. Try reopening Music Studio.';});
-    sketchButton.onclick=async function(){
-      var genre=root.querySelector('#rzMusicAiGenre'),mood=root.querySelector('#rzMusicAiMood'),length=Number(studio.querySelector('#rzMusicAudioLength').value);
-      sketchButton.disabled=true;sketchButton.textContent='Rendering…';message.textContent='Building a local instrumental sketch. It will not be uploaded or saved to your catalog.';player.innerHTML='';
+      message.textContent='Music generation is not ready. Check FAL_KEY and persistent RIZORA media storage.';
+    }).catch(function(){button.disabled=true;message.textContent='Music generation status is unavailable. Reopen Music Studio and try again.';});
+    writeButton.onclick=async function(){
+      var promptField=root.querySelector('#rzMusicAiPrompt'),prompt=promptField?promptField.value.trim():'';
+      if(prompt.length<4){message.textContent='Describe the song idea in Music Director first.';if(promptField)promptField.focus();return;}
+      var genre=root.querySelector('#rzMusicAiGenre'),mood=root.querySelector('#rzMusicAiMood');
+      writeButton.disabled=true;writeButton.textContent='Writing lyrics…';message.textContent='NOIR is drafting original lyrics from your idea.';
       try{
-        var blob=await renderBeatSketch(genre?genre.value:'Afrobeats',mood?mood.value:'Modern',length);
+        var result=await api('/api/music/write-lyrics',{method:'POST',timeoutMs:60000,body:JSON.stringify({prompt:prompt,genre:genre?genre.value:'Afrobeats',mood:mood?mood.value:'Modern',language:'English'})});
+        if(!result.lyrics)throw new Error('NOIR returned an empty lyric draft.');
+        lyrics.value=result.lyrics;message.textContent='Lyrics are ready. Edit them before generating your song.';
+      }catch(error){message.textContent=error.message||'NOIR could not draft the lyrics. Try again.';}
+      finally{writeButton.disabled=false;writeButton.textContent='✦ Draft lyrics with NOIR';}
+    };
+    sketchButton.onclick=async function(){
+      var genre=root.querySelector('#rzMusicAiGenre'),mood=root.querySelector('#rzMusicAiMood'),durationMs=Math.min(60000,Number(length.value)*1000);
+      sketchButton.disabled=true;sketchButton.textContent='Rendering…';message.textContent='Creating a short browser rhythm sketch. This is a rough preview, not a finished song.';player.innerHTML='';
+      try{
+        var blob=await renderBeatSketch(genre?genre.value:'Afrobeats',mood?mood.value:'Modern',durationMs);
         if(localAudioUrl)URL.revokeObjectURL(localAudioUrl);localAudioUrl=URL.createObjectURL(blob);window.__rzMusicSketchUrl=localAudioUrl;
-        player.innerHTML='<audio controls preload="metadata" src="'+esc(localAudioUrl)+'"></audio><a class="rz-music-download" href="'+esc(localAudioUrl)+'" download="rizora-beat-sketch.wav">Download beat sketch</a>';if(root.__rzMusicSetTrack)root.__rzMusicSetTrack(localAudioUrl,'Local beat sketch',genre+' · '+mood);
-        message.textContent='Your beat sketch is ready to preview and download. It is a local instrumental draft, not a mastered track.';
-      }catch(error){message.textContent=error.message||'Beat sketch could not be rendered.';}
-      finally{sketchButton.disabled=false;sketchButton.textContent='Create beat sketch';}
+        player.innerHTML='<audio controls preload="metadata" src="'+esc(localAudioUrl)+'"></audio><a class="rz-music-download" href="'+esc(localAudioUrl)+'" download="rizora-rhythm-sketch.wav">Download rhythm sketch</a>';
+        if(root.__rzMusicSetTrack)root.__rzMusicSetTrack(localAudioUrl,'Rhythm sketch',(genre?genre.value:'Afrobeats')+' · '+(mood?mood.value:'Modern'));
+        message.textContent='Your short rhythm sketch is ready to preview. Use Manual Studio to build and arrange your own production.';
+      }catch(error){message.textContent=error.message||'The rhythm sketch could not be rendered.';}
+      finally{sketchButton.disabled=false;sketchButton.textContent='Create quick rhythm sketch';}
     };
     button.onclick=async function(){
       var promptField=root.querySelector('#rzMusicAiPrompt'),prompt=promptField?promptField.value.trim():'';
-      if(prompt.length<8){message.textContent='Add a short music description in Music Director first.';if(promptField)promptField.focus();return;}
-      var durationMs=Number(studio.querySelector('#rzMusicAudioLength').value),format=root.querySelector('#rzMusicAiFormat'),genre=root.querySelector('#rzMusicAiGenre'),mood=root.querySelector('#rzMusicAiMood');
-      releaseLocalBeatSketch();localAudioUrl='';button.disabled=true;button.textContent='Generating…';message.textContent='Composing your original audio. This can take a little while.';player.innerHTML='';
+      if(prompt.length<8){message.textContent='Add a music description in Music Director first.';if(promptField)promptField.focus();return;}
+      var song=isSongMode(),songLyrics=String(lyrics.value||'').trim(),durationSeconds=Number(length.value),genre=root.querySelector('#rzMusicAiGenre'),mood=root.querySelector('#rzMusicAiMood'),format=root.querySelector('#rzMusicAiFormat');
+      if(song&&songLyrics.length<20){message.textContent='Add your lyrics or use NOIR to draft them before generating a full song.';lyrics.focus();return;}
+      if(mode.value==='ace_step_song'&&durationSeconds>240){durationSeconds=240;length.value='240';}
+      releaseLocalBeatSketch();localAudioUrl='';button.disabled=true;sketchButton.disabled=true;writeButton.disabled=true;button.textContent='Generating…';message.textContent=song?'Composing your full song with vocals and instruments.':'Composing your original instrumental.';player.innerHTML='';
       try{
-        var result=await api('/api/music/generate-audio',{method:'POST',timeoutMs:119000,body:JSON.stringify({prompt:prompt,genre:genre?genre.value:'Afrobeats',mood:mood?mood.value:'Modern',format:format?format.value:'Full track',durationMs:durationMs,forceInstrumental:studio.querySelector('#rzMusicAudioInstrumental').checked})});
-        var audioJobId=result.job&&result.job.id?String(result.job.id):'';
-        var pollCount=0;
-        while(audioJobId&&!result.done&&pollCount<150){
+        var result=await api('/api/music/generate-audio',{method:'POST',timeoutMs:119000,body:JSON.stringify({prompt:prompt,genre:genre?genre.value:'Afrobeats',mood:mood?mood.value:'Modern',format:format?format.value:(song?'Full song':'Instrumental beat'),durationSeconds:durationSeconds,modelKey:mode.value,generationType:song?'song':'instrumental',lyrics:song?songLyrics:'',forceInstrumental:!song})});
+        var jobId=result.job&&result.job.id?String(result.job.id):'',pollCount=0;
+        while(jobId&&!result.done&&pollCount<300){
           await new Promise(function(resolve){setTimeout(resolve,2000);});
           pollCount+=1;
-          result=await api('/api/music/generate-audio-status?jobId='+encodeURIComponent(audioJobId));
+          result=await api('/api/music/generate-audio-status?jobId='+encodeURIComponent(jobId));
           if(!result.done){
             var queueState=String(result.status||'IN_PROGRESS').toLowerCase().replace(/_/g,' ');
-            message.textContent='Your track is '+queueState+'. RIZORA is preparing the audio…';
+            message.textContent=(song?'Song':'Instrumental')+' is '+queueState+'. RIZORA is preparing the audio…';
           }
         }
-        if(audioJobId&&!result.done)throw new Error('Your track is still processing. Reopen Music Studio and try checking again shortly.');
+        if(jobId&&!result.done)throw new Error('Your music is still processing. Reopen Music Studio and check your saved generation shortly.');
         if(result.failed)throw new Error(result.error||'Music generation failed. Try another prompt.');
         var media=result.media||{},url=API+(media.url||'');
         if(!media.url)throw new Error('The generated audio was not saved. Try again.');
-        var downloadName=media.mimeType==='audio/wav'?'rizora-generated-track.wav':(media.mimeType==='audio/ogg'?'rizora-generated-track.ogg':(media.mimeType==='audio/mp4'?'rizora-generated-track.m4a':'rizora-generated-track.mp3'));
+        var downloadName=media.mimeType==='audio/wav'?'rizora-generated-music.wav':(media.mimeType==='audio/ogg'?'rizora-generated-music.ogg':(media.mimeType==='audio/mp4'?'rizora-generated-music.m4a':'rizora-generated-music.mp3'));
         var audioField=root.querySelector('#rzMusicAudioUrl'),audioStatus=root.querySelector('#rzMusicAudioStatus'),audioPreview=root.querySelector('#rzMusicAudioPreview');
         if(audioField)audioField.value=url;
         if(audioStatus)audioStatus.textContent='Generated audio attached to this release draft.';
-        if(audioPreview)audioPreview.innerHTML='<audio controls preload="metadata" src="'+esc(url)+'"></audio>';if(root.__rzMusicSetTrack)root.__rzMusicSetTrack(url,'Generated track',genre+' · '+mood);
+        if(audioPreview)audioPreview.innerHTML='<audio controls preload="metadata" src="'+esc(url)+'"></audio>';
+        if(root.__rzMusicSetTrack)root.__rzMusicSetTrack(url,song?'Generated song':'Generated instrumental',(genre?genre.value:'Afrobeats')+' · '+(mood?mood.value:'Modern'));
         player.innerHTML='<audio controls preload="metadata" src="'+esc(url)+'"></audio><a class="rz-music-download" href="'+esc(url)+'" download="'+esc(downloadName)+'">Download audio</a>';
         if(window.RIZORA_MEDIA_BIND_PLAYBACK)window.RIZORA_MEDIA_BIND_PLAYBACK(player);
-        message.textContent='Audio is ready and attached. Save the release draft to keep it in your catalog.';
-      }catch(error){message.textContent=error.message||'Audio generation failed. Try again.';}
-      finally{button.disabled=false;button.textContent='Generate audio';}
+        message.textContent=song?'Your full song is ready, saved and attached to this release draft.':'Your instrumental is ready, saved and attached to this release draft.';
+      }catch(error){message.textContent=error.message||'Music generation failed. Try again.';}
+      finally{button.disabled=false;sketchButton.disabled=false;writeButton.disabled=false;button.textContent='Generate music';}
     };
+    updateMode();
   }
   function installVoiceoverStudio(root){
     var grid=root&&root.querySelector('.rz-music-grid');
