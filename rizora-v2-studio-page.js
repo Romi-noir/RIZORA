@@ -98,20 +98,7 @@
     if(!window.__rzStudioRouteListener){window.__rzStudioRouteListener=true;window.addEventListener('popstate',function(){if(/^\/studio(?:\/|$)/.test(location.pathname)){if(window.state&&window.state.view!=='studio'&&window.RIZORA_GOTO)window.RIZORA_GOTO('studio');window.setTimeout(function(){showFeature(null,routeFeature());},100);}else if(window.state&&window.state.view==='studio'&&window.RIZORA_GOTO){window.RIZORA_GOTO('home');}});}
     if(!pageRoot.__rzStudioPanelObserver){pageRoot.__rzStudioPanelObserver=new MutationObserver(function(){organizeFeaturePages(root);});pageRoot.__rzStudioPanelObserver.observe(pageRoot,{childList:true,subtree:true});}
   }
-  function ensureTone(){
-    if(window.Tone)return Promise.resolve(window.Tone);
-    if(tonePromise)return tonePromise;
-    tonePromise=new Promise(function(resolve,reject){
-      var script=document.createElement("script");script.src="https://unpkg.com/tone@14.7.77/build/Tone.js";script.async=true;
-      script.onload=function(){window.Tone?resolve(window.Tone):reject(new Error("Tone.js did not load."));};script.onerror=function(){reject(new Error("Tone.js could not load. Organic WAV export still works."));};document.head.appendChild(script);
-    });
-    return tonePromise;
-  }
-  function stopTone(){
-    if(window.Tone){try{window.Tone.Transport.stop();window.Tone.Transport.cancel();}catch(e){}}
-    if(toneLoop){try{toneLoop.stop();toneLoop.dispose();}catch(e){}toneLoop=null;}
-    toneNodes.forEach(function(node){try{node.dispose();}catch(e){}});toneNodes=[];
-  }
+  function stopTone(){}
   async function playQuickSketch(root){
     var track=tracks.organic;if(!track.ready||!track.meta)return;
     try{
