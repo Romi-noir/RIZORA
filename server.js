@@ -8272,8 +8272,8 @@ await rizoraGroqCompletion({
     const jobId = aiMediaRoute[2] ? decodeURIComponent(aiMediaRoute[2]) : "";
     const pollinationsKey = String(process.env.POLLINATIONS_API_KEY || "").trim();
     const falImageKey = String(process.env.FAL_KEY || "").trim();
-    const providerKey = String(kind === "image" ? (pollinationsKey || falImageKey) : process.env.NOVAI_API_KEY || "").trim();
-    const imageProvider = kind === "image" ? (pollinationsKey ? "pollinations" : (falImageKey ? "fal" : "")) : "aiapi-pro";
+    const providerKey = String(kind === "image" ? (falImageKey || pollinationsKey) : process.env.NOVAI_API_KEY || "").trim();
+    const imageProvider = kind === "image" ? (falImageKey ? "fal" : (pollinationsKey ? "pollinations" : "")) : "aiapi-pro";
     if (!providerKey) return sendError(res, 503, "NOIR ® " + kind + " generation is not configured on RIZORA.");
     db.rzV2 = db.rzV2 || {};
     db.rzV2.aiMediaGenerations = Array.isArray(db.rzV2.aiMediaGenerations) ? db.rzV2.aiMediaGenerations : [];
@@ -8566,7 +8566,7 @@ await rizoraGroqCompletion({
         imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim()),
         videoConfigured:Boolean(String(process.env.NOVAI_API_KEY||"").trim()),
         mediaProvider:"pollinations+aiapi-pro",
-        imageProvider:String(process.env.POLLINATIONS_API_KEY||"").trim()?"pollinations":(String(process.env.FAL_KEY||"").trim()?"fal":"unavailable"),
+        imageProvider:String(process.env.FAL_KEY||"").trim()?"fal":(String(process.env.POLLINATIONS_API_KEY||"").trim()?"pollinations":"unavailable"),
         videoProvider:"aiapi-pro",
         imageModel:String(process.env.POLLINATIONS_IMAGE_MODEL||"black-forest-labs/flux.1-schnell").trim(),
         videoModel:String(process.env.NOVAI_VIDEO_MODEL||"cogvideox-flash").trim(),
