@@ -42,10 +42,10 @@ async function main() {
       if (url === "https://queue.fal.run/fal-ai/ace-step/prompt-to-audio") {
         return jsonResponse({request_id:requestId,queue_position:2},202);
       }
-      if (url === "https://queue.fal.run/fal-ai/ace-step/requests/"+requestId+"/status") {
+      if (url === "https://queue.fal.run/fal-ai/ace-step/prompt-to-audio/requests/"+requestId+"/status") {
         return jsonResponse({status:"IN_PROGRESS",queue_position:1},200);
       }
-      if (url === "https://queue.fal.run/fal-ai/ace-step/requests/"+requestId) {
+      if (url === "https://queue.fal.run/fal-ai/ace-step/prompt-to-audio/requests/"+requestId) {
         return jsonResponse({audio:{url:"https://storage.googleapis.com/falserverless/test.wav",file_name:"test.wav",content_type:"audio/wav"}},200);
       }
       if (url === "https://storage.googleapis.com/falserverless/test.wav") {
@@ -84,6 +84,46 @@ async function main() {
   assert.deepEqual(downloaded.buffer,audioBuffer);
   assert.equal(downloaded.mimeType,"audio/wav");
   assert.equal(downloaded.filename,"test.wav");
+
+  // Lyrics-aware generation supports creator-written vocals.
+  const lyricsCalls = [];
+  const lyricsSettings = {
+    env:{FAL_KEY:apiKey},
+    fetch:async function(url,options){
+      lyricsCalls.push({url,options});
+      return jsonResponse({request_id:requestId,queue_position:0},202);
+    }
+  };
+  const lyricsJob = await submitAceStepRequest({
+    prompt:"Afrobeats, warm male lead, log drums, 115 BPM",
+    lyrics:"[Verse] We dey rise every day\\n[Chorus] We no go stop",
+    durationSeconds:60,
+    instrumental:false,
+    modelId:"noir-lyrics"
+  },lyricsSettings);
+  assert.equal(lyricsJob.modelId,"noir-lyrics");
+  assert.equal(lyricsCalls[0].url,"https://queue.fal.run/fal-ai/ace-step");
+  const lyricsInput=JSON.parse(lyricsCalls[0].options.body);
+  assert.equal(lyricsInput.tags,"Afrobeats, warm male lead, log drums, 115 BPM");
+  assert.equal(lyricsInput.lyrics,"[Verse] We dey rise every day\\n[Chorus] We no go stop");
+  assert.equal(lyricsInput.duration,60);
+
+  // Full-song mode uses MiniMax Music 2.6 and can create lyrics from a prompt.
+  const songCalls=[];
+  const songSettings={env:{FAL_KEY:apiKey},fetch:async function(url,options){songCalls.push({url,options});return jsonResponse({request_id:requestId},202);}};
+  const songJob=await submitAceStepRequest({
+    prompt:"Nigerian Afrobeats, joyful street-pop, soulful male vocal, bright piano and log drums",
+    lyrics:"",
+    durationSeconds:60,
+    instrumental:false,
+    modelId:"noir-song-pro"
+  },songSettings);
+  assert.equal(songJob.falModelId,"fal-ai/minimax-music/v2.6");
+  assert.equal(songCalls[0].url,"https://queue.fal.run/fal-ai/minimax-music/v2.6");
+  const songInput=JSON.parse(songCalls[0].options.body);
+  assert.equal(songInput.lyrics_optimizer,true);
+  assert.equal(songInput.is_instrumental,false);
+  assert.equal(songInput.enable_safety_checker,true);
 
   await assert.rejects(
     getAceStepRequestStatus("invalid",settings),
@@ -150,11 +190,11 @@ async function testMusicGenerationRoute() {
         assert.equal(options.headers.Authorization,"Key "+apiKeyForTest);
         return responseJson({request_id:routeRequestId,queue_position:0},202);
       }
-      if (url === "https://queue.fal.run/fal-ai/ace-step/requests/"+routeRequestId+"/status") {
+      if (url === "https://queue.fal.run/fal-ai/ace-step/prompt-to-audio/requests/"+routeRequestId+"/status") {
         statusChecks += 1;
         return responseJson(statusChecks===1?{status:"IN_PROGRESS",queue_position:1}:{status:"COMPLETED"},200);
       }
-      if (url === "https://queue.fal.run/fal-ai/ace-step/requests/"+routeRequestId) {
+      if (url === "https://queue.fal.run/fal-ai/ace-step/prompt-to-audio/requests/"+routeRequestId) {
         return responseJson({audio:{url:"https://storage.googleapis.com/falserverless/route-test.wav",file_name:"route-test.wav",content_type:"audio/wav"}},200);
       }
       if (url === "https://storage.googleapis.com/falserverless/route-test.wav") {
