@@ -116,3 +116,15 @@ html[data-rizora-theme="light"] .rzda-studio{--rzda-bg:var(--rzt-bg);--rzda-pane
   .rzs-card-foot{align-items:flex-start;flex-wrap:wrap}
   .rzs-feature-mount{gap:10px}
 }
+
+
+/* Music creator controls: full songs, lyrics and instrumentals */
+.rzs-prompt-advanced{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.rzs-prompt-advanced label,.rzs-lyrics-field{display:grid;gap:7px;min-width:0;color:var(--rzs-text,#f4f0ff);font-size:12px;font-weight:700;letter-spacing:.04em}
+.rzs-prompt-advanced select,.rzs-lyrics-field textarea{width:100%;min-width:0;border:1px solid rgba(150,120,190,.25);border-radius:12px;padding:12px;background:rgba(120,90,150,.08);color:inherit;font:inherit;letter-spacing:0}
+.rzs-prompt-advanced select option{background:#17121f;color:#f7f3ff}
+.rzs-lyrics-field{margin:14px 0}
+.rzs-lyrics-field textarea{resize:vertical;min-height:110px;font-size:14px;font-weight:450;line-height:1.5}
+.rzs-prompt-advanced [hidden]{display:none!important}
+.rzs-hero [data-rzs-open-manual-production]{margin-top:12px}
+@media(max-width:760px){.rzs-prompt-advanced{grid-template-columns:minmax(0,1fr)}.rzs-prompt-row{grid-template-columns:minmax(0,1fr)}.rzs-prompt-row .rzs-generate{width:100%}}
