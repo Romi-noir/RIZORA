@@ -196,11 +196,32 @@
     if(localPlayerUrl){URL.revokeObjectURL(localPlayerUrl);localPlayerUrl="";}
     root.querySelector("#rzsBack").onclick=function(){if(/^\/studio(?:\/|$)/.test(location.pathname))history.pushState({},"","/");if(window.RIZORA_GOTO)window.RIZORA_GOTO("home");};
     root.querySelector("#rzsPromptInput").oninput=function(){var meta=parsePrompt(this.value);root.querySelector("#rzsPromptMeta").textContent="Genre · "+meta.genre+"   BPM · "+meta.bpm+"   Vibe · "+meta.vibe;};
-    root.querySelector("#rzsPromptForm").onsubmit=async function(event){event.preventDefault();var prompt=cleanPrompt(root.querySelector("#rzsPromptInput").value);if(prompt.length<3){status(root,"Describe the sound first — even a few words is enough.","error");return;}var meta=parsePrompt(prompt),button=root.querySelector("#rzsGenerate");button.disabled=true;button.textContent="Generating…";root.querySelector("#rzsPromptMeta").textContent="Genre · "+meta.genre+"   BPM · "+meta.bpm+"   Instruments · "+meta.instruments.slice(0,4).join(", ");resetTrack(root,"organic",meta);resetTrack(root,"ai",meta);status(root,"Organic beat is ready. NOIR ® is creating an instrumental; generate cover art separately when you want it.","");await generateAi(root,prompt);button.disabled=false;button.textContent="Generate AI beat  →";};
+    var createType=root.querySelector("#rzsCreateType"),modelSelect=root.querySelector("#rzsModelSelect"),durationField=root.querySelector("#rzsDurationField"),durationSelect=root.querySelector("#rzsDurationSelect"),lyricsInput=root.querySelector("#rzsLyricsInput"),generateButton=root.querySelector("#rzsGenerate");
+    function updateGenerationControls(){
+      var instrumental=createType&&createType.value==="instrumental";
+      if(durationField)durationField.hidden=!!(modelSelect&&modelSelect.value==="noir-song-pro");
+      if(generateButton)generateButton.textContent=instrumental?"Generate instrumental →":"Generate full song →";
+      var hint=root.querySelector("#rzsLyricsHint");if(hint)hint.textContent=instrumental?"Instrumental mode creates music without a lead vocal. Lyrics are ignored for this request.":"NOIR Song Pro can draft lyrics from your direction. Choose NOIR Lyrics when you want to provide and control every lyric.";
+    }
+    if(createType)createType.onchange=function(){if(modelSelect)modelSelect.value=createType.value==="instrumental"?"noir-fast":"noir-song-pro";updateGenerationControls();};
+    if(modelSelect)modelSelect.onchange=updateGenerationControls;
+    updateGenerationControls();
+    root.querySelector("#rzsPromptForm").onsubmit=async function(event){
+      event.preventDefault();var prompt=cleanPrompt(root.querySelector("#rzsPromptInput").value);
+      if(prompt.length<8){status(root,"Describe your music in at least 8 characters before generating.","error");return;}
+      var meta=parsePrompt(prompt),button=root.querySelector("#rzsGenerate"),instrumental=createType&&createType.value==="instrumental",modelId=modelSelect&&modelSelect.value||(instrumental?"noir-fast":"noir-song-pro"),lyrics=cleanPrompt(lyricsInput&&lyricsInput.value||"");
+      if(!instrumental&&modelId==="noir-lyrics"&&lyrics.length<8){status(root,"Add your lyrics first, or choose NOIR Song Pro to create a song from your prompt.","error");return;}
+      button.disabled=true;button.textContent="Starting generation…";
+      root.querySelector("#rzsPromptMeta").textContent="Genre · "+meta.genre+"   BPM · "+meta.bpm+"   Instruments · "+meta.instruments.slice(0,4).join(", ");
+      resetTrack(root,"organic",meta);resetTrack(root,"ai",meta);
+      status(root,(instrumental?"Instrumental":"Full song")+" request sent to NOIR. Your local Quick Beat Sketch is also ready.","");
+      try{await generateAi(root,prompt,{instrumental:instrumental,modelId:modelId,durationMs:Number(durationSelect&&durationSelect.value)||60000,lyrics:lyrics});}
+      finally{button.disabled=false;updateGenerationControls();}
+    };
     root.querySelectorAll("[data-action]").forEach(function(button){button.onclick=async function(){var action=button.getAttribute("data-action"),kind=button.getAttribute("data-kind"),audio=root.querySelector("#rzsAudio-"+kind);if(action==="play"){if(kind==="organic")await playQuickSketch(root);else if(tracks.ai.audioUrl){audio.play().catch(function(){});root.querySelector('[data-player-status="ai"]').textContent="Playing AI beat.";}else root.querySelector('[data-player-status="ai"]').textContent="Generate the AI beat first.";return;}if(action==="stop"){if(kind==="organic"){stopTone();audio.pause();audio.currentTime=0;root.querySelector('[data-meter="organic"]').classList.remove("is-live");}else{audio.pause();audio.currentTime=0;}root.querySelector('[data-player-status="'+kind+'"]').textContent="Stopped.";return;}if(action==="beat-download"){downloadTrack(root,kind);return;}if(action==="cover-import"){root.querySelector("#rzsCoverFile-"+kind).click();return;}if(action==="cover-download"){if(tracks[kind].coverUrl)await downloadJpg(tracks[kind].coverUrl,"rizora-"+kind+"-cover.jpg");else root.querySelector('[data-cover-status="'+kind+'"]').textContent="Generate or import a cover first.";return;}if(action==="cover-ai"||action==="cover-regenerate"){var prompt=cleanPrompt(root.querySelector("#rzsPromptInput").value);if(!prompt){root.querySelector('[data-cover-status="'+kind+'"]').textContent="Enter a music prompt first.";return;}button.disabled=true;await generateCover(root,kind,prompt);button.disabled=false;}};});
     root.querySelectorAll('input[type="file"][id^="rzsCoverFile-"]').forEach(function(input){input.onchange=function(){var kind=input.id.replace("rzsCoverFile-",""),file=input.files&&input.files[0];if(file)setCover(root,kind,URL.createObjectURL(file),"device");};});
     root.querySelector("#rzsSave").onclick=function(){saveLibrary(root);};
-    root.querySelector("#rzsDownloadAll").onclick=async function(){downloadTrack(root,"organic");if(tracks.organic.coverUrl)await downloadJpg(tracks.organic.coverUrl,"rizora-quick-sketch-cover.jpg");setTimeout(function(){downloadTrack(root,"ai");if(tracks.ai.coverUrl)setTimeout(function(){downloadJpg(tracks.ai.coverUrl,"rizora-ai-cover.jpg");},350);},350);};
+    root.querySelector("#rzsDownloadAll").onclick=async function(){if(tracks.organic.ready)downloadTrack(root,"organic");if(tracks.organic.coverUrl)await downloadJpg(tracks.organic.coverUrl,"rizora-quick-sketch-cover.jpg");if(tracks.ai.ready)downloadTrack(root,"ai");if(tracks.ai.coverUrl)await downloadJpg(tracks.ai.coverUrl,"rizora-song-cover.jpg");if(!tracks.organic.ready&&!tracks.ai.ready&&!tracks.organic.coverUrl&&!tracks.ai.coverUrl)status(root,"Generate audio or add cover art before downloading.","warning");};
     wireStudioFeatures(root);
   }
   page.wire=wire;
