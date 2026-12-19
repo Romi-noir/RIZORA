@@ -128,3 +128,5 @@ html[data-rizora-theme="light"] .rzda-studio{--rzda-bg:var(--rzt-bg);--rzda-pane
 .rzs-prompt-advanced [hidden]{display:none!important}
 .rzs-hero [data-rzs-open-manual-production]{margin-top:12px}
 @media(max-width:760px){.rzs-prompt-advanced{grid-template-columns:minmax(0,1fr)}.rzs-prompt-row{grid-template-columns:minmax(0,1fr)}.rzs-prompt-row .rzs-generate{width:100%}}
+
+.rzs-generation-cost-note{margin:10px 0;padding:10px 12px;border:1px solid rgba(155,120,200,.22);border-radius:11px;background:rgba(126,94,164,.07);color:var(--rzs-muted,#a9a1b7);font-size:11px;line-height:1.5}
