@@ -38,8 +38,9 @@ assert.match(dashboardRoute, /requireProductOperator\(/);
 const integrationHealthRoute = server.slice(server.indexOf('pathname === "/api/superadmin/integrations/health"'));
 assert.match(integrationHealthRoute, /requireProductOperator\(res, user\)/);
 
-// Plain homepage stays public; only explicit authenticated app links open Creator OS.
-assert.ok(app.includes('(routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry'));
+// Normal homepage visits restore valid sessions; guests remain on the public landing.
+assert.ok(app.includes('var m=await api("/api/auth/me")')&&app.includes("state.user=m.user"));
+assert.ok(!app.includes('(routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry'));
 assert.ok(app.includes("hasPrivateEntry")&&app.includes("allowedViews.indexOf(requestedView)>=0"));
 assert.doesNotMatch(app, /location\.replace\("\/favour-studio"\)/);
 assert.doesNotMatch(app, /rootSession\s*=\s*await api\(["']\/api\/auth\/me["']\)/);
