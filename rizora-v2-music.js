@@ -754,7 +754,7 @@ if(method==="POST" && path==="/api/music/generate-audio"){
    userId:user.id,
    mediaId:media.id,
    audioUrl:media.url,
-   provider:"RIZORA",
+   provider:"ElevenLabs",
    modelId:"music_v2_5",
    durationMs,
    forceInstrumental:instrumental,
