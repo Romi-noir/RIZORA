@@ -101,6 +101,10 @@ function buildModelInput(options, selectedModel) {
   }
   if (duration < 5 || duration > 240) throw aceStepError(400, "Choose a duration between 5 and 240 seconds.");
 
+  if (selectedModel === "noir-lyrics" && !instrumental && lyrics.length < 8) {
+    throw aceStepError(400, "Add your lyrics or choose NOIR Song Pro to create a complete song from your prompt.");
+  }
+
   if (selectedModel === "noir-song-pro") {
     return {
       endpoint: MODEL_PATHS[selectedModel],
