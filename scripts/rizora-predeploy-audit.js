@@ -57,6 +57,7 @@ const communityFixes=read("rizora-v2-community-fixes.js");
 const platform=read("rizora-v2-platform.js");
 const media=read("rizora-v2-media.js");
 const server=read("server.js");
+const creatorStats=read("rizora-creator-stats.js");
 const renderConfig=read("render.yaml");
 const envExample=read(".env.example");
 const integrations=read("rizora-integrations.js");
@@ -152,6 +153,7 @@ assert(sw.includes("v104-session-navigation-info-scroll"),"Offline shell cache m
 
 assert(renderConfig.includes("SUPABASE_PRIVATE_MEDIA_BUCKET") && renderConfig.includes("value: rizora-private-media"),"Render must target the private RIZORA Supabase media bucket.");
 assert(integrations.includes("turnstile/v0/siteverify") && integrations.includes("function verifyTurnstile"),"Server-side Cloudflare Turnstile verification is missing.");
+assert(creatorStats.includes("function calculateCreatorSocialStats") && server.includes('require("./rizora-creator-stats")') && server.includes("stats: socialStats") && server.includes("posts:socialStats.posts"),"Public creator profiles must use live statistics from social records.");
 assert(integrations.includes("function cloudinarySignature") && integrations.includes("overwrite: false"),"Signed Cloudinary uploads must prevent overwriting an existing asset.");
 assert(mediaBackend.includes("createPrivateUploadIntent") && mediaBackend.includes("storedBytes===Number(intent.size)"),"Private Supabase uploads must be signed and checked against stored size.");
 assert(!/- key:\s*RIZORA_MEDIA_ROOT\b/.test(renderConfig),"Production media must not rely on an unmounted Render filesystem.");
