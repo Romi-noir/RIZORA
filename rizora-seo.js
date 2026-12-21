@@ -79,11 +79,12 @@ function renderCreatorProfilePage(options) {
   const description = bio || `${displayName} is a creator on RIZORA.`;
   const canonical = `${base}/creator/${encodeURIComponent(handle)}`;
   const avatar = safeAvatarUrl(creator.avatarUrl || profile.avatarUrl, base);
+  const suppliedStats = input.stats && typeof input.stats === "object" ? input.stats : {};
   const stats = {
-    posts: Math.max(0, Number(creator.posts) || 0),
-    followers: Math.max(0, Number(creator.followers) || 0),
-    following: Math.max(0, Number(creator.following) || 0),
-    likes: Math.max(0, Number(creator.likes) || 0)
+    posts: Math.max(0, Number(suppliedStats.posts != null ? suppliedStats.posts : creator.posts) || 0),
+    followers: Math.max(0, Number(suppliedStats.followers != null ? suppliedStats.followers : creator.followers) || 0),
+    following: Math.max(0, Number(suppliedStats.following != null ? suppliedStats.following : creator.following) || 0),
+    likes: Math.max(0, Number(suppliedStats.likes != null ? suppliedStats.likes : creator.likes) || 0)
   };
   const posts = Array.isArray(input.posts) ? input.posts.slice(0, 24) : [];
   const postMarkup = posts.length ? posts.map(post => {
@@ -152,7 +153,7 @@ footer{padding:22px 0 30px;border-top:1px solid var(--line);color:var(--muted);f
 <main><article class="card" itemscope itemtype="https://schema.org/Person">
 ${avatarMarkup}<div class="identity"><h1 itemprop="name">${escapeHtml(displayName)}</h1>${verifiedMarkup}</div>
 <p class="handle" itemprop="alternateName">@${escapeHtml(handle)}</p>${bioMarkup}
-<div class="stats"><span><strong>${stats.posts.toLocaleString("en-US")}</strong> posts</span><span><strong>${stats.followers.toLocaleString("en-US")}</strong> followers</span><span><strong>${stats.following.toLocaleString("en-US")}</strong> following</span><span><strong>${stats.likes.toLocaleString("en-US")}</strong> likes</span></div>
+<div class="stats" aria-label="Creator statistics"><span><strong>${stats.posts.toLocaleString("en-US")}</strong> posts</span><span><strong>${stats.followers.toLocaleString("en-US")}</strong> followers</span><span><strong>${stats.following.toLocaleString("en-US")}</strong> following</span><span><strong>${stats.likes.toLocaleString("en-US")}</strong> likes</span></div>
 <section class="public-posts"><h2>Posts</h2><div class="public-post-grid">${postMarkup}</div></section>
 </article></main>
 <footer>© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</footer>
