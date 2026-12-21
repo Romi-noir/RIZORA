@@ -477,3 +477,319 @@ html[data-rizora-theme="light"] body #rzPublicMusic .rzp-queue-clear{background:
 #rzPublicMusic .rzp-track-row.playing{border-color:rgba(190,160,255,.40)!important;background:rgba(150,112,255,.13)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 24px rgba(95,65,160,.13);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #rzPublicMusic .rzp-now{border:1px solid rgba(190,160,255,.30);background:rgba(150,112,255,.10);border-radius:15px;padding:10px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #rzPublicMusic .rzp-transport-buttons button.active#rzpPlayPause{background:linear-gradient(135deg,rgba(112,69,210,.88),rgba(165,126,255,.78))!important;color:#fff!important}
+
+
+/* --------------------------------------------------------------------------
+   Video review polish — desktop shell, Studio scrolling, contrast and controls.
+   Keep this layer last in index.html so older legacy layout rules cannot undo it.
+   -------------------------------------------------------------------------- */
+
+/* Desktop header: INFO is a compact link, search receives the flexible space. */
+@media (min-width: 1081px) {
+  body.rz-app-open > .rz-top {
+    position: relative !important;
+    inset: auto !important;
+    flex: 0 0 70px !important;
+    width: 100% !important;
+    height: 70px !important;
+    min-height: 70px !important;
+  }
+  body.rz-app-open > .rz-top > .rz-top-inner {
+    display: grid !important;
+    grid-template-columns: minmax(110px, auto) 54px minmax(220px, 1fr) auto !important;
+    align-items: center !important;
+    gap: 12px !important;
+    min-height: 70px !important;
+    height: 70px !important;
+    padding-block: 6px !important;
+  }
+  body.rz-app-open > .rz-top > .rz-top-inner > .rz-top-brand {
+    grid-column: 1;
+    justify-self: start;
+    min-width: 0 !important;
+    max-width: 150px !important;
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+  body.rz-app-open > .rz-top > .rz-top-inner > .rz-top-info {
+    grid-column: 2;
+    justify-self: center;
+    width: 54px !important;
+    min-width: 54px !important;
+    max-width: 54px !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+    padding: 7px 6px !important;
+    letter-spacing: .04em !important;
+  }
+  body.rz-app-open > .rz-top > .rz-top-inner > .rz-top-search {
+    grid-column: 3;
+    display: flex !important;
+    align-items: center;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    gap: 8px !important;
+  }
+  body.rz-app-open > .rz-top > .rz-top-inner > .rz-top-search .rz-input {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+  body.rz-app-open > .rz-top > .rz-top-inner > .rz-top-search .rz-btn {
+    flex: 0 0 auto !important;
+    min-width: 74px;
+  }
+  body.rz-app-open > .rz-top > .rz-top-inner > .rz-actions {
+    grid-column: 4;
+    justify-self: end;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 6px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+  body.rz-app-open > .rz-top > .rz-top-inner > .rz-actions > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* Rebuild the authenticated desktop viewport around one primary content scroller. */
+@media (min-width: 901px) {
+  html.rz-app-open,
+  html.rz-app-open body {
+    width: 100%;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  body.rz-app-open {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  body.rz-app-open > .rz-social-main {
+    display: grid !important;
+    grid-template-columns: 210px minmax(0, 1fr) 250px !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    flex: 1 1 auto !important;
+    width: min(var(--max, 1320px), calc(100% - 36px)) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    padding: 12px 0 0 !important;
+    gap: 20px !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+  }
+  body.rz-app-open > .rz-social-main > .rz-content,
+  body.rz-app-open > .rz-social-main > .rz-social-content {
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 4px 34px 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(124 58 237 / .28) transparent;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.rz-app-open > .rz-social-main > .rz-x-sidebar,
+  body.rz-app-open > .rz-social-main > .rz-right-rail {
+    position: relative !important;
+    top: auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    scrollbar-width: none !important;
+  }
+  body.rz-app-open > .rz-social-main > .rz-x-sidebar::-webkit-scrollbar,
+  body.rz-app-open > .rz-social-main > .rz-right-rail::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* At common laptop widths give Music Studio the full work area, not a narrow rail. */
+@media (min-width: 901px) and (max-width: 1380px) {
+  body.rz-app-open > .rz-social-main {
+    grid-template-columns: 200px minmax(0, 1fr) !important;
+    gap: 20px !important;
+  }
+  body.rz-app-open > .rz-social-main > .rz-right-rail {
+    display: none !important;
+  }
+}
+
+/* Studio becomes a natural document section: no nested fixed-height scroll frame. */
+body.rz-app-open .rzs-page {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  grid-template-rows: auto auto auto auto !important;
+  overflow: visible !important;
+  padding-bottom: 30px !important;
+}
+body.rz-app-open .rzs-feature-pages,
+body.rz-app-open .rzs-feature-page {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+body.rz-app-open .rzs-feature-page[hidden] {
+  display: none !important;
+}
+body.rz-app-open .rzs-feature-nav {
+  scrollbar-width: none !important;
+}
+body.rz-app-open .rzs-feature-nav::-webkit-scrollbar {
+  display: none !important;
+}
+body.rz-app-open .rzda-studio {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 620px !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+body.rz-app-open .rzda-header {
+  min-width: 0;
+  flex-wrap: wrap !important;
+}
+body.rz-app-open .rzda-top-tabs {
+  flex: 1 1 360px;
+  min-width: 0;
+  justify-content: flex-start;
+  scrollbar-width: none;
+}
+body.rz-app-open .rzda-top-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keep the embedded listening room inside the widened Studio column. */
+body.rz-app-open .rzp-shell {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 560px !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
+}
+body.rz-app-open .rzp-layout,
+body.rz-app-open .rzp-center,
+body.rz-app-open .rzp-library,
+body.rz-app-open .rzp-queue {
+  min-width: 0 !important;
+}
+
+/* White appearance: card surfaces and their copy must share a readable contrast. */
+html[data-rizora-theme="light"] body :is(
+  .rz-command-hero,
+  .rz-command-card,
+  .rz-feature-showcase,
+  .rz-feature-showcase-slide,
+  .rz-discover-banner-slide
+) {
+  background-color: #fff !important;
+  background-image: linear-gradient(145deg, #fff, #f8f5fc) !important;
+  border-color: #e5deee !important;
+  color: #241d2d !important;
+  box-shadow: 0 10px 30px rgb(44 29 67 / .07) !important;
+}
+html[data-rizora-theme="light"] body :is(
+  .rz-command-hero,
+  .rz-command-card,
+  .rz-feature-showcase,
+  .rz-feature-showcase-slide,
+  .rz-discover-banner-slide
+) :is(h1,h2,h3,h4,h5,p,span,strong,small,label,a) {
+  color: #241d2d !important;
+}
+html[data-rizora-theme="light"] body .rz-command-score {
+  background: #f2edf8 !important;
+  border-color: #e5ddef !important;
+}
+html[data-rizora-theme="light"] body .rz-command-score b {
+  color: #5b3caa !important;
+}
+html[data-rizora-theme="light"] body :is(
+  .rz-command-hero,
+  .rz-command-card,
+  .rz-feature-showcase,
+  .rz-feature-showcase-slide,
+  .rz-discover-banner-slide
+) :is(.rz-muted,.rz-mini,.rz-command-card p) {
+  color: #665d70 !important;
+}
+html[data-rizora-theme="light"] body :is(
+  .rz-command-hero,
+  .rz-command-card,
+  .rz-feature-showcase,
+  .rz-feature-showcase-slide,
+  .rz-discover-banner-slide
+) .rz-btn.primary {
+  color: #fff !important;
+}
+
+/* Theme choices are one intentional three-way segmented control, not loose chips. */
+.rz-profile-theme-buttons {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  width: 100%;
+  max-width: 420px;
+  flex-wrap: nowrap !important;
+}
+.rz-profile-theme-buttons button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  padding: 9px 8px !important;
+  border: 1px solid var(--rzt-border) !important;
+  border-radius: 12px !important;
+  background: rgb(var(--rzt-fg-rgb) / .045) !important;
+  color: var(--rzt-text) !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  white-space: nowrap !important;
+}
+.rz-profile-theme-buttons button.active,
+html[data-rizora-preference="system"] .rz-profile-theme-buttons button[data-theme="system"],
+html[data-rizora-preference="white"] .rz-profile-theme-buttons button[data-theme="white"],
+html[data-rizora-preference="black"] .rz-profile-theme-buttons button[data-theme="black"] {
+  border-color: var(--rzt-accent) !important;
+  background: rgb(var(--rzt-accent-rgb, 124 58 237) / .12) !important;
+  color: var(--rzt-text) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--rzt-accent-rgb, 124 58 237) / .12) !important;
+}
+@media (max-width: 420px) {
+  .rz-profile-theme-buttons {
+    gap: 6px !important;
+  }
+  .rz-profile-theme-buttons button {
+    min-height: 40px !important;
+    padding-inline: 5px !important;
+    font-size: 11px !important;
+  }
+}
