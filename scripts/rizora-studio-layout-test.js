@@ -6,6 +6,7 @@ const root = path.join(__dirname, "..");
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
 
 const pageCss = read("rizora-v2-studio-page.css");
+const layoutRepair = read("rizora-v2-layout-repair.css");
 const pageJs = read("rizora-v2-studio-page.js");
 const core = read("rizora-v2.js");
 const communityJs = read("rizora-v2-community-fixes.js");
@@ -30,6 +31,12 @@ assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-t
 assert.match(pageCss, /\.rzs-feature-mount>\.rzda-studio[\s\S]*grid-column:1\/-1/, "The DAW must span the full feature mount.");
 assert.ok(index.includes("rizora-v2-studio-page.css?v=20261219-manual-song-workspace"), "The manual/song workspace stylesheet must be cache-busted.");
 assert.ok(index.includes("rizora-v2-studio-page.js?v=20261219-noir-full-song-polling-ai-beat-arrangement"), "The Studio song generation module must be cache-busted.");
+assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261221-video-review-fixes'), "The final layout polish layer must load after the app styles.");
+assert.ok(layoutRepair.includes("grid-template-columns: 200px minmax(0, 1fr) !important;") && layoutRepair.includes("max-width: 1380px"), "Laptop widths must reclaim the right rail for the main Studio workspace.");
+assert.ok(layoutRepair.includes("body.rz-app-open .rzs-page") && layoutRepair.includes("height: auto !important;") && layoutRepair.includes("body.rz-app-open .rzda-studio"), "Studio pages and the DAW must use the main page scroller instead of nested fixed-height frames.");
+assert.ok(layoutRepair.includes(".rz-profile-theme-buttons") && layoutRepair.includes("grid-template-columns: repeat(3, minmax(0, 1fr))"), "System, White and Black must render as a single three-way theme selector.");
+assert.ok(studioTools.includes("Save a draft anytime.") && !studioTools.includes("Checking your plan…"), "The release panel must not remain on a permanent plan-check loading message.");
+
 assert.ok(pageJs.includes('id="rzsBeatsToolsMount"')&&pageJs.includes("['#rzsMerge',beats]"),"AI Arrangement and beat/vocal merge must live in the AI & Beats panel.");
 assert.ok(studioTools.includes('id="rzsVoiceFile"')&&studioTools.includes('id="rzsBeatFile"')&&studioTools.includes("function mergeAudio(root)"),"Voice Tools and AI & Beats share the same vocal take and beat merge state.");
 
