@@ -213,7 +213,7 @@ async function call(user,method,body){
   assert.ok(core.includes("rizora_community_referral_code")&&core.includes("referralSource"),"Community referral attribution must survive app navigation and OTP signup.");
   assert.ok(index.includes("rizora-community-hq-ui.js"),"Index must load the Community HQ frontend.");
   assert.ok(index.includes("rizora-community-hq.css"),"Index must load Community HQ styling.");
-  assert.ok(worker.includes("v104-session-navigation-info-scroll")&&worker.includes("rizora-community-hq-ui.js"),"Offline shell must cache Community HQ assets.");
+  assert.ok(worker.includes("v105-favour-studio-nav")&&worker.includes("rizora-community-hq-ui.js"),"Offline shell must cache Community HQ assets.");
   assert.ok(communityUi.includes("data-form=\"spotlightRequest\"")&&communityUi.includes("data-form=\"spotlightSetup\""),"Member and operator Spotlight forms must be present.");
   assert.ok(communityUi.includes("spotlight-approve")&&communityUi.includes("spotlight-reject"),"Spotlight approval and refund controls must be wired.");
   assert.ok(communityBackend.includes("Royal Saents Developers")&&communityBackend.includes("https://chat.whatsapp.com/KXXTU2hLiPEFvhUMBHGNUn"),"The Royal Saents Developers GC must be seeded from the supplied invite.");
