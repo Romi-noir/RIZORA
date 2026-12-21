@@ -30,6 +30,8 @@ for(const text of [
 
 assert.ok(backend.includes("if(adminAds&&!isProductOperator)"));
 assert.ok(backend.includes("if(!isProductOperator)"));
+assert.ok(backend.includes('restrictedAdmin:String(user.username||"").trim().toLowerCase()==="favour"&&user.role==="admin"&&user.restrictedAdmin===true'),"Authenticated self-profile must preserve Favour's restricted workspace flag.");
+assert.ok(core.includes('href:"/favour-studio"')&&core.includes('class="rz-btn rz-top-studio"'),"Favour must have a direct Studio link in her account shell.");
 assert.ok(backend.includes("item.id===uploadedMediaId&&item.ownerId===user.id"));
 assert.ok(backend.includes("Campaign media must be an image or video."));
 assert.ok(backend.includes("Use a video file for Feed video"));
@@ -71,7 +73,7 @@ for(const action of ["profile_design_create","profile_design_delete","feature_cr
 assert.ok(studio.includes("/api/v2/media/uploads/sign"));
 assert.ok(studio.includes("/api/v2/media/uploads/complete"));
 assert.ok(index.includes("rizora-owner-command-center.js?v=20261217-favour-product-ops2"));
-assert.ok(index.includes("rizora-v2.js?v=20261219-auth-history-info"));
-assert.ok(sw.includes("rizora-v2-shell-v104-session-navigation-info-scroll"));
+assert.ok(index.includes("rizora-v2.js?v=20261221-favour-studio-nav"));
+assert.ok(sw.includes("rizora-v2-shell-v105-favour-studio-nav"));
 
 console.log("RIZORA Favour product-operator access, design and feature workflows: PASS");
