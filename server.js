@@ -28,6 +28,7 @@ const { handleRizoraMusic } = require("./rizora-v2-music");
 const { handleRizoraMedia, storeGeneratedAudio } = require("./rizora-v2-media-backend");
 const { handleRizoraMessaging } = require("./rizora-v2-messaging");
 const { buildCreatorSitemap, creatorPublicSlug, renderCreatorProfilePage } = require("./rizora-seo");
+const { calculateCreatorSocialStats } = require("./rizora-creator-stats");
 const {
   integrationStatus,
   integrationsConfig,
@@ -13032,6 +13033,7 @@ if (
       db,
       creator.id
     );
+  const socialStats = calculateCreatorSocialStats(db, creator.id);
 
   sendJSON(
     res,
@@ -13044,10 +13046,10 @@ if (
         publicUsername:creator.publicUsername,
         displayName:creator.displayName,
         avatarUrl:creator.avatarUrl||profile.avatarUrl||"",
-        posts:Number(creator.posts||0),
-        followers:Number(creator.followers||0),
-        following:Number(creator.following||0),
-        likes:Number(creator.likes||0),
+        posts:socialStats.posts,
+        followers:socialStats.followers,
+        following:socialStats.following,
+        likes:socialStats.likes,
         verified:
           creator.verified === true ||
           creator.verificationStatus === "verified",
@@ -13061,7 +13063,8 @@ if (
 }
 
 
-// Server-render public creator profiles so crawlers receive profile content and metadata.
+// Resolve all valid creator profile URLs from the current account and social records.
+// This prevents a stale static snapshot from hiding newly-created accounts or counts.
 if (method === "GET") {
   const profilePath = pathname.match(/^\/creator\/([^/]+)\/?$/);
   if (profilePath) {
@@ -13075,57 +13078,53 @@ if (method === "GET") {
 
     if (creatorPublicSlug({ publicUsername: requestedHandle })) {
       const existingStaticProfile = path.resolve(ROOT, "creator", requestedHandle, "index.html");
-      if (!fs.existsSync(existingStaticProfile)) {
-        const creator = db.users.find(user =>
-          (!user.status || String(user.status).toLowerCase() === "active") &&
-          (normalizeUsername(user.publicUsername) === normalizeUsername(requestedHandle) ||
-           normalizeUsername(user.username) === normalizeUsername(requestedHandle))
-        );
+      const creator = db.users.find(user =>
+        (!user.status || String(user.status).toLowerCase() === "active") &&
+        (normalizeUsername(user.publicUsername) === normalizeUsername(requestedHandle) ||
+         normalizeUsername(user.username) === normalizeUsername(requestedHandle))
+      );
 
-        if (!creator) {
-          sendError(res, 404, "Creator not found.");
+      if (!creator) {
+        if (fs.existsSync(existingStaticProfile)) {
+          serveStatic(req, res, pathname);
           return;
         }
-
-        const profile = (db.creatorProfiles && db.creatorProfiles[creator.id]) || {};
-        const rz = db.rzV2 || {};
-        const publicPosts = (rz.posts || []).filter(post =>
-          post && post.userId === creator.id && post.visibility !== "private" && post.deleted !== true
-        );
-        const publicPostIds = new Set(publicPosts.map(post => post.id));
-        const follows = rz.follows || [];
-        const likes = rz.likes || [];
-        const creatorWithStats = Object.assign({}, creator, {
-          posts: publicPosts.length,
-          followers: follows.filter(row => row.followingId === creator.id).length,
-          following: follows.filter(row => row.followerId === creator.id).length,
-          likes: likes.filter(row => publicPostIds.has(row.postId)).length
-        });
-        const pagePosts = publicPosts.slice().sort((a, b) =>
-          Date.parse(b.createdAt || "") - Date.parse(a.createdAt || "")
-        ).slice(0, 24).map(post => {
-          const media = post.mediaId && (rz.media || []).find(item => item.id === post.mediaId);
-          return {
-            id: post.id,
-            text: post.text || "",
-            mediaUrl: post.mediaUrl || media && media.url || "",
-            mimeType: post.mimeType || media && media.mimeType || "",
-            createdAt: post.createdAt || ""
-          };
-        });
-        const html = renderCreatorProfilePage({
-          baseUrl: getPublicBaseURL(req),
-          creator: creatorWithStats,
-          profile,
-          posts: pagePosts
-        });
-        res.writeHead(200, {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-cache, no-store, must-revalidate"
-        });
-        res.end(html);
+        sendError(res, 404, "Creator not found.");
         return;
       }
+
+      const profile = (db.creatorProfiles && db.creatorProfiles[creator.id]) || {};
+      const rz = db.rzV2 || {};
+      const socialStats = calculateCreatorSocialStats(db, creator.id);
+      const publicPosts = (Array.isArray(rz.posts) ? rz.posts : []).filter(post =>
+        post && post.userId === creator.id && post.visibility !== "private" && post.deleted !== true
+      );
+      const creatorWithStats = Object.assign({}, creator, socialStats);
+      const pagePosts = publicPosts.slice().sort((left, right) =>
+        Date.parse(right.createdAt || "") - Date.parse(left.createdAt || "")
+      ).slice(0, 24).map(post => {
+        const media = post.mediaId && (Array.isArray(rz.media) ? rz.media : []).find(item => item.id === post.mediaId);
+        return {
+          id: post.id,
+          text: post.text || "",
+          mediaUrl: post.mediaUrl || media && media.url || "",
+          mimeType: post.mimeType || media && media.mimeType || "",
+          createdAt: post.createdAt || ""
+        };
+      });
+      const html = renderCreatorProfilePage({
+        baseUrl: getPublicBaseURL(req),
+        creator: creatorWithStats,
+        profile,
+        stats: socialStats,
+        posts: pagePosts
+      });
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-cache, no-store, must-revalidate"
+      });
+      res.end(html);
+      return;
     }
   }
 }

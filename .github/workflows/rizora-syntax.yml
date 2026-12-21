@@ -50,6 +50,8 @@ jobs:
           node --check rizora-v2-live-client.js
           node --check scripts/rizora-livekit-test.js
           node --check rizora-v2-studio-page.js
+          node --check rizora-creator-stats.js
+          node --check scripts/rizora-creator-stats-test.js
           node --check scripts/rizora-studio-layout-test.js
           node --check scripts/rizora-auth-navigation-test.js
           node --check rizora-csrf.js
