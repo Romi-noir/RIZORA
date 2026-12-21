@@ -55,7 +55,7 @@ for(const symbol of ["✦","⚙","🌐","👑","⚡","⚖","📸","🎵","✖","
 assert.ok(!/software engineer/i.test(founder)&&/Digital Creator/.test(founder),"founder profile uses Digital Creator");
 assert.ok(!/software developer|software engineer/i.test(creator),"creator SEO page uses Digital Creator");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator).includes(legacy),"creator UI does not use legacy icon asset "+legacy);
-assert.ok(worker.includes("v104-session-navigation-info-scroll")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"PWA cache includes the refreshed session, history, INFO and scroll shell");
+assert.ok(worker.includes("v105-favour-studio-nav")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"PWA cache includes the refreshed session, history, INFO and scroll shell");
 for(const icon of ["/rizora-icon-32.png","/rizora-icon-128.png"])assert.ok(worker.includes(icon),"service worker precaches PWA icon "+icon);
 assert.ok(manifest.icons.some(icon=>icon.src==="/assets/logo-neon.png"&&icon.type==="image/png"&&icon.sizes==="512x512"),"PWA uses the supported RIZORA 512px PNG app icon");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");
