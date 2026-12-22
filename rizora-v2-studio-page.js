@@ -1,6 +1,6 @@
 (function(){
   "use strict";
-  var API=String(location.origin||"").replace(/\/+$/,"");
+  var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,"");
   var page={};
   var features=[['beats','Create Music','✦'],['player','Music Player','♫'],['production','Manual Production','▤'],['voice','Voice Tools','◉'],['releases','Releases','↗'],['collaboration','Collaboration','⇄'],['library','Library','▣']];
   var defaults={Amapiano:110,Afrobeats:115,Drill:140,Trap:130,Funk:110,Gospel:90,Country:96,"R&B":88};
