@@ -136,10 +136,13 @@
           if(!text)throw new Error("I could not hear clear speech in that recording.");
           var input=form.querySelector("#aiInput");
           if(!input)throw new Error("NOIR ® composer is unavailable. Reopen AI and try again.");
+          state.aiVoiceNoteName="Voice note";
+          state.aiVoiceNoteUrl=URL.createObjectURL(blob);
+          state.aiVoiceTranscript=text;
           input.value=text;
           if(typeof form.requestSubmit==="function")form.requestSubmit();
           else form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));
-          setState(form,"Voice sent to NOIR ®.",false);
+          setState(form,"Voice note sent to NOIR ®.",false);
           return;
         }
 
