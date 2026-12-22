@@ -4,8 +4,7 @@
   var player={root:null,catalog:[],externalCatalog:[],lyrics:null,lyricLines:[],lyricsTrackId:"",current:null,queue:[],history:[],liked:new Set(),view:"all",query:"",trendingMode:false,shuffle:false,repeatMode:"off",audio:new Audio(),localUrls:[],searchTimer:null,searchSeq:0,startsSinceAd:0,adDue:false,isAd:false,activeAd:null,adIndex:0,pendingTrack:null};
   var AUDIO_ADS=[
     {id:"rizora_ad_1",title:"RIZORA Audio Ad",artist:"RIZORA",artwork:"/rizora-cover.png",audioUrl:"/assets/ads/rizora-ad-1.mp3",source:"ad"},
-    {id:"rizora_ad_2",title:"RIZORA Audio Ad",artist:"RIZORA",artwork:"/rizora-cover.png",audioUrl:"/assets/ads/rizora-ad-2.mp3",source:"ad"},
-    {id:"rizora_ad_3",title:"Orekelewa 💕",artist:"RIZORA",artwork:"/rizora-cover.png",audioUrl:"/assets/ads/rizora-ad-3-orekelewa.mp3",source:"ad"}
+    {id:"rizora_ad_2",title:"RIZORA Audio Ad",artist:"RIZORA",artwork:"/rizora-cover.png",audioUrl:"/assets/ads/rizora-ad-2.mp3",source:"ad"}
   ];
   var nativeAudio=player.audio;
   var enhancedAudio=null;
@@ -104,7 +103,7 @@
   function activeRoot(){return player.root&&player.root.isConnected?player.root:null;}
   function setStatus(text,error){var root=activeRoot(),node=root&&root.querySelector("#rzpStatus");if(node){node.textContent=text||"";node.classList.toggle("error",!!error);}}
   function findTrack(id){return player.catalog.find(function(item){return item.id===id;})||player.externalCatalog.find(function(item){return item.id===id;});}
-  function art(track){var source=url(track&&track.artwork);return source?'<img src="'+esc(source)+'" alt="" loading="lazy">':'<span aria-hidden="true">♫</span>';}
+  function art(track){var source=url(track&&track.artwork);return source?'<img src="'+esc(source)+'" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.style.display=\'none\';this.parentNode.classList.add(\'is-art-fallback\')">':'<span aria-hidden="true">♫</span>';}
   function safeTrack(item){return {id:String(item.id||"track_"+Date.now()+"_"+Math.random()),title:String(item.title||"Untitled release"),artist:String(item.artist||"Unknown artist"),album:String(item.album||""),releaseDate:String(item.releaseDate||""),artwork:url(item.artwork),audioUrl:url(item.audioUrl),downloadUrl:url(item.downloadUrl),downloadable:typeof item.downloadable==="boolean"?item.downloadable:undefined,licenseUrl:url(item.licenseUrl),licenseLabel:String(item.licenseLabel||""),providerName:String(item.providerName||""),providerTrackUrl:url(item.providerTrackUrl),artistProfileUrl:url(item.artistProfileUrl),copyrightNotice:String(item.copyrightNotice||""),genre:String(item.genre||""),duration:item.duration||"",source:String(item.source||"")};}
 
   function trackAttributionHtml(track){
