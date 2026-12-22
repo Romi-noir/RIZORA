@@ -8528,23 +8528,65 @@ await rizoraGroqCompletion({
     const allowedAudio = new Set(["audio/webm","audio/ogg","audio/wav","audio/mp4","audio/mpeg"]);
     if (!allowedAudio.has(mimeType)) return sendError(res, 415, "This voice recording format is not supported.");
     const groqKey = String(process.env.GROQ_API_KEY || "").trim();
-    if (!groqKey) return sendError(res, 503, "NOIR ® voice is not configured.");
-    try {
-      const form = new FormData();
-      const ext = mimeType === "audio/webm" ? "webm" : mimeType === "audio/ogg" ? "ogg" : mimeType === "audio/mp4" ? "m4a" : mimeType === "audio/mpeg" ? "mp3" : "wav";
-      form.append("file", new Blob([buffer], {type:mimeType}), "rizora-voice." + ext);
-      form.append("model", String(process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo").trim());
-      form.append("response_format", "json");
-      form.append("temperature", "0");
-      form.append("prompt", "RIZORA creator platform, RoMi, @romi.noir, creator analytics, missions, boosts, social growth, AI, content and branding.");
-      const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method:"POST",headers:{Authorization:"Bearer " + groqKey},body:form,signal:AbortSignal.timeout(45000)});
-      const data = await response.json().catch(function(){ return {}; });
-      if (!response.ok) return sendJSON(res, response.status === 429 ? 429 : 502, {success:false,provider:"groq",code:response.status === 429 ? "GROQ_RATE_LIMIT" : "GROQ_STT_ERROR",error:response.status === 429 ? "NOIR ® voice is temporarily rate-limited." : "NOIR ® could not transcribe that voice recording."});
-      return sendJSON(res, 200, {success:true,provider:"groq",model:String(process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo").trim(),text:String(data.text || "").trim()});
-    } catch (error) {
-      console.error("RIZORA GROQ STT NETWORK ERROR", error);
-      return sendJSON(res, 502, {success:false,provider:"groq",code:"GROQ_STT_NETWORK_ERROR",error:"NOIR ® could not reach voice transcription."});
+    const geminiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    const geminiModel = String(process.env.GEMINI_STT_MODEL || process.env.GEMINI_TEXT_MODEL || "gemini-3.8-flash").trim();
+    async function transcribeWithGemini() {
+      if (!geminiKey) return null;
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(geminiModel) + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [
+            { text: "Transcribe this voice note exactly as spoken. Return only the spoken words. Preserve the original language and do not translate, summarize, add labels, or invent words." },
+            { inlineData: { mimeType: mimeType, data: buffer.toString("base64") } }
+          ] }],
+          generationConfig: { maxOutputTokens: 1600 }
+        }),
+        signal: AbortSignal.timeout(45000)
+      });
+      const payload = await response.json().catch(function(){ return {}; });
+      if (!response.ok) {
+        console.warn("NOIR Gemini transcription fallback unavailable", { status: response.status, model: geminiModel });
+        return null;
+      }
+      const text = Array.isArray(payload.candidates && payload.candidates[0] && payload.candidates[0].content && payload.candidates[0].content.parts)
+        ? payload.candidates[0].content.parts.map(function(part){ return String(part.text || ""); }).join("\\n").trim()
+        : "";
+      return text ? { success:true, provider:"gemini", model:geminiModel, text:text } : null;
     }
+    let groqFailure = null;
+    if (groqKey) {
+      try {
+        const form = new FormData();
+        const ext = mimeType === "audio/webm" ? "webm" : mimeType === "audio/ogg" ? "ogg" : mimeType === "audio/mp4" ? "m4a" : mimeType === "audio/mpeg" ? "mp3" : "wav";
+        form.append("file", new Blob([buffer], {type:mimeType}), "rizora-voice." + ext);
+        form.append("model", String(process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo").trim());
+        form.append("response_format", "json");
+        form.append("temperature", "0");
+        form.append("prompt", "RIZORA creator platform, RoMi, @romi.noir, creator analytics, missions, boosts, social growth, AI, content and branding.");
+        const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method:"POST",headers:{Authorization:"Bearer " + groqKey},body:form,signal:AbortSignal.timeout(45000)});
+        const data = await response.json().catch(function(){ return {}; });
+        if (response.ok) {
+          const text = String(data.text || "").trim();
+          if (text) return sendJSON(res, 200, {success:true,provider:"groq",model:String(process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo").trim(),text:text});
+          groqFailure = "Groq returned an empty transcript.";
+        } else {
+          groqFailure = "Groq transcription returned status " + response.status + ".";
+          if (response.status === 429) console.warn("NOIR Groq transcription rate limited; trying Gemini fallback.");
+        }
+      } catch (error) {
+        groqFailure = error && error.name || "network error";
+        console.warn("NOIR Groq transcription failed; trying Gemini fallback.", { name: error && error.name || "Error" });
+      }
+    }
+    try {
+      const fallback = await transcribeWithGemini();
+      if (fallback) return sendJSON(res, 200, fallback);
+    } catch (error) {
+      console.warn("NOIR Gemini transcription failed.", { name: error && error.name || "Error" });
+    }
+    if (!groqKey && !geminiKey) return sendError(res, 503, "NOIR ® voice transcription has no configured provider.");
+    return sendJSON(res, 502, {success:false,provider:"rizora",code:"VOICE_TRANSCRIPTION_UNAVAILABLE",error:"NOIR ® could not transcribe that recording. Try a clearer or shorter voice note."});
   }
   if (
     method === "GET" &&
@@ -8556,13 +8598,9 @@ await rizoraGroqCompletion({
       200,
       {
         success:true,
-        provider:"groq",
-        configured:
-          Boolean(
-            String(
-              process.env.GROQ_API_KEY || ""
-            ).trim()
-          ),
+        provider:String(process.env.GROQ_API_KEY||"").trim()?"groq":(String(process.env.GEMINI_API_KEY||"").trim()?"gemini":"unavailable"),
+        configured:Boolean(String(process.env.GROQ_API_KEY||"").trim()||String(process.env.GEMINI_API_KEY||"").trim()),
+        transcriptionConfigured:Boolean(String(process.env.GROQ_API_KEY||"").trim()||String(process.env.GEMINI_API_KEY||"").trim()),
         imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim()),
         videoConfigured:Boolean(String(process.env.NOVAI_API_KEY||"").trim()),
         mediaProvider:"pollinations+aiapi-pro",
