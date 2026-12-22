@@ -793,3 +793,85 @@ html[data-rizora-preference="black"] .rz-profile-theme-buttons button[data-theme
     font-size: 11px !important;
   }
 }
+
+
+/* 2026-12-22 video review: Music Studio rooms switch by header; no panel-to-panel scroll bleed. */
+body.rz-app-open .rzs-page{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  grid-template-rows:auto auto auto auto!important;overflow:visible!important;
+}
+body.rz-app-open .rzs-feature-pages{height:auto!important;min-height:0!important;overflow:visible!important}
+body.rz-app-open .rzs-feature-page{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;overscroll-behavior:auto!important;padding-bottom:26px!important;
+}
+body.rz-app-open .rzs-feature-page[hidden]{display:none!important}
+body.rz-app-open .rzs-feature-page:not([hidden]){display:grid!important}
+body.rz-app-open .rzs-feature-nav{position:sticky!important;top:8px!important;z-index:30!important}
+
+/* Keep player transport fixed while the track list and queue scroll independently. */
+.rzp-shell{
+  grid-template-rows:auto minmax(0,1fr) 90px!important;
+  height:min(780px,calc(100dvh - 150px))!important;min-height:560px!important;
+  min-width:0!important;overflow:hidden!important;
+}
+.rzp-layout{
+  display:grid!important;grid-template-columns:minmax(150px,220px) minmax(0,1fr) minmax(190px,250px)!important;
+  grid-template-rows:minmax(0,1fr)!important;min-height:0!important;height:100%!important;overflow:hidden!important;
+}
+.rzp-library,.rzp-queue{min-height:0!important;overflow:hidden!important;display:grid!important;grid-template-rows:auto auto minmax(0,1fr)!important}
+.rzp-library{overflow-y:auto!important;align-content:start!important}
+.rzp-center{
+  display:grid!important;grid-template-rows:auto auto auto minmax(0,1fr)!important;
+  min-width:0!important;min-height:0!important;height:100%!important;overflow:hidden!important;
+}
+.rzp-track-list{
+  min-height:0!important;height:100%!important;max-height:none!important;
+  overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;
+  scrollbar-gutter:stable!important;align-content:start!important;
+}
+.rzp-queue-list{
+  min-height:0!important;height:100%!important;max-height:none!important;
+  overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;
+  scrollbar-gutter:stable!important;align-content:start!important;
+}
+.rzp-track-art,.rzp-now-art,.rzp-dock-art,.rzp-playlist-art{
+  position:relative!important;display:grid!important;place-items:center!important;
+  flex:0 0 auto!important;overflow:hidden!important;background:
+    radial-gradient(circle at 28% 22%,rgb(var(--rzt-accent-rgb,160 115 255)/.30),transparent 45%),
+    linear-gradient(145deg,var(--rzt-card-2,#292333),var(--rzt-bg,#17131f))!important;
+  color:var(--rzt-accent,#b99aff)!important;
+}
+.rzp-track-art img,.rzp-now-art img,.rzp-dock-art img,.rzp-playlist-art img{
+  position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+  max-width:none!important;object-fit:cover!important;object-position:center!important;border-radius:inherit!important;
+}
+.rzp-track-art.is-art-fallback:after,.rzp-now-art.is-art-fallback:after,.rzp-dock-art.is-art-fallback:after{
+  content:"♫";display:grid;place-items:center;width:100%;height:100%;font-size:clamp(18px,3vw,34px);font-weight:900;
+  color:var(--rzt-accent,#b99aff);
+}
+.rzp-playlist-art{background:linear-gradient(145deg,#3a2363,#171321)!important;color:#e6d8ff!important}
+.rzp-dock{min-width:0!important;grid-template-columns:minmax(0,240px) minmax(0,1fr) minmax(90px,180px)!important}
+.rzs-cover-art{background:radial-gradient(circle at 25% 20%,rgb(var(--rzt-accent-rgb,160 115 255)/.24),transparent 42%),linear-gradient(145deg,var(--rzt-card-2,#282333),var(--rzt-bg,#17131f))!important}
+.rzs-cover-art img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+.rzs-cover-placeholder{position:relative;z-index:1}
+.rzda-studio{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;grid-template-rows:auto!important}
+.rzda-workspace{min-width:0!important}
+.rzda-browser-pane,.rzda-arrangement-pane,.rzda-mixer-pane{min-width:0!important;max-width:100%!important}
+@media(max-width:980px){
+  .rzp-shell{height:auto!important;min-height:0!important;grid-template-rows:auto auto auto!important;overflow:visible!important}
+  .rzp-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(360px,55vh) minmax(240px,38vh)!important;height:auto!important;overflow:visible!important}
+  .rzp-library{display:flex!important;flex-wrap:wrap;gap:8px;overflow:visible!important}
+  .rzp-center{height:55vh!important;min-height:360px!important}
+  .rzp-track-list,.rzp-queue-list{min-height:0!important;overflow-y:auto!important}
+  .rzp-queue{height:38vh!important;min-height:240px!important;overflow:hidden!important}
+  .rzp-dock{position:sticky!important;bottom:0!important;z-index:40!important;grid-template-columns:minmax(0,1fr) auto!important;padding:10px!important}
+  .rzp-volume{display:none!important}
+}
+@media(max-width:640px){
+  .rzp-layout{grid-template-rows:auto minmax(330px,52vh) minmax(220px,34vh)!important}
+  .rzp-center{height:52vh!important;min-height:330px!important;padding:14px!important}
+  .rzp-queue{height:34vh!important;min-height:220px!important}
+  .rzp-dock{grid-template-columns:minmax(0,1fr) auto!important}
+  .rzp-transport{min-width:0!important}
+}
