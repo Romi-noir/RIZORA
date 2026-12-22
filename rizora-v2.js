@@ -11,7 +11,7 @@ try{
 var API=String(location.origin||"").replace(/\/+$/,"");
 function normalizeMediaUrl(value){var raw=String(value||"").trim();try{var parsed=new URL(raw,API);if(parsed.hostname==="rizora-guse.onrender.com"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)&&/^\/api\/v2\/media\//i.test(parsed.pathname))return location.origin+parsed.pathname+parsed.search;}catch(_){}return raw;}
 window.RIZORA_CURRENT_USER=null;
-var state={user:null,profile:null,view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",aiVoiceNoteName:"",aiVoiceNoteUrl:"",aiVoiceTranscript:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
+var state={user:null,profile:null,view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",aiVoiceNoteName:"",aiVoiceNoteUrl:"",aiVoiceNoteId:"",aiVoiceTranscript:"",aiVideoAttachmentName:"",aiVideoAttachmentUrl:"",aiVideoAttachmentId:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
 state.updates=[];state.referralLink="";
 window.state=state;
 
@@ -909,12 +909,12 @@ function aiFormattedText(value){
   return html;
 }
 function aiMessageMarkup(message,index){
-  var role=message.role==="you"?"user":(message.role==="error"?"error":"assistant"),label=role==="user"?"You":(role==="error"?"Connection":"NOIR ®"),mark=role==="user"?"You":(role==="error"?"!":'<img src="/rizora-mark.webp" alt="">'),listen=message.role==="ai"?'<button type="button" class="rz-ai-listen" data-ai-speak="'+index+'">Listen</button>':"",audio=message.audioUrl?'<div class="rz-ai-voice-note"><audio controls preload="metadata" src="'+esc(message.audioUrl)+'"></audio><small>'+esc(message.audioName||"Voice note")+'</small></div>':"";
-  return '<article class="rz-ai-message rz-ai-message-'+role+'"><div class="rz-ai-mark" aria-hidden="true">'+mark+'</div><div class="rz-ai-message-content"><div class="rz-ai-message-head"><strong>'+label+'</strong>'+listen+'</div><div class="rz-ai-message-text">'+aiFormattedText(message.text)+audio+'</div></div></article>';
+  var role=message.role==="you"?"user":(message.role==="error"?"error":"assistant"),label=role==="user"?"You":(role==="error"?"Connection":"NOIR ®"),mark=role==="user"?"You":(role==="error"?"!":'<img src="/rizora-mark.webp" alt="">'),listen=message.role==="ai"?'<button type="button" class="rz-ai-listen" data-ai-speak="'+index+'">Listen</button>':"",audio=message.audioUrl?'<div class="rz-ai-voice-note"><audio controls preload="metadata" src="'+esc(message.audioUrl)+'"></audio><small>'+esc(message.audioName||"Voice note")+'</small></div>':"",video=message.videoUrl?'<div class="rz-ai-video-note"><video controls preload="metadata" playsinline src="'+esc(message.videoUrl)+'"></video><small>'+esc(message.videoName||"Video attachment")+'</small></div>':"";
+  return '<article class="rz-ai-message rz-ai-message-'+role+'"><div class="rz-ai-mark" aria-hidden="true">'+mark+'</div><div class="rz-ai-message-content"><div class="rz-ai-message-head"><strong>'+label+'</strong>'+listen+'</div><div class="rz-ai-message-text">'+aiFormattedText(message.text)+audio+video+'</div></div></article>';
 }
 function noirRecentKey(){return state.user&&state.user.id?"rizora_noir_recent_"+String(state.user.id):"";}
 function noirRecentChats(){try{var key=noirRecentKey(),rows=key?JSON.parse(localStorage.getItem(key)||"[]"):[];return Array.isArray(rows)?rows:[];}catch(_){return[];}}
-function saveNoirRecent(){if(!state.user||!state.aiMessages.some(function(message){return message.role==="you"||message.role==="ai";}))return;var key=noirRecentKey();if(!key)return;var rows=noirRecentChats(),id=state.aiCurrentId||(state.aiCurrentId="noir_"+Date.now().toString(36)),first=state.aiMessages.find(function(message){return message.role==="you";});rows=rows.filter(function(row){return row.id!==id;});rows.unshift({id:id,title:String(first&&first.text||"New chat").replace(/\s+/g," ").slice(0,64),messages:state.aiMessages.slice(-40).map(function(message){var copy=Object.assign({},message);delete copy.audioUrl;return copy;}),updatedAt:Date.now()});try{localStorage.setItem(key,JSON.stringify(rows.slice(0,12)));}catch(_){}}
+function saveNoirRecent(){if(!state.user||!state.aiMessages.some(function(message){return message.role==="you"||message.role==="ai";}))return;var key=noirRecentKey();if(!key)return;var rows=noirRecentChats(),id=state.aiCurrentId||(state.aiCurrentId="noir_"+Date.now().toString(36)),first=state.aiMessages.find(function(message){return message.role==="you";});rows=rows.filter(function(row){return row.id!==id;});rows.unshift({id:id,title:String(first&&first.text||"New chat").replace(/\s+/g," ").slice(0,64),messages:state.aiMessages.slice(-40).map(function(message){var copy=Object.assign({},message);if(!/^\/api\/v2\/media\//.test(String(copy.audioUrl||"")))delete copy.audioUrl;if(!/^\/api\/v2\/media\//.test(String(copy.videoUrl||"")))delete copy.videoUrl;return copy;}),updatedAt:Date.now()});try{localStorage.setItem(key,JSON.stringify(rows.slice(0,12)));}catch(_){}}
 function aiWorkspaceView(){
   var empty=state.aiMessages.length?"":'<div class="rz-ai-empty"><div class="rz-ai-orb" aria-hidden="true"><img src="/rizora-mark.webp" alt=""></div><div class="rz-kicker">NOIR ®</div><h3>What would you like to make?</h3><p>Ask for a clear answer, a creator idea, a caption or a music direction. RIZORA will say when a tool needs to create a file.</p><div class="rz-ai-suggestions"><button type="button" data-ai-starter="Help me shape a clear idea for my next post.">Shape a post idea <span>↗</span></button><button type="button" data-ai-starter="Give me three original hooks for an Amapiano track about a late night drive.">Write music hooks <span>↗</span></button><button type="button" data-ai-starter="Help me plan one small step to grow my creator profile this week.">Plan a growth step <span>↗</span></button></div></div>',recents=noirRecentChats();
   var recentMarkup=recents.length?'<nav class="rz-ai-recents" aria-label="Recent NOIR chats"><strong>Recent chats</strong>'+recents.slice(0,6).map(function(chat){return '<button type="button" data-ai-recent="'+esc(chat.id)+'">'+esc(chat.title||"New chat")+'</button>';}).join("")+'</nav>':'<p class="rz-ai-recents-empty">Your recent chats will appear here.</p>';
@@ -1015,7 +1015,11 @@ function wireNoirAttachments(form,input){
       var dataUrl=await new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||""));};reader.onerror=function(){reject(new Error("The audio file could not be read."));};reader.readAsDataURL(file);});
       var result=await api("/api/ai/transcribe",{method:"POST",timeoutMs:60000,body:JSON.stringify({audio:dataUrl,mimeType:file.type||"audio/mpeg"})});
       var transcript=String(result.text||"").trim();if(!transcript)throw new Error("No clear speech was found in that audio.");
-      input.value=transcript;input.focus();state.aiVoiceNoteName=file.name||"Voice note";state.aiVoiceNoteUrl=URL.createObjectURL(file);state.aiVoiceTranscript=transcript;input.value=transcript;status.textContent="Voice note attached. Sending the spoken request to NOIR…";if(typeof form.requestSubmit==="function")form.requestSubmit();
+      if(typeof window.RIZORA_UPLOAD_FILE!=="function")throw new Error("Secure voice attachment upload is unavailable. Try again.");
+      status.textContent="Saving your voice note privately…";
+      var media=await window.RIZORA_UPLOAD_FILE(file,status,{purpose:"private"});
+      if(!media||!media.id||!media.url)throw new Error("RIZORA could not confirm the private voice note upload.");
+      input.value=transcript;input.focus();state.aiVoiceNoteName=file.name||"Voice note";state.aiVoiceNoteUrl=String(media.url);state.aiVoiceNoteId=String(media.id);state.aiVoiceTranscript=transcript;status.textContent="Voice note attached. Sending the spoken request to NOIR…";if(typeof form.requestSubmit==="function")form.requestSubmit();
     }catch(error){status.textContent=error.message||"Audio transcription is unavailable.";}
   };
 }
@@ -1619,7 +1623,7 @@ function wire(){
       var imageName=String(state.aiImageName||"");
       var voiceName=String(state.aiVoiceNoteName||"");
       var voiceTranscript=String(state.aiVoiceTranscript||"").slice(0,3500);
-      var voiceUrl=String(state.aiVoiceNoteUrl||""),videoName=String(state.aiVideoAttachmentName||""),videoUrl=String(state.aiVideoAttachmentUrl||"");
+      var voiceUrl=String(state.aiVoiceNoteUrl||""),voiceId=String(state.aiVoiceNoteId||""),videoName=String(state.aiVideoAttachmentName||""),videoUrl=String(state.aiVideoAttachmentUrl||""),videoId=String(state.aiVideoAttachmentId||"");
       if((!q&&!docContent&&!imageData&&!voiceTranscript)||state.aiBusy)return;
       if(!q)q=imageData?"Please analyse the attached image and describe the important visible details.":voiceTranscript?"Please respond to the spoken request in this voice note.":"Please review the attached document and summarize its key points.";
       if((docContent||imageData||voiceTranscript)&&q.length>1600)q=q.slice(0,1600);
@@ -1628,7 +1632,7 @@ function wire(){
       if(videoName)messageToSend+="\\n\\nThe creator attached a private RIZORA video asset called "+videoName+". The secure media reference is "+videoUrl+". Do not claim to have watched or analysed it unless video analysis is available.";
       var displayMessage=q+(voiceName?"\nVoice note attached: "+voiceName:"")+(docContent?"\nAttached text: "+docName:"")+(imageData?"\nImage attached: "+imageName:"")+(videoName?"\nVideo attached: "+videoName:"");
       var history=state.aiMessages.filter(function(m){return m.role==="you"||m.role==="ai";}).slice(-8);
-      state.aiMessages.push({role:"you",text:displayMessage,audioUrl:voiceUrl,audioName:voiceName});
+      state.aiMessages.push({role:"you",text:displayMessage,audioUrl:voiceUrl,audioName:voiceName,audioMediaId:voiceId,videoUrl:videoUrl,videoName:videoName,videoMediaId:videoId});
       saveNoirRecent();state.aiBusy=true;
       var requestId=++state.aiRequestId;renderView();
       try{
@@ -1638,7 +1642,7 @@ function wire(){
         if(requestId!==state.aiRequestId)return;
         state.aiMessages.push({role:"ai",text:d.reply||"NOIR ® returned no text."});
         state.aiAttachmentContent="";state.aiAttachmentName="";
-        state.aiImageData="";state.aiImageMime="";state.aiImageName="";state.aiVoiceNoteName="";state.aiVoiceNoteUrl="";state.aiVoiceTranscript="";state.aiVideoAttachmentName="";state.aiVideoAttachmentUrl="";state.aiVideoAttachmentId="";
+        state.aiImageData="";state.aiImageMime="";state.aiImageName="";state.aiVoiceNoteName="";state.aiVoiceNoteUrl="";state.aiVoiceNoteId="";state.aiVoiceTranscript="";state.aiVideoAttachmentName="";state.aiVideoAttachmentUrl="";state.aiVideoAttachmentId="";
       }catch(err){
         if(requestId!==state.aiRequestId)return;
         state.aiMessages.push({role:"error",text:err.message||"RIZORA could not respond. Try again."});
