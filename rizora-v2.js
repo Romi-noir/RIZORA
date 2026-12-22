@@ -8,7 +8,7 @@ try{
     sessionStorage.setItem("rizora_community_referral_source",String(initialInviteParams.get("source")||"direct").trim().slice(0,40));
   }
 }catch(_){}
-var API=String(location.origin||"").replace(/\/+$/,"");
+var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,"");
 function normalizeMediaUrl(value){var raw=String(value||"").trim();try{var parsed=new URL(raw,API);if(parsed.hostname==="rizora-guse.onrender.com"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)&&/^\/api\/v2\/media\//i.test(parsed.pathname))return location.origin+parsed.pathname+parsed.search;}catch(_){}return raw;}
 window.RIZORA_CURRENT_USER=null;
 var state={user:null,profile:null,view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",aiVoiceNoteName:"",aiVoiceNoteUrl:"",aiVoiceNoteId:"",aiVoiceTranscript:"",aiVideoAttachmentName:"",aiVideoAttachmentUrl:"",aiVideoAttachmentId:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
@@ -1637,7 +1637,8 @@ function wire(){
       var requestId=++state.aiRequestId;renderView();
       try{
         var endpoint=imageData?"/api/ai/vision":"/api/ai/chat";
-        var payload=imageData?{message:messageToSend,image:{mimeType:imageMime,data:imageData},history:history}:{message:messageToSend,history:history};
+        var payload={message:messageToSend,history:history,audioMediaId:voiceId||undefined,videoMediaId:videoId||undefined};
+        if(imageData)payload.image={mimeType:imageMime,data:imageData};
         var d=await api(endpoint,{method:"POST",timeoutMs:60000,body:JSON.stringify(payload)});
         if(requestId!==state.aiRequestId)return;
         state.aiMessages.push({role:"ai",text:d.reply||"NOIR ® returned no text."});
