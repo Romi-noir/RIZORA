@@ -923,17 +923,19 @@ function aiWorkspaceView(){
 function wireNoirAttachments(form,input){
   if(!form||!input||form.querySelector(".rz-ai-attach-wrap"))return;
   var wrap=document.createElement("div");wrap.className="rz-ai-attach-wrap";
-  wrap.innerHTML='<button type="button" class="rz-btn rz-ai-attach" id="rzAiAttach" aria-label="Add to your NOIR message" aria-expanded="false">+</button><div class="rz-ai-attach-menu" id="rzAiAttachMenu" hidden><button type="button" data-ai-attach="document">Text document</button><button type="button" data-ai-attach="audio">Audio file</button><button type="button" data-ai-attach="image">Image analysis</button></div>';
+  wrap.innerHTML='<button type="button" class="rz-btn rz-ai-attach" id="rzAiAttach" aria-label="Add to your NOIR message" aria-expanded="false">+</button><div class="rz-ai-attach-menu" id="rzAiAttachMenu" hidden><button type="button" data-ai-attach="document">Text document</button><button type="button" data-ai-attach="audio">Audio file</button><button type="button" data-ai-attach="image">Image · device</button><button type="button" data-ai-attach="video">Video · device</button></div>';
   var documentInput=document.createElement("input");documentInput.type="file";documentInput.accept=".txt,.md,.csv,.json,.log,.html,.css,.js,text/plain,text/markdown,text/csv,application/json";documentInput.hidden=true;documentInput.setAttribute("aria-label","Choose a text document");
   var audioInput=document.createElement("input");audioInput.type="file";audioInput.accept="audio/*";audioInput.hidden=true;audioInput.setAttribute("aria-label","Choose an audio file to transcribe");
   var imageInput=document.createElement("input");imageInput.type="file";imageInput.accept="image/jpeg,image/png,image/webp";imageInput.hidden=true;imageInput.setAttribute("aria-label","Choose an image for NOIR analysis");
-  wrap.appendChild(documentInput);wrap.appendChild(audioInput);wrap.appendChild(imageInput);form.insertBefore(wrap,input);
+  var videoInput=document.createElement("input");videoInput.type="file";videoInput.accept="video/mp4,video/webm,video/quicktime";videoInput.hidden=true;videoInput.setAttribute("aria-label","Choose a video from your device");
+  wrap.appendChild(documentInput);wrap.appendChild(audioInput);wrap.appendChild(imageInput);wrap.appendChild(videoInput);form.insertBefore(wrap,input);
   var status=document.createElement("div");status.className="rz-ai-attachment-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");form.insertBefore(status,form.querySelector(".rz-ai-composer-footer"));
   var trigger=wrap.querySelector("#rzAiAttach"),menu=wrap.querySelector("#rzAiAttachMenu");
   trigger.onclick=function(){menu.hidden=!menu.hidden;trigger.setAttribute("aria-expanded",menu.hidden?"false":"true");};
   wrap.querySelector('[data-ai-attach="document"]').onclick=function(){menu.hidden=true;trigger.setAttribute("aria-expanded","false");documentInput.click();};
   wrap.querySelector('[data-ai-attach="audio"]').onclick=function(){menu.hidden=true;trigger.setAttribute("aria-expanded","false");audioInput.click();};
   wrap.querySelector('[data-ai-attach="image"]').onclick=function(){menu.hidden=true;trigger.setAttribute("aria-expanded","false");imageInput.click();};
+  wrap.querySelector('[data-ai-attach="video"]').onclick=function(){menu.hidden=true;trigger.setAttribute("aria-expanded","false");videoInput.click();};
   function setDocumentStatus(){
     status.textContent="";
     if(state.aiAttachmentContent){
@@ -943,6 +945,7 @@ function wireNoirAttachments(form,input){
       removeDoc.onclick=function(){state.aiAttachmentName="";state.aiAttachmentContent="";setDocumentStatus();};
       status.appendChild(removeDoc);
     }
+    if(state.aiVideoAttachmentName){var video=document.createElement("span");video.textContent="Video attached: "+state.aiVideoAttachmentName+". ";status.appendChild(video);var removeVideo=document.createElement("button");removeVideo.type="button";removeVideo.className="rz-ai-attachment-remove";removeVideo.textContent="Remove video";removeVideo.onclick=function(){state.aiVideoAttachmentName="";state.aiVideoAttachmentUrl="";state.aiVideoAttachmentId="";setDocumentStatus();};status.appendChild(removeVideo);}
     if(state.aiImageData){
       var image=document.createElement("span");image.textContent=(state.aiAttachmentContent?" ":"")+"Image ready: "+state.aiImageName+". ";
       status.appendChild(image);
@@ -950,13 +953,22 @@ function wireNoirAttachments(form,input){
       removeImage.onclick=function(){state.aiImageData="";state.aiImageMime="";state.aiImageName="";setDocumentStatus();};
       status.appendChild(removeImage);
     }
-    if(!state.aiAttachmentContent&&!state.aiImageData)status.textContent="";
+    if(!state.aiAttachmentContent&&!state.aiImageData&&!state.aiVideoAttachmentName)status.textContent="";
   }
   documentInput.onchange=async function(){
     var file=documentInput.files&&documentInput.files[0];documentInput.value="";if(!file)return;
     if(file.size>1024*1024){status.textContent="Choose a text document smaller than 1 MB.";return;}
     try{var content=await file.text();if(!content.trim())throw new Error("That document is empty.");state.aiAttachmentName=file.name;state.aiAttachmentContent=content.slice(0,2600);setDocumentStatus();}
     catch(error){status.textContent=error.message||"This text document could not be read.";}
+  };
+  videoInput.onchange=async function(){
+    var file=videoInput.files&&videoInput.files[0];videoInput.value="";if(!file)return;
+    if(!/^video\/(mp4|webm|quicktime)$/i.test(file.type)){status.textContent="Choose an MP4, WebM or MOV video.";return;}
+    if(file.size>25*1024*1024){status.textContent="Choose a video smaller than 25 MB.";return;}
+    if(!window.RIZORA_UPLOAD_FILE){status.textContent="Secure media upload is loading. Try again.";return;}
+    status.textContent="Uploading your video securely…";
+    try{var media=await window.RIZORA_UPLOAD_FILE(file,status,{purpose:"private"});if(!media||!media.id||!media.url)throw new Error("The video upload was not confirmed.");state.aiVideoAttachmentName=file.name||"Video attachment";state.aiVideoAttachmentUrl=String(media.url);state.aiVideoAttachmentId=String(media.id);setDocumentStatus();}
+    catch(error){status.textContent=error.message||"The video could not be uploaded.";}
   };
   imageInput.onchange=async function(){
     var file=imageInput.files&&imageInput.files[0];imageInput.value="";if(!file)return;
@@ -1607,13 +1619,14 @@ function wire(){
       var imageName=String(state.aiImageName||"");
       var voiceName=String(state.aiVoiceNoteName||"");
       var voiceTranscript=String(state.aiVoiceTranscript||"").slice(0,3500);
-      var voiceUrl=String(state.aiVoiceNoteUrl||"");
+      var voiceUrl=String(state.aiVoiceNoteUrl||""),videoName=String(state.aiVideoAttachmentName||""),videoUrl=String(state.aiVideoAttachmentUrl||"");
       if((!q&&!docContent&&!imageData&&!voiceTranscript)||state.aiBusy)return;
       if(!q)q=imageData?"Please analyse the attached image and describe the important visible details.":voiceTranscript?"Please respond to the spoken request in this voice note.":"Please review the attached document and summarize its key points.";
       if((docContent||imageData||voiceTranscript)&&q.length>1600)q=q.slice(0,1600);
       var messageToSend=docContent?q+"\n\nAttached text document ("+docName+"):\n"+docContent:q;
       if(voiceTranscript)messageToSend+="\n\nThe creator sent a voice note. Respond to the intent and request in the spoken words. Transcript:\n"+voiceTranscript;
-      var displayMessage=q+(voiceName?"\nVoice note attached: "+voiceName:"")+(docContent?"\nAttached text: "+docName:"")+(imageData?"\nImage attached: "+imageName:"");
+      if(videoName)messageToSend+="\\n\\nThe creator attached a private RIZORA video asset called "+videoName+". The secure media reference is "+videoUrl+". Do not claim to have watched or analysed it unless video analysis is available.";
+      var displayMessage=q+(voiceName?"\nVoice note attached: "+voiceName:"")+(docContent?"\nAttached text: "+docName:"")+(imageData?"\nImage attached: "+imageName:"")+(videoName?"\nVideo attached: "+videoName:"");
       var history=state.aiMessages.filter(function(m){return m.role==="you"||m.role==="ai";}).slice(-8);
       state.aiMessages.push({role:"you",text:displayMessage,audioUrl:voiceUrl,audioName:voiceName});
       saveNoirRecent();state.aiBusy=true;
@@ -1625,7 +1638,7 @@ function wire(){
         if(requestId!==state.aiRequestId)return;
         state.aiMessages.push({role:"ai",text:d.reply||"NOIR ® returned no text."});
         state.aiAttachmentContent="";state.aiAttachmentName="";
-        state.aiImageData="";state.aiImageMime="";state.aiImageName="";state.aiVoiceNoteName="";state.aiVoiceNoteUrl="";state.aiVoiceTranscript="";
+        state.aiImageData="";state.aiImageMime="";state.aiImageName="";state.aiVoiceNoteName="";state.aiVoiceNoteUrl="";state.aiVoiceTranscript="";state.aiVideoAttachmentName="";state.aiVideoAttachmentUrl="";state.aiVideoAttachmentId="";
       }catch(err){
         if(requestId!==state.aiRequestId)return;
         state.aiMessages.push({role:"error",text:err.message||"RIZORA could not respond. Try again."});
