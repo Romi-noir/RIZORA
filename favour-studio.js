@@ -205,7 +205,7 @@ function updateWireframe(){
  if(tp&&title)tp.textContent=title.value||"Untitled screen";if(cp&&copy)cp.textContent=copy.value||"Supporting copy";if(ap&&action)ap.textContent=action.value||"Continue";if(frame&&accent)frame.style.setProperty("--wf-accent",accent.value);
 }
 function bind(){
- root.addEventListener("click",function(event){var back=event.target.closest("[data-back-workspace]");if(back){var ref=document.referrer;try{if(ref&&new URL(ref).origin===location.origin&&new URL(ref).pathname!==location.pathname){event.preventDefault();history.back();return;}}catch(_){}event.preventDefault();location.href="/?open=home";return;}
+ root.addEventListener("click",function(event){var back=event.target.closest("[data-back-workspace]");if(back){var ref=document.referrer;try{if(ref&&history.length>1&&new URL(ref).origin===location.origin&&new URL(ref).pathname!==location.pathname){event.preventDefault();history.back();return;}}catch(_){}event.preventDefault();location.href="/?open=home";return;}
   var el=event.target.closest("[data-view],[data-refresh],[data-task-next],[data-device],[data-logout],[data-profile-design-delete]");
   if(!el)return;
   if(el.hasAttribute("data-view")){state.view=el.getAttribute("data-view");render();}
