@@ -319,8 +319,8 @@
   async function connect(liveId, requestedRole, sequence) {
     let session = activeRoom;
     if (!session || session.liveId !== liveId) {
-      const overlay = createRoomUi("RIZORA Live Space", requestedRole);
-      session = { liveId: liveId, role: requestedRole, overlay: overlay, room: null, sdk: null, closing: false };
+      const overlay = createRoomUi(session.title || "RIZORA Live Space", requestedRole);
+      session = { liveId: liveId, title: "RIZORA Live Space", role: requestedRole, overlay: overlay, room: null, sdk: null, closing: false };
       activeRoom = session;
       wireOverlay(session);
     }
@@ -330,7 +330,7 @@
       const credentials = await api("/api/v2/live/token", { liveId: liveId, role: requestedRole });
       if (sequence !== openSequence || activeRoom !== session) return;
       session.role = credentials.role || requestedRole;
-      text(session.overlay.querySelector("h2"), credentials.title || "RIZORA Live Space");
+      text(session.overlay.querySelector("h2"), credentials.title || session.title || "RIZORA Live Space");
       text(session.overlay.querySelector(".rz-live-media-role"), session.role === "host" ? "HOST" : session.role === "guest" ? "GUEST" : "VIEWER");
       session.overlay.querySelector("[data-rz-live-publisher-controls]").hidden = session.role === "viewer";
       session.overlay.querySelector("[data-rz-live-action='end']").hidden = session.role !== "host";
@@ -571,14 +571,15 @@
     });
   }
 
-  async function open(liveId, role) {
+  async function open(liveId, role, roomTitle) {
     const id = String(liveId || "").trim();
     if (!id) throw new Error("A Live Space ID is required.");
     const requestedRole = ["host", "guest", "viewer"].includes(String(role || "").toLowerCase()) ? String(role).toLowerCase() : "viewer";
+    const title = String(roomTitle || "").trim().slice(0,100) || "RIZORA Live Space";
     const sequence = ++openSequence;
     if (activeRoom) await closeSession(activeRoom, activeRoom.role !== "host");
-    const overlay = createRoomUi("RIZORA Live Space", requestedRole);
-    const session = { liveId: id, role: requestedRole, quality: "1080", overlay: overlay, room: null, sdk: null, closing: false };
+    const overlay = createRoomUi(title, requestedRole);
+    const session = { liveId: id, title: title, role: requestedRole, quality: "1080", overlay: overlay, room: null, sdk: null, closing: false };
     activeRoom = session;
     wireOverlay(session);
     await connect(id, requestedRole, sequence);
