@@ -35,7 +35,7 @@ module.exports = async function handler(req, res) {
           typeof req.body === "string"
             ? req.body
             : JSON.stringify(req.body || {}),
-        signal: AbortSignal.timeout(105000)
+        signal: AbortSignal.timeout(49000)
       }
     );
 
@@ -59,4 +59,4 @@ module.exports = async function handler(req, res) {
       error: "Unable to reach NOIR ®."
     }));
   }
-};\nmodule.exports.config = { maxDuration: 120 };\n
+};\nmodule.exports.config = { maxDuration: 60 };\n
