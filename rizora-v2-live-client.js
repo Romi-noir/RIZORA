@@ -319,8 +319,9 @@
   async function connect(liveId, requestedRole, sequence) {
     let session = activeRoom;
     if (!session || session.liveId !== liveId) {
-      const overlay = createRoomUi(session.title || "RIZORA Live Space", requestedRole);
-      session = { liveId: liveId, title: "RIZORA Live Space", role: requestedRole, overlay: overlay, room: null, sdk: null, closing: false };
+      const fallbackTitle = session && session.title || "RIZORA Live Space";
+      const overlay = createRoomUi(fallbackTitle, requestedRole);
+      session = { liveId: liveId, title: fallbackTitle, role: requestedRole, overlay: overlay, room: null, sdk: null, closing: false };
       activeRoom = session;
       wireOverlay(session);
     }
