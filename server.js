@@ -8079,16 +8079,15 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         process.env.GROQ_API_KEY || ""
       ).trim();
 
-    if (!groqKey) {
+    if (!groqKey && !String(process.env.GEMINI_API_KEY || "").trim()) {
       return sendJSON(
         res,
         503,
         {
           success:false,
-          provider:"groq",
-          code:"GROQ_API_KEY_MISSING",
-          error:
-            "NOIR ® is not configured. Add GROQ_API_KEY to the RIZORA backend."
+          provider:"rizora",
+          code:"AI_PROVIDER_KEYS_MISSING",
+          error:"NOIR ® has no configured text AI provider. Check the backend AI integrations."
         }
       );
     }
@@ -8238,8 +8237,8 @@ await rizoraGroqCompletion({
         200,
         {
           success:true,
-          provider:"groq",
-          model,
+          provider:response.headers.get("X-RIZORA-AI-Provider") || "groq",
+          model:response.headers.get("X-RIZORA-AI-Provider") === "gemini" ? String(process.env.GEMINI_TEXT_MODEL || "gemini-3.8-flash").trim() : model,
           reply
         }
       );
@@ -13361,72 +13360,102 @@ function seedRizoraOfficialIdentities(db) {
 ============================================================ */
 
 async function rizoraGroqCompletion(options) {
-
-  const apiKey =
-    String(options.apiKey || "").trim();
-
-  const primaryModel =
-    String(
-      options.model ||
-      "openai/gpt-oss-120b"
-    ).trim();
-
-  const messages =
-    Array.isArray(options.messages)
-      ? options.messages
-      : [];
+  const apiKey = String(options.apiKey || "").trim();
+  const primaryModel = String(options.model || "openai/gpt-oss-120b").trim();
+  const messages = Array.isArray(options.messages) ? options.messages : [];
 
   async function request(modelName) {
-
-    return fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type":
-            "application/json",
-          Authorization:
-            `Bearer ${apiKey}`
-        },
-        signal: AbortSignal.timeout(20000),
-        body: JSON.stringify({
-          model: modelName,
-          messages,
-          temperature: 0.7,
-          reasoning_effort: "low",
-          include_reasoning: false,
-          max_completion_tokens: 1200
-        })
-      }
-    );
+    return fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + apiKey
+      },
+      signal: AbortSignal.timeout(45000),
+      body: JSON.stringify({
+        model: modelName,
+        messages,
+        temperature: 0.7,
+        reasoning_effort: "low",
+        include_reasoning: false,
+        max_completion_tokens: 1200
+      })
+    });
   }
 
-  let response =
-    await request(primaryModel);
+  async function geminiFallback() {
+    const geminiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    if (!geminiKey) return null;
+    const systemText = messages.filter(item => item && item.role === "system").map(item => String(item.content || "")).join("\n");
+    const contents = messages.filter(item => item && item.role !== "system").map(item => ({
+      role: item.role === "assistant" ? "model" : "user",
+      parts: [{ text: String(item.content || "").slice(0, 12000) }]
+    })).filter(item => item.parts[0].text);
+    if (!contents.length) return null;
+    const model = String(process.env.GEMINI_TEXT_MODEL || "gemini-3.8-flash").trim();
+    const result = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+      body: JSON.stringify({
+        systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
+        contents,
+        generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
+      }),
+      signal: AbortSignal.timeout(45000)
+    });
+    if (!result.ok) {
+      console.warn("NOIR Gemini fallback unavailable", { status: result.status, model });
+      return null;
+    }
+    const payload = await result.json().catch(() => ({}));
+    const reply = Array.isArray(payload.candidates?.[0]?.content?.parts)
+      ? payload.candidates[0].content.parts.map(part => String(part.text || "")).join("\n").trim()
+      : "";
+    if (!reply) return null;
+    return new Response(JSON.stringify({ choices: [{ message: { content: reply } }] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", "X-RIZORA-AI-Provider": "gemini" }
+    });
+  }
 
-  if (
-    [500, 502, 503].includes(
-      response.status
-    ) &&
-    primaryModel !==
-      "openai/gpt-oss-20b"
-  ) {
-
-    console.warn(
-      "NOIR ® primary model unavailable. Falling back to openai/gpt-oss-20b."
-    );
-
+  let response = null;
+  let primaryFailure = false;
+  if (apiKey) {
     try {
-      await response.text();
-    } catch (_) {}
+      response = await request(primaryModel);
+    } catch (_) {
+      primaryFailure = true;
+      console.warn("NOIR primary Groq request failed before a response was received.");
+    }
 
-    response =
-      await request(
-        "openai/gpt-oss-20b"
-      );
+    const shouldFallback = !response || (!response.ok && [408, 409, 425, 429, 500, 502, 503, 504].includes(response.status));
+    if (shouldFallback && primaryModel !== "openai/gpt-oss-20b") {
+      if (response) { try { await response.text(); } catch (_) {} }
+      console.warn("NOIR primary model unavailable; trying the secondary Groq model.");
+      try {
+        response = await request("openai/gpt-oss-20b");
+      } catch (_) {
+        response = null;
+        console.warn("NOIR secondary Groq request failed before a response was received.");
+      }
+    }
   }
 
-  return response;
+  if (!response || !response.ok) {
+    if (response) { try { await response.text(); } catch (_) {} }
+    try {
+      const fallback = await geminiFallback();
+      if (fallback) return fallback;
+    } catch (_) {
+      console.warn("NOIR Gemini fallback request failed before a response was received.");
+    }
+  }
+
+  if (response) return response;
+  return new Response(JSON.stringify({ error: primaryFailure ? "AI providers are unreachable." : "No AI provider returned a response." }), {
+    status: 502,
+    headers: { "Content-Type": "application/json" }
+  });
 }
 
 /* ============================================================
