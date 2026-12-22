@@ -8646,6 +8646,7 @@ await rizoraGroqCompletion({
         provider:String(process.env.GROQ_API_KEY||"").trim()?"groq":(String(process.env.GEMINI_API_KEY||"").trim()?"gemini":"unavailable"),
         configured:Boolean(String(process.env.GROQ_API_KEY||"").trim()||String(process.env.GEMINI_API_KEY||"").trim()),
         transcriptionConfigured:Boolean(String(process.env.GROQ_API_KEY||"").trim()||String(process.env.GEMINI_API_KEY||"").trim()),
+        musicConfigured:Boolean(String(process.env.FAL_KEY||"").trim()&&(integrationStatus().privateStorage||integrationStatus().publicStorage)||String(process.env.ELEVENLABS_API_KEY||"").trim()&&(integrationStatus().privateStorage||integrationStatus().publicStorage)),
         imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim()),
         videoConfigured:Boolean(String(process.env.NOVAI_API_KEY||"").trim()),
         mediaProvider:"pollinations+aiapi-pro",
@@ -13454,7 +13455,7 @@ async function rizoraGroqCompletion(options) {
         "Content-Type": "application/json",
         Authorization: "Bearer " + apiKey
       },
-      signal: AbortSignal.timeout(14000),
+      signal: AbortSignal.timeout(9000),
       body: JSON.stringify({
         model: modelName,
         messages,
@@ -13493,7 +13494,7 @@ async function rizoraGroqCompletion(options) {
         contents,
         generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
       }),
-      signal: AbortSignal.timeout(14000)
+      signal: AbortSignal.timeout(9000)
     });
     if (!result.ok) {
       console.warn("NOIR Gemini fallback unavailable", { status: result.status, model });
@@ -13510,7 +13511,9 @@ async function rizoraGroqCompletion(options) {
     });
   }
 
+  let audioFallbackAttempted = false;
   if (options.audio && options.audio.data) {
+    audioFallbackAttempted = true;
     try {
       const audioResponse = await geminiFallback();
       if (audioResponse) return audioResponse;
@@ -13546,7 +13549,7 @@ async function rizoraGroqCompletion(options) {
   if (!response || !response.ok) {
     if (response) { try { await response.text(); } catch (_) {} }
     try {
-      const fallback = await geminiFallback();
+      const fallback = audioFallbackAttempted ? null : await geminiFallback();
       if (fallback) return fallback;
     } catch (_) {
       console.warn("NOIR Gemini fallback request failed before a response was received.");
