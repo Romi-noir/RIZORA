@@ -83,3 +83,38 @@
 @media(max-width:380px){
   .rzda-tool-buttons{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Header tabs switch the production room instead of scrolling through every panel. */
+.rzda-studio .rzda-workspace{min-width:0}
+.rzda-studio[data-rzda-view="project"] .rzda-workspace{grid-template-columns:minmax(230px,.68fr) minmax(0,1.55fr)}
+.rzda-studio[data-rzda-view="project"] .rzda-mixer-pane{display:none!important}
+.rzda-studio[data-rzda-view="mix"] .rzda-browser-pane{display:none!important}
+.rzda-studio[data-rzda-view="mix"] .rzda-workspace{grid-template-columns:minmax(0,1.7fr) minmax(230px,.68fr)}
+.rzda-studio[data-rzda-view="master"] .rzda-browser-pane,
+.rzda-studio[data-rzda-view="master"] .rzda-arrangement-pane,
+.rzda-studio[data-rzda-view="master"] .rzda-mixer-channels{display:none!important}
+.rzda-studio[data-rzda-view="master"] .rzda-workspace{grid-template-columns:minmax(0,1fr)}
+.rzda-studio[data-rzda-view="master"] .rzda-mixer-pane{min-height:360px}
+.rzda-studio[data-rzda-view="master"] .rzda-master-pane{display:grid!important}
+.rzda-studio[data-rzda-view="plugins"] .rzda-browser-pane,
+.rzda-studio[data-rzda-view="plugins"] .rzda-mixer-pane,
+.rzda-studio[data-rzda-view="plugins"] .rzda-arrangement-heading,
+.rzda-studio[data-rzda-view="plugins"] .rzda-timeline-scroll{display:none!important}
+.rzda-studio[data-rzda-view="plugins"] .rzda-workspace{grid-template-columns:minmax(0,1fr)}
+.rzda-studio[data-rzda-view="plugins"] .rzda-arrangement-pane{grid-template-rows:minmax(420px,1fr);min-height:480px}
+.rzda-studio[data-rzda-view="plugins"] #rzdaEditor{min-height:420px}
+.rzda-studio[data-rzda-view="library"] .rzda-arrangement-pane,
+.rzda-studio[data-rzda-view="library"] .rzda-mixer-pane{display:none!important}
+.rzda-studio[data-rzda-view="library"] .rzda-workspace{grid-template-columns:minmax(0,1fr)}
+.rzda-studio[data-rzda-view="library"] .rzda-browser-pane{display:flex!important;max-height:min(68vh,760px)}
+.rzda-studio[data-rzda-view] .rzda-top-tabs [aria-pressed="true"]{border-color:rgba(147,110,255,.58)!important;background:linear-gradient(120deg,rgba(143,101,255,.2),rgba(66,214,218,.08))!important;color:#fff!important;box-shadow:0 6px 22px rgba(105,75,180,.13)}
+.rzda-studio .rzda-workspace> :is(.rzda-browser-pane,.rzda-arrangement-pane,.rzda-mixer-pane){min-width:0;align-self:stretch}
+.rzda-studio .rzda-tools>.rzda-kicker{letter-spacing:.09em!important;font-size:10px!important;line-height:1.25!important;white-space:nowrap!important;word-spacing:normal!important}
+.rzda-studio .rzda-tools{grid-template-columns:minmax(0,1fr);align-items:start!important}
+.rzda-studio .rzda-tools .rzda-tool-buttons{margin-top:0!important}
+@media(max-width:820px){
+ .rzda-studio[data-rzda-view="project"] .rzda-workspace,.rzda-studio[data-rzda-view="mix"] .rzda-workspace{grid-template-columns:minmax(0,1fr)}
+ .rzda-studio[data-rzda-view="mix"] .rzda-mixer-pane{grid-column:auto}
+ .rzda-studio[data-rzda-view="master"] .rzda-mixer-pane{grid-column:auto}
+ .rzda-studio[data-rzda-view="plugins"] .rzda-arrangement-pane{min-height:440px}
+}
