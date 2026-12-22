@@ -69,11 +69,33 @@
     studio.innerHTML='<div class="rz-kicker">ORIGINAL AUDIO</div><h3>Generate music</h3><p class="rz-music-muted">Create a local beat sketch now or generate a full track with the connected music provider.</p><p class="rz-music-muted">Commercial-use rights depend on the provider plan. Confirm rights before distribution.</p><div class="rz-music-audio-controls"><label>Length<select id="rzMusicAudioLength"><option value="15000">15 seconds</option><option value="30000" selected>30 seconds</option><option value="60000">60 seconds</option></select></label><label class="rz-music-audio-instrumental"><input id="rzMusicAudioInstrumental" type="checkbox" checked> Instrumental</label></div><div class="rz-music-actions"><button type="button" class="rz-btn" id="rzMusicAudioSketch">Create beat sketch</button><button type="button" class="rz-btn primary" id="rzMusicAudioGenerate">Generate full track</button></div><div id="rzMusicAudioMessage" class="rz-music-message" role="status" aria-live="polite"></div><div id="rzMusicGeneratedPlayer" class="rz-music-generated-player"></div>';
     card.appendChild(studio);
     var button=studio.querySelector('#rzMusicAudioGenerate'),sketchButton=studio.querySelector('#rzMusicAudioSketch'),message=studio.querySelector('#rzMusicAudioMessage'),player=studio.querySelector('#rzMusicGeneratedPlayer'),localAudioUrl='';
-    api('/api/music/audio-status').then(function(status){
-      if(status.configured){message.textContent='Audio generation is connected.';return;}
+    async function checkMusicReadiness(){
+      var status=null;
+      try{status=await api('/api/music/audio-status');}
+      catch(_){status=null;}
+      if(status&&status.configured===true){
+        button.disabled=false;
+        message.textContent='NOIR audio is connected. Your prompt can generate a track.';
+        return;
+      }
+      var platform=null;
+      try{platform=await api('/api/ai/status');}catch(_){}
+      if(platform&&platform.musicConfigured===true){
+        button.disabled=false;
+        message.textContent='NOIR audio is connected through RIZORA private media storage.';
+        return;
+      }
+      if(status&&status.success===true){
+        button.disabled=true;
+        message.textContent=(Array.isArray(status.missingSettings)&&status.missingSettings.length)
+          ?'Music setup is incomplete: '+status.missingSettings.join(', ')+'.'
+          :'Music generation is not ready on this account yet.';
+        return;
+      }
       button.disabled=true;
-      message.textContent='Connect a music-generation provider and persistent media storage to enable audio generation.';
-    }).catch(function(){button.disabled=true;message.textContent='Audio generation status is unavailable. Try reopening Music Studio.';});
+      message.textContent='RIZORA could not confirm music readiness. Refresh Music Studio and try again.';
+    }
+    checkMusicReadiness();
     sketchButton.onclick=async function(){
       var genre=root.querySelector('#rzMusicAiGenre'),mood=root.querySelector('#rzMusicAiMood'),length=Number(studio.querySelector('#rzMusicAudioLength').value);
       sketchButton.disabled=true;sketchButton.textContent='Rendering…';message.textContent='Building a local instrumental sketch. It will not be uploaded or saved to your catalog.';player.innerHTML='';
