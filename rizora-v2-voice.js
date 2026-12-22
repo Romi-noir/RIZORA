@@ -136,8 +136,14 @@
           if(!text)throw new Error("I could not hear clear speech in that recording.");
           var input=form.querySelector("#aiInput");
           if(!input)throw new Error("NOIR ® composer is unavailable. Reopen AI and try again.");
+          if(typeof window.RIZORA_UPLOAD_FILE!=="function")throw new Error("Secure voice upload is not available. Try again.");
+          setState(form,"Saving your voice note privately…",false);
+          var voiceFile=new File([blob],"rizora-noir-voice-"+Date.now()+"."+(chosen==="audio/ogg"?"ogg":chosen==="audio/mp4"?"m4a":"webm"),{type:chosen});
+          var media=await window.RIZORA_UPLOAD_FILE(voiceFile,null,{purpose:"private"});
+          if(!media||!media.id||!media.url)throw new Error("The private voice-note upload could not be confirmed.");
           state.aiVoiceNoteName="Voice note";
-          state.aiVoiceNoteUrl=URL.createObjectURL(blob);
+          state.aiVoiceNoteUrl=String(media.url);
+          state.aiVoiceNoteId=String(media.id);
           state.aiVoiceTranscript=text;
           input.value=text;
           if(typeof form.requestSubmit==="function")form.requestSubmit();
