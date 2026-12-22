@@ -11,7 +11,7 @@ try{
 var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,"");
 function normalizeMediaUrl(value){var raw=String(value||"").trim();try{var parsed=new URL(raw,API);if(parsed.hostname==="rizora-guse.onrender.com"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)&&/^\/api\/v2\/media\//i.test(parsed.pathname))return location.origin+parsed.pathname+parsed.search;}catch(_){}return raw;}
 window.RIZORA_CURRENT_USER=null;
-var state={user:null,profile:null,view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
+var state={user:null,profile:null,view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",aiVoiceNoteName:"",aiVoiceNoteUrl:"",aiVoiceTranscript:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
 state.updates=[];state.referralLink="";
 window.state=state;
 
@@ -298,9 +298,10 @@ window.RIZORA_SET_AUTH_TOKEN=setRizoraAuthToken;
 window.RIZORA_CLEAR_AUTH_TOKEN=function(){setRizoraAuthToken("");};
 window.RIZORA_AUTH_HEADERS=function(extra){var h=Object.assign({},extra||{}),token=getRizoraAuthToken();if(token&&!h.Authorization)h.Authorization="Bearer "+token;return h;};
 window.RIZORA_CSRF_HEADERS=async function(extra){var h=Object.assign({},extra||{});if(!h["X-CSRF-Token"])h["X-CSRF-Token"]=await ensureRizoraCsrfToken();return h;};
-function navigateView(view,options){options=options||{};var destination=String(view||"home");if(destination==="flow")destination="discover";state.view=destination;if(destination==="create"){state.composerPeopleTags=[];state.pendingPeopleTag=null;}if(!options.fromHistory){var nextUrl=destination==="studio"&&location.pathname.indexOf("/studio")===0?location.pathname+location.search:"/?open="+encodeURIComponent(destination);if(location.pathname+location.search!==nextUrl){try{history.pushState({rizoraApp:true,view:destination},"",nextUrl);}catch(_){}}}shell();var content=$("content");if(content)content.scrollTop=0;if(!options.skipLoad)load();}
+function isFavourDesignAccount(){return !!(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.restrictedAdmin===true);}
+function navigateView(view,options){options=options||{};var destination=String(view||"home");if(destination==="flow")destination="discover";if(destination==="admin"&&isFavourDesignAccount())destination="home";state.view=destination;if(destination==="create"){state.composerPeopleTags=[];state.pendingPeopleTag=null;}if(!options.fromHistory){var nextUrl=destination==="studio"&&location.pathname.indexOf("/studio")===0?location.pathname+location.search:"/?open="+encodeURIComponent(destination);if(location.pathname+location.search!==nextUrl){try{history.pushState({rizoraApp:true,view:destination},"",nextUrl);}catch(_){}}}shell();var content=$("content");if(content)content.scrollTop=0;if(!options.skipLoad)load();}
 window.RIZORA_GOTO=function(view,options){navigateView(view,options||{});};
-if(!window.__rzAppHistoryListener){window.__rzAppHistoryListener=true;window.addEventListener("popstate",function(event){if(!state.user)return;var path=String(location.pathname||"/"),params=new URLSearchParams(location.search||""),destination="home",studioRoute=path.indexOf("/studio")===0;if(studioRoute)destination="studio";else{var requested=String(params.get("open")||"");var allowed=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];if(allowed.indexOf(requested)>=0)destination=requested;else if(event.state&&event.state.rizoraApp&&allowed.indexOf(event.state.view)>=0)destination=event.state.view;}navigateView(destination,{fromHistory:true});if(studioRoute&&window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.showFeature){var feature=path.split("/")[2]||"beats";window.setTimeout(function(){window.RIZORA_STUDIO_PAGE.showFeature(feature);},80);}});}
+if(!window.__rzAppHistoryListener){window.__rzAppHistoryListener=true;window.addEventListener("popstate",function(event){if(!state.user)return;var path=String(location.pathname||"/"),params=new URLSearchParams(location.search||""),destination=state.view||"home",studioRoute=path.indexOf("/studio")===0;if(studioRoute)destination="studio";else{var requested=String(params.get("open")||"");var allowed=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];if(allowed.indexOf(requested)>=0)destination=requested;else if(event.state&&event.state.rizoraApp&&allowed.indexOf(event.state.view)>=0)destination=event.state.view;}navigateView(destination,{fromHistory:true});if(studioRoute&&window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.showFeature){var feature=path.split("/")[2]||"beats";window.setTimeout(function(){window.RIZORA_STUDIO_PAGE.showFeature(feature);},80);}});}
 
 function landing(){
   if(document.body){document.body.classList.remove("rz-public-music-open","rz-auth-page","rz-app-open");}
@@ -753,8 +754,7 @@ function shell(){
   ];
   var isFavourStudioUser=!!(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.restrictedAdmin===true);
   if(isFavourStudioUser){
-    desktopItems.push({id:"admin",label:"Product Ops",icon:"grow",group:"MANAGEMENT"});
-    desktopItems.push({id:"favour-studio",label:"Favour Studio",icon:"studio",group:"MANAGEMENT",href:"/favour-studio"});
+    desktopItems.push({id:"favour-studio",label:"Your Studio",icon:"studio",group:"CREATOR STUDIO",href:"/favour-studio"});
   }
   var side="",activeGroup="";
   desktopItems.forEach(function(item){
@@ -781,7 +781,7 @@ function shell(){
     '<div class="rz-top"><div class="rz-shell rz-top-inner">'+
       '<button class="rz-btn rz-brand rz-top-brand" id="brand"><img src="/rizora-mark.webp" alt="RIZORA"><span>RIZORA</span><small>CREATOR OS</small></button><a class="rz-top-info" href="/info" aria-label="About RIZORA">INFO</a>'+
       '<div class="rz-top-search"><input id="rzGlobalSearch" class="rz-input" placeholder="Search creators, posts, hashtags" aria-label="Search RIZORA"><button id="rzGlobalSearchBtn" class="rz-btn">Search</button></div>'+
-      '<div class="rz-actions"><button class="rz-btn rz-top-ai" id="rzTopAi">NOIR ®</button>'+(isFavourStudioUser?'<a class="rz-btn rz-top-studio" href="/favour-studio">Favour Studio</a><button class="rz-btn rz-top-ops" id="rzTopOps">Product Ops</button>':'')+'<button class="rz-notification-trigger" id="rzTopNotifications" type="button" aria-label="Notifications'+(unreadCount?' ('+unreadCount+' unread)':'')+'">'+navIcon('notifications')+unreadBadge+'</button><button class="rz-btn" id="refresh">Refresh</button><button class="rz-top-avatar" id="rzTopProfile">'+avatar(state.user)+'</button></div>'+
+      '<div class="rz-actions"><button class="rz-btn rz-top-ai" id="rzTopAi">NOIR ®</button>'+(isFavourStudioUser?'<a class="rz-btn rz-top-studio" href="/favour-studio">Your Studio</a>':'')+'<button class="rz-notification-trigger" id="rzTopNotifications" type="button" aria-label="Notifications'+(unreadCount?' ('+unreadCount+' unread)':'')+'">'+navIcon('notifications')+unreadBadge+'</button><button class="rz-btn" id="refresh">Refresh</button><button class="rz-top-avatar" id="rzTopProfile">'+avatar(state.user)+'</button></div>'+
     '</div></div>'+
     '<main class="rz-shell rz-social-main">'+
       '<aside class="rz-sidebar rz-x-sidebar">'+
@@ -804,7 +804,7 @@ function shell(){
   $("refresh").onclick=load;
   $("brand").onclick=function(){navigateView("home");};
   $("rzTopAi").onclick=function(){navigateView("ai");};
-  var topOps=$("rzTopOps");if(topOps)topOps.onclick=function(){navigateView("admin");};
+  var topOps=$("rzTopOps");if(topOps)topOps.onclick=function(){if(!isFavourDesignAccount())navigateView("admin");};
   $("rzTopNotifications").onclick=function(){navigateView("notifications");};
   $("rzCreatePost").onclick=function(){navigateView("create");};
   $("rzTopProfile").onclick=function(){navigateView("profile");};
@@ -841,7 +841,7 @@ function creatorCommandCenter(){
   var next=openTasks[0];
   var firstName=String((state.user&&state.user.displayName)||state.user&&state.user.username||'Creator').split(/\s+/)[0];
   var feedCount=Number((state.feed||[]).length);
-  var owner=!!(state.user&&(state.user.ownerAccount===true||state.user.role==='super_admin')),productOperator=owner||!!(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.role==="admin"&&state.user.restrictedAdmin===true);
+  var owner=!!(state.user&&(state.user.ownerAccount===true||state.user.role==='super_admin')),productOperator=owner;
   var ownerCard=productOperator?'<article class="rz-command-card rz-command-owner"><div class="rz-command-icon">◆</div><div class="rz-kicker">PRODUCT OPERATIONS</div><h3>Creator and platform operations</h3><p>Manage creator support, reports, verification, campaigns, growth missions and connected-service health.</p><div class="rz-command-actions"><button class="rz-btn primary" data-go="admin">Open product operations</button><a class="rz-btn" href="/favour-studio">Open design workspace</a></div></article>':'';
   return '<div class="rz-command-center">'+
     '<section class="rz-command-hero"><div><div class="rz-kicker">RIZORA MUSIC CREATOR OS '+(owner?'<span class="rz-owner-chip">PREMIUM+ · OWNER</span>':'')+'</div><h2>Good to see you, '+esc(firstName)+'.</h2><p>Make the track, shape the content, release through RIZORA, then grow the audience around your work.</p><div class="rz-command-actions"><button class="rz-btn primary" data-open-music="1">Open Music Studio</button><button class="rz-btn" data-go="ai">Ask NOIR ®</button><button class="rz-btn" data-go="create">Create a post</button></div></div><div class="rz-command-score"><b>'+Number(state.points||0)+'</b><span>creator points</span><div class="rz-command-progress"><i style="width:'+Math.min(100,Math.max(8,Number(state.points||0)%101))+'%"></i></div></div></section>'+
@@ -909,12 +909,12 @@ function aiFormattedText(value){
   return html;
 }
 function aiMessageMarkup(message,index){
-  var role=message.role==="you"?"user":(message.role==="error"?"error":"assistant"),label=role==="user"?"You":(role==="error"?"Connection":"NOIR ®"),mark=role==="user"?"You":(role==="error"?"!":'<img src="/rizora-mark.webp" alt="">'),listen=message.role==="ai"?'<button type="button" class="rz-ai-listen" data-ai-speak="'+index+'">Listen</button>':"";
-  return '<article class="rz-ai-message rz-ai-message-'+role+'"><div class="rz-ai-mark" aria-hidden="true">'+mark+'</div><div class="rz-ai-message-content"><div class="rz-ai-message-head"><strong>'+label+'</strong>'+listen+'</div><div class="rz-ai-message-text">'+aiFormattedText(message.text)+'</div></div></article>';
+  var role=message.role==="you"?"user":(message.role==="error"?"error":"assistant"),label=role==="user"?"You":(role==="error"?"Connection":"NOIR ®"),mark=role==="user"?"You":(role==="error"?"!":'<img src="/rizora-mark.webp" alt="">'),listen=message.role==="ai"?'<button type="button" class="rz-ai-listen" data-ai-speak="'+index+'">Listen</button>':"",audio=message.audioUrl?'<div class="rz-ai-voice-note"><audio controls preload="metadata" src="'+esc(message.audioUrl)+'"></audio><small>'+esc(message.audioName||"Voice note")+'</small></div>':"";
+  return '<article class="rz-ai-message rz-ai-message-'+role+'"><div class="rz-ai-mark" aria-hidden="true">'+mark+'</div><div class="rz-ai-message-content"><div class="rz-ai-message-head"><strong>'+label+'</strong>'+listen+'</div><div class="rz-ai-message-text">'+aiFormattedText(message.text)+audio+'</div></div></article>';
 }
 function noirRecentKey(){return state.user&&state.user.id?"rizora_noir_recent_"+String(state.user.id):"";}
 function noirRecentChats(){try{var key=noirRecentKey(),rows=key?JSON.parse(localStorage.getItem(key)||"[]"):[];return Array.isArray(rows)?rows:[];}catch(_){return[];}}
-function saveNoirRecent(){if(!state.user||!state.aiMessages.some(function(message){return message.role==="you"||message.role==="ai";}))return;var key=noirRecentKey();if(!key)return;var rows=noirRecentChats(),id=state.aiCurrentId||(state.aiCurrentId="noir_"+Date.now().toString(36)),first=state.aiMessages.find(function(message){return message.role==="you";});rows=rows.filter(function(row){return row.id!==id;});rows.unshift({id:id,title:String(first&&first.text||"New chat").replace(/\s+/g," ").slice(0,64),messages:state.aiMessages.slice(-40),updatedAt:Date.now()});try{localStorage.setItem(key,JSON.stringify(rows.slice(0,12)));}catch(_){}}
+function saveNoirRecent(){if(!state.user||!state.aiMessages.some(function(message){return message.role==="you"||message.role==="ai";}))return;var key=noirRecentKey();if(!key)return;var rows=noirRecentChats(),id=state.aiCurrentId||(state.aiCurrentId="noir_"+Date.now().toString(36)),first=state.aiMessages.find(function(message){return message.role==="you";});rows=rows.filter(function(row){return row.id!==id;});rows.unshift({id:id,title:String(first&&first.text||"New chat").replace(/\s+/g," ").slice(0,64),messages:state.aiMessages.slice(-40).map(function(message){var copy=Object.assign({},message);delete copy.audioUrl;return copy;}),updatedAt:Date.now()});try{localStorage.setItem(key,JSON.stringify(rows.slice(0,12)));}catch(_){}}
 function aiWorkspaceView(){
   var empty=state.aiMessages.length?"":'<div class="rz-ai-empty"><div class="rz-ai-orb" aria-hidden="true"><img src="/rizora-mark.webp" alt=""></div><div class="rz-kicker">NOIR ®</div><h3>What would you like to make?</h3><p>Ask for a clear answer, a creator idea, a caption or a music direction. RIZORA will say when a tool needs to create a file.</p><div class="rz-ai-suggestions"><button type="button" data-ai-starter="Help me shape a clear idea for my next post.">Shape a post idea <span>↗</span></button><button type="button" data-ai-starter="Give me three original hooks for an Amapiano track about a late night drive.">Write music hooks <span>↗</span></button><button type="button" data-ai-starter="Help me plan one small step to grow my creator profile this week.">Plan a growth step <span>↗</span></button></div></div>',recents=noirRecentChats();
   var recentMarkup=recents.length?'<nav class="rz-ai-recents" aria-label="Recent NOIR chats"><strong>Recent chats</strong>'+recents.slice(0,6).map(function(chat){return '<button type="button" data-ai-recent="'+esc(chat.id)+'">'+esc(chat.title||"New chat")+'</button>';}).join("")+'</nav>':'<p class="rz-ai-recents-empty">Your recent chats will appear here.</p>';
@@ -1003,7 +1003,7 @@ function wireNoirAttachments(form,input){
       var dataUrl=await new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||""));};reader.onerror=function(){reject(new Error("The audio file could not be read."));};reader.readAsDataURL(file);});
       var result=await api("/api/ai/transcribe",{method:"POST",timeoutMs:60000,body:JSON.stringify({audio:dataUrl,mimeType:file.type||"audio/mpeg"})});
       var transcript=String(result.text||"").trim();if(!transcript)throw new Error("No clear speech was found in that audio.");
-      input.value=transcript;input.focus();status.textContent="Audio transcribed. Review the words, then send them to NOIR.";
+      input.value=transcript;input.focus();state.aiVoiceNoteName=file.name||"Voice note";state.aiVoiceNoteUrl=URL.createObjectURL(file);state.aiVoiceTranscript=transcript;input.value=transcript;status.textContent="Voice note attached. Sending the spoken request to NOIR…";if(typeof form.requestSubmit==="function")form.requestSubmit();
     }catch(error){status.textContent=error.message||"Audio transcription is unavailable.";}
   };
 }
@@ -1605,13 +1605,17 @@ function wire(){
       var imageData=String(state.aiImageData||"");
       var imageMime=String(state.aiImageMime||"image/jpeg");
       var imageName=String(state.aiImageName||"");
-      if((!q&&!docContent&&!imageData)||state.aiBusy)return;
-      if(!q)q=imageData?"Please analyse the attached image and describe the important visible details.":"Please review the attached document and summarize its key points.";
-      if((docContent||imageData)&&q.length>1600)q=q.slice(0,1600);
+      var voiceName=String(state.aiVoiceNoteName||"");
+      var voiceTranscript=String(state.aiVoiceTranscript||"").slice(0,3500);
+      var voiceUrl=String(state.aiVoiceNoteUrl||"");
+      if((!q&&!docContent&&!imageData&&!voiceTranscript)||state.aiBusy)return;
+      if(!q)q=imageData?"Please analyse the attached image and describe the important visible details.":voiceTranscript?"Please respond to the spoken request in this voice note.":"Please review the attached document and summarize its key points.";
+      if((docContent||imageData||voiceTranscript)&&q.length>1600)q=q.slice(0,1600);
       var messageToSend=docContent?q+"\n\nAttached text document ("+docName+"):\n"+docContent:q;
-      var displayMessage=q+(docContent?"\nAttached text: "+docName:"")+(imageData?"\nImage attached: "+imageName:"");
+      if(voiceTranscript)messageToSend+="\n\nThe creator sent a voice note. Respond to the intent and request in the spoken words. Transcript:\n"+voiceTranscript;
+      var displayMessage=q+(voiceName?"\nVoice note attached: "+voiceName:"")+(docContent?"\nAttached text: "+docName:"")+(imageData?"\nImage attached: "+imageName:"");
       var history=state.aiMessages.filter(function(m){return m.role==="you"||m.role==="ai";}).slice(-8);
-      state.aiMessages.push({role:"you",text:displayMessage});
+      state.aiMessages.push({role:"you",text:displayMessage,audioUrl:voiceUrl,audioName:voiceName});
       saveNoirRecent();state.aiBusy=true;
       var requestId=++state.aiRequestId;renderView();
       try{
@@ -1621,7 +1625,7 @@ function wire(){
         if(requestId!==state.aiRequestId)return;
         state.aiMessages.push({role:"ai",text:d.reply||"NOIR ® returned no text."});
         state.aiAttachmentContent="";state.aiAttachmentName="";
-        state.aiImageData="";state.aiImageMime="";state.aiImageName="";
+        state.aiImageData="";state.aiImageMime="";state.aiImageName="";state.aiVoiceNoteName="";state.aiVoiceNoteUrl="";state.aiVoiceTranscript="";
       }catch(err){
         if(requestId!==state.aiRequestId)return;
         state.aiMessages.push({role:"error",text:err.message||"RIZORA could not respond. Try again."});
@@ -1658,7 +1662,7 @@ function wire(){
 function renderView(){view();wire();}
 async function load(){
   if(state.view!=="messages"&&window.RizoraPresence)window.RizoraPresence.stopChatSync();
-  try{if(!state.user){var me=await api("/api/auth/me");state.user=me.user;}var x=await api("/api/v2/me");state.user=x.user;if(!state.initialRouteConsumed){state.initialRouteConsumed=true;var requestedView="";try{requestedView=new URLSearchParams(location.search||"").get("open")||"";}catch(_){}var allowedViews=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];if(allowedViews.indexOf(requestedView)>=0)state.view=requestedView;}state.profile=x.profile;window.RIZORA_CURRENT_USER=state.user;state.points=Number(x.user.points||0);if(window.RizoraPresence)window.RizoraPresence.startHeartbeat();}catch(e){if(e&&e.status===401){state.user=null;window.RIZORA_CURRENT_USER=null;auth();}else{toast("RIZORA is reconnecting. Your session is still protected.");}return false;}
+  try{if(!state.user){var me=await api("/api/auth/me");state.user=me.user;}var x=await api("/api/v2/me");state.user=x.user;if(!state.initialRouteConsumed){state.initialRouteConsumed=true;var requestedView="";try{requestedView=new URLSearchParams(location.search||"").get("open")||"";}catch(_){}var allowedViews=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];if(allowedViews.indexOf(requestedView)>=0)state.view=(requestedView==="admin"&&isFavourDesignAccount())?"home":requestedView;}state.profile=x.profile;window.RIZORA_CURRENT_USER=state.user;state.points=Number(x.user.points||0);if(window.RizoraPresence)window.RizoraPresence.startHeartbeat();}catch(e){if(e&&e.status===401){state.user=null;window.RIZORA_CURRENT_USER=null;auth();}else{toast("RIZORA is reconnecting. Your session is still protected.");}return false;}
   try{if(state.view==="home"||state.view==="admin"){var updateResponse=await api("/api/v2/updates");state.updates=updateResponse.updates||[];}}catch(e){state.updates=[];}
   try{if(state.view==="home"){var ob=await api("/api/v2/onboarding");state.onboarding=Array.isArray(ob.tasks)?ob.tasks:[];}}catch(e){state.onboarding=[];}
   try{if(state.view==="home"){var f=await api("/api/v2/feed?tab="+state.feedTab+"&limit=20");state.feed=f.posts||[];}}catch(e){}
