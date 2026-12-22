@@ -56,3 +56,22 @@
 @media(max-width:900px){.rz-live-media-social{grid-template-columns:1fr;gap:8px}.rz-live-media-chat{max-height:85px}.rz-live-media-footer{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.rz-live-media-reactions button{transition:none}.rz-live-media-floating-reaction{animation:none;opacity:1}}
 
+
+/* Live room builder: creator-controlled setup, responsive and interactive. */
+.rz-live-start-form{display:grid;gap:16px;padding:clamp(16px,2.4vw,25px)!important;border-radius:22px!important}
+.rz-live-builder-head{display:grid;gap:5px}
+.rz-live-builder-head>strong{font-size:clamp(19px,2vw,25px);letter-spacing:-.035em}
+.rz-live-builder-head p{margin:0;max-width:62ch}
+.rz-live-builder-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.7fr);gap:12px}
+.rz-live-builder-grid label{display:grid;gap:7px;font-size:12px;font-weight:750;color:var(--rz-text,#272133)}
+.rz-live-builder-grid input,.rz-live-builder-grid select,.rz-live-builder-grid textarea{width:100%;min-width:0;min-height:43px;padding:11px 13px;border-radius:12px;border:1px solid var(--rz-border,rgba(110,80,150,.18));background:var(--rz-surface,#fff);color:var(--rz-text,#272133);font:inherit}
+.rz-live-builder-grid textarea{resize:vertical;min-height:82px}
+.rz-live-description-field,.rz-live-tags-field{grid-column:1/-1}
+.rz-live-start-form>button{justify-self:start;min-height:45px;padding-inline:18px}
+.rz-live-start-form>button:disabled{opacity:.65;cursor:progress}
+.rz-live-description{margin:.45rem 0;color:var(--rz-muted,#766e81);line-height:1.5;overflow-wrap:anywhere}
+.rz-live-tags{display:flex;flex-wrap:wrap;gap:6px;margin:.5rem 0 1rem}
+.rz-live-tags span{padding:5px 9px;border-radius:999px;border:1px solid var(--rz-border,rgba(120,90,160,.2));font-size:11px}
+html.dark .rz-live-builder-grid label{color:#f5f0fb}
+html.dark .rz-live-builder-grid input,html.dark .rz-live-builder-grid select,html.dark .rz-live-builder-grid textarea{background:#211a2d;color:#f5f0fb;border-color:rgba(190,160,255,.22)}
+@media(max-width:650px){.rz-live-builder-grid{grid-template-columns:1fr}.rz-live-description-field,.rz-live-tags-field{grid-column:auto}.rz-live-start-form>button{width:100%}}
