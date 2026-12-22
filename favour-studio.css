@@ -132,3 +132,91 @@
 @keyframes fs-live-pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(69,211,156,.35)}50%{opacity:.75;box-shadow:0 0 0 6px rgba(69,211,156,0)}}
 @media(max-width:800px){.fs-top-actions{justify-content:flex-start}.fs-live-state{order:3;width:100%}.fs-button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){.fs-button,.fs-nav a,.fs-nav button,.fs-card,.fs-record{transition:none}.fs-live-dot{animation:none}}
+
+/* A real responsive creator studio — wider canvases, expressive controls, usable phone navigation. */
+@media(min-width:1380px){
+ .fs-viewport{width:100%;min-height:100dvh;overflow-x:hidden}
+ .fs-desktop{width:100%;max-width:1600px;min-width:0;grid-template-columns:260px minmax(0,1fr)}
+ .fs-sidebar{padding:24px 18px 20px}
+ .fs-main{padding-inline:clamp(24px,3vw,52px)}
+ .fs-content{padding-top:30px}
+ .fs-page-title{font-size:clamp(25px,2vw,34px)}
+ .fs-card{padding:clamp(18px,1.5vw,25px);border-radius:19px}
+ .fs-grid{gap:18px}
+ .fs-button{min-height:44px;padding:11px 16px;font-size:12px;border-radius:12px}
+ .fs-nav button{height:47px;font-size:13px;border-radius:12px}
+ .fs-eyebrow{font-size:10px}
+ .fs-topbar-title{font-size:19px}
+}
+.fs-desktop{background:radial-gradient(ellipse at 75% 5%,rgba(139,92,246,.09),transparent 36%),linear-gradient(145deg,#100d18,#0c0a12 72%)}
+.fs-sidebar{background:linear-gradient(180deg,rgba(23,18,34,.96),rgba(14,11,21,.98))}
+.fs-brand{padding:8px 9px 17px}
+.fs-brand img{width:39px;height:39px;filter:drop-shadow(0 6px 16px rgba(145,99,255,.18))}
+.fs-nav button{min-height:44px}
+.fs-nav button.is-active{background:linear-gradient(110deg,rgba(137,94,255,.25),rgba(77,224,208,.055));box-shadow:inset 3px 0 0 #a78bfa,0 8px 22px rgba(0,0,0,.1)}
+.fs-topbar{min-height:92px}
+.fs-topbar-title{font-size:clamp(17px,1.4vw,22px);letter-spacing:-.025em}
+.fs-top-actions{justify-content:flex-end;flex-wrap:wrap}
+.fs-live-state{padding-inline:9px}
+.fs-card{background:linear-gradient(145deg,rgba(34,27,49,.88),rgba(19,16,28,.92));border-color:rgba(187,160,255,.13);box-shadow:0 12px 34px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.025)}
+.fs-page-head{align-items:center}
+.fs-page-copy{font-size:12px;line-height:1.7}
+.fs-card-title{font-size:14px}
+.fs-card-sub,.fs-note,.fs-stat-label{font-size:11px;line-height:1.55}
+.fs-stat{font-size:clamp(26px,2.4vw,34px)}
+.fs-kicker,.fs-chip{font-size:10px}
+.fs-field{font-size:11px;gap:8px}
+.fs-field input,.fs-field select,.fs-field textarea{min-height:43px;font-size:13px;padding:11px 13px;border-radius:11px;background:rgba(10,8,16,.48)}
+.fs-form{gap:14px}
+.fs-button{min-height:42px;font-size:12px;border-radius:11px}
+.fs-button.primary{background:linear-gradient(120deg,#7540dc,#a78bfa 58%,#6c87e8);box-shadow:0 8px 24px rgba(117,64,220,.25)}
+.fs-record,.fs-task,.fs-brief,.fs-asset{border-color:rgba(187,160,255,.14)}
+.fs-top-actions .fs-button:not(.primary){background:rgba(255,255,255,.045)}
+.fs-content button:disabled{opacity:.44;cursor:not-allowed}
+@media(max-width:679px){
+ .fs-viewport{width:100vw;height:100dvh;overflow-x:hidden;overflow-y:auto}
+ .fs-desktop{width:100%;min-width:0;min-height:100dvh;display:flex;flex-direction:column;margin:0}
+ .fs-sidebar{position:sticky;top:0;height:auto;min-height:0;padding:10px 12px 8px;border-right:0;border-bottom:1px solid rgba(187,160,255,.16);gap:7px;overflow:visible;background:rgba(15,11,23,.97);backdrop-filter:blur(22px)}
+ .fs-brand{padding:0 5px 5px;display:flex;align-items:center;gap:10px}
+ .fs-brand img{width:31px;height:31px}
+ .fs-brand strong{font-size:13px}
+ .fs-brand small{font-size:8px;letter-spacing:.18em}
+ .fs-workspace-label{display:none}
+ .fs-nav{display:flex;flex-direction:row;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px 0 4px;overscroll-behavior-x:contain}
+ .fs-nav::-webkit-scrollbar{display:none}
+ .fs-nav button{flex:0 0 auto;width:auto;min-height:37px;height:37px;padding:0 11px;gap:7px;border-radius:999px;border-color:rgba(187,160,255,.12);background:rgba(255,255,255,.035);font-size:10px;white-space:nowrap}
+ .fs-nav-icon{width:15px;height:15px;font-size:12px}
+ .fs-sidebar-foot{display:none}
+ .fs-main{width:100%;padding:0 13px 24px}
+ .fs-topbar{height:auto;min-height:0;padding:13px 1px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:11px;align-items:start}
+ .fs-topbar-title{font-size:18px}
+ .fs-eyebrow{font-size:8px;line-height:1.4}
+ .fs-top-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;justify-content:stretch}
+ .fs-top-actions>*{min-width:0}
+ .fs-live-state{grid-column:1/-1;order:3;font-size:9px}
+ .fs-top-actions .fs-button{width:100%;min-height:40px;padding:8px 9px;font-size:10px}
+ .fs-content{padding:16px 0 28px}
+ .fs-page-head{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+ .fs-page-title{font-size:22px}
+ .fs-page-copy{font-size:11px}
+ .fs-grid.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .fs-grid.two,.fs-grid.three{grid-template-columns:minmax(0,1fr);gap:10px}
+ .fs-card{padding:14px;border-radius:15px}
+ .fs-stat{font-size:24px}
+ .fs-form{grid-template-columns:minmax(0,1fr);gap:10px}
+ .fs-field.full,.fs-form-actions{grid-column:1}
+ .fs-form-actions{justify-content:stretch}
+ .fs-form-actions .fs-button{flex:1}
+ .fs-record{padding:12px}
+ .fs-app-footer{font-size:8px;line-height:1.5}
+}
+@media(max-width:380px){
+ .fs-main{padding-inline:10px}
+ .fs-nav button{padding-inline:9px;font-size:9px}
+ .fs-top-actions{grid-template-columns:minmax(0,1fr)}
+ .fs-live-state{grid-column:1}
+ .fs-page-title{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){
+ .fs-nav button,.fs-card,.fs-button{transition:none!important}
+}
