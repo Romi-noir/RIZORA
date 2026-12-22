@@ -875,3 +875,70 @@ body.rz-app-open .rzs-feature-nav{position:sticky!important;top:8px!important;z-
   .rzp-dock{grid-template-columns:minmax(0,1fr) auto!important}
   .rzp-transport{min-width:0!important}
 }
+
+
+/* RIZORA surface system: remove unintentional black/white slabs from app cards in either theme. */
+html[data-rizora-theme="light"] body.rz-app-open :is(
+  .rz-command-hero,.rz-command-card,.rz-feature-showcase,.rz-feature-showcase-slide,
+  .rz-discover-banner-slide,.rz-studio-next,.rz-studio-next-actions,.rz-live-start-form,
+  .rz-live-card,.rz-live-invite,.rz-live-invitations,.rz-platform-update,.rz-empty,
+  .rz-home-card,.rz-home-panel,.rz-home-feature,.rz-card
+){
+  background-color:#fff!important;
+  background-image:linear-gradient(145deg,#fff,#f8f5fb)!important;
+  border-color:#e8e1ef!important;
+  color:#241d2d!important;
+  box-shadow:0 10px 30px rgb(40 23 60 / .055)!important;
+}
+html[data-rizora-theme="light"] body.rz-app-open :is(
+  .rz-command-hero,.rz-command-card,.rz-feature-showcase,.rz-feature-showcase-slide,
+  .rz-discover-banner-slide,.rz-studio-next,.rz-studio-next-actions,.rz-live-start-form,
+  .rz-live-card,.rz-live-invite,.rz-live-invitations,.rz-platform-update,.rz-home-card,
+  .rz-home-panel,.rz-home-feature,.rz-card
+) :is(h1,h2,h3,h4,p,span,strong,small,label,a){
+  color:#241d2d!important;
+}
+html[data-rizora-theme="light"] body.rz-app-open :is(.rz-muted,.rz-mini,.rz-live-media-help){
+  color:#6b6274!important;
+}
+html[data-rizora-theme="light"] body.rz-app-open :is(input,textarea,select,.rz-input){
+  background:#fff!important;color:#241d2d!important;border-color:#ded5e8!important;
+}
+html[data-rizora-theme="light"] body.rz-app-open :is(.rz-btn,.rz-xnav-item):not(.primary):not(:hover){
+  color:#352b42;
+}
+html[data-rizora-theme="dark"] body.rz-app-open :is(
+  .rz-command-hero,.rz-command-card,.rz-feature-showcase,.rz-feature-showcase-slide,
+  .rz-discover-banner-slide,.rz-studio-next,.rz-studio-next-actions,.rz-live-start-form,
+  .rz-live-card,.rz-live-invite,.rz-live-invitations,.rz-platform-update,.rz-home-card,
+  .rz-home-panel,.rz-home-feature,.rz-card
+){
+  background-color:#17131f!important;
+  background-image:linear-gradient(145deg,#1d1728,#15111d)!important;
+  border-color:rgb(190 160 255 / .15)!important;
+  color:#f5f0fb!important;
+}
+html[data-rizora-theme="dark"] body.rz-app-open :is(
+  .rz-command-hero,.rz-command-card,.rz-feature-showcase,.rz-feature-showcase-slide,
+  .rz-discover-banner-slide,.rz-studio-next,.rz-studio-next-actions,.rz-live-start-form,
+  .rz-live-card,.rz-live-invite,.rz-live-invitations,.rz-platform-update,.rz-home-card,
+  .rz-home-panel,.rz-home-feature,.rz-card
+) :is(h1,h2,h3,h4,p,span,strong,small,label,a){color:#f5f0fb!important}
+html[data-rizora-theme="dark"] body.rz-app-open :is(input,textarea,select,.rz-input){
+  background:#211a2d!important;color:#f5f0fb!important;border-color:rgb(190 160 255 / .22)!important;
+}
+html[data-rizora-theme="dark"] body.rz-app-open :is(.rz-muted,.rz-mini){color:#b9afc8!important}
+/* Home panels inherit the selected RIZORA surface, never an accidental pure-black fill. */
+body.rz-app-open .rz-command-hero,body.rz-app-open .rz-command-card,
+body.rz-app-open .rz-feature-showcase,body.rz-app-open .rz-feature-showcase-slide,
+body.rz-app-open .rz-discover-banner-slide{
+  background-clip:padding-box!important;
+  min-width:0!important;
+  overflow-wrap:anywhere;
+}
+body.rz-app-open .rz-command-grid{align-items:stretch}
+body.rz-app-open .rz-command-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+body.rz-app-open .rz-command-card .rz-command-actions{margin-top:auto;flex-wrap:wrap}
+body.rz-app-open .rz-command-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,180px);gap:clamp(16px,3vw,32px);align-items:center}
+@media(max-width:620px){body.rz-app-open .rz-command-hero{grid-template-columns:minmax(0,1fr)}}
+
