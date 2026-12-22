@@ -35,7 +35,7 @@ module.exports = async function handler(req, res) {
           typeof req.body === "string"
             ? req.body
             : JSON.stringify(req.body || {}),
-        signal: AbortSignal.timeout(45000)
+        signal: AbortSignal.timeout(105000)
       }
     );
 
@@ -50,7 +50,7 @@ module.exports = async function handler(req, res) {
 
     return res.end(text);
   } catch (error) {
-    console.error("NOIR ® proxy error:", error);
+    console.error("NOIR ® proxy error:", { name: error && error.name, code: error && error.code });
 
     res.statusCode = 502;
 
@@ -59,4 +59,4 @@ module.exports = async function handler(req, res) {
       error: "Unable to reach NOIR ®."
     }));
   }
-};
+};\nmodule.exports.config = { maxDuration: 120 };\n
