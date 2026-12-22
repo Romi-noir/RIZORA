@@ -300,6 +300,20 @@
         activeRoom = null;
       }
     });
+    if (events.DataReceived) {
+      room.on(events.DataReceived, function (payload, participant, kind, topic) {
+        if (topic && topic !== "rizora-room") return;
+        let data;
+        try { data = JSON.parse(new TextDecoder().decode(payload)); } catch (_) { return; }
+        const sender = participant && (participant.name || participant.identity) || "Creator";
+        if (data && data.type === "reaction" && roomReactionAllowlist.includes(data.emoji)) {
+          showLiveReaction(session, data.emoji, sender, false);
+        } else if (data && data.type === "chat") {
+          const message = String(data.message || "").trim().slice(0, 300);
+          if (message) appendLiveChat(session, sender, message);
+        }
+      });
+    }
   }
 
   async function connect(liveId, requestedRole, sequence) {
@@ -508,6 +522,28 @@
   }
 
   function wireOverlay(session) {
+    const reactionButtons = session.overlay.querySelectorAll("[data-rz-live-reaction]");
+    reactionButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        const emoji = button.getAttribute("data-rz-live-reaction");
+        publishRoomData(session, { type:"reaction", emoji:emoji }, false)
+          .then(function () { showLiveReaction(session, emoji, "You", true); })
+          .catch(function (error) { setStatus(session, error.message || "Reaction could not be sent.", "error"); });
+      });
+    });
+    const chatForm = session.overlay.querySelector("[data-rz-live-chat-form]");
+    const chatInput = session.overlay.querySelector("[data-rz-live-chat-input]");
+    if (chatForm && chatInput) chatForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const message = String(chatInput.value || "").trim().slice(0, 300);
+      if (!message) return;
+      const send = chatForm.querySelector("button[type=submit]");
+      if (send) send.disabled = true;
+      publishRoomData(session, { type:"chat", message:message }, true)
+        .then(function () { appendLiveChat(session, "You", message); chatInput.value = ""; })
+        .catch(function (error) { setStatus(session, error.message || "Room message could not be sent.", "error"); })
+        .finally(function () { if (send) send.disabled = false; });
+    });
     const qualitySelect = session.overlay.querySelector("[data-rz-live-quality]");
     if (qualitySelect) {
       qualitySelect.value = session.quality || "1080";
