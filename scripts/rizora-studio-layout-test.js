@@ -57,3 +57,9 @@ assert.ok(vercelConfig.headers.some(entry=>entry.headers.some(header=>header.key
 // Favor's media import/workspace modules remain part of the cache shell and are guarded by their own suite.
 assert.ok(worker.includes('"/favour-studio.html"') && worker.includes('"/favour-studio.js"'), "Favor workspace assets must remain available.");
 console.log("RIZORA Studio layout, navigation and Live Space tests: PASS");
+
+assert.ok(!read("rizora-v2-player.js").includes("Orekelewa") && !read("rizora-v2-player.js").includes("rizora-ad-3-orekelewa"), "Orekelewa must not be included in the RIZORA player ad rotation.");
+assert.ok(read("rizora-v2-player.js").includes("is-art-fallback"), "Broken artwork URLs must render a branded fallback rather than a blank tile.");
+assert.ok(layoutRepair.includes(".rzp-track-list") && layoutRepair.includes(".rzp-queue-list") && layoutRepair.includes("overflow-y:auto!important"), "Music Player songs and queue must scroll independently from the persistent player dock.");
+assert.ok(layoutRepair.includes(".rzs-feature-page[hidden]{display:none!important}") && layoutRepair.includes(".rzs-page{"), "Music Studio must switch feature rooms using the header tabs without scrolling into adjacent feature pages.");
+console.log("RIZORA video review: Studio tabs, artwork, independent player scroll and ad removal: PASS");
