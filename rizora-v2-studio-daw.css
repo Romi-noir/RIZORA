@@ -118,3 +118,54 @@
  .rzda-studio[data-rzda-view="master"] .rzda-mixer-pane{grid-column:auto}
  .rzda-studio[data-rzda-view="plugins"] .rzda-arrangement-pane{min-height:440px}
 }
+
+
+/* Manual Production: an active DAW workspace, not a decorative landing banner. */
+.rzda-studio{grid-template-rows:auto auto auto auto minmax(280px,1fr) auto auto auto!important;gap:10px!important}
+.rzda-studio-promo{display:none!important}
+.rzda-header{align-items:center}
+.rzda-brand-mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(176,135,255,.25);border-radius:14px;background:linear-gradient(145deg,rgba(151,103,255,.22),rgba(74,217,207,.08));font-size:22px;box-shadow:0 9px 26px rgba(82,50,155,.18)}
+.rzda-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.rzda-online-pill{border-color:rgba(121,219,202,.22);background:rgba(82,220,201,.07);color:#a3efe0}
+.rzda-online-pill i{box-shadow:0 0 12px rgba(74,224,208,.7)}
+.rzda-tools{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;padding:14px!important;border:1px solid rgba(172,135,255,.18)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(35,25,52,.86),rgba(17,14,25,.92))!important}
+.rzda-tools>.rzda-kicker{display:flex!important;align-items:center!important;gap:9px!important;font-size:11px!important;line-height:1.2!important;letter-spacing:.16em!important;color:#cfbaff!important;white-space:nowrap!important;word-break:keep-all!important;overflow:visible!important}
+.rzda-tools>.rzda-kicker:before{content:"";width:21px;height:2px;border-radius:10px;background:linear-gradient(90deg,#a879ff,#54d9d0);flex:none}
+.rzda-tool-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:0!important}
+.rzda-tool-buttons .rzda-action{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-width:0!important;min-height:42px!important;padding:10px 12px!important;border:1px solid rgba(180,151,255,.15)!important;border-radius:11px!important;background:rgba(255,255,255,.035)!important;color:#e8e0f7!important;font-size:11px!important;font-weight:750!important;line-height:1.25!important;letter-spacing:0!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;transition:transform .16s ease,border-color .16s ease,background .16s ease!important}
+.rzda-tool-buttons .rzda-action:hover{transform:translateY(-2px);border-color:rgba(180,151,255,.45)!important;background:rgba(148,107,243,.12)!important}
+.rzda-studio .rzda-project-bar>button,.rzda-studio .rzda-secondary,.rzda-studio .rzda-action,.rzda-studio .rzda-export{min-height:38px}
+.rzda-studio .rzda-track{border-radius:13px;transition:border-color .16s ease,background .16s ease,transform .16s ease}
+.rzda-studio .rzda-track:hover{transform:translateY(-1px);border-color:rgba(180,151,255,.36)}
+.rzda-studio .rzda-track.is-selected{border-color:rgba(165,124,255,.62);box-shadow:inset 3px 0 0 #a879ff,0 0 22px rgba(140,95,240,.1)}
+.rzda-studio .rzda-timeline-scroll{min-width:0;max-width:100%;overflow:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.rzda-studio .rzda-timeline{min-width:580px}
+.rzda-studio .rzda-editor-panel{border-radius:15px}
+.rzda-studio .rzda-top-tabs{display:flex;flex-wrap:nowrap;min-width:0;gap:5px;overflow-x:auto;scrollbar-width:none}
+.rzda-studio .rzda-top-tabs::-webkit-scrollbar{display:none}
+.rzda-studio .rzda-top-tabs button{flex:0 0 auto;min-height:36px;white-space:nowrap}
+.rzda-studio .rzda-transport{border:1px solid rgba(170,136,255,.17);border-radius:15px;background:linear-gradient(110deg,rgba(24,19,35,.98),rgba(14,12,22,.98));padding:12px}
+.rzda-studio .rzda-play{box-shadow:0 8px 24px rgba(137,89,238,.24)}
+.rzda-studio .rzda-status{border-radius:10px}
+@media(max-width:820px){
+ .rzda-studio{grid-template-rows:auto auto auto auto auto auto auto auto!important}
+ .rzda-studio .rzda-header{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+ .rzda-studio .rzda-brand{display:flex;align-items:center}
+ .rzda-studio .rzda-top-tabs{width:100%;padding:2px 0 6px}
+ .rzda-studio .rzda-header-actions{justify-content:space-between}
+ .rzda-studio .rzda-tools{padding:12px!important}
+}
+@media(max-width:560px){
+ .rzda-tools .rzda-tool-buttons{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .rzda-tools .rzda-tool-buttons .rzda-action{min-height:43px!important;padding:9px 7px!important;font-size:10px!important}
+ .rzda-studio .rzda-project-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+ .rzda-studio .rzda-project-bar label:first-child{grid-column:1/-1}
+ .rzda-studio .rzda-settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rzda-studio .rzda-transport{display:grid;gap:10px}
+ .rzda-studio .rzda-transport-buttons{display:flex;flex-wrap:wrap;gap:7px}
+ .rzda-studio .rzda-transport-meter{min-width:0}
+ .rzda-studio .rzda-timeline{min-width:620px}
+}
+@media(max-width:360px){
+ .rzda-tools .rzda-tool-buttons{grid-template-columns:minmax(0,1fr)!important}
+}
