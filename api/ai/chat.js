@@ -59,4 +59,5 @@ module.exports = async function handler(req, res) {
       error: "Unable to reach NOIR ®."
     }));
   }
-};\nmodule.exports.config = { maxDuration: 60 };\n
+};
+module.exports.config = { maxDuration: 60 };
