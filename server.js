@@ -8587,7 +8587,7 @@ await rizoraGroqCompletion({
           ] }],
           generationConfig: { maxOutputTokens: 1600 }
         }),
-        signal: AbortSignal.timeout(45000)
+        signal: AbortSignal.timeout(26000)
       });
       const payload = await response.json().catch(function(){ return {}; });
       if (!response.ok) {
@@ -8609,7 +8609,7 @@ await rizoraGroqCompletion({
         form.append("response_format", "json");
         form.append("temperature", "0");
         form.append("prompt", "RIZORA creator platform, RoMi, @romi.noir, creator analytics, missions, boosts, social growth, AI, content and branding.");
-        const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method:"POST",headers:{Authorization:"Bearer " + groqKey},body:form,signal:AbortSignal.timeout(45000)});
+        const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method:"POST",headers:{Authorization:"Bearer " + groqKey},body:form,signal:AbortSignal.timeout(18000)});
         const data = await response.json().catch(function(){ return {}; });
         if (response.ok) {
           const text = String(data.text || "").trim();
