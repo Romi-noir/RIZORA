@@ -473,6 +473,40 @@
     }
   }
 
+  const roomReactionAllowlist = ["💜","🔥","👏","✨","🎉"];
+  async function publishRoomData(session,data,reliable){
+    if(!session||!session.room||session.room.state!=="connected")throw new Error("Join the Live Space before interacting.");
+    const participant=session.room.localParticipant;
+    if(!participant||typeof participant.publishData!=="function")throw new Error("Live room interaction is unavailable in this session.");
+    const payload=new TextEncoder().encode(JSON.stringify(data));
+    await participant.publishData(payload,{reliable:reliable===true,topic:"rizora-room"});
+  }
+  function appendLiveChat(session,sender,message){
+    const list=session&&session.overlay&&session.overlay.querySelector("[data-rz-live-chat-list]");
+    if(!list)return;
+    const empty=list.querySelector(".rz-live-media-chat-empty");if(empty)empty.remove();
+    const row=document.createElement("div");row.className="rz-live-media-chat-message";
+    const name=document.createElement("strong");name.textContent=String(sender||"Creator").slice(0,48);
+    const body=document.createElement("span");body.textContent=String(message||"").slice(0,300);
+    row.appendChild(name);row.appendChild(body);list.appendChild(row);
+    while(list.children.length>80)list.removeChild(list.firstChild);
+    list.scrollTop=list.scrollHeight;
+  }
+  function showLiveReaction(session,emoji,sender,local){
+    if(!roomReactionAllowlist.includes(emoji))return;
+    const list=session&&session.overlay&&session.overlay.querySelector("[data-rz-live-chat-list]");
+    if(list){
+      const item=document.createElement("span");item.className="rz-live-media-reaction-event";
+      item.textContent=emoji+"  "+String(sender||"Creator").slice(0,32)+(local?" · sent":"");
+      list.appendChild(item);while(list.children.length>80)list.removeChild(list.firstChild);list.scrollTop=list.scrollHeight;
+    }
+    const stage=session&&session.overlay&&session.overlay.querySelector(".rz-live-media-stage");
+    if(stage){
+      const bubble=document.createElement("span");bubble.className="rz-live-media-floating-reaction";bubble.textContent=emoji;bubble.setAttribute("aria-hidden","true");
+      stage.appendChild(bubble);window.setTimeout(function(){bubble.remove();},1800);
+    }
+  }
+
   function wireOverlay(session) {
     const qualitySelect = session.overlay.querySelector("[data-rz-live-quality]");
     if (qualitySelect) {
