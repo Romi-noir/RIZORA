@@ -78,6 +78,11 @@
           '<div class="rz-live-media-header-actions"><label class="rz-live-media-quality" data-rz-live-quality-wrap><span>VIDEO QUALITY</span><select data-rz-live-quality aria-label="Broadcast video quality"><option value="1080" selected>Full HD · 1080p</option><option value="auto">Auto · adaptive</option><option value="720">HD · 720p</option></select></label><span class="rz-live-media-role"></span><button type="button" class="rz-live-media-close" data-rz-live-action="close" aria-label="Leave Live Space">×</button></div>' +
         '</header>' +
         '<div class="rz-live-media-stage"><div class="rz-live-media-grid" data-rz-live-grid></div></div>' +
+        '<section class="rz-live-media-social" aria-label="Live room reactions and chat">' +
+          '<div class="rz-live-media-reactions" role="group" aria-label="Send a live reaction"><span class="rz-live-media-social-label">LIVE REACTIONS</span><button type="button" data-rz-live-reaction="💜" aria-label="Send purple heart">💜</button><button type="button" data-rz-live-reaction="🔥" aria-label="Send fire">🔥</button><button type="button" data-rz-live-reaction="👏" aria-label="Send applause">👏</button><button type="button" data-rz-live-reaction="✨" aria-label="Send sparkle">✨</button><button type="button" data-rz-live-reaction="🎉" aria-label="Send celebration">🎉</button></div>' +
+          '<div class="rz-live-media-chat" data-rz-live-chat-list role="log" aria-live="polite" aria-label="Live room chat"><span class="rz-live-media-chat-empty">Room chat will appear here.</span></div>' +
+          '<form class="rz-live-media-chat-form" data-rz-live-chat-form><label class="rz-sr-only" for="rzLiveRoomMessage">Message room</label><input id="rzLiveRoomMessage" data-rz-live-chat-input maxlength="300" autocomplete="off" placeholder="Say something to the room…"><button type="submit">Send</button></form>' +
+        '</section>' +
         '<footer class="rz-live-media-footer">' +
           '<div class="rz-live-media-device-controls" data-rz-live-publisher-controls>' +
             '<button type="button" class="rz-live-media-control" data-rz-live-action="mic" aria-pressed="true"><span aria-hidden="true">🎙</span><span data-rz-live-mic-label>Mute mic</span></button>' +
