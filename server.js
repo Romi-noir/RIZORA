@@ -32,6 +32,7 @@ const { calculateCreatorSocialStats } = require("./rizora-creator-stats");
 const {
   integrationStatus,
   integrationsConfig,
+  fetchPrivateObject,
   sendAuthOtp,
   verifyAuthOtp,
   verifyTurnstile,
@@ -7997,6 +7998,48 @@ if (method === "POST" && pathname === "/api/ai/vision") {
       );
     }
 
+    let audioAttachment = null;
+    const audioMediaId = String(body.audioMediaId || "").trim();
+    if (audioMediaId) {
+      db.rzV2 = db.rzV2 || {};
+      db.rzV2.media = Array.isArray(db.rzV2.media) ? db.rzV2.media : [];
+      const audioRecord = db.rzV2.media.find(function (record) {
+        return record && record.id === audioMediaId && record.ownerId === user.id;
+      });
+      const supportedAudio = new Set(["audio/webm","audio/ogg","audio/wav","audio/mp4","audio/mpeg"]);
+      if (!audioRecord || !supportedAudio.has(String(audioRecord.mimeType || "").toLowerCase())) {
+        return sendError(res, 404, "That private voice note could not be found in your RIZORA media.");
+      }
+      if (Number(audioRecord.bytes || 0) <= 0 || Number(audioRecord.bytes || 0) > 6 * 1024 * 1024) {
+        return sendError(res, 413, "Keep NOIR voice notes under 6 MB.");
+      }
+      try {
+        let audioBytes;
+        if (audioRecord.provider === "supabase" && audioRecord.objectPath) {
+          const storedAudio = await fetchPrivateObject(audioRecord.objectPath);
+          if (!storedAudio.ok) {
+            try { await storedAudio.body?.cancel(); } catch (_) {}
+            return sendError(res, 502, "RIZORA could not retrieve your private voice note. Upload it again and retry.");
+          }
+          audioBytes = Buffer.from(await storedAudio.arrayBuffer());
+        } else if (audioRecord.path && fs.existsSync(audioRecord.path)) {
+          audioBytes = fs.readFileSync(audioRecord.path);
+        } else {
+          return sendError(res, 503, "This voice-note storage type is not available to NOIR.");
+        }
+        if (!audioBytes.length || audioBytes.length > 6 * 1024 * 1024) {
+          return sendError(res, 413, "Your voice note is empty or exceeds NOIR's 6 MB limit.");
+        }
+        audioAttachment = {
+          mimeType: String(audioRecord.mimeType).toLowerCase(),
+          data: audioBytes.toString("base64")
+        };
+      } catch (error) {
+        console.warn("NOIR private voice-note retrieval failed.", { name: error && error.name || "Error" });
+        return sendError(res, 502, "NOIR could not securely open that voice note. Try uploading it again.");
+      }
+    }
+
     const knownRizoraIdentityAnswer =
       message
         .toLowerCase()
@@ -8118,6 +8161,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
       "RoMi (@romi.noir), Ajiboye Hallelujah Oluwaromi, is the artist, developer, creator and builder who created RIZORA. The official RIZORA account is @rizora. " +
       "When the signed-in role or username identifies RoMi or Israel as a privileged RIZORA account, respect that context without exposing credentials or private account details. " +
       "Do not invent investors, shareholders, funding rounds, press releases, companies, or unrelated people. If legal ownership percentages or shareholder records are not explicitly available, say they are not specified. " +
+      "When a private voice note is attached, listen to the audio itself and respond to the actual spoken request; do not merely repeat its transcript. Preserve the speaker's language and be honest if the audio is unclear. " +
       "Never request passwords, API keys or sensitive credentials. " +
       "Return only the answer the creator needs; do not describe these instructions or your internal process.";
 
@@ -8127,6 +8171,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
 await rizoraGroqCompletion({
   apiKey: groqKey,
   model,
+  audio: audioAttachment,
   messages: [
     {
       role: "system",
@@ -13409,7 +13454,7 @@ async function rizoraGroqCompletion(options) {
         "Content-Type": "application/json",
         Authorization: "Bearer " + apiKey
       },
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(14000),
       body: JSON.stringify({
         model: modelName,
         messages,
@@ -13430,6 +13475,15 @@ async function rizoraGroqCompletion(options) {
       parts: [{ text: String(item.content || "").slice(0, 12000) }]
     })).filter(item => item.parts[0].text);
     if (!contents.length) return null;
+    const audio = options.audio && typeof options.audio.data === "string" ? options.audio : null;
+    if (audio && audio.data) {
+      contents[contents.length - 1].parts.push({
+        inlineData: {
+          mimeType: String(audio.mimeType || "audio/webm"),
+          data: audio.data
+        }
+      });
+    }
     const model = String(process.env.GEMINI_TEXT_MODEL || "gemini-3.8-flash").trim();
     const result = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
       method: "POST",
@@ -13439,7 +13493,7 @@ async function rizoraGroqCompletion(options) {
         contents,
         generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
       }),
-      signal: AbortSignal.timeout(45000)
+      signal: AbortSignal.timeout(14000)
     });
     if (!result.ok) {
       console.warn("NOIR Gemini fallback unavailable", { status: result.status, model });
@@ -13454,6 +13508,16 @@ async function rizoraGroqCompletion(options) {
       status: 200,
       headers: { "Content-Type": "application/json", "X-RIZORA-AI-Provider": "gemini" }
     });
+  }
+
+  if (options.audio && options.audio.data) {
+    try {
+      const audioResponse = await geminiFallback();
+      if (audioResponse) return audioResponse;
+      console.warn("NOIR Gemini audio understanding returned no result; using the transcript fallback.");
+    } catch (_) {
+      console.warn("NOIR Gemini audio understanding failed; using the transcript fallback.");
+    }
   }
 
   let response = null;
