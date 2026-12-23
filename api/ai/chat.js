@@ -35,7 +35,7 @@ module.exports = async function handler(req, res) {
           typeof req.body === "string"
             ? req.body
             : JSON.stringify(req.body || {}),
-        signal: AbortSignal.timeout(49000)
+        signal: AbortSignal.timeout(55000)
       }
     );
 
