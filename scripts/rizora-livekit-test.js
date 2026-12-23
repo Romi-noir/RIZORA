@@ -238,6 +238,9 @@ async function main() {
   const server=require("node:fs").readFileSync(require("node:path").join(__dirname,"../server.js"),"utf8");
   const liveKitSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../rizora-livekit.js"),"utf8");
   assert.ok(client.includes("livekit-client@2.26.3")&&client.includes("events.TrackSubscribed")&&client.includes("setCameraEnabled")&&client.includes("setMicrophoneEnabled")&&client.includes("setScreenShareEnabled"),"The browser must load the LiveKit WebRTC client and publish/subscribe controls.");
+  assert.ok(client.includes("https://cdn.jsdelivr.net/npm/livekit-client@2.26.3")&&client.includes("https://unpkg.com/livekit-client@2.26.3")&&client.includes("function loadSdk"),"Live Spaces must retry the LiveKit browser SDK from a second CDN when the primary host fails.");
+  assert.ok(server.includes("https://cdn.jsdelivr.net https://unpkg.com"),"The production CSP must permit both LiveKit SDK hosts.");
+  assert.ok(index.includes('<script src="/rizora-v2-live-client.js?v=20261223-livekit-fallback-v1" defer></script>'),"The live-room client must load as a valid script in the app shell.");
   assert.ok(client.includes("presets.h1080") && client.includes("videoSimulcastLayers") && client.includes("Full HD · 1080p") && client.includes("changeVideoQuality"),"Hosts and guests must be able to publish Full HD video with adaptive layers and selectable quality.");
   assert.ok(liveKitSource.includes("canPublishData: true"),"Room participants must be able to publish live reaction and chat events.");
   assert.ok(client.includes("roomReactionAllowlist")&&client.includes("events.DataReceived")&&client.includes("publishRoomData")&&client.includes('type:"reaction"')&&client.includes('type:"chat"'),"Shared live reaction and chat broadcasts must be received and rendered by everyone in the room.");
