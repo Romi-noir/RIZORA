@@ -756,7 +756,7 @@ async function main() {
     assert(contentAnalytics.res.status === 200 && Array.isArray(contentAnalytics.data.posts), "content analytics failed");
 
     const aiStatus = await request("/api/ai/status");
-    assert(aiStatus.res.status === 200 && ["groq","gemini","unavailable"].includes(aiStatus.data.provider) && typeof aiStatus.data.configured === "boolean", "AI status must return a safe readiness contract in both secret-free CI and configured production environments");
+    assert(aiStatus.res.status === 200 && aiStatus.data.success === true && ["configured","transcriptionConfigured","musicConfigured","imageConfigured","videoConfigured","voiceIsolationConfigured"].every(key => typeof aiStatus.data[key] === "boolean") && !("provider" in aiStatus.data) && !("model" in aiStatus.data), "AI status must return capability flags only, with no provider or model identifiers, in CI and production");
 
     const preferences = await request("/api/v2/preferences", { headers: authHeaders });
     assert(preferences.res.status === 200 && preferences.data.preferences, "preferences endpoint failed");
