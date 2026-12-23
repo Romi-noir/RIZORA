@@ -1,8 +1,8 @@
 {
   "id": "/favour-studio",
-  "name": "RIZORA Design Studio",
-  "short_name": "RIZORA Studio",
-  "description": "Desktop-grade design, interface systems, implementation planning and release workspace.",
+  "name": "Your Studio",
+  "short_name": "Your Studio",
+  "description": "Your responsive RIZORA design and implementation workspace.",
   "start_url": "/favour-studio",
   "scope": "/favour-studio",
   "display": "standalone",
