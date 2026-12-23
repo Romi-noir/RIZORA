@@ -1177,7 +1177,6 @@ body.rz-app-open:has(.rzs-page) > .rz-social-main{
   height:auto!important;min-height:calc(100dvh - var(--rz-app-top,70px))!important;
   max-height:none!important;overflow:visible!important;align-items:start!important;
 }
-body.rz-app-open.rz-studio-document-scroll #content.rz-studio-scroll-host,
 body.rz-app-open:has(.rzs-page) #content{
   height:auto!important;min-height:0!important;max-height:none!important;
   overflow:visible!important;overscroll-behavior: auto!important;
