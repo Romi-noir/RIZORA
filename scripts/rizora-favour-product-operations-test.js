@@ -13,9 +13,11 @@ const studio=read("favour-studio.js");
 const index=read("index.html");
 const sw=read("service-worker.js");
 
-const productOperatorBlock=server.match(/function isProductOperator\\(user\\) \\{[\\s\\S]*?\\n\\}/)?.[0]||"";
-assert.match(productOperatorBlock,/return isSuperAdmin\\(user\\);/,"Only the super administrator can use Product Ops.");
-assert.doesNotMatch(productOperatorBlock,/favour|restrictedAdmin/i,"Favour's restricted administrator role must not grant Product Ops access.");
+const operatorStart=server.indexOf("function isProductOperator(user) {");
+const operatorEnd=server.indexOf("\\n}",operatorStart);
+const productOperatorBlock=operatorStart>=0&&operatorEnd>operatorStart?server.slice(operatorStart,operatorEnd+2):"";
+assert.ok(productOperatorBlock.includes("return isSuperAdmin(user);"),"Only the super administrator can use Product Ops.");
+assert.ok(!/favour|restrictedAdmin/i.test(productOperatorBlock),"Favour's restricted administrator role must not grant Product Ops access.");
 for(const text of [
  "function isProductOperator(user)",
  "function isRestrictedAdmin(user)",
