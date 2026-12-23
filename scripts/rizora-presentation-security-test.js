@@ -12,6 +12,7 @@ const live = read("rizora-v2-live.js");
 const index = read("index.html");
 const stability = read("rizora-presentation-stability.css");
 const sw = read("service-worker.js");
+const vercel = JSON.parse(read("vercel.json"));
 
 // Favour is bootstrapped only from a runtime secret, never a committed password.
 assert.match(server, /process\.env\.RIZORA_FAVOUR_ADMIN_PASSWORD/);
@@ -111,7 +112,7 @@ assert.match(stability, /overflow-wrap:normal!important/);
 assert.match(stability, /word-break:normal!important/);
 assert.match(index, /rizora-presentation-stability\.css\?v=20261217-mobile-ui-final/);
 assert.ok(index.indexOf("rizora-presentation-stability.css") > index.indexOf("rizora-snap-notifications.css"));
-assert.match(sw, /rizora-v2-shell-v112-studio-scroll-host/);
+assert.match(sw, /rizora-v2-shell-v113-studio-scroll-host-fix/);
 assert.match(sw, /rizora-presentation-stability\.css/);
 
 assert.match(server, /sender domain is not verified/);
