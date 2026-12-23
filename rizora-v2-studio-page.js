@@ -91,7 +91,6 @@
     var host=root&&root.nodeType===1?root:document.getElementById('content');
     if(!host)return null;
     host.classList.add('rz-studio-scroll-host');
-    if(document.body)document.body.classList.add('rz-studio-document-scroll');
     host.setAttribute('data-rz-studio-scroll-host','true');
     return host;
   }
