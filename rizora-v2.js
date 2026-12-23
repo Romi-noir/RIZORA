@@ -299,7 +299,19 @@ window.RIZORA_CLEAR_AUTH_TOKEN=function(){setRizoraAuthToken("");};
 window.RIZORA_AUTH_HEADERS=function(extra){var h=Object.assign({},extra||{}),token=getRizoraAuthToken();if(token&&!h.Authorization)h.Authorization="Bearer "+token;return h;};
 window.RIZORA_CSRF_HEADERS=async function(extra){var h=Object.assign({},extra||{});if(!h["X-CSRF-Token"])h["X-CSRF-Token"]=await ensureRizoraCsrfToken();return h;};
 function isFavourDesignAccount(){return !!(state.user&&String(state.user.username||"").toLowerCase()==="favour"&&state.user.restrictedAdmin===true);}
-function navigateView(view,options){options=options||{};var destination=String(view||"home");if(destination==="flow")destination="discover";if(destination==="admin"&&isFavourDesignAccount())destination="home";state.view=destination;if(destination==="create"){state.composerPeopleTags=[];state.pendingPeopleTag=null;}if(!options.fromHistory){var nextUrl=destination==="studio"&&location.pathname.indexOf("/studio")===0?location.pathname+location.search:"/?open="+encodeURIComponent(destination);if(location.pathname+location.search!==nextUrl){try{history.pushState({rizoraApp:true,view:destination},"",nextUrl);}catch(_){}}}shell();var content=$("content");if(content)content.scrollTop=0;if(!options.skipLoad)load();}
+var rzAppHistoryArmed=false;
+function armRizoraHistory(){
+  if(!state.user||rzAppHistoryArmed)return;
+  try{
+    var current=history.state;
+    if(!current||current.rizoraApp!==true){
+      var currentUrl=location.pathname+location.search+location.hash;
+      history.replaceState({rizoraApp:true,view:state.view||"home",anchor:true},"",currentUrl);
+    }
+    rzAppHistoryArmed=true;
+  }catch(_){}
+}
+function navigateView(view,options){options=options||{};var destination=String(view||"home");if(destination==="flow")destination="discover";if(state.user)armRizoraHistory();if(destination==="admin"&&isFavourDesignAccount())destination="home";state.view=destination;if(destination==="create"){state.composerPeopleTags=[];state.pendingPeopleTag=null;}if(!options.fromHistory){var nextUrl=destination==="studio"&&location.pathname.indexOf("/studio")===0?location.pathname+location.search:"/?open="+encodeURIComponent(destination);if(location.pathname+location.search!==nextUrl){try{history.pushState({rizoraApp:true,view:destination},"",nextUrl);}catch(_){}}}shell();var content=$("content");if(content)content.scrollTop=0;if(!options.skipLoad)load();}
 window.RIZORA_GOTO=function(view,options){navigateView(view,options||{});};
 if(!window.__rzAppHistoryListener){window.__rzAppHistoryListener=true;window.addEventListener("popstate",function(event){if(!state.user)return;var path=String(location.pathname||"/"),params=new URLSearchParams(location.search||""),destination=state.view||"home",studioRoute=path.indexOf("/studio")===0;if(studioRoute)destination="studio";else{var requested=String(params.get("open")||"");var allowed=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];if(allowed.indexOf(requested)>=0)destination=requested;else if(event.state&&event.state.rizoraApp&&allowed.indexOf(event.state.view)>=0)destination=event.state.view;}navigateView(destination,{fromHistory:true});if(studioRoute&&window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.showFeature){var feature=path.split("/")[2]||"beats";window.setTimeout(function(){window.RIZORA_STUDIO_PAGE.showFeature(feature);},80);}});}
 
@@ -924,7 +936,7 @@ function aiWorkspaceView(){
 function wireNoirAttachments(form,input){
   if(!form||!input||form.querySelector(".rz-ai-attach-wrap"))return;
   var wrap=document.createElement("div");wrap.className="rz-ai-attach-wrap";
-  wrap.innerHTML='<button type="button" class="rz-btn rz-ai-attach" id="rzAiAttach" aria-label="Attach a file to your NOIR message" aria-expanded="false">+</button><div class="rz-ai-attach-menu" id="rzAiAttachMenu" hidden><button type="button" data-ai-attach="document">Attach text file from device</button><button type="button" data-ai-attach="audio">Attach audio from device</button><button type="button" data-ai-attach="image">Attach image from device</button><button type="button" data-ai-attach="video">Attach video from device</button></div>';
+  wrap.innerHTML='<button type="button" class="rz-btn rz-ai-attach" id="rzAiAttach" aria-label="Attach file from device" title="Attach file from device" aria-expanded="false">+</button><div class="rz-ai-attach-menu" id="rzAiAttachMenu" hidden><div class="rz-ai-attach-heading">ATTACH FILE FROM DEVICE</div><button type="button" data-ai-attach="document">Text document</button><button type="button" data-ai-attach="audio">Voice note or audio file</button><button type="button" data-ai-attach="image">Image</button><button type="button" data-ai-attach="video">Video</button></div>';
   var documentInput=document.createElement("input");documentInput.type="file";documentInput.accept=".txt,.md,.csv,.json,.log,.html,.css,.js,text/plain,text/markdown,text/csv,application/json";documentInput.hidden=true;documentInput.setAttribute("aria-label","Choose a text document");
   var audioInput=document.createElement("input");audioInput.type="file";audioInput.accept="audio/*";audioInput.hidden=true;audioInput.setAttribute("aria-label","Choose an audio file to transcribe");
   var imageInput=document.createElement("input");imageInput.type="file";imageInput.accept="image/jpeg,image/png,image/webp";imageInput.hidden=true;imageInput.setAttribute("aria-label","Choose an image for NOIR analysis");
@@ -1010,18 +1022,32 @@ function wireNoirAttachments(form,input){
   };
   audioInput.onchange=async function(){
     var file=audioInput.files&&audioInput.files[0];audioInput.value="";if(!file)return;
-    if(file.size>5.5*1024*1024){status.textContent="Choose an audio file under 5.5 MB.";return;}
-    status.textContent="Transcribing audio…";
+    if(file.size>5.5*1024*1024){status.textContent="Choose a voice note under 5.5 MB.";return;}
+    var mimeType=String(file.type||"audio/webm").toLowerCase().split(";")[0];
+    if(mimeType==="audio/x-wav")mimeType="audio/wav";
+    if(mimeType==="audio/mp3")mimeType="audio/mpeg";
+    if(mimeType==="audio/x-m4a"||mimeType==="audio/m4a")mimeType="audio/mp4";
+    if(["audio/webm","audio/ogg","audio/wav","audio/mp4","audio/mpeg"].indexOf(mimeType)<0){
+      status.textContent="Choose a WebM, OGG, WAV, MP4 or MP3 voice note.";return;
+    }
+    if(typeof window.RIZORA_UPLOAD_FILE!=="function"){
+      status.textContent="Secure voice-note upload is still loading. Try again.";return;
+    }
+    status.textContent="Uploading your original voice note privately…";
     try{
-      var dataUrl=await new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||""));};reader.onerror=function(){reject(new Error("The audio file could not be read."));};reader.readAsDataURL(file);});
-      var result=await api("/api/ai/transcribe",{method:"POST",timeoutMs:60000,body:JSON.stringify({audio:dataUrl,mimeType:file.type||"audio/mpeg"})});
-      var transcript=String(result.text||"").trim();if(!transcript)throw new Error("No clear speech was found in that audio.");
-      if(typeof window.RIZORA_UPLOAD_FILE!=="function")throw new Error("Secure voice attachment upload is unavailable. Try again.");
-      status.textContent="Saving your voice note privately…";
       var media=await window.RIZORA_UPLOAD_FILE(file,status,{purpose:"private"});
-      if(!media||!media.id||!media.url)throw new Error("RIZORA could not confirm the private voice note upload.");
-      input.value=transcript;input.focus();state.aiVoiceNoteName=file.name||"Voice note";state.aiVoiceNoteUrl=String(media.url);state.aiVoiceNoteId=String(media.id);state.aiVoiceTranscript=transcript;status.textContent="Voice note attached. Sending the spoken request to NOIR…";if(typeof form.requestSubmit==="function")form.requestSubmit();
-    }catch(error){status.textContent=error.message||"Audio transcription is unavailable.";}
+      if(!media||!media.id||!media.url)throw new Error("RIZORA could not confirm the private voice-note upload.");
+      state.aiVoiceNoteName=file.name||"Voice note";
+      state.aiVoiceNoteUrl=String(media.url);
+      state.aiVoiceNoteId=String(media.id);
+      state.aiVoiceTranscript="";
+      input.value="Please listen to my attached voice note and respond to what I said.";
+      input.focus();
+      status.textContent="Voice note attached. NOIR is listening to the original recording and will respond to the spoken request.";
+      if(typeof form.requestSubmit==="function")form.requestSubmit();
+    }catch(error){
+      status.textContent=error.message||"The voice note could not be attached.";
+    }
   };
 }
 function creatorWorkflowMarkup(){

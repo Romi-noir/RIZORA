@@ -175,3 +175,19 @@
 .rzda-footer-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .rzda-footer-actions button{min-height:40px;white-space:normal}
 @media(max-width:620px){.rzda-footer-actions{width:100%;display:grid;grid-template-columns:1fr}.rzda-footer-actions button{width:100%}}
+
+
+/* Manual Production — Add to Project controls: clear hierarchy and reliable label wrapping. */
+.rzda-tools{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:9px;min-width:0;}
+.rzda-tools>.rzda-kicker{display:block;margin:0 0 1px;line-height:1.4;white-space:normal;letter-spacing:.15em;}
+.rzda-tool-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;min-width:0;}
+.rzda-tool-buttons .rzda-action{display:flex;align-items:center;justify-content:flex-start;min-width:0;width:100%;min-height:42px;padding:10px 11px;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:left;line-height:1.3;font-size:10px;letter-spacing:0;}
+.rzda-tool-buttons .rzda-import{cursor:pointer;}
+.rzda-action{min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.rzda-tools .rzda-action:focus-visible,.rzda-arrangement-heading .rzda-action:focus-visible{outline:2px solid #bca0ff;outline-offset:3px;}
+@media(max-width:560px){
+ .rzda-tool-buttons{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+ .rzda-tool-buttons .rzda-action{min-height:40px;padding:9px 8px;font-size:9px;}
+ .rzda-tools>.rzda-kicker{font-size:8px;}
+}
+@media(max-width:350px){.rzda-tool-buttons{grid-template-columns:minmax(0,1fr);}}
