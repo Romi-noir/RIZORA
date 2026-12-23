@@ -83,6 +83,7 @@ console.log("RIZORA Studio viewport scroll containment regression: PASS");
 
 const info = read("info.html");
 const homePage = read("index.html");
+const visibleCopy = source => source.replace(/<script[\\s\\S]*?<\\/script>/gi, " ").replace(/<style[\\s\\S]*?<\\/style>/gi, " ").replace(/<[^>]+>/g, " ");
 const seo = read("rizora-seo.js");
 assert.ok(info.includes("CREATE. CONNECT. GROW."), "The public Info Hub must use the official RIZORA tagline.");
 assert.ok(homePage.includes("CREATE. CONNECT. GROW."), "The public homepage metadata and intro must use the official RIZORA tagline.");
