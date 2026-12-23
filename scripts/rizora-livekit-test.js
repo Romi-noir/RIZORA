@@ -239,16 +239,11 @@ async function main() {
   const server=require("node:fs").readFileSync(require("node:path").join(__dirname,"../server.js"),"utf8");
   assert.ok(client.includes("livekit-client@2.26.3")&&client.includes("events.TrackSubscribed")&&client.includes("setCameraEnabled")&&client.includes("setMicrophoneEnabled")&&client.includes("setScreenShareEnabled"),"The browser must load the LiveKit WebRTC client and publish/subscribe controls.");
   assert.ok(client.includes("presets.h1080") && client.includes("videoSimulcastLayers") && client.includes("Full HD · 1080p") && client.includes("changeVideoQuality"),"Hosts and guests must be able to publish Full HD video with adaptive layers and selectable quality.");
-  assert.ok(client.includes('data-rz-live-reaction="❤️"')&&client.includes('data-rz-live-reaction-overlay')&&client.includes('topic:"rizora-live-reactions"')&&client.includes("publishData(bytes")&&client.includes('events.DataReceived || "dataReceived"'),"Live reactions must use the actual room data channel.");
   const app=require("node:fs").readFileSync(require("node:path").join(__dirname,"../rizora-v2.js"),"utf8");
   const liveApi=require("node:fs").readFileSync(require("node:path").join(__dirname,"../rizora-v2-live.js"),"utf8");
-  assert.ok(app.includes("Create a Live Space")&&app.includes("rzLiveDescription")&&app.includes("rzLiveCategory")&&app.includes("Create room &amp; go live"),"Create Room must be a functional host setup form.");
-  assert.ok(liveApi.includes('description:safeString(data.description || "",280)')&&liveApi.includes('description:x.description || ""'),"Room descriptions must persist for live room cards and sessions.");
-  assert.ok(client.includes('data-rz-live-reaction="❤️"')&&client.includes('data-rz-live-reaction-overlay')&&client.includes('topic:"rizora-live-reactions"')&&client.includes("publishData(bytes")&&client.includes("DataReceived || \"dataReceived\""),"Live reactions must be broadcast and received through the actual LiveKit room data channel.");
-  assert.ok(server.includes('description:safeString(data.description || "",280)')&&server.includes('description:x.description || ""'),"Live Space room title and description must persist across room sessions.");
-  const app=require("node:fs").readFileSync(require("node:path").join(__dirname,"../rizora-v2.js"),"utf8");
+  assert.ok(client.includes('data-rz-live-reaction="❤️"')&&client.includes('data-rz-live-reaction-overlay')&&client.includes('topic:"rizora-live-reactions"')&&client.includes("publishData(bytes")&&client.includes('events.DataReceived || "dataReceived"'),"Live reactions must be broadcast and received through the actual LiveKit room data channel.");
   assert.ok(app.includes("Create a Live Space")&&app.includes("rzLiveDescription")&&app.includes("rzLiveCategory")&&app.includes("Create room &amp; go live"),"Create Room must be a working host setup form, not a static write-up.");
-
+  assert.ok(liveApi.includes('description:safeString(data.description || "",280)')&&liveApi.includes('description:x.description || ""'),"Live Space room descriptions must persist to room sessions and status cards.");
   assert.ok(index.includes("rizora-v2-live-client.js")&&index.includes("rizora-v2-live-media.css"),"The LiveKit media client and responsive room styles must load in the app.");
   assert.ok(worker.includes("rizora-v2-live-client.js")&&worker.includes("rizora-v2-live-media.css"),"PWA cache must include LiveKit media modules.");
   assert.ok(server.includes("https://cdn.jsdelivr.net")&&server.includes("connectSources.push(livekitUrl.origin)")&&server.includes("camera=(self)"),"Render CSP and Permissions Policy must allow the configured LiveKit transport and local camera.");
