@@ -116,7 +116,8 @@ async function main() {
     });
     const viewerClaims = decodeJwt(viewer.token, config.apiSecret);
     assert.equal(viewerClaims.video.canPublish, false);
-    assert.equal(viewerClaims.video.canPublishData, false);
+    assert.equal(viewerClaims.video.canPublishData, true);
+    assert.equal(Object.prototype.hasOwnProperty.call(viewerClaims.video, "canPublishSources"), false);
     assert.equal(viewerClaims.video.canSubscribe, true);
     assert.ok(!viewer.token.includes(config.apiSecret), "The LiveKit API secret must never be sent to the browser.");
     assert.throws(() => liveKit.createParticipantToken(config, {room:"room",userId:"user",role:"moderator"}), /Invalid Live Space participant role/);
