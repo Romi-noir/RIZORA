@@ -74,8 +74,8 @@ for(const view of ["app:appAccess","profile:profileDesign","features:features","
 for(const action of ["profile_design_create","profile_design_delete","feature_create","feature_update","implementation_create","implementation_update"])assert.ok(studio.includes(action),"Favour Studio action missing "+action);
 assert.ok(studio.includes("/api/v2/media/uploads/sign"));
 assert.ok(studio.includes("/api/v2/media/uploads/complete"));
-assert.ok(index.includes("rizora-owner-command-center.js?v=20261217-favour-product-ops2"));
-assert.ok(index.includes("rizora-v2.js?v=20261221-favour-studio-nav"));
+assert.ok(index.includes("rizora-owner-command-center.js?v=20261223-owner-only"));
+assert.ok(index.includes("rizora-v2.js?v=20261223-live-ai-studio-repair"));
 assert.ok(sw.includes("rizora-v2-shell-v106-product-studio-ai-refresh"));
 
 assert.ok(studio.includes('navItem("overview","Design Studio"')&&studio.includes("Your Studio")&&studio.includes("Back to Workspace"),"Favour's private workspace is Your Studio with Design Studio and Back to Workspace.");
