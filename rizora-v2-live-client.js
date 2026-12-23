@@ -83,6 +83,7 @@
           '<div class="rz-live-media-chat" data-rz-live-chat-list role="log" aria-live="polite" aria-label="Live room chat"><span class="rz-live-media-chat-empty">Room chat will appear here.</span></div>' +
           '<form class="rz-live-media-chat-form" data-rz-live-chat-form><label class="rz-sr-only" for="rzLiveRoomMessage">Message room</label><input id="rzLiveRoomMessage" data-rz-live-chat-input maxlength="300" autocomplete="off" placeholder="Say something to the room…"><button type="submit">Send</button></form>' +
         '</section>' +
+        (role === "host" ? '<section class="rz-live-media-host-tools" aria-label="Host controls"><div><span class="rz-live-media-social-label">ROOM CONTROL</span><strong>Invite a creator</strong><small>Invite someone by their RIZORA username.</small></div><form data-rz-live-invite-form><input data-rz-live-invite-input maxlength="30" autocomplete="off" placeholder="@username" aria-label="Creator username to invite"><button type="submit">Send invite</button></form><p data-rz-live-invite-status role="status" aria-live="polite"></p></section>' : '') +
         '<footer class="rz-live-media-footer">' +
           '<div class="rz-live-media-device-controls" data-rz-live-publisher-controls>' +
             '<button type="button" class="rz-live-media-control" data-rz-live-action="mic" aria-pressed="true"><span aria-hidden="true">🎙</span><span data-rz-live-mic-label>Mute mic</span></button>' +
@@ -545,6 +546,20 @@
         .catch(function (error) { setStatus(session, error.message || "Room message could not be sent.", "error"); })
         .finally(function () { if (send) send.disabled = false; });
     });
+    const inviteForm = session.overlay.querySelector("[data-rz-live-invite-form]");
+    const inviteInput = session.overlay.querySelector("[data-rz-live-invite-input]");
+    const inviteStatus = session.overlay.querySelector("[data-rz-live-invite-status]");
+    if(inviteForm&&inviteInput&&session.role==="host")inviteForm.addEventListener("submit",function(event){
+      event.preventDefault();
+      const username=String(inviteInput.value||"").trim().replace(/^@/,"");
+      if(!username)return;
+      const send=inviteForm.querySelector("button[type=submit]");
+      if(send){send.disabled=true;send.textContent="Sending…";}
+      api("/api/v2/live/invite",{liveId:session.liveId,username:username})
+        .then(function(){if(inviteStatus)inviteStatus.textContent="Invitation sent to @"+username+".";inviteInput.value="";})
+        .catch(function(error){if(inviteStatus)inviteStatus.textContent=error.message||"The invitation could not be sent.";})
+        .finally(function(){if(send){send.disabled=false;send.textContent="Send invite";}});
+    });
     const qualitySelect = session.overlay.querySelector("[data-rz-live-quality]");
     if (qualitySelect) {
       qualitySelect.value = session.quality || "1080";
@@ -593,6 +608,17 @@
     end: end,
     getActive: function () {
       return activeRoom ? { liveId: activeRoom.liveId, role: activeRoom.role, connected: !!(activeRoom.room && activeRoom.room.state === "connected") } : null;
+    },
+    react: function(emoji){
+      if(!roomReactionAllowlist.includes(emoji))return Promise.reject(new Error("That reaction is not supported."));
+      if(!activeRoom)return Promise.reject(new Error("Start a Live Space to send shared reactions."));
+      return publishRoomData(activeRoom,{type:"reaction",emoji:emoji},false).then(function(){showLiveReaction(activeRoom,emoji,"You",true);});
+    },
+    sendMessage: function(message){
+      const textValue=String(message||"").trim().slice(0,300);
+      if(!textValue)return Promise.resolve(false);
+      if(!activeRoom)return Promise.reject(new Error("Start a Live Space to send room messages."));
+      return publishRoomData(activeRoom,{type:"chat",message:textValue},true).then(function(){appendLiveChat(activeRoom,"You",textValue);return true;});
     }
   };
 })();
