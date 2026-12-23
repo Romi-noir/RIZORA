@@ -786,6 +786,7 @@ function shell(){
     {id:"messages",label:"Inbox",icon:"messages"},
     {id:"profile",label:"Profile",icon:"profile"}
   ];
+  if(isFavourStudioUser) mobile.push({id:"favour-studio",label:"Your Studio",icon:"studio"});
 
   var unreadCount=Number(state.unreadNotificationCount||0);
   var unreadBadge=unreadCount>0?'<span class="rz-notification-count" aria-label="'+unreadCount+' unread notifications">'+(unreadCount>99?'99+':unreadCount)+'</span>':'';
@@ -812,7 +813,7 @@ function shell(){
     '</main>'+
       '<nav class="rz-mobile-nav" aria-label="Main navigation">'+mobile.map(function(item){var badge=item.id==="notifications"&&unreadCount?'<span class="rz-notification-count" aria-label="'+unreadCount+' unread notifications">'+(unreadCount>99?'99+':unreadCount)+'</span>':'';return '<button class="'+(state.view===item.id?"active":"")+'" data-nav="'+item.id+'"><span>'+navIcon(item.icon)+badge+'</span><small>'+item.label+'</small></button>';}).join("")+'</nav><footer class="rz-site-footer">© 2026 RIZORA. All rights reserved. Owned by RoMi Noir.</footer>';
 
-  document.querySelectorAll("[data-nav]").forEach(function(b){b.onclick=function(){navigateView(b.getAttribute("data-nav"));};});
+  document.querySelectorAll("[data-nav]").forEach(function(b){b.onclick=function(){var target=b.getAttribute("data-nav");if(target==="favour-studio"){location.href="/favour-studio";return;}navigateView(target);};});
   $("refresh").onclick=load;
   $("brand").onclick=function(){navigateView("home");};
   $("rzTopAi").onclick=function(){navigateView("ai");};
