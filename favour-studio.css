@@ -115,3 +115,67 @@
  .fs-access-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .fs-inline-form{grid-template-columns:1fr 1fr}
 }
+
+
+/* YOUR STUDIO — responsive workspace, not a scaled desktop canvas. */
+html,body{overflow-x:hidden;overflow-y:auto;min-height:100%;}
+.fs-viewport{width:100%;height:auto;min-height:100dvh;overflow:visible;overscroll-behavior:auto;}
+.fs-desktop{width:100%;max-width:1920px;min-width:0;min-height:100dvh;margin:0 auto;grid-template-columns:clamp(210px,19vw,270px) minmax(0,1fr);background:radial-gradient(ellipse at 76% 0,rgba(139,92,246,.09),transparent 38%),#100d18;}
+.fs-sidebar{position:sticky;top:0;height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+.fs-main{min-width:0;padding:0 clamp(16px,2.5vw,38px) 34px;}
+.fs-topbar{min-height:84px;height:auto;padding:14px 0;}
+.fs-top-actions{flex-wrap:wrap;justify-content:flex-end;}
+.fs-back-workspace{white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;min-height:40px;}
+.fs-workspace-label{margin-top:18px;}
+.fs-nav button{min-height:44px;height:auto;padding:10px 12px;line-height:1.3;}
+.fs-card{background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));border-color:rgba(218,199,255,.13);box-shadow:0 14px 36px rgba(0,0,0,.17);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;}
+.fs-card:hover{border-color:rgba(167,139,250,.28);box-shadow:0 18px 44px rgba(0,0,0,.22);}
+.fs-button,.fs-nav button,.fs-logout,.fs-field input,.fs-field select,.fs-field textarea{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;}
+.fs-button.primary{background:linear-gradient(125deg,#7542db,#a78bfa 58%,#65d6d1);box-shadow:0 10px 28px rgba(124,58,237,.23);}
+.fs-button:focus-visible,.fs-nav button:focus-visible,.fs-logout:focus-visible,.fs-field input:focus-visible,.fs-field select:focus-visible,.fs-field textarea:focus-visible{outline:2px solid #bda4ff;outline-offset:3px;}
+.fs-content{min-width:0;}
+.fs-grid>*{min-width:0;}
+.fs-record,.fs-note,.fs-card-sub{overflow-wrap:anywhere;}
+@media(max-width:1100px){
+ .fs-desktop{grid-template-columns:204px minmax(0,1fr);}
+ .fs-main{padding-right:18px;padding-left:18px;}
+ .fs-top-actions{gap:7px;}
+ .fs-live-state{display:none;}
+ .fs-grid.stats{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .fs-grid.three{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:760px){
+ body{overflow-x:hidden;overflow-y:auto;}
+ .fs-viewport{height:auto;min-height:100dvh;overflow:visible;}
+ .fs-desktop{display:block;width:100%;min-width:0;min-height:100dvh;}
+ .fs-sidebar{position:relative;top:auto;width:100%;height:auto;min-height:0;max-height:none;overflow:visible;padding:12px 13px 10px;border-right:0;border-bottom:1px solid var(--fs-stroke);}
+ .fs-brand{padding:2px 4px 12px;}
+ .fs-workspace-label{margin:12px 4px 7px;}
+ .fs-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+ .fs-nav button{min-width:0;min-height:42px;padding:9px 10px;border-radius:11px;font-size:11px;}
+ .fs-nav-icon{flex:0 0 18px;}
+ .fs-sidebar-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 2px 0;}
+ .fs-user{min-width:0;}
+ .fs-logout{width:auto;min-width:92px;margin:0;padding:0 13px;}
+ .fs-main{padding:0 13px 26px;}
+ .fs-topbar{align-items:flex-start;flex-direction:column;gap:12px;padding:15px 0 13px;}
+ .fs-top-actions{width:100%;justify-content:flex-start;}
+ .fs-back-workspace{order:-1;}
+ .fs-content{padding:17px 0 28px;}
+ .fs-page-head{align-items:flex-start;flex-direction:column;gap:10px;}
+ .fs-page-title{font-size:clamp(21px,5vw,26px);}
+ .fs-grid.two,.fs-grid.three{grid-template-columns:minmax(0,1fr);}
+ .fs-grid.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+ .fs-card{padding:14px;border-radius:14px;}
+ .fs-form{grid-template-columns:minmax(0,1fr);}
+ .fs-field.full{grid-column:auto;}
+ .fs-inline-form{grid-template-columns:minmax(0,1fr);}
+ .fs-board{overflow-x:auto;}
+ .fs-column{min-width:240px;}
+ .fs-app-footer{font-size:8px;line-height:1.5;}
+}
+@media(max-width:380px){
+ .fs-nav{grid-template-columns:minmax(0,1fr);}
+ .fs-grid.stats{grid-template-columns:minmax(0,1fr);}
+ .fs-top-actions .fs-button{flex:1 1 auto;}
+}
