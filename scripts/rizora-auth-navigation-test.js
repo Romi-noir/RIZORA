@@ -39,7 +39,7 @@ assert.ok(core.includes('document.body.classList.add("rz-app-open")'),"authentic
 assert.ok(core.includes('var m=await api("/api/auth/me")')&&core.includes("state.user=m.user"),"a valid existing session is restored on normal homepage visits and refreshes");
 assert.ok(!core.includes('(routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry'),"normal homepage visits check the existing session before choosing the landing page");
 assert.ok(core.includes("hasPrivateEntry")&&core.includes("allowedViews.indexOf(requestedView)>=0"),"authenticated Creator OS deep links are available only for approved app views");
-assert.ok(core.includes('window.addEventListener("popstate"')&&core.includes("navigateView(destination,{fromHistory:true})"),"browser Back restores the previous in-app view");
+assert.ok(core.includes('window.addEventListener("popstate"')&&core.includes("navigateView(destination,{fromHistory:true})")&&core.includes("function armRizoraHistory")&&core.includes("history.replaceState"),"browser Back restores the previous in-app view and anchors the signed-in session inside RIZORA");
 assert.ok(core.includes('class="rz-auth-back" href="/"')&&core.includes('class="rz-auth-info" href="/info"'),"login has separate Back and INFO controls");
 assert.ok(core.includes('class="rz-public-info-link" href="/info"')&&core.includes('class="rz-top-info" href="/info"'),"INFO is linked from both landing and logged-in app navigation");
 assert.ok(!core.includes('location.replace("/favour-studio")'),"Favour is not forced out of the normal Creator OS");
@@ -55,9 +55,10 @@ for(const symbol of ["✦","⚙","🌐","👑","⚡","⚖","📸","🎵","✖","
 assert.ok(!/software engineer/i.test(founder)&&/Digital Creator/.test(founder),"founder profile uses Digital Creator");
 assert.ok(!/software developer|software engineer/i.test(creator),"creator SEO page uses Digital Creator");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator).includes(legacy),"creator UI does not use legacy icon asset "+legacy);
-assert.ok(worker.includes("v110-noir-multimodal-theme-polish")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"PWA cache includes the refreshed session, history, INFO and scroll shell");
+assert.ok(worker.includes("v111-your-studio-system-mark-controls")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"PWA cache includes the refreshed session, history, INFO and scroll shell");
 for(const icon of ["/rizora-icon-32.png","/rizora-icon-128.png"])assert.ok(worker.includes(icon),"service worker precaches PWA icon "+icon);
-assert.ok(manifest.icons.some(icon=>icon.src==="/assets/logo-neon.png"&&icon.type==="image/png"&&icon.sizes==="512x512"),"PWA uses the supported RIZORA 512px PNG app icon");
+assert.ok(manifest.icons.some(icon=>icon.src.includes("/rizora-mark.webp")&&icon.type==="image/webp"&&icon.sizes==="512x512"),"PWA uses the current RIZORA 512px WebP app mark.");
+assert.ok(index.includes('rel="icon" type="image/webp" sizes="512x512" href="/rizora-mark.webp?v=20261223-rizora-mark-v3"')&&index.includes('rel="apple-touch-icon" sizes="512x512" href="/rizora-mark.webp?v=20261223-rizora-mark-v3"'),"Chrome, Apple touch and shortcut icons must point to the current RIZORA mark.");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");
 
 assert.ok(core.includes('if(/^website$/i.test(query))')&&core.includes('href="/info">Open INFO page</a>'),"Website search resolves to the official INFO page.");
