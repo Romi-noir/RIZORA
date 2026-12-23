@@ -1,4 +1,5 @@
 name: RIZORA branch validation
+# Run against the complete repair branch before release.
 
 on:
   push:
