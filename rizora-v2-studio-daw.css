@@ -169,3 +169,9 @@
 @media(max-width:360px){
  .rzda-tools .rzda-tool-buttons{grid-template-columns:minmax(0,1fr)!important}
 }
+
+.rzda-footer{align-items:center;gap:14px;flex-wrap:wrap}
+.rzda-footer>span{min-width:0;flex:1 1 220px;display:grid;gap:4px}
+.rzda-footer-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.rzda-footer-actions button{min-height:40px;white-space:normal}
+@media(max-width:620px){.rzda-footer-actions{width:100%;display:grid;grid-template-columns:1fr}.rzda-footer-actions button{width:100%}}
