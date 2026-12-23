@@ -8146,7 +8146,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         form.append("temperature", "0");
         form.append("prompt", "RIZORA creator platform, RoMi, music studio, creator analytics, social growth, NOIR, content and branding.");
         const sttResponse = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
-          method:"POST", headers:{Authorization:"Bearer " + groqKey}, body:form, signal:AbortSignal.timeout(45000)
+          method:"POST", headers:{Authorization:"Bearer " + groqKey}, body:form, signal:AbortSignal.timeout(12000)
         });
         const sttData = await sttResponse.json().catch(function(){return {};});
         if (sttResponse.ok) transcript = String(sttData.text || "").trim().slice(0,6000);
@@ -8166,6 +8166,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         const response = await rizoraGroqCompletion({
           apiKey:groqKey,
           model:model,
+          timeoutMs:14000,
           messages:[
             {role:"system",content:systemPrompt},
             {role:"user",content:contextualMessage}
@@ -8194,7 +8195,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
           method:"POST",
           headers:{"Content-Type":"application/json","x-goog-api-key":geminiKey},
           body:JSON.stringify({contents:[{role:"user",parts:parts}],generationConfig:{temperature:0.65,maxOutputTokens:1400}}),
-          signal:AbortSignal.timeout(45000)
+          signal:AbortSignal.timeout(16000)
         });
         const fallbackData = await fallbackResponse.json().catch(function(){return {};});
         if (fallbackResponse.ok) {
@@ -13299,6 +13300,7 @@ async function rizoraGroqCompletion(options) {
     Array.isArray(options.messages)
       ? options.messages
       : [];
+  const timeoutMs = Math.max(5000, Math.min(30000, Number(options.timeoutMs) || 20000));
 
   async function request(modelName) {
 
@@ -13312,7 +13314,7 @@ async function rizoraGroqCompletion(options) {
           Authorization:
             `Bearer ${apiKey}`
         },
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(timeoutMs),
         body: JSON.stringify({
           model: modelName,
           messages,
