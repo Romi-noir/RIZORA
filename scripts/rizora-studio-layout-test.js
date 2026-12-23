@@ -80,3 +80,16 @@ assert.ok(layoutRepair.includes("body.rz-app-open > .rz-social-main > #content.r
 assert.ok(layoutRepair.includes("overflow-y: auto !important;") && layoutRepair.includes("max-height: 100% !important;"), "The Studio content child must scroll within the bounded viewport.");
 assert.ok(layoutRepair.includes("@media (max-width: 820px)") && layoutRepair.includes("height: calc(100dvh - var(--rz-app-top, 60px)) !important;"), "Mobile app content must also be bounded below its top bar.");
 console.log("RIZORA Studio viewport scroll containment regression: PASS");
+
+const info = read("info.html");
+const seo = read("rizora-seo.js");
+assert.ok(info.includes("CREATE. CONNECT. GROW."), "The public Info Hub must use the official RIZORA tagline.");
+for (const competitor of ["BandLab", "Audius", "Spotify", "TikTok-style", "Snapchat", "WhatsApp", "Cloudinary", "Vercel", "Render", "Resend", "Cloudflare"]) {
+  assert.ok(!info.toLowerCase().includes(competitor.toLowerCase()), "Public Info Hub copy must remain RIZORA-only: " + competitor);
+}
+for (const unsupportedClaim of ["zero downtime", "full copyright ownership", "low-latency edge nodes", "real organic reach"]) {
+  assert.ok(!info.toLowerCase().includes(unsupportedClaim.toLowerCase()), "Public Info Hub must not make unsupported guarantees: " + unsupportedClaim);
+}
+assert.ok(seo.includes("${base}/info") && seo.includes("${base}/romi-noir"), "The generated sitemap must include the public Info Hub and founder profile.");
+assert.ok(worker.includes("rizora-v2-shell-v113-studio-scroll-host-fix") && worker.includes("studio-scroll-host-v2") && worker.includes("studio-feature-scroll-v2"), "The service worker must refresh the new Studio repair assets.");
+
