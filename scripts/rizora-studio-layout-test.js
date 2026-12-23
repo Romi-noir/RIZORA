@@ -33,8 +33,8 @@ assert.match(pageCss, /\.rzs-feature-mount\{display:grid;grid-template-columns:r
 assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-template-columns:minmax\(0,1fr\)/, "Studio feature cards must stack on mobile.");
 assert.match(pageCss, /\.rzs-feature-mount>\.rzda-studio[\s\S]*grid-column:1\/-1/, "The DAW must span the full feature mount.");
 assert.ok(index.includes("rizora-v2-studio-page.css?v=20261223-creator-workspace-live-ai"), "The manual/song workspace stylesheet must be cache-busted.");
-assert.ok(index.includes("rizora-v2-studio-page.js?v=20261223-studio-feature-scroll-v2"), "The Studio song generation module must be cache-busted.");
-assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261223-studio-scroll-host-v2'), "The final layout polish layer must load after the app styles.");
+assert.ok(index.includes("rizora-v2-studio-page.js?v=20261223-media-network-errors-v1"), "The Studio song generation module must be cache-busted.");
+assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261223-experience-ui-v2'), "The final layout polish layer must load after the app styles.");
 assert.ok(layoutRepair.includes("grid-template-columns: 200px minmax(0, 1fr) !important;") && layoutRepair.includes("max-width: 1380px"), "Laptop widths must reclaim the right rail for the main Studio workspace.");
 assert.ok(layoutRepair.includes("body.rz-app-open .rzs-page") && layoutRepair.includes("height: auto !important;") && layoutRepair.includes("body.rz-app-open .rzda-studio"), "Studio pages and the DAW must use the main page scroller instead of nested fixed-height frames.");
 assert.ok(pageJs.includes("function ensureStudioScrollHost") && pageJs.includes("function focusStudioFeature") && pageJs.includes("focusStudioFeature(root,pageRoot,feature)"), "Switching Studio tabs must focus the selected feature in the app scroll host.");
@@ -67,7 +67,7 @@ assert.ok(!read("rizora-v2-player.js").includes("Orekelewa") && !read("rizora-v2
 assert.ok(read("rizora-v2-player.js").includes("is-art-fallback"), "Broken artwork URLs must render a branded fallback rather than a blank tile.");
 assert.ok(layoutRepair.includes(".rzp-track-list") && layoutRepair.includes(".rzp-queue-list") && layoutRepair.includes("overflow-y:auto!important"), "Music Player songs and queue must scroll independently from the persistent player dock.");
 assert.ok(layoutRepair.includes(".rzs-feature-page[hidden]{display:none!important}") && layoutRepair.includes(".rzs-page{"), "Music Studio must switch feature rooms using the header tabs without scrolling into adjacent feature pages.");
-assert.ok(dawCss.includes(".rzda-tool-buttons .rzda-action") && dawCss.includes("overflow-wrap:anywhere") && dawCss.includes("white-space:normal") && dawCss.includes("@media(max-width:350px)"), "Manual Production Add to Project actions must wrap cleanly on desktop and narrow mobile screens.");
+assert.ok(dawCss.includes(".rzda-tool-buttons .rzda-action") && dawCss.includes("overflow-wrap: normal !important") && dawCss.includes("word-break: normal !important") && dawCss.includes("white-space:normal") && dawCss.includes("@media(max-width:350px)"), "Manual Production Add to Project actions must wrap cleanly on desktop and narrow mobile screens.");
 assert.ok(core.includes('id="rzLiveStartForm"') && core.includes('name="description"') && core.includes('name="tags"') && core.includes('/api/v2/live/start') && core.includes('RIZORA_LIVE_MEDIA.open(result.live.id,"host"'), "Create Room must submit a real room configuration and open its host control room.");
 assert.ok(liveClient.includes("roomReactionAllowlist") && liveClient.includes("events.DataReceived") && liveClient.includes("publishRoomData") && liveClient.includes('topic:"rizora-room"'), "Live Space chat and reactions must use shared LiveKit data events, not static decorative UI.");
 console.log("RIZORA video review: Studio tabs, artwork, independent player scroll and ad removal: PASS");
@@ -95,5 +95,5 @@ for (const unsupportedClaim of ["zero downtime", "full copyright ownership", "lo
   assert.ok(!info.toLowerCase().includes(unsupportedClaim.toLowerCase()), "Public Info Hub must not make unsupported guarantees: " + unsupportedClaim);
 }
 assert.ok(seo.includes("${base}/info") && seo.includes("${base}/romi-noir"), "The generated sitemap must include the public Info Hub and founder profile.");
-assert.ok(worker.includes("rizora-v2-shell-v113-studio-scroll-host-fix") && worker.includes("studio-scroll-host-v2") && worker.includes("studio-feature-scroll-v2"), "The service worker must refresh the new Studio repair assets.");
+assert.ok(worker.includes("rizora-v2-shell-v114-experience-repair") && worker.includes("studio-scroll-host-v2") && worker.includes("studio-feature-scroll-v2"), "The service worker must refresh the new Studio repair assets.");
 
