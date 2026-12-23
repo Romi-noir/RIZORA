@@ -205,6 +205,7 @@ async function main() {
       assert.equal(viewerResponse.response.statusCode,200);
       assert.equal(viewerResponse.response.payload.role,"viewer");
       assert.equal(decodeJwt(viewerResponse.response.payload.token,config.apiSecret).video.canPublish,false);
+      assert.equal(decodeJwt(viewerResponse.response.payload.token,config.apiSecret).video.canPublishData,true,"Viewers may send room reactions without publishing camera or microphone tracks.");
 
       const guestUser={id:"guest-user",username:"guest"};
       const guestDb={liveSessions:[activeLive],liveViewers:[{id:"guest-old",liveId:roomId,userId:guestUser.id,active:false,role:"viewer"}],liveInvites:[{id:"invite-1",liveId:roomId,invitedUserId:guestUser.id,status:"accepted"}],liveBlocks:[]};
