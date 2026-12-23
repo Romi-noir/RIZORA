@@ -594,3 +594,68 @@ html.dark[data-rizora-theme="dark"] body :is(.rz-ai-attach-menu,.rz-popover,.rz-
     transition:none!important;
   }
 }
+
+/* RIZORA experience surfaces — shared System / White / Black theme contract. */
+html[data-rizora-theme] body.rz-app-open :is(
+  .rz-home-hero,.rz-home-card,.rz-home-panel,.rz-home-widget,.rz-home-section,
+  .rz-feed-card,.rz-feed-post,.rz-post-card,.rz-post,.rz-widget,.rz-panel,
+  .rz-section-card,.rz-live-start-form,.rz-live-builder-head,.rz-live-builder-grid>label,
+  .rz-live-card,.rz-live-invitations,.rz-live-room-card,.rz-empty,
+  .rzda-studio,.rzda-tools,.rzda-track-panel,.rzda-editor-panel,.rzda-project-bar,
+  .rzda-arrangement-pane,.rzda-timeline-scroll,.rzda-mixer-pane,.rzda-master-pane,
+  .rzda-transport,.rzs-page,.rzs-feature-nav,.rzs-feature-action-card,.rzs-local-player
+) {
+  color: var(--rzt-text) !important;
+  border-color: var(--rzt-border) !important;
+}
+html[data-rizora-theme="light"] body.rz-app-open :is(
+  .rz-home-hero,.rz-home-card,.rz-home-panel,.rz-home-widget,.rz-home-section,
+  .rz-feed-card,.rz-feed-post,.rz-post-card,.rz-post,.rz-widget,.rz-panel,
+  .rz-section-card,.rz-live-start-form,.rz-live-builder-head,.rz-live-builder-grid>label,
+  .rz-live-card,.rz-live-invitations,.rz-live-room-card,.rz-empty,
+  .rzda-studio,.rzda-tools,.rzda-track-panel,.rzda-editor-panel,.rzda-project-bar,
+  .rzda-arrangement-pane,.rzda-timeline-scroll,.rzda-mixer-pane,.rzda-master-pane,
+  .rzda-transport,.rzs-page,.rzs-feature-nav,.rzs-feature-action-card,.rzs-local-player
+) {
+  background-color: var(--rzt-card) !important;
+  background-image: none !important;
+  color: var(--rzt-text) !important;
+  box-shadow: var(--rzt-shadow) !important;
+}
+html[data-rizora-theme="dark"] body.rz-app-open :is(
+  .rz-home-hero,.rz-home-card,.rz-home-panel,.rz-home-widget,.rz-home-section,
+  .rz-feed-card,.rz-feed-post,.rz-post-card,.rz-post,.rz-widget,.rz-panel,
+  .rz-section-card,.rz-live-start-form,.rz-live-builder-head,.rz-live-builder-grid>label,
+  .rz-live-card,.rz-live-invitations,.rz-live-room-card,.rz-empty,
+  .rzda-studio,.rzda-tools,.rzda-track-panel,.rzda-editor-panel,.rzda-project-bar,
+  .rzda-arrangement-pane,.rzda-timeline-scroll,.rzda-mixer-pane,.rzda-master-pane,
+  .rzda-transport,.rzs-page,.rzs-feature-nav,.rzs-feature-action-card,.rzs-local-player
+) {
+  background-color: var(--rzt-card) !important;
+  background-image: none !important;
+  color: var(--rzt-text) !important;
+  border-color: var(--rzt-border) !important;
+}
+html[data-rizora-theme="light"] body.rz-app-open :is(
+  .rz-live-start-form input,.rz-live-start-form textarea,.rz-live-start-form select,
+  .rzda-studio input,.rzda-studio select,.rzda-studio textarea,
+  .rzs-page input,.rzs-page select,.rzs-page textarea
+) {
+  background: var(--rzt-card-2) !important;
+  color: var(--rzt-text) !important;
+  border-color: var(--rzt-border) !important;
+}
+html[data-rizora-theme] body.rz-app-open :is(
+  .rz-live-start-form input,.rz-live-start-form textarea,.rz-live-start-form select,
+  .rzda-studio input,.rzda-studio select,.rzda-studio textarea,
+  .rzs-page input,.rzs-page select,.rzs-page textarea
+) {
+  color: var(--rzt-text) !important;
+}
+html[data-rizora-theme="light"] body.rz-app-open :is(
+  .rz-home-hero,.rz-home-card,.rz-home-panel,.rz-home-widget,.rz-home-section,
+  .rz-feed-card,.rz-feed-post,.rz-post-card,.rz-post,.rz-widget,.rz-panel,
+  .rz-section-card,.rz-live-card,.rz-live-room-card
+) :is(h1,h2,h3,h4,strong,p,span,small,label) {
+  color: inherit;
+}
