@@ -32,5 +32,5 @@ assert.match(favour,/uploadDeviceFile/);assert.match(favour,/name="assetFile"/);
 assert.match(favour,/api\/v2\/media\/uploads\/sign/);assert.match(favour,/api\/v2\/media\/uploads\/complete/);
 assert.match(server,/item\.ownerId===studioUser\.id/,"Favour may attach only media uploaded by her own account.");
 assert.match(server,/Import image and video assets directly from your device/,"Image and video assets cannot be saved as arbitrary remote links.");
-assert.match(html,/rizora-v2-media\.js\?v=20261217-device-image-video/);
+assert.match(html,/rizora-v2-media\.js\?v=20261223-network-errors-v1/);
 console.log("RIZORA device image/video import coverage and Favour asset upload security: PASS");
