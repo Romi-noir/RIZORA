@@ -927,13 +927,9 @@ function isRestrictedAdmin(user) {
 // Day-to-day product operators can manage creator operations without owning
 // platform credentials, payment secrets, protected roles or owner accounts.
 function isProductOperator(user) {
-  return isSuperAdmin(user) || !!(
-    user &&
-    user.status === "active" &&
-    normalizeUsername(user.username) === "favour" &&
-    user.role === "admin" &&
-    user.restrictedAdmin === true
-  );
+  // Product operations and platform command tools are owner-only.
+  // The restricted Favour workspace is handled by its separate studio routes.
+  return isSuperAdmin(user);
 }
 
 function isAdmin(user) {
@@ -4374,19 +4370,59 @@ if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, i
         throw error;
       }
       return {buffer, mimeType:"audio/mpeg", modelId:"eleven_multilingual_v2"};
-    }, generateMusicAI: function(options) {
-    const apiKey = String(process.env.GROQ_API_KEY || "").trim();
-    if (!apiKey) return null;
+    }, generateMusicAI: async function(options) {
+    const groqKey = String(process.env.GROQ_API_KEY || "").trim();
+    const geminiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    if (!groqKey && !geminiKey) return null;
     if (!checkRateLimit(aiRateLimits, options.userId, 10 * 60 * 1000, 20)) {
       const error = new Error("Music AI is busy right now. Try again in a few minutes.");
       error.status = 429;
       throw error;
     }
-    return rizoraGroqCompletion({
-      apiKey,
-      model: process.env.GROQ_MODEL,
-      messages: options.messages
-    });
+    const messages = Array.isArray(options.messages) ? options.messages : [];
+    if (groqKey) {
+      try {
+        const primary = await rizoraGroqCompletion({
+          apiKey:groqKey,
+          model:process.env.GROQ_MODEL,
+          timeoutMs:14000,
+          messages:messages
+        });
+        if (primary && primary.ok) return primary;
+        console.warn("RIZORA Music AI primary route unavailable", {status:Number(primary && primary.status)||0});
+      } catch (error) {
+        console.warn("RIZORA Music AI primary route network issue", {name:error && error.name || "Error"});
+      }
+    }
+    if (geminiKey) {
+      try {
+        const prompt = messages.map(function(item){
+          const role = item && item.role === "system" ? "Instructions" : "Creator request";
+          return role + ": " + String(item && item.content || "").slice(0,6000);
+        }).join("\n\n");
+        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+          method:"POST",
+          headers:{"Content-Type":"application/json","x-goog-api-key":geminiKey},
+          body:JSON.stringify({
+            contents:[{role:"user",parts:[{text:prompt}]}],
+            generationConfig:{responseMimeType:"application/json",temperature:0.55,maxOutputTokens:1600}
+          }),
+          signal:AbortSignal.timeout(16000)
+        });
+        const data = await response.json().catch(function(){return {};});
+        if (response.ok) {
+          const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+          const content = Array.isArray(parts) ? parts.map(function(part){return String(part && part.text || "");}).filter(Boolean).join("\n").trim() : "";
+          if (content) {
+            return {ok:true,status:200,json:async function(){return {choices:[{message:{content:content}}]};}};
+          }
+        }
+        console.warn("RIZORA Music AI fallback route unavailable", {status:Number(response && response.status)||0});
+      } catch (error) {
+        console.warn("RIZORA Music AI fallback route network issue", {name:error && error.name || "Error"});
+      }
+    }
+    return {ok:false,status:503,json:async function(){return {};}};
   } })) return;
     if (await handleRizoraMedia({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError })) return;
     if (await handleRizoraMessaging({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError })) return;
@@ -8492,8 +8528,8 @@ if (method === "POST" && pathname === "/api/ai/vision") {
       if (!response.ok) return sendJSON(res, response.status === 429 ? 429 : 502, {success:false,code:response.status === 429 ? "VOICE_RATE_LIMIT" : "VOICE_UNAVAILABLE",error:response.status === 429 ? "NOIR ® voice is temporarily rate-limited." : "NOIR ® could not transcribe that voice recording."});
       return sendJSON(res, 200, {success:true,text:String(data.text || "").trim()});
     } catch (error) {
-      console.error("RIZORA GROQ STT NETWORK ERROR", error);
-      return sendJSON(res, 502, {success:false,provider:"groq",code:"GROQ_STT_NETWORK_ERROR",error:"NOIR ® could not reach voice transcription."});
+      console.warn("RIZORA voice transcription network issue", {name:error && error.name || "Error"});
+      return sendJSON(res, 502, {success:false,code:"VOICE_NETWORK_ERROR",error:"NOIR ® could not reach voice transcription."});
     }
   }
   if (method === "GET" && pathname === "/api/ai/status") {
