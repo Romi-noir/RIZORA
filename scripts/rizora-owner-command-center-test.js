@@ -43,7 +43,7 @@ assert.ok(app.includes('productOperator=owner;')&&app.includes('id="rzAdminRootM
 assert.ok(app.includes("productOperator=!!(state.user"));
 assert.ok(app.includes("requestedView"));
 assert.ok(index.includes("rizora-owner-command-center.css"));
-assert.ok(index.includes("rizora-owner-command-center.js?v=20261217-favour-product-ops2"));
+assert.ok(index.includes("rizora-owner-command-center.js?v=20261223-owner-only"));
 for(const tab of ["community","support","reports","updates","integrations"])assert.ok(command.includes('["'+tab+'"'),"Missing Product Ops tab: "+tab);
 for(const action of ["data-cmd-mission","data-cmd-support-form","data-cmd-report","data-cmd-update-form","data-cmd-verify-reject","protectedRow"])assert.ok(command.includes(action),"Missing working Product Ops control: "+action);
 assert.ok(styles.includes(".rz-cmd-suite"));
