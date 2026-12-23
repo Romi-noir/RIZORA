@@ -73,13 +73,11 @@ assert.ok(liveClient.includes("roomReactionAllowlist") && liveClient.includes("e
 console.log("RIZORA video review: Studio tabs, artwork, independent player scroll and ad removal: PASS");
 
 
-// Regression: the page scroller must be bounded by a viewport-sized parent;
-// a 100%-height child under an auto-height parent is not a scroll container.
-assert.ok(layoutRepair.includes("body.rz-app-open > .rz-social-main"), "The app main region must own a bounded viewport height.");
-assert.ok(layoutRepair.includes("height: calc(100dvh - var(--rz-app-top, 70px)) !important;"), "Desktop app content must be bounded below the top bar.");
-assert.ok(layoutRepair.includes("body.rz-app-open > .rz-social-main > #content.rz-studio-scroll-host"), "The Studio scroll host must be the app content child.");
-assert.ok(layoutRepair.includes("overflow-y: auto !important;") && layoutRepair.includes("max-height: 100% !important;"), "The Studio content child must scroll within the bounded viewport.");
-assert.ok(layoutRepair.includes("@media (max-width: 820px)") && layoutRepair.includes("height: calc(100dvh - var(--rz-app-top, 60px)) !important;"), "Mobile app content must also be bounded below its top bar.");
+// Regression: Studio uses natural document scrolling; no nested fixed-height overflow trap.
+assert.ok(layoutRepair.includes("body.rz-app-open:has(.rzs-page)"), "Studio document scrolling must activate only while the Studio page is mounted.");
+assert.ok(layoutRepair.includes("overflow-y:auto!important;") && layoutRepair.includes("height:auto!important;"), "The Studio page must restore document scrolling instead of a nested fixed-height scroll host.");
+assert.ok(pageJs.includes("window.scrollTo({top:Math.max(0,target),left:0,behavior:'smooth'})"), "Feature tab changes must scroll the document to the selected room.");
+assert.ok(pageJs.includes("rz-studio-document-scroll"), "The Studio runtime must mark the active document-scroll mode.");
 console.log("RIZORA Studio viewport scroll containment regression: PASS");
 
 const info = read("info.html");
