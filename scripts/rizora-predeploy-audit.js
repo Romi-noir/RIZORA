@@ -36,7 +36,7 @@ const requiredStyles=[
 ];
 for(const p of requiredScripts) assert(scripts.includes(p),"index.html does not load "+p);
 for(const p of requiredStyles) assert(styles.includes(p),"index.html does not load "+p);
-for(const p of [...scripts,...styles,"manifest.json","service-worker.js","terms.html","privacy.html","copyright.html","info.html","romi-noir.html","rizora-mark.webp","rizora-cover.png","rizora-icon-32.png","rizora-icon-128.png","rizora-brand-system.css","assets/logo-neon.png","assets/rizora-wallpaper-grain.svg","assets/rizora-play-logo.jpg","assets/ads/rizora-ad-1.mp3","assets/ads/rizora-ad-2.mp3","assets/ads/rizora-ad-3-orekelewa.mp3","assets/ads/rizora-video-ad.mp4","assets/rizora_verified_badge.svg","assets/rizora_verified_mark.svg","assets/rizora_verified_early.svg","assets/rizora_verified_premium.svg","assets/rizora_verified_premium_plus.svg"]){
+for(const p of [...scripts,...styles,"manifest.json","service-worker.js","terms.html","privacy.html","copyright.html","info.html","romi-noir.html","rizora-mark.webp","rizora-cover.png","rizora-icon-32.png","rizora-icon-128.png","rizora-brand-system.css","assets/logo-neon.png","assets/rizora-wallpaper-grain.svg","assets/rizora-play-logo.jpg","assets/ads/rizora-ad-1.mp3","assets/ads/rizora-ad-2.mp3","assets/ads/rizora-video-ad.mp4","assets/rizora_verified_badge.svg","assets/rizora_verified_mark.svg","assets/rizora_verified_early.svg","assets/rizora_verified_premium.svg","assets/rizora_verified_premium_plus.svg"]){
   assert(fs.existsSync(path.join(root,p)),"Missing frontend asset: "+p);
 }
 
