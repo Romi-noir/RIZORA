@@ -1,7 +1,10 @@
 "use strict";
 
 (function () {
-  const SDK_URL = "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js";
+  const SDK_URLS = [
+    "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js",
+    "https://unpkg.com/livekit-client@2.26.3/dist/livekit-client.umd.min.js"
+  ];
   let sdkPromise = null;
   let activeRoom = null;
   let openSequence = 0;
@@ -20,19 +23,36 @@
     if (window.LivekitClient && window.LivekitClient.Room) return Promise.resolve(window.LivekitClient);
     if (sdkPromise) return sdkPromise;
     sdkPromise = new Promise(function (resolve, reject) {
-      const script = document.createElement("script");
-      script.src = SDK_URL;
-      script.async = true;
-      script.crossOrigin = "anonymous";
-      script.onload = function () {
-        if (window.LivekitClient && window.LivekitClient.Room) resolve(window.LivekitClient);
-        else reject(new Error("The Live media engine loaded incorrectly. Refresh and try again."));
-      };
-      script.onerror = function () {
-        sdkPromise = null;
-        reject(new Error("The Live media engine could not be downloaded. Check your connection and retry."));
-      };
-      document.head.appendChild(script);
+      let index = 0;
+      function tryNext() {
+        if (window.LivekitClient && window.LivekitClient.Room) {
+          resolve(window.LivekitClient);
+          return;
+        }
+        if (index >= SDK_URLS.length) {
+          sdkPromise = null;
+          reject(new Error("The Live media engine could not be downloaded. Check your connection and retry."));
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = SDK_URLS[index++];
+        script.async = true;
+        script.crossOrigin = "anonymous";
+        script.onload = function () {
+          if (window.LivekitClient && window.LivekitClient.Room) {
+            resolve(window.LivekitClient);
+            return;
+          }
+          script.remove();
+          tryNext();
+        };
+        script.onerror = function () {
+          script.remove();
+          tryNext();
+        };
+        document.head.appendChild(script);
+      }
+      tryNext();
     });
     return sdkPromise;
   }

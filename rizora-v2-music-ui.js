@@ -92,8 +92,11 @@
           :'Music generation is not ready on this account yet.';
         return;
       }
-      button.disabled=true;
-      message.textContent='RIZORA could not confirm music readiness. Refresh Music Studio and try again.';
+      // A failed readiness probe should not block a generation request. The
+      // authenticated generation endpoint is the source of truth and returns
+      // a specific, provider-neutral error when a capability is unavailable.
+      button.disabled=false;
+      message.textContent='Music readiness could not be checked just now. You can still try generating; RIZORA will report a clear issue if a service needs attention.';
     }
     checkMusicReadiness();
     sketchButton.onclick=async function(){

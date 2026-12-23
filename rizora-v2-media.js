@@ -23,7 +23,7 @@
     if(["POST","PUT","PATCH","DELETE"].indexOf(method)>=0&&window.RIZORA_CSRF_HEADERS){
       options.headers=await window.RIZORA_CSRF_HEADERS(Object.assign({},options.headers||{}));
     }
-    const res=await fetch(API+path,options);
+    let res;try{res=await fetch(API+path,options);}catch(networkError){var mediaNetworkError=new Error(networkError&&networkError.name==="AbortError"?"RIZORA media upload took too long. Try again.":"RIZORA could not reach media storage. Check your connection and try again.");mediaNetworkError.code=networkError&&networkError.name==="AbortError"?"RIZORA_MEDIA_TIMEOUT":"RIZORA_MEDIA_NETWORK_ERROR";throw mediaNetworkError;}
     const text=await res.text();
     let data={};
     try{data=text?JSON.parse(text):{};}catch(_){data={error:text};}
