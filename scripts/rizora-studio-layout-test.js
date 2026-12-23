@@ -70,3 +70,10 @@ assert.ok(dawCss.includes(".rzda-tool-buttons .rzda-action") && dawCss.includes(
 assert.ok(core.includes('id="rzLiveStartForm"') && core.includes('name="description"') && core.includes('name="tags"') && core.includes('/api/v2/live/start') && core.includes('RIZORA_LIVE_MEDIA.open(result.live.id,"host"'), "Create Room must submit a real room configuration and open its host control room.");
 assert.ok(liveClient.includes("roomReactionAllowlist") && liveClient.includes("events.DataReceived") && liveClient.includes("publishRoomData") && liveClient.includes('topic:"rizora-room"'), "Live Space chat and reactions must use shared LiveKit data events, not static decorative UI.");
 console.log("RIZORA video review: Studio tabs, artwork, independent player scroll and ad removal: PASS");
+
+
+// Regression: the page scroller must be bounded by a viewport-sized parent;
+// a 100%-height child under an auto-height parent is not a scroll container.
+assert.match(layoutRepair, /body\\.rz-app-open > \\.rz-social-main\\s*\\{[\\s\\S]*?height:\\s*calc\\(100dvh\\s*-\\s*var\\(--rz-app-top/);
+assert.match(layoutRepair, /body\\.rz-app-open > \\.rz-social-main\\s*>\\s*#content\\.rz-studio-scroll-host[\\s\\S]*?overflow-y:\\s*auto/);
+assert.match(layoutRepair, /@media \\(max-width: 820px\\)[\\s\\S]*?body\\.rz-app-open > \\.rz-social-main[\\s\\S]*?height:\\s*calc\\(100dvh/);
