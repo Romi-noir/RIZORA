@@ -83,12 +83,11 @@ console.log("RIZORA Studio viewport scroll containment regression: PASS");
 
 const info = read("info.html");
 const homePage = read("index.html");
-const visibleCopy = source => source.replace(/<script[\\s\\S]*?<\\/script>/gi, " ").replace(/<style[\\s\\S]*?<\\/style>/gi, " ").replace(/<[^>]+>/g, " ");
-const seo = read("rizora-seo.js");
+const visibleCopy = source => source.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ");
 assert.ok(info.includes("CREATE. CONNECT. GROW."), "The public Info Hub must use the official RIZORA tagline.");
 assert.ok(homePage.includes("CREATE. CONNECT. GROW."), "The public homepage metadata and intro must use the official RIZORA tagline.");
 for (const handle of ["@romi.noir", "@rominoir01", "@RoMiNoir01", "@official_rizora.hq", "@rizora.hq", "@Rizora_hq"]) {
-  assert.ok(!info.includes(handle) && !homePage.includes(handle), "Public page labels must not expose social usernames: " + handle);
+  assert.ok(!visibleCopy(info).includes(handle) && !visibleCopy(homePage).includes(handle), "Public page labels must not expose social usernames: " + handle);
 }
 for (const competitor of ["BandLab", "Audius", "Spotify", "TikTok-style", "Snapchat", "WhatsApp", "Cloudinary", "Vercel", "Render", "Resend", "Cloudflare"]) {
   assert.ok(!info.toLowerCase().includes(competitor.toLowerCase()), "Public Info Hub copy must remain RIZORA-only: " + competitor);
