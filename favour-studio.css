@@ -377,3 +377,37 @@ html[data-rizora-theme="light"] .fs-toast{
   .fs-top-actions .fs-button{width:100%;min-width:0;white-space:normal;}
   .fs-content{padding-inline:2px;}
 }
+
+/* Your Studio — expressive, usable controls across laptop, tablet and phone. */
+.fs-main{min-width:0;background:var(--rzt-bg,#100d18)}
+.fs-sidebar{backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:12px 0 36px rgba(0,0,0,.08)}
+.fs-topbar{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:16px;background:color-mix(in srgb,var(--rzt-card,#17131f) 88%,transparent);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-bottom:1px solid var(--rzt-border,rgba(255,255,255,.12))}
+.fs-card,.fs-panel,.fs-board-card,.fs-stat-card,.fs-workboard-card{border:1px solid var(--rzt-border,rgba(255,255,255,.12));border-radius:18px;box-shadow:var(--rzt-shadow,0 14px 42px rgba(0,0,0,.14));transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.fs-card:hover,.fs-panel:hover,.fs-board-card:hover,.fs-stat-card:hover,.fs-workboard-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,#9b7aff 42%,var(--rzt-border));box-shadow:0 18px 48px rgba(84,50,143,.12)}
+.fs-nav{gap:6px}
+.fs-nav button{min-height:46px;border-radius:13px;transition:background .16s ease,color .16s ease,transform .16s ease}
+.fs-nav button:hover{transform:translateX(2px)}
+.fs-nav button.is-active{box-shadow:inset 3px 0 0 #9b7aff,0 8px 22px rgba(117,76,205,.12)}
+.fs-button,.fs-small-button,.fs-task-action{min-height:42px;border-radius:12px;font-weight:750;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.fs-button:hover,.fs-small-button:hover,.fs-task-action:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(89,61,148,.16)}
+.fs-button.primary{background:linear-gradient(120deg,#9a78f5,#7046c8);border-color:transparent;color:#fff;box-shadow:0 10px 24px rgba(112,70,200,.24)}
+.fs-field input,.fs-field select,.fs-field textarea,.fs-form input,.fs-form select,.fs-form textarea,.fs-search input{min-height:42px;border-radius:11px}
+.fs-field input:focus,.fs-field select:focus,.fs-field textarea:focus,.fs-form input:focus,.fs-form select:focus,.fs-form textarea:focus,.fs-search input:focus{outline:2px solid color-mix(in srgb,#9b7aff 68%,transparent);outline-offset:2px}
+.fs-content{min-width:0}
+.fs-content :is(button,a,input,select,textarea){max-width:100%}
+@media(max-width:900px){
+  .fs-sidebar{padding:14px;gap:10px}
+  .fs-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .fs-nav button{min-width:0;padding-inline:10px}
+  .fs-sidebar-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .fs-topbar{position:relative;align-items:flex-start;flex-direction:column}
+  .fs-top-actions{width:100%;display:flex;flex-wrap:wrap;align-items:center}
+}
+@media(max-width:560px){
+  .fs-nav{grid-template-columns:1fr 1fr}
+  .fs-nav button{min-height:44px;font-size:11px}
+  .fs-top-actions{display:grid;grid-template-columns:1fr 1fr}
+  .fs-top-actions .fs-live-state{grid-column:1/-1;order:3}
+  .fs-top-actions .fs-button{width:100%}
+  .fs-card,.fs-panel,.fs-board-card,.fs-stat-card,.fs-workboard-card{border-radius:15px}
+}
