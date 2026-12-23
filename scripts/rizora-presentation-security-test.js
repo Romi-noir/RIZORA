@@ -73,7 +73,7 @@ assert.match(app, /audioMediaId:voiceId\|\|undefined/);
 assert.match(server, /const audioMediaId = String\(body\.audioMediaId/);
 assert.match(server, /audio: audioAttachment/);
 assert.match(server, /When a private voice note is attached, listen to the audio itself and respond to the actual spoken request/);
-assert.match(app, /var endpoint=imageData\?"\\/api\\/ai\\/vision"/);
+assert.ok(app.includes('var endpoint=imageData?"/api/ai/vision"'));
 assert.match(app, /render\(1100,\.72\)/);
 assert.doesNotMatch(app, /Image analysis · unavailable/);
 
