@@ -23,6 +23,6 @@ assert.ok(server.includes("captchaToken: supabaseAuthCaptchaEnabled ? body.turns
 assert.ok(info.includes('rel="canonical" href="https://rizora.com.ng/info"')&&info.includes("rizorainfo"));
 assert.ok(founder.includes('rel="canonical" href="https://rizora.com.ng/romi-noir"')&&founder.includes("rominoir")&&founder.includes("Ajiboye Hallelujah Oluwaromi"));
 assert.ok(manifest.icons.some(x=>x.src.includes("/rizora-mark.webp")&&x.sizes==="512x512"&&x.type==="image/webp"),"PWA install icon must use the current branded 512px WebP mark.");
-assert.ok(sw.includes("v112-studio-scroll-host")&&sw.includes('"/info.html"')&&sw.includes('"/romi-noir.html"')&&sw.includes('"/rizora-mark.webp"'));
+assert.ok(sw.includes("v113-studio-scroll-host-fix")&&sw.includes('"/info.html"')&&sw.includes('"/romi-noir.html"')&&sw.includes('"/rizora-mark.webp"'));
 assert.ok(index.includes("rizora-mark.webp")&&index.includes("RIZORA information"));
 console.log("RIZORA pitch, email OTP, local password, locked navigation, loader and SEO checks: PASS");
