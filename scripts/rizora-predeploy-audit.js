@@ -36,7 +36,7 @@ const requiredStyles=[
 ];
 for(const p of requiredScripts) assert(scripts.includes(p),"index.html does not load "+p);
 for(const p of requiredStyles) assert(styles.includes(p),"index.html does not load "+p);
-for(const p of [...scripts,...styles,"manifest.json","service-worker.js","terms.html","privacy.html","copyright.html","info.html","romi-noir.html","rizora-mark.webp","rizora-cover.png","rizora-icon-32.png","rizora-icon-128.png","rizora-brand-system.css","assets/logo-neon.png","assets/rizora-wallpaper-grain.svg","assets/rizora-play-logo.jpg","assets/ads/rizora-ad-1.mp3","assets/ads/rizora-ad-2.mp3","assets/ads/rizora-ad-3-orekelewa.mp3","assets/ads/rizora-video-ad.mp4","assets/rizora_verified_badge.svg","assets/rizora_verified_mark.svg","assets/rizora_verified_early.svg","assets/rizora_verified_premium.svg","assets/rizora_verified_premium_plus.svg"]){
+for(const p of [...scripts,...styles,"manifest.json","service-worker.js","terms.html","privacy.html","copyright.html","info.html","romi-noir.html","rizora-mark.webp","rizora-cover.png","rizora-icon-32.png","rizora-icon-128.png","rizora-brand-system.css","assets/logo-neon.png","assets/rizora-wallpaper-grain.svg","assets/rizora-play-logo.jpg","assets/ads/rizora-ad-1.mp3","assets/ads/rizora-ad-2.mp3","assets/ads/rizora-video-ad.mp4","assets/rizora_verified_badge.svg","assets/rizora_verified_mark.svg","assets/rizora_verified_early.svg","assets/rizora_verified_premium.svg","assets/rizora_verified_premium_plus.svg"]){
   assert(fs.existsSync(path.join(root,p)),"Missing frontend asset: "+p);
 }
 
@@ -236,7 +236,8 @@ assert(/- key: JAMENDO_CLIENT_ID\s+sync: false/.test(renderConfig) && /- key: JA
 assert(index.includes("rizora-landing-splash.css") && index.includes("rizora-chatroom.css") && index.includes("rizora-snap-notifications.css"),"Landing splash and chat notification styles must be linked.");
 assert(index.includes("rizora-landing-splash.js") && index.includes("rizora-chatroom.js") && index.includes("rizora-snap-notifications.js"),"Landing splash and chat notification scripts must be linked.");
 assert(sw.includes("rizora-v2-shell-v108-creator-workspace-live-ai") && sw.includes("rizora-v2-live-client.js") && sw.includes("rizora-v2-live-media.css") && sw.includes("rizora-community-hq-ui.js") && sw.includes("rizora-community-hq.css") && sw.includes("rizora-mark.webp") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js") && sw.includes("rizora-presentation-stability.css") && sw.includes("rizora-v2-landing-mobile.css") && sw.includes("favour-studio.html") && sw.includes("favour-studio.js"),"Service worker cache version, theme assets, restored mobile landing or Favour workspace assets are stale.");
-for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3","rizora-ad-3-orekelewa.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
+for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing active audio ad asset "+asset+".");}
+assert(!/orekelewa/i.test(player),"The removed Orekelewa track must not remain in the player.");
 assert(player.includes("function ensureSoundGraph") && player.includes("function isEnhanceableTrack") && player.includes("player.setSoundEnhance=setSoundEnhance"),"RIZORA Clarity audio processing is missing.");
 assert(player.includes('track.source==="external"') && player.includes("setSoundEnhance"),"Rights-aware external streams must retain the expected audio enhancement path.");
 assert(core.includes('id="rzpEnhance"') && player.includes('querySelector("#rzpEnhance")'),"The RIZORA Clarity control is not wired into the player.");
