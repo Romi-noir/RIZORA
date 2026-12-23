@@ -632,6 +632,7 @@ html[data-rizora-theme="dark"] body.rz-app-open :is(
   .rzda-transport,.rzs-page,.rzs-feature-nav,.rzs-feature-action-card,.rzs-local-player
 ) {
   background-color: var(--rzt-card) !important;
+  background-image: none !important;
   color: var(--rzt-text) !important;
   border-color: var(--rzt-border) !important;
 }
