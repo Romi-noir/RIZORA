@@ -15,6 +15,7 @@ const live = read("rizora-v2-live.js");
 const index = read("index.html");
 const worker = read("service-worker.js");
 const server = read("server.js");
+const seo = read("rizora-seo.js");
 const studioTools = read("rizora-v2-studio-tools.js");
 const dawCss = read("rizora-v2-studio-daw.css");
 const liveClient = read("rizora-v2-live-client.js");
