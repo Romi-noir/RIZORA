@@ -8055,7 +8055,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         200,
         {
           success: true,
-          provider: "rizora",
+
           deterministic: true,
           reply:
             "RIZORA is a private creator platform created by RoMi (@romi.noir). RoMi is Ajiboye Hallelujah Oluwaromi, an artist, developer, creator and builder. The current RIZORA context does not specify legal ownership percentages or a shareholder breakdown."
@@ -8071,7 +8071,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         200,
         {
           success: true,
-          provider: "rizora",
+
           deterministic: true,
           reply:
             "RoMi (@romi.noir) is Ajiboye Hallelujah Oluwaromi — an artist, developer, creator and builder, and the creator of RIZORA."
@@ -8090,7 +8090,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         200,
         {
           success: true,
-          provider: "rizora",
+
           deterministic: true,
           reply:
             "You are " + identityName + (identityHandle ? " (@" + identityHandle + ")" : "") +
@@ -8109,7 +8109,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         200,
         {
           success: true,
-          provider: "rizora",
+
           deterministic: true,
           reply:
             "RIZORA is a creator platform built by RoMi (@romi.noir) for social growth, missions, creator tools, AI support, analytics, referrals, boosts, community and creator campaigns."
@@ -8128,7 +8128,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         503,
         {
           success:false,
-          provider:"rizora",
+
           code:"AI_PROVIDER_KEYS_MISSING",
           error:"NOIR ® has no configured text AI provider. Check the backend AI integrations."
         }
@@ -8224,10 +8224,10 @@ await rizoraGroqCompletion({
             502,
             {
               success:false,
-              provider:"groq",
-              code:"GROQ_AUTH_INVALID",
+
+              code:"NOIR_AUTH_UNAVAILABLE",
               error:
-                "Groq rejected the API key. Check GROQ_API_KEY on Render."
+                "NOIR is temporarily unable to respond. Please try again."
             }
           );
         }
@@ -8238,10 +8238,10 @@ await rizoraGroqCompletion({
             502,
             {
               success:false,
-              provider:"groq",
-              code:"GROQ_ACCESS_DENIED",
+
+              code:"NOIR_ACCESS_UNAVAILABLE",
               error:
-                "Groq denied this request. Check the API key and account access."
+                "NOIR is temporarily unable to respond. Please try again."
             }
           );
         }
@@ -8252,8 +8252,8 @@ await rizoraGroqCompletion({
             429,
             {
               success:false,
-              provider:"groq",
-              code:"GROQ_RATE_LIMIT",
+
+              code:"NOIR_RATE_LIMIT",
               error:
                 "NOIR ® is temporarily rate-limited. Try again shortly."
             }
@@ -8265,8 +8265,8 @@ await rizoraGroqCompletion({
           502,
           {
             success:false,
-            provider:"groq",
-            code:"GROQ_PROVIDER_ERROR",
+
+            code:"NOIR_UNAVAILABLE",
             error:
               "NOIR ® is temporarily unavailable."
           }
@@ -8282,8 +8282,7 @@ await rizoraGroqCompletion({
         200,
         {
           success:true,
-          provider:response.headers.get("X-RIZORA-AI-Provider") || "groq",
-          model:response.headers.get("X-RIZORA-AI-Provider") === "gemini" ? String(process.env.GEMINI_TEXT_MODEL || "gemini-3.8-flash").trim() : model,
+
           reply
         }
       );
@@ -8300,10 +8299,10 @@ await rizoraGroqCompletion({
         502,
         {
           success:false,
-          provider:"groq",
-          code:"GROQ_NETWORK_ERROR",
+
+          code:"NOIR_NETWORK_ERROR",
           error:
-            "NOIR ® could not reach Groq."
+            "NOIR could not reach its AI service. Please try again."
         }
       );
     }
@@ -8394,14 +8393,14 @@ await rizoraGroqCompletion({
           });
           if (!providerResponse.ok) {
             console.error("NOIR ® POLLINATIONS IMAGE ERROR", {status:providerResponse.status,model:modelId});
-            if (providerResponse.status === 429) return sendError(res,429,"Pollinations is busy. Try again shortly.");
-            if (providerResponse.status === 402) return sendError(res,503,"The Pollinations image-generation balance is unavailable.");
-            if (providerResponse.status === 401 || providerResponse.status === 403) return sendError(res,503,"Pollinations is not authorized for image generation.");
-            if (providerResponse.status === 422) return sendError(res,422,"Pollinations could not use that image prompt. Try changing it.");
+            if (providerResponse.status === 429) return sendError(res,429,"NOIR image generation is busy. Try again shortly.");
+            if (providerResponse.status === 402) return sendError(res,503,"NOIR image generation is temporarily unavailable.");
+            if (providerResponse.status === 401 || providerResponse.status === 403) return sendError(res,503,"NOIR could not access image generation right now.");
+            if (providerResponse.status === 422) return sendError(res,422,"NOIR could not use that image prompt. Try changing it.");
             return sendError(res,502,"NOIR ® could not create that image.");
           }
           const contentType = String(providerResponse.headers.get("content-type") || "").split(";")[0].toLowerCase();
-          if (!/^image\/(png|jpe?g|webp)$/.test(contentType)) return sendError(res,502,"Pollinations returned an unsupported image format.");
+          if (!/^image\/(png|jpe?g|webp)$/.test(contentType)) return sendError(res,502,"NOIR returned an unsupported image format.");
           const maxBytes = 16 * 1024 * 1024;
           const advertisedBytes = Number(providerResponse.headers.get("content-length") || 0);
           if (advertisedBytes > maxBytes) return sendError(res,413,"The generated image exceeded RIZORA's 16 MB limit.");
@@ -8412,7 +8411,7 @@ await rizoraGroqCompletion({
           } else {
             const part=Buffer.from(await providerResponse.arrayBuffer());total=part.length;if(total>maxBytes)return sendError(res,413,"The generated image exceeded RIZORA's 16 MB limit.");chunks.push(part);
           }
-          if (!total) return sendError(res,502,"Pollinations returned an empty image.");
+          if (!total) return sendError(res,502,"NOIR returned an empty image.");
           const output=Buffer.concat(chunks,total);
           setRizoraCorsHeaders(req,res);
           res.writeHead(200,{"Content-Type":contentType,"Content-Length":String(output.length),"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-RIZORA-Generated-By":"NOIR"});
@@ -8420,7 +8419,7 @@ await rizoraGroqCompletion({
         } catch (error) {
           const timedOut = error && (error.name === "AbortError" || error.name === "TimeoutError");
           console.error("NOIR ® POLLINATIONS IMAGE NETWORK ERROR", {model:modelId,timedOut:!!timedOut});
-          return sendError(res,timedOut?504:502,timedOut?"Pollinations took too long to create the image. Try again.":"NOIR ® could not reach Pollinations.");
+          return sendError(res,timedOut?504:502,timedOut?"NOIR image generation took too long. Try again.":"NOIR image generation could not be reached. Try again.");
         }
       }
 
@@ -8435,23 +8434,23 @@ await rizoraGroqCompletion({
         const providerData = await providerResponse.json().catch(() => ({}));
         if (!providerResponse.ok) {
           console.error("NOIR ® AIAPI-PRO VIDEO SUBMIT ERROR", {status:providerResponse.status,model:modelId});
-          if (providerResponse.status === 429) return sendError(res,429,"AIAPI-Pro is busy. Try again shortly.");
-          if (providerResponse.status === 402 || providerResponse.status === 401 || providerResponse.status === 403) return sendError(res,503,"AIAPI-Pro is not authorized for video generation.");
-          if (providerResponse.status === 422 || providerResponse.status === 400) return sendError(res,422,"AIAPI-Pro could not use that video prompt. Try changing it.");
+          if (providerResponse.status === 429) return sendError(res,429,"NOIR video generation is busy. Try again shortly.");
+          if (providerResponse.status === 402 || providerResponse.status === 401 || providerResponse.status === 403) return sendError(res,503,"NOIR could not access video generation right now.");
+          if (providerResponse.status === 422 || providerResponse.status === 400) return sendError(res,422,"NOIR could not use that video prompt. Try changing it.");
           return sendError(res,502,"NOIR ® could not start that media generation.");
         }
         const providerGenerationId = String(providerData.task_id || providerData.id || "");
-        if (!/^[A-Za-z0-9_-]{1,160}$/.test(providerGenerationId)) return sendError(res,502,"AIAPI-Pro returned an invalid generation reference.");
+        if (!/^[A-Za-z0-9_-]{1,160}$/.test(providerGenerationId)) return sendError(res,502,"NOIR returned an invalid video generation reference.");
         const now = new Date().toISOString();
         const job = {id:uid("aimedia_"),ownerId:user.id,kind:kind,provider:"aiapi-pro",providerGenerationId:providerGenerationId,modelId:modelId,status:String(providerData.status || "queued"),createdAt:now,expiresAt:new Date(Date.now()+24*60*60*1000).toISOString()};
         db.rzV2.aiMediaGenerations = db.rzV2.aiMediaGenerations.filter(item => Date.parse(item.expiresAt || "") > Date.now()).concat(job).slice(-400);
         saveDB(db);
         setRizoraCorsHeaders(req,res);
-        return sendJSON(res,202,{success:true,jobId:job.id,status:job.status,provider:"aiapi-pro",kind:kind});
+        return sendJSON(res,202,{success:true,jobId:job.id,status:job.status,kind:kind});
       } catch (error) {
         const timedOut = error && (error.name === "AbortError" || error.name === "TimeoutError");
         console.error("NOIR ® AIAPI-PRO VIDEO NETWORK ERROR", {model:modelId,timedOut:!!timedOut});
-        return sendError(res,timedOut?504:502,timedOut?"AIAPI-Pro took too long to accept this request. Try again.":"NOIR ® could not reach AIAPI-Pro.");
+        return sendError(res,timedOut?504:502,timedOut?"NOIR video generation took too long to start. Try again.":"NOIR video generation could not be reached. Try again.");
       }
     }
 
@@ -8469,34 +8468,34 @@ await rizoraGroqCompletion({
           headers:{Authorization:"Bearer " + providerKey,Accept:"application/json"},
           signal:AbortSignal.timeout(15000)
         });
-      } catch (_) { return sendError(res,502,"NOIR ® could not check the AIAPI-Pro generation yet. Try again shortly."); }
+      } catch (_) { return sendError(res,502,"NOIR could not check the video generation yet. Try again shortly."); }
       const providerData = await providerResponse.json().catch(() => ({}));
       if (!providerResponse.ok) {
         console.error("NOIR ® AIAPI-PRO VIDEO STATUS ERROR", {status:providerResponse.status,model:job.modelId});
-        return sendError(res,providerResponse.status===429?429:502,providerResponse.status===429?"AIAPI-Pro is busy. Try checking again shortly.":"NOIR ® could not check the generation status.");
+        return sendError(res,providerResponse.status===429?429:502,providerResponse.status===429?"NOIR video generation is busy. Try checking again shortly.":"NOIR ® could not check the generation status.");
       }
       job.status = String(providerData.status || "queued").toLowerCase();
       if (job.status === "failed" || job.status === "cancelled") {
         job.failureReason = String(providerData.error || providerData.failure_reason || "generation_failed").slice(0,80);
         job.failedAt = new Date().toISOString();
         saveDB(db);
-        return sendJSON(res,422,{success:false,status:"failed",error:"AIAPI-Pro could not complete this video. Try another prompt.",failureReason:job.failureReason});
+        return sendJSON(res,422,{success:false,status:"failed",error:"NOIR could not complete this video. Try another prompt.",failureReason:job.failureReason});
       }
       if (job.status !== "succeeded" && job.status !== "completed") {
         if (job.status !== job.lastSavedStatus) { job.lastSavedStatus=job.status; saveDB(db); }
         setRizoraCorsHeaders(req,res);
-        return sendJSON(res,202,{success:true,status:job.status,provider:"aiapi-pro",kind:kind});
+        return sendJSON(res,202,{success:true,status:job.status,kind:kind});
       }
       const contentType = "video/mp4";
-      if (kind !== "video") return sendError(res,502,"AIAPI-Pro returned an unexpected media type.");
+      if (kind !== "video") return sendError(res,502,"NOIR returned an unexpected media type.");
       let contentUrl;
-      try { contentUrl = new URL(String(providerData.video_url || (Array.isArray(providerData.video_result) && providerData.video_result[0] && providerData.video_result[0].url) || "")); } catch (_) { return sendError(res,502,"AIAPI-Pro did not return a valid video file."); }
-      if (contentUrl.protocol !== "https:" || contentUrl.username || contentUrl.password || (contentUrl.port && contentUrl.port !== "443") || contentUrl.hostname.startsWith("[") || /^[0-9.]+$/.test(contentUrl.hostname) || /^(localhost|.*\.localhost|.*\.local|.*\.internal)$/i.test(contentUrl.hostname)) return sendError(res,502,"AIAPI-Pro returned an invalid media address.");
+      try { contentUrl = new URL(String(providerData.video_url || (Array.isArray(providerData.video_result) && providerData.video_result[0] && providerData.video_result[0].url) || "")); } catch (_) { return sendError(res,502,"NOIR did not return a valid video file."); }
+      if (contentUrl.protocol !== "https:" || contentUrl.username || contentUrl.password || (contentUrl.port && contentUrl.port !== "443") || contentUrl.hostname.startsWith("[") || /^[0-9.]+$/.test(contentUrl.hostname) || /^(localhost|.*\.localhost|.*\.local|.*\.internal)$/i.test(contentUrl.hostname)) return sendError(res,502,"NOIR returned an invalid media address.");
       try {
         const outputResponse = await fetch(contentUrl.href,{redirect:"error",signal:AbortSignal.timeout(30000)});
         if (!outputResponse.ok) return sendError(res,502,"The generated media file could not be downloaded yet.");
         const responseType = String(outputResponse.headers.get("content-type") || "").split(";")[0].toLowerCase();
-        if (responseType && responseType !== "video/mp4" && responseType !== "application/octet-stream") return sendError(res,502,"AIAPI-Pro returned an unsupported video format.");
+        if (responseType && responseType !== "video/mp4" && responseType !== "application/octet-stream") return sendError(res,502,"NOIR returned an unsupported video format.");
         const maxBytes = 25*1024*1024;
         const advertisedBytes = Number(outputResponse.headers.get("content-length") || 0);
         if (advertisedBytes > maxBytes) return sendError(res,413,"The generated media exceeded RIZORA's 25 MB upload limit.");
@@ -8507,7 +8506,7 @@ await rizoraGroqCompletion({
         } else {
           const part=Buffer.from(await outputResponse.arrayBuffer());total=part.length;if(total>maxBytes)return sendError(res,413,"The generated media exceeded RIZORA's 25 MB upload limit.");chunks.push(part);
         }
-        if (!total) return sendError(res,502,"AIAPI-Pro returned an empty video file.");
+        if (!total) return sendError(res,502,"NOIR returned an empty video file.");
         const output=Buffer.concat(chunks,total);
         job.completedAt=job.completedAt||new Date().toISOString();job.mimeType=contentType;saveDB(db);
         setRizoraCorsHeaders(req,res);
@@ -8597,7 +8596,7 @@ await rizoraGroqCompletion({
       const text = Array.isArray(payload.candidates && payload.candidates[0] && payload.candidates[0].content && payload.candidates[0].content.parts)
         ? payload.candidates[0].content.parts.map(function(part){ return String(part.text || ""); }).join("\\n").trim()
         : "";
-      return text ? { success:true, provider:"gemini", model:geminiModel, text:text } : null;
+      return text ? { success:true, text:text } : null;
     }
     let groqFailure = null;
     if (groqKey) {
@@ -8613,7 +8612,7 @@ await rizoraGroqCompletion({
         const data = await response.json().catch(function(){ return {}; });
         if (response.ok) {
           const text = String(data.text || "").trim();
-          if (text) return sendJSON(res, 200, {success:true,provider:"groq",model:String(process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo").trim(),text:text});
+          if (text) return sendJSON(res, 200, {success:true,text:text});
           groqFailure = "Groq returned an empty transcript.";
         } else {
           groqFailure = "Groq transcription returned status " + response.status + ".";
@@ -8631,7 +8630,7 @@ await rizoraGroqCompletion({
       console.warn("NOIR Gemini transcription failed.", { name: error && error.name || "Error" });
     }
     if (!groqKey && !geminiKey) return sendError(res, 503, "NOIR ® voice transcription has no configured provider.");
-    return sendJSON(res, 502, {success:false,provider:"rizora",code:"VOICE_TRANSCRIPTION_UNAVAILABLE",error:"NOIR ® could not transcribe that recording. Try a clearer or shorter voice note."});
+    return sendJSON(res, 502, {success:false,code:"VOICE_TRANSCRIPTION_UNAVAILABLE",error:"NOIR ® could not transcribe that recording. Try a clearer or shorter voice note."});
   }
   if (
     method === "GET" &&
@@ -8643,29 +8642,17 @@ await rizoraGroqCompletion({
       200,
       {
         success:true,
-        provider:String(process.env.GROQ_API_KEY||"").trim()?"groq":(String(process.env.GEMINI_API_KEY||"").trim()?"gemini":"unavailable"),
         configured:Boolean(String(process.env.GROQ_API_KEY||"").trim()||String(process.env.GEMINI_API_KEY||"").trim()),
         transcriptionConfigured:Boolean(String(process.env.GROQ_API_KEY||"").trim()||String(process.env.GEMINI_API_KEY||"").trim()),
         musicConfigured:Boolean((String(process.env.FAL_KEY||"").trim()||String(process.env.ELEVENLABS_API_KEY||"").trim())&&(integrationStatus().privateStorage||integrationStatus().publicStorage)),
         persistentMediaStorageConfigured:Boolean(integrationStatus().privateStorage||integrationStatus().publicStorage),
         privateMediaStorageConfigured:Boolean(integrationStatus().privateStorage),
         publicMediaStorageConfigured:Boolean(integrationStatus().publicStorage),
-        audioGenerationProvider:String(process.env.FAL_KEY||"").trim()?"fal":(String(process.env.ELEVENLABS_API_KEY||"").trim()?"elevenlabs":"unavailable"),
         textFallbackConfigured:Boolean(String(process.env.GEMINI_API_KEY||"").trim()),
         imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim()),
         videoConfigured:Boolean(String(process.env.NOVAI_API_KEY||"").trim()),
-        mediaProvider:"pollinations+aiapi-pro",
-        imageProvider:String(process.env.FAL_KEY||"").trim()?"fal":(String(process.env.POLLINATIONS_API_KEY||"").trim()?"pollinations":"unavailable"),
-        videoProvider:"aiapi-pro",
-        imageModel:String(process.env.POLLINATIONS_IMAGE_MODEL||"black-forest-labs/flux.1-schnell").trim(),
-        videoModel:String(process.env.NOVAI_VIDEO_MODEL||"cogvideox-flash").trim(),
         voiceIsolationConfigured:Boolean(String(process.env.ELEVENLABS_API_KEY||"").trim()),
         voiceAndMusicConfigured:Boolean(String(process.env.ELEVENLABS_API_KEY||"").trim()),
-        model:
-          String(
-            process.env.GROQ_MODEL ||
-            "openai/gpt-oss-120b"
-          ).trim()
       }
     );
   }
@@ -13516,16 +13503,70 @@ async function rizoraGroqCompletion(options) {
     });
   }
 
+  async function groqTranscriptionFallback() {
+    if (!apiKey || !options.audio || typeof options.audio.data !== "string") return "";
+    const mimeType = String(options.audio.mimeType || "audio/webm").toLowerCase();
+    const supported = new Set(["audio/webm","audio/ogg","audio/wav","audio/mp4","audio/mpeg"]);
+    if (!supported.has(mimeType)) return "";
+    const bytes = Buffer.from(options.audio.data, "base64");
+    if (!bytes.length || bytes.length > 6 * 1024 * 1024) return "";
+    const extension = mimeType === "audio/webm" ? "webm" : mimeType === "audio/ogg" ? "ogg" :
+      mimeType === "audio/mp4" ? "m4a" : mimeType === "audio/mpeg" ? "mp3" : "wav";
+    const form = new FormData();
+    form.append("file", new Blob([bytes], { type: mimeType }), "rizora-voice." + extension);
+    form.append("model", String(process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo").trim());
+    form.append("response_format", "json");
+    form.append("temperature", "0");
+    form.append("prompt", "RIZORA creator platform, music studio, NOIR, creator tools, social growth and branding.");
+    const result = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + apiKey },
+      body: form,
+      signal: AbortSignal.timeout(18000)
+    });
+    if (!result.ok) {
+      console.warn("NOIR voice-note understanding fallback unavailable", { status: result.status });
+      return "";
+    }
+    const payload = await result.json().catch(() => ({}));
+    return String(payload.text || "").trim().slice(0, 6000);
+  }
+
   let audioFallbackAttempted = false;
   if (options.audio && options.audio.data) {
     audioFallbackAttempted = true;
     try {
       const audioResponse = await geminiFallback();
       if (audioResponse) return audioResponse;
-      console.warn("NOIR Gemini audio understanding returned no result; using the transcript fallback.");
     } catch (_) {
-      console.warn("NOIR Gemini audio understanding failed; using the transcript fallback.");
+      console.warn("NOIR multimodal audio understanding failed; trying the private transcription fallback.");
     }
+    let transcript = "";
+    try {
+      transcript = await groqTranscriptionFallback();
+    } catch (error) {
+      console.warn("NOIR voice-note transcription fallback failed.", { name: error && error.name || "Error" });
+    }
+    if (!transcript) {
+      return new Response(JSON.stringify({
+        error: "NOIR could not understand that voice note. Try a clearer recording or upload it again."
+      }), {
+        status: 502,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    const lastUserMessage = [...messages].reverse().find(item => item && item.role === "user");
+    if (!lastUserMessage) {
+      return new Response(JSON.stringify({ error: "NOIR could not read that voice note request." }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    lastUserMessage.content = String(lastUserMessage.content || "") +
+      "\n\nVoice note transcript (respond to the spoken meaning; do not merely repeat it):\n" + transcript +
+      "\nAnswer the spoken request in context, preserving its language.";
+    options.audio = null;
+    audioFallbackAttempted = false;
   }
 
   let response = null;

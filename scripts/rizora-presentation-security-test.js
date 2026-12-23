@@ -111,7 +111,7 @@ assert.match(stability, /overflow-wrap:normal!important/);
 assert.match(stability, /word-break:normal!important/);
 assert.match(index, /rizora-presentation-stability\.css\?v=20261217-mobile-ui-final/);
 assert.ok(index.indexOf("rizora-presentation-stability.css") > index.indexOf("rizora-snap-notifications.css"));
-assert.match(sw, /rizora-v2-shell-v109-ai-live-workspace-refresh/);
+assert.match(sw, /rizora-v2-shell-v110-noir-multimodal-theme-polish/);
 assert.match(sw, /rizora-presentation-stability\.css/);
 
 assert.match(server, /sender domain is not verified/);

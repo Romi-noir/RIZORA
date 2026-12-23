@@ -38,6 +38,21 @@ assert.ok(musicBackend.includes("modelId:submitted.modelId"), "Queued generation
 assert.ok(musicEngine.includes("fal-ai/minimax-music/v2.6"), "The complete song engine must route to the verified full-song model.");
 assert.ok(musicEngine.includes("lyrics_optimizer"), "The full-song model should draft lyrics when none are supplied.");
 assert.ok(server.includes("fal-ai/flux-2/klein/9b"), "NOIR cover art must have a FAL_KEY-backed image fallback.");
+assert.ok(server.includes("function groqTranscriptionFallback") && server.includes("Voice note transcript (respond to the spoken meaning") && server.includes("NOIR could not understand that voice note"), "NOIR must understand voice notes and must not silently answer from text alone when audio understanding fails.");
+const chatStart=server.indexOf('pathname === "/api/ai/chat"');
+const chatEnd=server.indexOf("const aiMediaRoute",chatStart);
+const chatRoute=chatStart>=0&&chatEnd>chatStart?server.slice(chatStart,chatEnd):"";
+assert.ok(chatRoute && !chatRoute.includes('provider:"groq"') && !chatRoute.includes('provider:"gemini"') && !chatRoute.includes('provider:response.headers') && !chatRoute.includes('model:response.headers'), "NOIR chat responses must not disclose provider or model identifiers.");
+const transcriptionStart=server.indexOf('pathname === "/api/ai/transcribe"');
+const transcriptionEnd=server.indexOf('pathname === "/api/ai/status"',transcriptionStart);
+const transcriptionRoute=transcriptionStart>=0&&transcriptionEnd>transcriptionStart?server.slice(transcriptionStart,transcriptionEnd):"";
+assert.ok(transcriptionRoute && !transcriptionRoute.includes('provider:"groq"') && !transcriptionRoute.includes('provider:"gemini"') && !transcriptionRoute.includes("model:geminiModel"), "Voice transcription responses must not disclose providers or models.");
+const aiStatusStart=server.indexOf('pathname === "/api/ai/status"');
+const aiStatusEnd=server.indexOf('pathname === "/robots.txt"',aiStatusStart);
+const aiStatusRoute=aiStatusStart>=0&&aiStatusEnd>aiStatusStart?server.slice(aiStatusStart,aiStatusEnd):"";
+assert.ok(aiStatusRoute && !aiStatusRoute.includes("provider:") && !aiStatusRoute.includes("imageModel") && !aiStatusRoute.includes("videoModel") && !aiStatusRoute.includes("GROQ_MODEL"), "Public AI readiness should expose capability booleans, not provider or model names.");
+assert.ok(server.includes("NOIR image generation is busy") && server.includes("NOIR video generation is busy") && !server.includes("Pollinations is busy") && !server.includes("AIAPI-Pro is busy"), "Image and video generation errors must use RIZORA/NOIR wording.");
+
 assert.ok(server.includes('imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim())'), "AI media status should recognize the FAL image fallback key.");
 
 console.log("RIZORA NOIR songs, manual production and cover fallback tests: PASS");

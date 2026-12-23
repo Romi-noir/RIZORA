@@ -435,3 +435,162 @@ html[data-rizora-theme] body .rz-public-feature > b span {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/* RIZORA light surfaces: remove legacy charcoal gradients that ignored the theme tokens. */
+html:not(.dark)[data-rizora-theme] body :is(
+  .rz-auth-card,.rz-card,.rz-modal,.rz-command-card,.rz-command-hero,.rz-command-score,
+  .rz-top,.rz-sidebar,.rz-mobile-nav,.rz-toast,.rz-tabs button.active,
+  .rz-input,.rz-textarea,.rz-global-shell,.rz-content,.rz-social-content,
+  .rz-ai-workspace,.rz-ai-thread,.rz-ai-composer,.rz-ai-recents>button,
+  .rz-music-panel,.rz-music-hero,.rz-music-card,.rz-music-ai-card,.rz-music-ai-result,
+  .rz-music-form input,.rz-music-form textarea,.rz-music-form select,
+  .rz-music-actions .rz-btn,.rz-music-audio-controls select,
+  .rz-music-distributor-note,.rz-music-release-media,
+  .rzs-hero,.rzs-prompt,.rzs-player,.rzs-bottom,.rzs-feature-nav,
+  .rzs-feature-action-card,.rzs-local-player,.rzs-feature-nav button,
+  .rzs-feature-promo,.rzs-toolbox,.rzs-tool-card,.rzs-publish-card,
+  .rzs-mobile-tool-strip,.rzs-mobile-bottom,.rzs-prompt textarea,
+  .rzda-studio,.rzda-tools,.rzda-track-panel,.rzda-editor-panel,
+  .rzda-project-bar,.rzda-arrangement-pane,.rzda-timeline-scroll,
+  .rzda-timeline-ruler,.rzda-step,.rzda-keyboard button,.rzda-wave-wrap,
+  .rzda-mixer-pane,.rzda-master-pane,.rzda-transport,.rzda-meter-bars,
+  .rz-live-media-window,.rz-live-media-header,.rz-live-media-footer,
+  .rz-live-media-reactions,.rz-live-media-quality select
+){
+  background-color:var(--rzt-card)!important;
+  background-image:none!important;
+  color:var(--rzt-text)!important;
+  border-color:var(--rzt-border)!important;
+  box-shadow:var(--rzt-shadow);
+}
+html:not(.dark)[data-rizora-theme] body :is(
+  .rz-music-overlay,.rzs-overlay,.rzs-modal-overlay
+){
+  background:rgb(18 16 24 / .34)!important;
+}
+html:not(.dark)[data-rizora-theme] body :is(
+  .rzda-project-bar input,.rzda-project-bar select,.rzda-settings select,
+  .rzda-settings input,.rzda-presets select,.rzda-effects select,
+  .rzda-synth-choice select,.rzda-track-panel input,.rzda-editor-panel input,
+  .rzda-editor-panel select,.rzda-editor-panel textarea,.rzs-prompt textarea,
+  .rzs-prompt-advanced select,.rz-music-preview,.rz-music-release-cover
+){
+  background:var(--rzt-card-2)!important;
+  color:var(--rzt-text)!important;
+  border-color:var(--rzt-border)!important;
+}
+html:not(.dark)[data-rizora-theme] body :is(
+  .rzs-hero-mark,.rzda-studio-promo,.rz-public-shell,.rz-stage-window,
+  .rz-public-feature-ai,.rz-public-feature-music,.rz-public-feature-grow,
+  .rz-public-feature-community
+){
+  background-image:none!important;
+  background-color:var(--rzt-card-2)!important;
+  color:var(--rzt-text)!important;
+}
+html:not(.dark)[data-rizora-theme] body :is(
+  .rz-music-overlay .rz-music-panel,#rzMusicOverlay .rz-music-panel,
+  #rzMusicOverlay .rz-music-card,#rzMusicOverlay .rz-music-form input,
+  #rzMusicOverlay .rz-music-form select,#rzMusicOverlay .rz-music-form textarea
+){
+  background:var(--rzt-card)!important;
+  color:var(--rzt-text)!important;
+}
+html:not(.dark)[data-rizora-theme] body :is(
+  .rz-music-form select option,.rz-live-media-quality select option
+){background:var(--rzt-card)!important;color:var(--rzt-text)!important;}
+html:not(.dark)[data-rizora-theme] body .rz-live-media-video,
+html:not(.dark)[data-rizora-theme] body .rz-live-media-tile-screen{
+  background:#25232c;
+}
+html.dark[data-rizora-theme] body :is(
+  .rzda-tools,.rzda-track-panel,.rzda-editor-panel,.rzda-project-bar,
+  .rzda-arrangement-pane,.rzda-timeline-scroll,.rzda-timeline-ruler,
+  .rzda-mixer-pane,.rzda-master-pane,.rzda-transport,
+  .rz-live-media-window,.rz-live-media-header,.rz-live-media-footer
+){color:var(--rzt-text);}
+
+
+/* RIZORA interaction polish — consistent touch targets, focus and card rhythm. */
+html[data-rizora-theme] body :is(
+  .rz-card,.rz-command-card,.rz-command-hero,.rz-feature-showcase,
+  .rz-live-card,.rz-live-start-form,.rz-ai-thread,.rz-ai-composer,
+  .rz-music-card,.rz-music-ai-card,.rzs-feature-action-card,
+  .rzs-tool-card,.rzs-publish-card,.rzda-tools,.rzda-track-panel,
+  .rzda-editor-panel,.rzda-project-bar
+){
+  border-radius:18px;
+  border-color:var(--rzt-border);
+}
+html[data-rizora-theme] body :is(.rz-btn,button,.fs-button,.fs-nav button){
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,
+    box-shadow .18s ease,transform .18s ease,opacity .18s ease;
+}
+html[data-rizora-theme] body :is(.rz-btn,.fs-button):focus-visible,
+html[data-rizora-theme] body button:focus-visible,
+html[data-rizora-theme] body a:focus-visible,
+html[data-rizora-theme] body input:focus-visible,
+html[data-rizora-theme] body textarea:focus-visible,
+html[data-rizora-theme] body select:focus-visible{
+  outline:2px solid #a78bfa;
+  outline-offset:3px;
+}
+html[data-rizora-theme] body :is(.rz-input,.rz-textarea,input,textarea,select){
+  border-radius:12px;
+  transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+html[data-rizora-theme] body :is(.rz-input,.rz-textarea,input,textarea,select):focus{
+  border-color:#9872e8!important;
+  box-shadow:0 0 0 3px rgb(139 92 246 / .13);
+}
+html[data-rizora-theme] body :is(.rz-card,.rz-feature-showcase,.rz-live-card,.rz-music-card,.rzs-feature-action-card,.rzda-tools){
+  box-shadow:var(--rzt-shadow);
+}
+html[data-rizora-theme] body :is(.rz-ai-attach-menu,.rz-popover,.rz-dropdown,.rz-select-menu){
+  border:1px solid var(--rzt-border);
+  border-radius:16px;
+  box-shadow:0 22px 70px rgb(24 14 38 / .18);
+  backdrop-filter:blur(22px) saturate(140%);
+  -webkit-backdrop-filter:blur(22px) saturate(140%);
+}
+html[data-rizora-theme] body :is(.rz-ai-attach-menu button,.rz-dropdown button,.rz-select-menu button){
+  min-height:42px;
+  border-radius:10px;
+  text-align:left;
+}
+html[data-rizora-theme="light"] body :is(.rz-ai-attach-menu,.rz-popover,.rz-dropdown,.rz-select-menu){
+  background:rgb(255 255 255 / .94);
+  color:var(--rzt-text);
+}
+html.dark[data-rizora-theme="dark"] body :is(.rz-ai-attach-menu,.rz-popover,.rz-dropdown,.rz-select-menu){
+  background:rgb(28 23 38 / .94);
+  color:var(--rzt-text);
+}
+@media(max-width:760px){
+  html[data-rizora-theme] body :is(.rz-card,.rz-live-card,.rz-live-start-form,.rz-music-card,.rzs-tool-card,.rzs-publish-card){
+    border-radius:16px;
+  }
+  html[data-rizora-theme] body :is(.rz-btn,.fs-button){
+    min-height:42px;
+  }
+  html[data-rizora-theme] body :is(.rz-input,.rz-textarea,input,textarea,select){
+    max-width:100%;
+  }
+  html[data-rizora-theme] body :is(.rz-card-grid,.rz-grid,.rz-dashboard-grid,.rz-feature-grid){
+    min-width:0;
+  }
+}
+@media(hover:hover){
+  html[data-rizora-theme] body :is(.rz-card,.rz-live-card,.rz-music-card,.rzs-tool-card,.rzs-publish-card){
+    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  html[data-rizora-theme] body :is(.rz-card,.rz-live-card,.rz-music-card,.rzs-tool-card,.rzs-publish-card):hover{
+    border-color:rgb(139 92 246 / .32);
+    box-shadow:0 14px 36px rgb(24 14 38 / .10);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-rizora-theme] body :is(button,a,.rz-card,.rz-live-card,.rz-music-card){
+    transition:none!important;
+  }
+}
