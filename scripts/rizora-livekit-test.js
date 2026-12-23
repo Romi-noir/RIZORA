@@ -116,7 +116,7 @@ async function main() {
     });
     const viewerClaims = decodeJwt(viewer.token, config.apiSecret);
     assert.equal(viewerClaims.video.canPublish, false);
-    assert.equal(viewerClaims.video.canPublishData, false);
+    assert.equal(viewerClaims.video.canPublishData, true, "Viewers may send room reactions without publishing media.");
     assert.equal(viewerClaims.video.canSubscribe, true);
     assert.ok(!viewer.token.includes(config.apiSecret), "The LiveKit API secret must never be sent to the browser.");
     assert.throws(() => liveKit.createParticipantToken(config, {room:"room",userId:"user",role:"moderator"}), /Invalid Live Space participant role/);
@@ -172,9 +172,11 @@ async function main() {
       global.fetch=async function(url,options){createdRequest={url,options};return {ok:true,status:200};};
       const startDb={liveSessions:[],liveViewers:[],liveInvites:[],liveBlocks:[],liveReports:[],creatorCoins:[],walletTransactions:[],gifts:[]};
       try {
-        const started=await routeRequest("/api/v2/live/start",{title:"Test broadcast"},hostUser,startDb);
+        const started=await routeRequest("/api/v2/live/start",{title:"Test broadcast",description:"A live music production room",category:"music"},hostUser,startDb);
         assert.equal(started.response.statusCode,200);
         assert.equal(startDb.liveSessions.length,1,"RIZORA must only save a live session after LiveKit creates the SFU room.");
+        assert.equal(startDb.liveSessions[0].description,"A live music production room");
+        assert.equal(startDb.liveSessions[0].category,"music");
         assert.equal(createdRequest.url,"https://rizora-test.livekit.cloud/twirp/livekit.RoomService/CreateRoom");
         assert.equal(JSON.parse(createdRequest.options.body).name,startDb.liveSessions[0].liveKitRoom);
         const createdRoomId=startDb.liveSessions[0].id;
@@ -237,6 +239,11 @@ async function main() {
   const server=require("node:fs").readFileSync(require("node:path").join(__dirname,"../server.js"),"utf8");
   assert.ok(client.includes("livekit-client@2.26.3")&&client.includes("events.TrackSubscribed")&&client.includes("setCameraEnabled")&&client.includes("setMicrophoneEnabled")&&client.includes("setScreenShareEnabled"),"The browser must load the LiveKit WebRTC client and publish/subscribe controls.");
   assert.ok(client.includes("presets.h1080") && client.includes("videoSimulcastLayers") && client.includes("Full HD · 1080p") && client.includes("changeVideoQuality"),"Hosts and guests must be able to publish Full HD video with adaptive layers and selectable quality.");
+  assert.ok(client.includes('data-rz-live-reaction="❤️"')&&client.includes('data-rz-live-reaction-overlay')&&client.includes('topic:"rizora-live-reactions"')&&client.includes("publishData(bytes")&&client.includes('events.DataReceived || "dataReceived"'),"Live reactions must use the actual room data channel.");
+  const app=require("node:fs").readFileSync(require("node:path").join(__dirname,"../rizora-v2.js"),"utf8");
+  const liveApi=require("node:fs").readFileSync(require("node:path").join(__dirname,"../rizora-v2-live.js"),"utf8");
+  assert.ok(app.includes("Create a Live Space")&&app.includes("rzLiveDescription")&&app.includes("rzLiveCategory")&&app.includes("Create room &amp; go live"),"Create Room must be a functional host setup form.");
+  assert.ok(liveApi.includes('description:safeString(data.description || "",280)')&&liveApi.includes('description:x.description || ""'),"Room descriptions must persist for live room cards and sessions.");
   assert.ok(client.includes('data-rz-live-reaction="❤️"')&&client.includes('data-rz-live-reaction-overlay')&&client.includes('topic:"rizora-live-reactions"')&&client.includes("publishData(bytes")&&client.includes("DataReceived || \"dataReceived\""),"Live reactions must be broadcast and received through the actual LiveKit room data channel.");
   assert.ok(server.includes('description:safeString(data.description || "",280)')&&server.includes('description:x.description || ""'),"Live Space room title and description must persist across room sessions.");
   const app=require("node:fs").readFileSync(require("node:path").join(__dirname,"../rizora-v2.js"),"utf8");
