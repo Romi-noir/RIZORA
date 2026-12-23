@@ -16,7 +16,7 @@ function safeUrl(value){
   return "";
 }
 function setStatus(message){var el=state.root&&state.root.querySelector("[data-cmd-message]");if(el)el.textContent=message||"";}
-function canManage(){var user=window.state&&window.state.user;return Boolean(user&&(user.role==="super_admin"||(String(user.username||"").toLowerCase()==="favour"&&user.role==="admin"&&user.restrictedAdmin===true)));}
+function canManage(){var user=window.state&&window.state.user;return Boolean(user&&user.role==="super_admin");}
 function kpi(label,value,sub){return '<article class="rz-cmd-kpi"><span class="rz-cmd-kpi-label">'+esc(label)+'</span><strong class="rz-cmd-kpi-value">'+esc(value)+'</strong><span class="rz-cmd-kpi-sub">'+esc(sub||"Live platform data")+'</span></article>';}
 function tabButton(id,label){return '<button type="button" class="rz-cmd-tab '+(state.tab===id?"is-active":"")+'" data-cmd-tab="'+id+'" aria-selected="'+(state.tab===id?"true":"false")+'">'+esc(label)+'</button>';}
 function statusPill(value){
