@@ -74,9 +74,11 @@ function renderCreatorProfilePage(options) {
   const handle = creatorPublicSlug(creator);
   if (!handle) throw new Error("A valid public creator handle is required.");
 
-  const displayName = String(creator.displayName || handle).trim().slice(0, 120) || handle;
+  const isRoMiNoir = handle.toLowerCase() === "romi.noir";
+  const displayName = isRoMiNoir ? "RoMi Noir" : (String(creator.displayName || handle).trim().slice(0, 120) || handle);
   const bio = String(profile.bio || "").trim().slice(0, 500);
-  const description = bio || `${displayName} is a creator on RIZORA.`;
+  const description = bio || (isRoMiNoir ? "RoMi Noir is an artist, developer and creator of RIZORA." : `${displayName} is a creator on RIZORA.`);
+  const pageTitle = isRoMiNoir ? "RoMi Noir — Artist, Developer & RIZORA Creator" : `${displayName} (@${handle}) | RIZORA`;
   const canonical = `${base}/creator/${encodeURIComponent(handle)}`;
   const avatar = safeAvatarUrl(creator.avatarUrl || profile.avatarUrl, base);
   const suppliedStats = input.stats && typeof input.stats === "object" ? input.stats : {};
@@ -105,7 +107,7 @@ function renderCreatorProfilePage(options) {
     "@context": "https://schema.org",
     "@type": "Person",
     name: displayName,
-    alternateName: `@${handle}`,
+    alternateName: isRoMiNoir ? ["Ajiboye Hallelujah Oluwaromi", "romi.noir", "@romi.noir"] : `@${handle}`,
     url: canonical,
     description
   };
@@ -123,17 +125,19 @@ function renderCreatorProfilePage(options) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(displayName)} (@${escapeHtml(handle)}) | RIZORA</title>
+<title>${escapeHtml(pageTitle)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="${escapeHtml(canonical)}">
 <meta property="og:type" content="profile">
 <meta property="og:site_name" content="RIZORA">
-<meta property="og:title" content="${escapeHtml(displayName)} (@${escapeHtml(handle)}) | RIZORA">
+<meta property="og:title" content="${escapeHtml(pageTitle)}">
 <meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:url" content="${escapeHtml(canonical)}">
 ${avatar ? `<meta property="og:image" content="${escapeHtml(avatar)}">` : ""}
 <meta name="twitter:card" content="${avatar ? "summary_large_image" : "summary"}">
+<meta name="twitter:title" content="${escapeHtml(pageTitle)}">
+<meta name="twitter:description" content="${escapeHtml(description)}">
 <script type="application/ld+json">${htmlJson}</script>
 <style>
 :root{color-scheme:light dark;--ink:#ffffff;--surface:#f6f4fa;--text:#17131f;--muted:#625d6d;--gold:#8558e8;--line:#e5e0ed}@media(prefers-color-scheme:dark){:root{--ink:#0f0d14;--surface:#191520;--text:#f7f4fc;--muted:#aaa2b5;--line:#342d40}}
