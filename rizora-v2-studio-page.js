@@ -1,6 +1,6 @@
 (function(){
   "use strict";
-  var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,"");
+  var API=String(location.origin||"").replace(/\/+$/,"");
   var page={};
   var features=[['beats','Create Music','✦'],['player','Music Player','♫'],['production','Manual Production','▤'],['voice','Voice Tools','◉'],['releases','Releases','↗'],['collaboration','Collaboration','⇄'],['library','Library','▣']];
   var defaults={Amapiano:110,Afrobeats:115,Drill:140,Trap:130,Funk:110,Gospel:90,Country:96,"R&B":88};
@@ -130,7 +130,7 @@
     var options={method:"POST",credentials:"include",headers:headers,body:JSON.stringify(payload)};
     if(controller)options.signal=controller.signal;
     try{
-      var response=await fetch(API+path,options);
+      var response=await fetch(path,options);
       if(response.status===403){
         var refreshed=String(response.headers&&response.headers.get("X-RIZORA-CSRF-Token")||"").trim();
         if(/^[a-f0-9]{64}$/i.test(refreshed)){
