@@ -76,7 +76,7 @@ for(const action of ["profile_design_create","profile_design_delete","feature_cr
 assert.ok(studio.includes("/api/v2/media/uploads/sign"));
 assert.ok(studio.includes("/api/v2/media/uploads/complete"));
 assert.ok(index.includes("rizora-owner-command-center.js?v=20261217-favour-product-ops2"));
-assert.ok(index.includes("rizora-v2.js?v=20261223-creator-workspace-live-ai"));
+assert.ok(index.includes("rizora-v2.js?v=20261223-private-voice-history-ui-v2"));
 assert.ok(sw.includes("rizora-v2-shell-v111-your-studio-system-mark-controls"));
 
 console.log("RIZORA Favour product-operator access, design and feature workflows: PASS");
