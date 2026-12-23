@@ -15,10 +15,9 @@ const sw=read("service-worker.js");
 
 for(const text of [
  "function isProductOperator(user)",
- 'normalizeUsername(user.username) === "favour"',
- 'user.status === "active"',
- 'user.role === "admin"',
- "user.restrictedAdmin === true",
+ "return isSuperAdmin(user);",
+ "function isAdmin(user)",
+ "!isRestrictedAdmin(user)",
  "function requireProductOperator",
  "delete reviewerVisibleUser.email",
  "delete reviewerVisibleCreator.email",
@@ -28,6 +27,7 @@ for(const text of [
  "if(!isProductOperator(admin))"
 ])assert.ok(server.includes(text),"Server permission contract missing: "+text);
 
+assert.ok(server.includes('normalizeUsername(studioUser.username) === "favour"') && server.includes("studioUser.restrictedAdmin === true"),"Favour keeps her dedicated Design Studio API.");
 assert.ok(backend.includes("if(adminAds&&!isProductOperator)"));
 assert.ok(backend.includes("if(!isProductOperator)"));
 assert.ok(backend.includes('restrictedAdmin:String(user.username||"").trim().toLowerCase()==="favour"&&user.role==="admin"&&user.restrictedAdmin===true'),"Authenticated self-profile must preserve Favour's restricted workspace flag.");
@@ -75,8 +75,8 @@ for(const view of ["app:appAccess","profile:profileDesign","features:features","
 for(const action of ["profile_design_create","profile_design_delete","feature_create","feature_update","implementation_create","implementation_update"])assert.ok(studio.includes(action),"Favour Studio action missing "+action);
 assert.ok(studio.includes("/api/v2/media/uploads/sign"));
 assert.ok(studio.includes("/api/v2/media/uploads/complete"));
-assert.ok(index.includes("rizora-owner-command-center.js?v=20261217-favour-product-ops2"));
-assert.ok(index.includes("rizora-v2.js?v=20261223-private-voice-history-ui-v2"));
-assert.ok(sw.includes("rizora-v2-shell-v113-studio-scroll-host-fix"));
+assert.ok(index.includes("rizora-owner-command-center.js?v=20261223-superadmin-only-v1"));
+assert.ok(index.includes("rizora-v2.js?v=20261223-favour-studio-mobile-v1"));
+assert.ok(sw.includes("rizora-v2-shell-v114-experience-repair"));
 
 console.log("RIZORA Favour product-operator access, design and feature workflows: PASS");
