@@ -1112,3 +1112,56 @@ body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-nav {
   max-width: 100% !important;
   touch-action: pan-x;
 }
+
+
+/* 2026-12-23: hard-bound the app viewport so #content is genuinely scrollable.
+   The previous 100% height chain could resolve against an auto-height parent,
+   making the inner Studio host grow with its content instead of scrolling. */
+body.rz-app-open > .rz-social-main {
+  height: calc(100dvh - var(--rz-app-top, 70px)) !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - var(--rz-app-top, 70px)) !important;
+  overflow: hidden !important;
+  align-items: stretch !important;
+  box-sizing: border-box !important;
+  padding-bottom: 0 !important;
+}
+body.rz-app-open > .rz-social-main > #content.rz-studio-scroll-host,
+body.rz-app-open > .rz-social-main > .rz-content#content.rz-studio-scroll-host {
+  display: block !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-gutter: stable;
+}
+body.rz-app-open #content.rz-studio-scroll-host > .rzs-page {
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+@media (max-width: 820px) {
+  body.rz-app-open > .rz-social-main {
+    display: block !important;
+    height: calc(100dvh - var(--rz-app-top, 60px)) !important;
+    max-height: calc(100dvh - var(--rz-app-top, 60px)) !important;
+    padding: 10px 12px 0 !important;
+    overflow: hidden !important;
+  }
+  body.rz-app-open > .rz-social-main > #content.rz-studio-scroll-host,
+  body.rz-app-open > .rz-social-main > .rz-content#content.rz-studio-scroll-host {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    padding: 0 0 calc(104px + env(safe-area-inset-bottom)) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.rz-app-open #content.rz-studio-scroll-host { scroll-behavior: auto !important; }
+}
