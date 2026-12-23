@@ -38,6 +38,10 @@ assert.ok(musicBackend.includes("modelId:submitted.modelId"), "Queued generation
 assert.ok(musicEngine.includes("fal-ai/minimax-music/v2.6"), "The complete song engine must route to the verified full-song model.");
 assert.ok(musicEngine.includes("lyrics_optimizer"), "The full-song model should draft lyrics when none are supplied.");
 assert.ok(server.includes("fal-ai/flux-2/klein/9b"), "NOIR cover art must have a FAL_KEY-backed image fallback.");
-assert.ok(server.includes('imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim())'), "AI media status should recognize the FAL image fallback key.");
+assert.match(server,/imageConfigured\\s*:\\s*Boolean\\(String\\(process\\.env\\.POLLINATIONS_API_KEY\\s*\\|\\|\\s*process\\.env\\.FAL_KEY/,"AI media status should recognize the FAL image fallback key.");
+assert.ok(server.includes('generateMusicAI: async function(options)')&&server.includes('responseMimeType:"application/json"'),"Music AI must use the configured private text-model fallback for beat and arrangement tools.");
+assert.ok(musicBackend.includes("fallbackJobAudio(job)")&&musicBackend.includes("generateLegacyAudio"),"Full-song generation must have a server-side alternate route when the primary queue fails.");
+assert.ok(server.includes('const audioDataUrl = String(body.audio || "").trim();')&&server.includes("Voice note transcript")&&server.includes("respond to the spoken meaning"),"NOIR must listen to voice notes and answer their meaning, not only transcribe them.");
+assert.ok(!server.includes('provider:"groq"')&&!server.includes('provider:"gemini"'),"AI API responses must not disclose backend model providers.");
 
 console.log("RIZORA NOIR songs, manual production and cover fallback tests: PASS");
