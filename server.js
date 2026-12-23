@@ -8196,7 +8196,9 @@ if (method === "POST" && pathname === "/api/ai/vision") {
       (transcript ? "\n\nVoice note transcript (respond to the spoken meaning; do not merely repeat it):\n" + transcript : "");
 
     let groqFailure = null;
-    if (groqKey) {
+    // If a voice note was not transcribed, let the multimodal fallback hear it.
+    // Never answer as though the audio was understood when it was not.
+    if (groqKey && (!audio || transcript)) {
       try {
         const model = String(process.env.GROQ_MODEL || "openai/gpt-oss-120b").trim();
         const response = await rizoraGroqCompletion({
