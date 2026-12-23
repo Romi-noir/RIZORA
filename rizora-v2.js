@@ -1061,11 +1061,15 @@ function wireNoirAttachments(form,input){
   audioInput.onchange=async function(){
     var file=audioInput.files&&audioInput.files[0];audioInput.value="";if(!file)return;
     if(file.size>3*1024*1024){status.textContent="Choose a voice note under 3 MB so it can be sent securely.";return;}
-    if(!/^audio\/(webm|ogg|wav|mp4|mpeg|mp3|aac|m4a)$/i.test(String(file.type||""))){status.textContent="Choose a supported audio voice note.";return;}
+    var mimeType=String(file.type||"audio/webm").toLowerCase().split(";")[0];
+    if(mimeType==="audio/x-wav")mimeType="audio/wav";
+    if(mimeType==="audio/mp3")mimeType="audio/mpeg";
+    if(mimeType==="audio/x-m4a"||mimeType==="audio/m4a")mimeType="audio/mp4";
+    if(["audio/webm","audio/ogg","audio/wav","audio/mp4","audio/mpeg"].indexOf(mimeType)<0){status.textContent="Choose a WebM, OGG, WAV, MP4 or MP3 voice note.";return;}
     status.textContent="Preparing your voice note for NOIR…";
     try{
       var dataUrl=await new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||""));};reader.onerror=function(){reject(new Error("The voice note could not be read."));};reader.readAsDataURL(file);});
-      state.aiVoiceData=dataUrl;state.aiVoiceMime=String(file.type||"audio/webm").toLowerCase().split(";")[0];state.aiVoiceName=file.name||"voice-note";
+      state.aiVoiceData=dataUrl;state.aiVoiceMime=mimeType;state.aiVoiceName=file.name||"voice-note";
       setDocumentStatus();status.textContent="Voice note attached. Send a message and NOIR will listen and respond.";
     }catch(error){status.textContent=error.message||"The voice note could not be attached.";}
   };
