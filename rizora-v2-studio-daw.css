@@ -191,3 +191,38 @@
  .rzda-tools>.rzda-kicker{font-size:8px;}
 }
 @media(max-width:350px){.rzda-tool-buttons{grid-template-columns:minmax(0,1fr);}}
+
+/* Manual Production: keep words intact in Add to Project controls. */
+.rzda-tool-buttons .rzda-action,
+.rzda-tools .rzda-action,
+.rzda-action {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  hyphens: none !important;
+}
+.rzda-tool-buttons .rzda-action {
+  text-wrap: pretty;
+  min-height: 44px;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+.rzda-tool-buttons .rzda-import {
+  cursor: pointer;
+  user-select: none;
+}
+@media (max-width: 560px) {
+  .rzda-tool-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+  }
+  .rzda-tool-buttons .rzda-action {
+    min-height: 46px;
+    padding: 10px 9px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 370px) {
+  .rzda-tool-buttons {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
