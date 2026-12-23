@@ -8337,14 +8337,14 @@ if (method === "POST" && pathname === "/api/ai/vision") {
           });
           if (!providerResponse.ok) {
             console.error("NOIR ® POLLINATIONS IMAGE ERROR", {status:providerResponse.status,model:modelId});
-            if (providerResponse.status === 429) return sendError(res,429,"Pollinations is busy. Try again shortly.");
-            if (providerResponse.status === 402) return sendError(res,503,"The Pollinations image-generation balance is unavailable.");
-            if (providerResponse.status === 401 || providerResponse.status === 403) return sendError(res,503,"Pollinations is not authorized for image generation.");
-            if (providerResponse.status === 422) return sendError(res,422,"Pollinations could not use that image prompt. Try changing it.");
+            if (providerResponse.status === 429) return sendError(res,429,"NOIR image generation is busy. Try again shortly.");
+            if (providerResponse.status === 402) return sendError(res,503,"NOIR image generation is temporarily unavailable.");
+            if (providerResponse.status === 401 || providerResponse.status === 403) return sendError(res,503,"NOIR could not access image generation right now.");
+            if (providerResponse.status === 422) return sendError(res,422,"NOIR could not use that image prompt. Try changing it.");
             return sendError(res,502,"NOIR ® could not create that image.");
           }
           const contentType = String(providerResponse.headers.get("content-type") || "").split(";")[0].toLowerCase();
-          if (!/^image\/(png|jpe?g|webp)$/.test(contentType)) return sendError(res,502,"Pollinations returned an unsupported image format.");
+          if (!/^image\/(png|jpe?g|webp)$/.test(contentType)) return sendError(res,502,"NOIR returned an unsupported image format.");
           const maxBytes = 16 * 1024 * 1024;
           const advertisedBytes = Number(providerResponse.headers.get("content-length") || 0);
           if (advertisedBytes > maxBytes) return sendError(res,413,"The generated image exceeded RIZORA's 16 MB limit.");
@@ -8355,7 +8355,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
           } else {
             const part=Buffer.from(await providerResponse.arrayBuffer());total=part.length;if(total>maxBytes)return sendError(res,413,"The generated image exceeded RIZORA's 16 MB limit.");chunks.push(part);
           }
-          if (!total) return sendError(res,502,"Pollinations returned an empty image.");
+          if (!total) return sendError(res,502,"NOIR returned an empty image.");
           const output=Buffer.concat(chunks,total);
           setRizoraCorsHeaders(req,res);
           res.writeHead(200,{"Content-Type":contentType,"Content-Length":String(output.length),"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-RIZORA-Generated-By":"NOIR"});
@@ -8363,7 +8363,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         } catch (error) {
           const timedOut = error && (error.name === "AbortError" || error.name === "TimeoutError");
           console.error("NOIR ® POLLINATIONS IMAGE NETWORK ERROR", {model:modelId,timedOut:!!timedOut});
-          return sendError(res,timedOut?504:502,timedOut?"Pollinations took too long to create the image. Try again.":"NOIR ® could not reach Pollinations.");
+          return sendError(res,timedOut?504:502,timedOut?"NOIR image generation took too long. Try again.":"NOIR image generation could not be reached. Try again.");
         }
       }
 
@@ -8378,23 +8378,23 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         const providerData = await providerResponse.json().catch(() => ({}));
         if (!providerResponse.ok) {
           console.error("NOIR ® AIAPI-PRO VIDEO SUBMIT ERROR", {status:providerResponse.status,model:modelId});
-          if (providerResponse.status === 429) return sendError(res,429,"AIAPI-Pro is busy. Try again shortly.");
-          if (providerResponse.status === 402 || providerResponse.status === 401 || providerResponse.status === 403) return sendError(res,503,"AIAPI-Pro is not authorized for video generation.");
-          if (providerResponse.status === 422 || providerResponse.status === 400) return sendError(res,422,"AIAPI-Pro could not use that video prompt. Try changing it.");
+          if (providerResponse.status === 429) return sendError(res,429,"NOIR video generation is busy. Try again shortly.");
+          if (providerResponse.status === 402 || providerResponse.status === 401 || providerResponse.status === 403) return sendError(res,503,"NOIR could not access video generation right now.");
+          if (providerResponse.status === 422 || providerResponse.status === 400) return sendError(res,422,"NOIR could not use that video prompt. Try changing it.");
           return sendError(res,502,"NOIR ® could not start that media generation.");
         }
         const providerGenerationId = String(providerData.task_id || providerData.id || "");
-        if (!/^[A-Za-z0-9_-]{1,160}$/.test(providerGenerationId)) return sendError(res,502,"AIAPI-Pro returned an invalid generation reference.");
+        if (!/^[A-Za-z0-9_-]{1,160}$/.test(providerGenerationId)) return sendError(res,502,"NOIR returned an invalid video generation reference.");
         const now = new Date().toISOString();
         const job = {id:uid("aimedia_"),ownerId:user.id,kind:kind,provider:"aiapi-pro",providerGenerationId:providerGenerationId,modelId:modelId,status:String(providerData.status || "queued"),createdAt:now,expiresAt:new Date(Date.now()+24*60*60*1000).toISOString()};
         db.rzV2.aiMediaGenerations = db.rzV2.aiMediaGenerations.filter(item => Date.parse(item.expiresAt || "") > Date.now()).concat(job).slice(-400);
         saveDB(db);
         setRizoraCorsHeaders(req,res);
-        return sendJSON(res,202,{success:true,jobId:job.id,status:job.status,provider:"aiapi-pro",kind:kind});
+        return sendJSON(res,202,{success:true,jobId:job.id,status:job.status,kind:kind});
       } catch (error) {
         const timedOut = error && (error.name === "AbortError" || error.name === "TimeoutError");
         console.error("NOIR ® AIAPI-PRO VIDEO NETWORK ERROR", {model:modelId,timedOut:!!timedOut});
-        return sendError(res,timedOut?504:502,timedOut?"AIAPI-Pro took too long to accept this request. Try again.":"NOIR ® could not reach AIAPI-Pro.");
+        return sendError(res,timedOut?504:502,timedOut?"NOIR video generation took too long to start. Try again.":"NOIR video generation could not be reached. Try again.");
       }
     }
 
@@ -8412,34 +8412,34 @@ if (method === "POST" && pathname === "/api/ai/vision") {
           headers:{Authorization:"Bearer " + providerKey,Accept:"application/json"},
           signal:AbortSignal.timeout(15000)
         });
-      } catch (_) { return sendError(res,502,"NOIR ® could not check the AIAPI-Pro generation yet. Try again shortly."); }
+      } catch (_) { return sendError(res,502,"NOIR could not check the video generation yet. Try again shortly."); }
       const providerData = await providerResponse.json().catch(() => ({}));
       if (!providerResponse.ok) {
         console.error("NOIR ® AIAPI-PRO VIDEO STATUS ERROR", {status:providerResponse.status,model:job.modelId});
-        return sendError(res,providerResponse.status===429?429:502,providerResponse.status===429?"AIAPI-Pro is busy. Try checking again shortly.":"NOIR ® could not check the generation status.");
+        return sendError(res,providerResponse.status===429?429:502,providerResponse.status===429?"NOIR video generation is busy. Try checking again shortly.":"NOIR ® could not check the generation status.");
       }
       job.status = String(providerData.status || "queued").toLowerCase();
       if (job.status === "failed" || job.status === "cancelled") {
         job.failureReason = String(providerData.error || providerData.failure_reason || "generation_failed").slice(0,80);
         job.failedAt = new Date().toISOString();
         saveDB(db);
-        return sendJSON(res,422,{success:false,status:"failed",error:"AIAPI-Pro could not complete this video. Try another prompt.",failureReason:job.failureReason});
+        return sendJSON(res,422,{success:false,status:"failed",error:"NOIR could not complete this video. Try another prompt."});
       }
       if (job.status !== "succeeded" && job.status !== "completed") {
         if (job.status !== job.lastSavedStatus) { job.lastSavedStatus=job.status; saveDB(db); }
         setRizoraCorsHeaders(req,res);
-        return sendJSON(res,202,{success:true,status:job.status,provider:"aiapi-pro",kind:kind});
+        return sendJSON(res,202,{success:true,status:job.status,kind:kind});
       }
       const contentType = "video/mp4";
-      if (kind !== "video") return sendError(res,502,"AIAPI-Pro returned an unexpected media type.");
+      if (kind !== "video") return sendError(res,502,"NOIR returned an unexpected media type.");
       let contentUrl;
-      try { contentUrl = new URL(String(providerData.video_url || (Array.isArray(providerData.video_result) && providerData.video_result[0] && providerData.video_result[0].url) || "")); } catch (_) { return sendError(res,502,"AIAPI-Pro did not return a valid video file."); }
-      if (contentUrl.protocol !== "https:" || contentUrl.username || contentUrl.password || (contentUrl.port && contentUrl.port !== "443") || contentUrl.hostname.startsWith("[") || /^[0-9.]+$/.test(contentUrl.hostname) || /^(localhost|.*\.localhost|.*\.local|.*\.internal)$/i.test(contentUrl.hostname)) return sendError(res,502,"AIAPI-Pro returned an invalid media address.");
+      try { contentUrl = new URL(String(providerData.video_url || (Array.isArray(providerData.video_result) && providerData.video_result[0] && providerData.video_result[0].url) || "")); } catch (_) { return sendError(res,502,"NOIR did not return a valid video file."); }
+      if (contentUrl.protocol !== "https:" || contentUrl.username || contentUrl.password || (contentUrl.port && contentUrl.port !== "443") || contentUrl.hostname.startsWith("[") || /^[0-9.]+$/.test(contentUrl.hostname) || /^(localhost|.*\.localhost|.*\.local|.*\.internal)$/i.test(contentUrl.hostname)) return sendError(res,502,"NOIR returned an invalid media address.");
       try {
         const outputResponse = await fetch(contentUrl.href,{redirect:"error",signal:AbortSignal.timeout(30000)});
         if (!outputResponse.ok) return sendError(res,502,"The generated media file could not be downloaded yet.");
         const responseType = String(outputResponse.headers.get("content-type") || "").split(";")[0].toLowerCase();
-        if (responseType && responseType !== "video/mp4" && responseType !== "application/octet-stream") return sendError(res,502,"AIAPI-Pro returned an unsupported video format.");
+        if (responseType && responseType !== "video/mp4" && responseType !== "application/octet-stream") return sendError(res,502,"NOIR returned an unsupported video format.");
         const maxBytes = 25*1024*1024;
         const advertisedBytes = Number(outputResponse.headers.get("content-length") || 0);
         if (advertisedBytes > maxBytes) return sendError(res,413,"The generated media exceeded RIZORA's 25 MB upload limit.");
@@ -8450,7 +8450,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         } else {
           const part=Buffer.from(await outputResponse.arrayBuffer());total=part.length;if(total>maxBytes)return sendError(res,413,"The generated media exceeded RIZORA's 25 MB upload limit.");chunks.push(part);
         }
-        if (!total) return sendError(res,502,"AIAPI-Pro returned an empty video file.");
+        if (!total) return sendError(res,502,"NOIR returned an empty video file.");
         const output=Buffer.concat(chunks,total);
         job.completedAt=job.completedAt||new Date().toISOString();job.mimeType=contentType;saveDB(db);
         setRizoraCorsHeaders(req,res);
