@@ -508,8 +508,9 @@ async function handleRizoraLive(ctx){
       username:user.username,
       title:safeString(data.title || "RIZORA Live",100),
       category:safeString(data.category || "general",50),
+      description:safeString(data.description || "",400),
       tags:Array.isArray(data.tags)
-        ? data.tags.slice(0,10).map(x=>safeString(x,30))
+        ? data.tags.slice(0,10).map(x=>safeString(x,30)).filter(Boolean)
         : [],
       thumbnail:safeString(data.thumbnail || "",300),
       startedAt:new Date().toISOString(),

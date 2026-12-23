@@ -63,9 +63,18 @@ assert.match(visionRoute, /gemini-3\.8-flash:generateContent/);
 assert.match(visionRoute, /480 \* 1024/);
 assert.match(visionRoute, /validImageSignature/);
 assert.match(visionRoute, /inlineData: \{ mimeType: mimeType, data: imageData \}/);
-assert.match(app, /data-ai-attach="image">Image analysis/);
+assert.match(app, /data-ai-attach="image">Attach image from device/);
+assert.match(app, /data-ai-attach="audio">Attach audio from device/);
+assert.match(app, /data-ai-attach="video">Attach video from device/);
+assert.match(app, /imageInput\.type="file"/);
+assert.match(app, /audioInput\.type="file"/);
+assert.match(app, /videoInput\.type="file"/);
+assert.match(app, /audioMediaId:voiceId\|\|undefined/);
+assert.match(server, /const audioMediaId = String\(body\.audioMediaId/);
+assert.match(server, /audio: audioAttachment/);
+assert.match(server, /When a private voice note is attached, listen to the audio itself and respond to the actual spoken request/);
+assert.ok(app.includes('var endpoint=imageData?"/api/ai/vision"'));
 assert.match(app, /render\(1100,\.72\)/);
-assert.match(app, /var endpoint=imageData\?"\/api\/ai\/vision"/);
 assert.doesNotMatch(app, /Image analysis · unavailable/);
 
 // Presentation changes are shipped: the legacy 3D scene is replaced by the focus logo.
@@ -102,7 +111,7 @@ assert.match(stability, /overflow-wrap:normal!important/);
 assert.match(stability, /word-break:normal!important/);
 assert.match(index, /rizora-presentation-stability\.css\?v=20261217-mobile-ui-final/);
 assert.ok(index.indexOf("rizora-presentation-stability.css") > index.indexOf("rizora-snap-notifications.css"));
-assert.match(sw, /rizora-v2-shell-v105-favour-studio-nav/);
+assert.match(sw, /rizora-v2-shell-v108-creator-workspace-live-ai/);
 assert.match(sw, /rizora-presentation-stability\.css/);
 
 assert.match(server, /sender domain is not verified/);

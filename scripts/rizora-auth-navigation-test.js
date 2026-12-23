@@ -43,7 +43,7 @@ assert.ok(core.includes('window.addEventListener("popstate"')&&core.includes("na
 assert.ok(core.includes('class="rz-auth-back" href="/"')&&core.includes('class="rz-auth-info" href="/info"'),"login has separate Back and INFO controls");
 assert.ok(core.includes('class="rz-public-info-link" href="/info"')&&core.includes('class="rz-top-info" href="/info"'),"INFO is linked from both landing and logged-in app navigation");
 assert.ok(!core.includes('location.replace("/favour-studio")'),"Favour is not forced out of the normal Creator OS");
-assert.ok(core.includes('label:"Product Ops"')&&core.includes('href="/favour-studio"'),"Favour can access Product Ops and her design workspace without losing app access");
+assert.ok(!core.includes('label:"Product Ops"')&&core.includes('label:"Your Studio"')&&core.includes('href:"/favour-studio"'),"Favour gets Your Studio and Design Studio navigation without Command Centre while retaining normal Creator OS access");
 assert.ok(server.includes('pathname === "/api/favour/studio"')&&server.includes('normalizeUsername(studioUser.username) === "favour"'),"Favour API is user-restricted");
 assert.ok(css.includes("html.rz-app-open,html.rz-app-open body")&&css.includes("body.rz-app-open>.rz-social-main>.rz-content")&&css.includes("env(safe-area-inset-bottom)")&&css.includes("touch-action:pan-y"),"app scrolling is touch-friendly and safe-area aware");
 assert.ok(studio.includes('id="rzsBeatsToolsMount"')&&studio.includes("['#rzsMerge',beats]"),"AI Arrangement and merge are displayed in AI & Beats while voice capture remains available");
@@ -55,7 +55,7 @@ for(const symbol of ["✦","⚙","🌐","👑","⚡","⚖","📸","🎵","✖","
 assert.ok(!/software engineer/i.test(founder)&&/Digital Creator/.test(founder),"founder profile uses Digital Creator");
 assert.ok(!/software developer|software engineer/i.test(creator),"creator SEO page uses Digital Creator");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator).includes(legacy),"creator UI does not use legacy icon asset "+legacy);
-assert.ok(worker.includes("v105-favour-studio-nav")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"PWA cache includes the refreshed session, history, INFO and scroll shell");
+assert.ok(worker.includes("v108-creator-workspace-live-ai")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"PWA cache includes the refreshed session, history, INFO and scroll shell");
 for(const icon of ["/rizora-icon-32.png","/rizora-icon-128.png"])assert.ok(worker.includes(icon),"service worker precaches PWA icon "+icon);
 assert.ok(manifest.icons.some(icon=>icon.src==="/assets/logo-neon.png"&&icon.type==="image/png"&&icon.sizes==="512x512"),"PWA uses the supported RIZORA 512px PNG app icon");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");

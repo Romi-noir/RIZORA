@@ -56,7 +56,7 @@ async function main() {
   await player.playTrack(makeTrack("five"));
   await player.playTrack(makeTrack("six"));
   player.handleEnded();
-  assert.strictEqual(player.audio.src, "/assets/ads/rizora-ad-3-orekelewa.mp3");
+  assert.strictEqual(player.audio.src, "/assets/ads/rizora-ad-1.mp3", "audio ads must rotate across the two current RIZORA campaign files without the removed Orekelewa track");
 
   player.handleEnded();
   window.RIZORA_CURRENT_USER = { plan: "premium" };
@@ -73,7 +73,6 @@ async function main() {
   for (const asset of [
     "assets/ads/rizora-ad-1.mp3",
     "assets/ads/rizora-ad-2.mp3",
-    "assets/ads/rizora-ad-3-orekelewa.mp3",
     "assets/ads/rizora-video-ad.mp4",
     "assets/rizora-play-logo.jpg"
   ]) assert(fs.existsSync(path.join(__dirname, "..", asset)), "Missing supplied media asset: " + asset);

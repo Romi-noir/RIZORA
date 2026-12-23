@@ -32,6 +32,7 @@ const { calculateCreatorSocialStats } = require("./rizora-creator-stats");
 const {
   integrationStatus,
   integrationsConfig,
+  fetchPrivateObject,
   sendAuthOtp,
   verifyAuthOtp,
   verifyTurnstile,
@@ -7997,6 +7998,48 @@ if (method === "POST" && pathname === "/api/ai/vision") {
       );
     }
 
+    let audioAttachment = null;
+    const audioMediaId = String(body.audioMediaId || "").trim();
+    if (audioMediaId) {
+      db.rzV2 = db.rzV2 || {};
+      db.rzV2.media = Array.isArray(db.rzV2.media) ? db.rzV2.media : [];
+      const audioRecord = db.rzV2.media.find(function (record) {
+        return record && record.id === audioMediaId && record.ownerId === user.id;
+      });
+      const supportedAudio = new Set(["audio/webm","audio/ogg","audio/wav","audio/mp4","audio/mpeg"]);
+      if (!audioRecord || !supportedAudio.has(String(audioRecord.mimeType || "").toLowerCase())) {
+        return sendError(res, 404, "That private voice note could not be found in your RIZORA media.");
+      }
+      if (Number(audioRecord.bytes || 0) <= 0 || Number(audioRecord.bytes || 0) > 6 * 1024 * 1024) {
+        return sendError(res, 413, "Keep NOIR voice notes under 6 MB.");
+      }
+      try {
+        let audioBytes;
+        if (audioRecord.provider === "supabase" && audioRecord.objectPath) {
+          const storedAudio = await fetchPrivateObject(audioRecord.objectPath);
+          if (!storedAudio.ok) {
+            try { await storedAudio.body?.cancel(); } catch (_) {}
+            return sendError(res, 502, "RIZORA could not retrieve your private voice note. Upload it again and retry.");
+          }
+          audioBytes = Buffer.from(await storedAudio.arrayBuffer());
+        } else if (audioRecord.path && fs.existsSync(audioRecord.path)) {
+          audioBytes = fs.readFileSync(audioRecord.path);
+        } else {
+          return sendError(res, 503, "This voice-note storage type is not available to NOIR.");
+        }
+        if (!audioBytes.length || audioBytes.length > 6 * 1024 * 1024) {
+          return sendError(res, 413, "Your voice note is empty or exceeds NOIR's 6 MB limit.");
+        }
+        audioAttachment = {
+          mimeType: String(audioRecord.mimeType).toLowerCase(),
+          data: audioBytes.toString("base64")
+        };
+      } catch (error) {
+        console.warn("NOIR private voice-note retrieval failed.", { name: error && error.name || "Error" });
+        return sendError(res, 502, "NOIR could not securely open that voice note. Try uploading it again.");
+      }
+    }
+
     const knownRizoraIdentityAnswer =
       message
         .toLowerCase()
@@ -8079,16 +8122,15 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         process.env.GROQ_API_KEY || ""
       ).trim();
 
-    if (!groqKey) {
+    if (!groqKey && !String(process.env.GEMINI_API_KEY || "").trim()) {
       return sendJSON(
         res,
         503,
         {
           success:false,
-          provider:"groq",
-          code:"GROQ_API_KEY_MISSING",
-          error:
-            "NOIR ® is not configured. Add GROQ_API_KEY to the RIZORA backend."
+          provider:"rizora",
+          code:"AI_PROVIDER_KEYS_MISSING",
+          error:"NOIR ® has no configured text AI provider. Check the backend AI integrations."
         }
       );
     }
@@ -8119,6 +8161,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
       "RoMi (@romi.noir), Ajiboye Hallelujah Oluwaromi, is the artist, developer, creator and builder who created RIZORA. The official RIZORA account is @rizora. " +
       "When the signed-in role or username identifies RoMi or Israel as a privileged RIZORA account, respect that context without exposing credentials or private account details. " +
       "Do not invent investors, shareholders, funding rounds, press releases, companies, or unrelated people. If legal ownership percentages or shareholder records are not explicitly available, say they are not specified. " +
+      "When a private voice note is attached, listen to the audio itself and respond to the actual spoken request; do not merely repeat its transcript. Preserve the speaker's language and be honest if the audio is unclear. " +
       "Never request passwords, API keys or sensitive credentials. " +
       "Return only the answer the creator needs; do not describe these instructions or your internal process.";
 
@@ -8128,6 +8171,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
 await rizoraGroqCompletion({
   apiKey: groqKey,
   model,
+  audio: audioAttachment,
   messages: [
     {
       role: "system",
@@ -8238,8 +8282,8 @@ await rizoraGroqCompletion({
         200,
         {
           success:true,
-          provider:"groq",
-          model,
+          provider:response.headers.get("X-RIZORA-AI-Provider") || "groq",
+          model:response.headers.get("X-RIZORA-AI-Provider") === "gemini" ? String(process.env.GEMINI_TEXT_MODEL || "gemini-3.8-flash").trim() : model,
           reply
         }
       );
@@ -8529,23 +8573,65 @@ await rizoraGroqCompletion({
     const allowedAudio = new Set(["audio/webm","audio/ogg","audio/wav","audio/mp4","audio/mpeg"]);
     if (!allowedAudio.has(mimeType)) return sendError(res, 415, "This voice recording format is not supported.");
     const groqKey = String(process.env.GROQ_API_KEY || "").trim();
-    if (!groqKey) return sendError(res, 503, "NOIR ® voice is not configured.");
-    try {
-      const form = new FormData();
-      const ext = mimeType === "audio/webm" ? "webm" : mimeType === "audio/ogg" ? "ogg" : mimeType === "audio/mp4" ? "m4a" : mimeType === "audio/mpeg" ? "mp3" : "wav";
-      form.append("file", new Blob([buffer], {type:mimeType}), "rizora-voice." + ext);
-      form.append("model", String(process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo").trim());
-      form.append("response_format", "json");
-      form.append("temperature", "0");
-      form.append("prompt", "RIZORA creator platform, RoMi, @romi.noir, creator analytics, missions, boosts, social growth, AI, content and branding.");
-      const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method:"POST",headers:{Authorization:"Bearer " + groqKey},body:form,signal:AbortSignal.timeout(45000)});
-      const data = await response.json().catch(function(){ return {}; });
-      if (!response.ok) return sendJSON(res, response.status === 429 ? 429 : 502, {success:false,provider:"groq",code:response.status === 429 ? "GROQ_RATE_LIMIT" : "GROQ_STT_ERROR",error:response.status === 429 ? "NOIR ® voice is temporarily rate-limited." : "NOIR ® could not transcribe that voice recording."});
-      return sendJSON(res, 200, {success:true,provider:"groq",model:String(process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo").trim(),text:String(data.text || "").trim()});
-    } catch (error) {
-      console.error("RIZORA GROQ STT NETWORK ERROR", error);
-      return sendJSON(res, 502, {success:false,provider:"groq",code:"GROQ_STT_NETWORK_ERROR",error:"NOIR ® could not reach voice transcription."});
+    const geminiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    const geminiModel = String(process.env.GEMINI_STT_MODEL || process.env.GEMINI_TEXT_MODEL || "gemini-3.8-flash").trim();
+    async function transcribeWithGemini() {
+      if (!geminiKey) return null;
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(geminiModel) + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [
+            { text: "Transcribe this voice note exactly as spoken. Return only the spoken words. Preserve the original language and do not translate, summarize, add labels, or invent words." },
+            { inlineData: { mimeType: mimeType, data: buffer.toString("base64") } }
+          ] }],
+          generationConfig: { maxOutputTokens: 1600 }
+        }),
+        signal: AbortSignal.timeout(26000)
+      });
+      const payload = await response.json().catch(function(){ return {}; });
+      if (!response.ok) {
+        console.warn("NOIR Gemini transcription fallback unavailable", { status: response.status, model: geminiModel });
+        return null;
+      }
+      const text = Array.isArray(payload.candidates && payload.candidates[0] && payload.candidates[0].content && payload.candidates[0].content.parts)
+        ? payload.candidates[0].content.parts.map(function(part){ return String(part.text || ""); }).join("\\n").trim()
+        : "";
+      return text ? { success:true, provider:"gemini", model:geminiModel, text:text } : null;
     }
+    let groqFailure = null;
+    if (groqKey) {
+      try {
+        const form = new FormData();
+        const ext = mimeType === "audio/webm" ? "webm" : mimeType === "audio/ogg" ? "ogg" : mimeType === "audio/mp4" ? "m4a" : mimeType === "audio/mpeg" ? "mp3" : "wav";
+        form.append("file", new Blob([buffer], {type:mimeType}), "rizora-voice." + ext);
+        form.append("model", String(process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo").trim());
+        form.append("response_format", "json");
+        form.append("temperature", "0");
+        form.append("prompt", "RIZORA creator platform, RoMi, @romi.noir, creator analytics, missions, boosts, social growth, AI, content and branding.");
+        const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method:"POST",headers:{Authorization:"Bearer " + groqKey},body:form,signal:AbortSignal.timeout(18000)});
+        const data = await response.json().catch(function(){ return {}; });
+        if (response.ok) {
+          const text = String(data.text || "").trim();
+          if (text) return sendJSON(res, 200, {success:true,provider:"groq",model:String(process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo").trim(),text:text});
+          groqFailure = "Groq returned an empty transcript.";
+        } else {
+          groqFailure = "Groq transcription returned status " + response.status + ".";
+          if (response.status === 429) console.warn("NOIR Groq transcription rate limited; trying Gemini fallback.");
+        }
+      } catch (error) {
+        groqFailure = error && error.name || "network error";
+        console.warn("NOIR Groq transcription failed; trying Gemini fallback.", { name: error && error.name || "Error" });
+      }
+    }
+    try {
+      const fallback = await transcribeWithGemini();
+      if (fallback) return sendJSON(res, 200, fallback);
+    } catch (error) {
+      console.warn("NOIR Gemini transcription failed.", { name: error && error.name || "Error" });
+    }
+    if (!groqKey && !geminiKey) return sendError(res, 503, "NOIR ® voice transcription has no configured provider.");
+    return sendJSON(res, 502, {success:false,provider:"rizora",code:"VOICE_TRANSCRIPTION_UNAVAILABLE",error:"NOIR ® could not transcribe that recording. Try a clearer or shorter voice note."});
   }
   if (
     method === "GET" &&
@@ -8557,13 +8643,15 @@ await rizoraGroqCompletion({
       200,
       {
         success:true,
-        provider:"groq",
-        configured:
-          Boolean(
-            String(
-              process.env.GROQ_API_KEY || ""
-            ).trim()
-          ),
+        provider:String(process.env.GROQ_API_KEY||"").trim()?"groq":(String(process.env.GEMINI_API_KEY||"").trim()?"gemini":"unavailable"),
+        configured:Boolean(String(process.env.GROQ_API_KEY||"").trim()||String(process.env.GEMINI_API_KEY||"").trim()),
+        transcriptionConfigured:Boolean(String(process.env.GROQ_API_KEY||"").trim()||String(process.env.GEMINI_API_KEY||"").trim()),
+        musicConfigured:Boolean((String(process.env.FAL_KEY||"").trim()||String(process.env.ELEVENLABS_API_KEY||"").trim())&&(integrationStatus().privateStorage||integrationStatus().publicStorage)),
+        persistentMediaStorageConfigured:Boolean(integrationStatus().privateStorage||integrationStatus().publicStorage),
+        privateMediaStorageConfigured:Boolean(integrationStatus().privateStorage),
+        publicMediaStorageConfigured:Boolean(integrationStatus().publicStorage),
+        audioGenerationProvider:String(process.env.FAL_KEY||"").trim()?"fal":(String(process.env.ELEVENLABS_API_KEY||"").trim()?"elevenlabs":"unavailable"),
+        textFallbackConfigured:Boolean(String(process.env.GEMINI_API_KEY||"").trim()),
         imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim()),
         videoConfigured:Boolean(String(process.env.NOVAI_API_KEY||"").trim()),
         mediaProvider:"pollinations+aiapi-pro",
@@ -13361,72 +13449,123 @@ function seedRizoraOfficialIdentities(db) {
 ============================================================ */
 
 async function rizoraGroqCompletion(options) {
-
-  const apiKey =
-    String(options.apiKey || "").trim();
-
-  const primaryModel =
-    String(
-      options.model ||
-      "openai/gpt-oss-120b"
-    ).trim();
-
-  const messages =
-    Array.isArray(options.messages)
-      ? options.messages
-      : [];
+  const apiKey = String(options.apiKey || "").trim();
+  const primaryModel = String(options.model || "openai/gpt-oss-120b").trim();
+  const messages = Array.isArray(options.messages) ? options.messages : [];
 
   async function request(modelName) {
-
-    return fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type":
-            "application/json",
-          Authorization:
-            `Bearer ${apiKey}`
-        },
-        signal: AbortSignal.timeout(20000),
-        body: JSON.stringify({
-          model: modelName,
-          messages,
-          temperature: 0.7,
-          reasoning_effort: "low",
-          include_reasoning: false,
-          max_completion_tokens: 1200
-        })
-      }
-    );
+    return fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + apiKey
+      },
+      signal: AbortSignal.timeout(9000),
+      body: JSON.stringify({
+        model: modelName,
+        messages,
+        temperature: 0.7,
+        reasoning_effort: "low",
+        include_reasoning: false,
+        max_completion_tokens: 1200
+      })
+    });
   }
 
-  let response =
-    await request(primaryModel);
+  async function geminiFallback() {
+    const geminiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    if (!geminiKey) return null;
+    const systemText = messages.filter(item => item && item.role === "system").map(item => String(item.content || "")).join("\n");
+    const contents = messages.filter(item => item && item.role !== "system").map(item => ({
+      role: item.role === "assistant" ? "model" : "user",
+      parts: [{ text: String(item.content || "").slice(0, 12000) }]
+    })).filter(item => item.parts[0].text);
+    if (!contents.length) return null;
+    const audio = options.audio && typeof options.audio.data === "string" ? options.audio : null;
+    if (audio && audio.data) {
+      contents[contents.length - 1].parts.push({
+        inlineData: {
+          mimeType: String(audio.mimeType || "audio/webm"),
+          data: audio.data
+        }
+      });
+    }
+    const model = String(process.env.GEMINI_TEXT_MODEL || "gemini-3.8-flash").trim();
+    const result = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+      body: JSON.stringify({
+        systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
+        contents,
+        generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
+      }),
+      signal: AbortSignal.timeout(9000)
+    });
+    if (!result.ok) {
+      console.warn("NOIR Gemini fallback unavailable", { status: result.status, model });
+      return null;
+    }
+    const payload = await result.json().catch(() => ({}));
+    const reply = Array.isArray(payload.candidates?.[0]?.content?.parts)
+      ? payload.candidates[0].content.parts.map(part => String(part.text || "")).join("\n").trim()
+      : "";
+    if (!reply) return null;
+    return new Response(JSON.stringify({ choices: [{ message: { content: reply } }] }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", "X-RIZORA-AI-Provider": "gemini" }
+    });
+  }
 
-  if (
-    [500, 502, 503].includes(
-      response.status
-    ) &&
-    primaryModel !==
-      "openai/gpt-oss-20b"
-  ) {
-
-    console.warn(
-      "NOIR ® primary model unavailable. Falling back to openai/gpt-oss-20b."
-    );
-
+  let audioFallbackAttempted = false;
+  if (options.audio && options.audio.data) {
+    audioFallbackAttempted = true;
     try {
-      await response.text();
-    } catch (_) {}
-
-    response =
-      await request(
-        "openai/gpt-oss-20b"
-      );
+      const audioResponse = await geminiFallback();
+      if (audioResponse) return audioResponse;
+      console.warn("NOIR Gemini audio understanding returned no result; using the transcript fallback.");
+    } catch (_) {
+      console.warn("NOIR Gemini audio understanding failed; using the transcript fallback.");
+    }
   }
 
-  return response;
+  let response = null;
+  let primaryFailure = false;
+  if (apiKey) {
+    try {
+      response = await request(primaryModel);
+    } catch (_) {
+      primaryFailure = true;
+      console.warn("NOIR primary Groq request failed before a response was received.");
+    }
+
+    const shouldFallback = !response || (!response.ok && [408, 409, 425, 429, 500, 502, 503, 504].includes(response.status));
+    if (shouldFallback && primaryModel !== "openai/gpt-oss-20b") {
+      if (response) { try { await response.text(); } catch (_) {} }
+      console.warn("NOIR primary model unavailable; trying the secondary Groq model.");
+      try {
+        response = await request("openai/gpt-oss-20b");
+      } catch (_) {
+        response = null;
+        console.warn("NOIR secondary Groq request failed before a response was received.");
+      }
+    }
+  }
+
+  if (!response || !response.ok) {
+    if (response) { try { await response.text(); } catch (_) {} }
+    try {
+      const fallback = audioFallbackAttempted ? null : await geminiFallback();
+      if (fallback) return fallback;
+    } catch (_) {
+      console.warn("NOIR Gemini fallback request failed before a response was received.");
+    }
+  }
+
+  if (response) return response;
+  return new Response(JSON.stringify({ error: primaryFailure ? "AI providers are unreachable." : "No AI provider returned a response." }), {
+    status: 502,
+    headers: { "Content-Type": "application/json" }
+  });
 }
 
 /* ============================================================

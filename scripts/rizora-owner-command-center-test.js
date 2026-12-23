@@ -36,7 +36,8 @@ assert.ok(enterprise.includes('path === "/api/v2/admin/official/rizora/password"
 assert.ok(enterprise.includes("if (!admin(ctx, user))"));
 assert.ok(enterprise.includes("This protected account cannot be moderated by this product-operator account."));
 assert.ok(app.includes('window.RizoraOwnerCommandCenter.mount("#rzAdminRootMount")'));
-assert.ok(app.includes('{id:"admin",label:"Product Ops"'));
+assert.ok(app.includes('data-go="admin"'),"The owner Product Ops entry remains available from the owner-only Creator OS card.");
+assert.ok(app.includes('var owner=!!(state.user&&(state.user.ownerAccount===true||state.user.role===\'super_admin\')),productOperator=owner;'),"Only owner accounts receive the Product Ops entry point.");
 assert.ok(app.includes("productOperator=!!(state.user"));
 assert.ok(app.includes("requestedView"));
 assert.ok(index.includes("rizora-owner-command-center.css"));

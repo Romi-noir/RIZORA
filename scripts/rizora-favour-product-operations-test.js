@@ -59,11 +59,14 @@ for(const text of [
 for(const text of [
  'function adminView()',
  'productOperator=!!(state.user',
- 'desktopItems.push({id:"admin",label:"Product Ops"',
- 'id="rzTopOps"',
- "hasPrivateEntry",
- "requestedView"
+ 'if(isFavourStudioUser){',
+ 'desktopItems.push({id:"favour-studio",label:"Your Studio"',
+ 'href:"/favour-studio"',
+ 'if(destination==="admin"&&isFavourDesignAccount())destination="home"',
+ 'requestedView'
 ])assert.ok(core.includes(text),"Creator OS access route missing: "+text);
+assert.ok(!core.includes('desktopItems.push({id:"admin",label:"Product Ops"'),"Favour must not receive a Product Ops/Command Centre navigation entry.");
+assert.ok(core.includes('(requestedView==="admin"&&isFavourDesignAccount())?"home":requestedView'),"Direct Command Centre URLs must be redirected out of Favour’s account.");
 
 for(const tab of ["community","support","reports","updates","integrations"])assert.ok(command.includes('["'+tab+'"'),"Product Ops command centre is missing "+tab);
 for(const action of ["data-cmd-verify-reject","data-cmd-update-form","data-cmd-mission","data-cmd-support-form","data-cmd-report","protectedRow"])assert.ok(command.includes(action),"Missing working Product Ops control: "+action);
@@ -73,7 +76,7 @@ for(const action of ["profile_design_create","profile_design_delete","feature_cr
 assert.ok(studio.includes("/api/v2/media/uploads/sign"));
 assert.ok(studio.includes("/api/v2/media/uploads/complete"));
 assert.ok(index.includes("rizora-owner-command-center.js?v=20261217-favour-product-ops2"));
-assert.ok(index.includes("rizora-v2.js?v=20261221-favour-studio-nav"));
-assert.ok(sw.includes("rizora-v2-shell-v105-favour-studio-nav"));
+assert.ok(index.includes("rizora-v2.js?v=20261223-creator-workspace-live-ai"));
+assert.ok(sw.includes("rizora-v2-shell-v108-creator-workspace-live-ai"));
 
 console.log("RIZORA Favour product-operator access, design and feature workflows: PASS");

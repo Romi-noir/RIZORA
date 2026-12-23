@@ -740,6 +740,20 @@ if(method==="POST" && path==="/api/music/generate-audio"){
    sendJSONResponse(res,202,{success:true,pending:true,job:{id:job.id,status:job.status,queuePosition:job.queuePosition,engineLabel:job.engineLabel}});
    return true;
   }catch(error){
+   // If the primary queue/model is unavailable, fall back to the already-configured
+   // RIZORA audio provider and save through the same private media pipeline.
+   const fallbackReady=typeof musicAudioConfigured==="function"&&musicAudioConfigured()&&typeof generateMusicAudio==="function";
+   if(fallbackReady){
+    try{
+     const generated=await generateMusicAudio({userId:user.id,prompt:fullPrompt,durationMs,forceInstrumental:instrumental});
+     const media=await storeGeneratedAudio(db,user.id,generated&&generated.buffer,"rizora-generated-track.mp3","audio/mpeg");
+     const output={id:uid("music_output"),userId:user.id,mediaId:media.id,audioUrl:media.url,provider:"RIZORA",modelId:"noir-fallback",engineLabel:"NOIR fallback engine",durationMs,forceInstrumental:instrumental,prompt:fullPrompt,lyrics:lyrics,status:"ready",createdAt:new Date().toISOString()};
+     db.musicOutputs.push(output);saveDB(db);
+     return writeJSON({success:true,output,media});
+    }catch(fallbackError){
+     console.warn("RIZORA music fallback was unavailable.",{name:fallbackError&&fallbackError.name||"Error",status:fallbackError&&fallbackError.status||0});
+    }
+   }
    return writeError(error.status||503,error.message||"RIZORA music generation could not be started.");
   }
  }

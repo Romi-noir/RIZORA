@@ -36,3 +36,142 @@
 @media(max-width:1060px){.rzda-studio{padding:9px}.rzda-header{gap:8px}.rzda-brand strong{font-size:16px}.rzda-top-tabs{gap:4px}.rzda-top-tabs button{padding:8px 9px;font-size:9px}.rzda-workspace{grid-template-columns:170px minmax(340px,2fr) minmax(190px,1fr)}.rzda-mixer-channel{flex-basis:47px;min-width:47px}.rzda-online-pill{display:none}}
 @media(max-width:820px){.rzda-studio{height:auto;min-height:0;max-height:none;overflow:visible}.rzda-header{flex-wrap:wrap}.rzda-top-tabs{order:3;width:100%;justify-content:flex-start}.rzda-project-bar{flex-wrap:wrap}.rzda-project-bar label:first-child{min-width:48%}.rzda-workspace{grid-template-columns:minmax(160px,.85fr) minmax(0,2fr);overflow:visible}.rzda-mixer-pane{grid-column:1/-1;min-height:200px}.rzda-mixer-channels{justify-content:flex-start}.rzda-mixer-channel{flex:1 0 72px;max-width:none}.rzda-mixer-fader input{height:58px}.rzda-studio-promo{height:58px;min-height:58px}}
 @media(max-width:560px){.rzda-studio{gap:8px;padding:8px;border-radius:16px}.rzda-brand-mark{width:32px;height:32px}.rzda-brand strong{font-size:14px}.rzda-header-actions .rzda-export{min-height:34px;padding:7px 9px;font-size:9px}.rzda-top-tabs button{min-height:34px}.rzda-project-bar label:nth-child(2){width:100%}.rzda-project-bar label:first-child{flex:1}.rzda-project-bar>.rzda-secondary{flex:1}.rzda-settings{overflow-x:auto;padding-bottom:3px}.rzda-settings label{flex:0 0 82px}.rzda-settings .rzda-groove-select{flex-basis:130px}.rzda-workspace{grid-template-columns:1fr;gap:8px}.rzda-browser-pane{max-height:235px}.rzda-browser-pane .rzda-track-list{grid-template-columns:repeat(2,minmax(0,1fr))}.rzda-browser-pane .rzda-tools{margin-top:10px}.rzda-tool-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}.rzda-arrangement-pane{min-height:510px;padding:9px}.rzda-timeline-ruler,.rzda-timeline-row{grid-template-columns:84px minmax(420px,1fr)}.rzda-timeline-track{padding:5px}.rzda-timeline-track b{font-size:8px}.rzda-editor-panel{max-height:280px}.rzda-mixer-pane{min-height:215px}.rzda-transport{align-items:flex-start;flex-direction:column}.rzda-transport-buttons{flex-wrap:wrap}.rzda-transport-meter{width:100%;justify-content:space-between}.rzda-transport-meter canvas{width:42vw}.rzda-studio-promo{height:49px;min-height:49px}.rzda-footer{align-items:flex-start;flex-direction:column}}
+
+/* Responsive ADD TO PROJECT tool rail: keep the label intact and controls usable. */
+.rzda-tools{
+  display:grid!important;
+  grid-template-columns:max-content minmax(0,1fr)!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  gap:12px!important;
+  min-width:0;
+}
+.rzda-tools>.rzda-kicker{
+  width:auto!important;
+  min-width:max-content!important;
+  white-space:nowrap!important;
+  letter-spacing:.14em!important;
+  flex:none!important;
+  overflow:visible!important;
+}
+.rzda-tool-buttons{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  min-width:0!important;
+  width:100%!important;
+  margin:0!important;
+}
+.rzda-tool-buttons .rzda-action{
+  min-width:0!important;
+  max-width:100%!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  line-height:1.25!important;
+  text-align:center!important;
+  flex:0 1 auto!important;
+}
+@media(max-width:760px){
+  .rzda-tools{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+  .rzda-tools>.rzda-kicker{justify-self:start}
+  .rzda-tool-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .rzda-tool-buttons .rzda-action{width:100%!important}
+}
+@media(max-width:380px){
+  .rzda-tool-buttons{grid-template-columns:minmax(0,1fr)!important}
+}
+
+/* Header tabs switch the production room instead of scrolling through every panel. */
+.rzda-studio .rzda-workspace{min-width:0}
+.rzda-studio[data-rzda-view="project"] .rzda-workspace{grid-template-columns:minmax(230px,.68fr) minmax(0,1.55fr)}
+.rzda-studio[data-rzda-view="project"] .rzda-mixer-pane{display:none!important}
+.rzda-studio[data-rzda-view="mix"] .rzda-browser-pane{display:none!important}
+.rzda-studio[data-rzda-view="mix"] .rzda-workspace{grid-template-columns:minmax(0,1.7fr) minmax(230px,.68fr)}
+.rzda-studio[data-rzda-view="master"] .rzda-browser-pane,
+.rzda-studio[data-rzda-view="master"] .rzda-arrangement-pane,
+.rzda-studio[data-rzda-view="master"] .rzda-mixer-channels{display:none!important}
+.rzda-studio[data-rzda-view="master"] .rzda-workspace{grid-template-columns:minmax(0,1fr)}
+.rzda-studio[data-rzda-view="master"] .rzda-mixer-pane{min-height:360px}
+.rzda-studio[data-rzda-view="master"] .rzda-master-pane{display:grid!important}
+.rzda-studio[data-rzda-view="plugins"] .rzda-browser-pane,
+.rzda-studio[data-rzda-view="plugins"] .rzda-mixer-pane,
+.rzda-studio[data-rzda-view="plugins"] .rzda-arrangement-heading,
+.rzda-studio[data-rzda-view="plugins"] .rzda-timeline-scroll{display:none!important}
+.rzda-studio[data-rzda-view="plugins"] .rzda-workspace{grid-template-columns:minmax(0,1fr)}
+.rzda-studio[data-rzda-view="plugins"] .rzda-arrangement-pane{grid-template-rows:minmax(420px,1fr);min-height:480px}
+.rzda-studio[data-rzda-view="plugins"] #rzdaEditor{min-height:420px}
+.rzda-studio[data-rzda-view="library"] .rzda-arrangement-pane,
+.rzda-studio[data-rzda-view="library"] .rzda-mixer-pane{display:none!important}
+.rzda-studio[data-rzda-view="library"] .rzda-workspace{grid-template-columns:minmax(0,1fr)}
+.rzda-studio[data-rzda-view="library"] .rzda-browser-pane{display:flex!important;max-height:min(68vh,760px)}
+.rzda-studio[data-rzda-view] .rzda-top-tabs [aria-pressed="true"]{border-color:rgba(147,110,255,.58)!important;background:linear-gradient(120deg,rgba(143,101,255,.2),rgba(66,214,218,.08))!important;color:#fff!important;box-shadow:0 6px 22px rgba(105,75,180,.13)}
+.rzda-studio .rzda-workspace> :is(.rzda-browser-pane,.rzda-arrangement-pane,.rzda-mixer-pane){min-width:0;align-self:stretch}
+.rzda-studio .rzda-tools>.rzda-kicker{letter-spacing:.09em!important;font-size:10px!important;line-height:1.25!important;white-space:nowrap!important;word-spacing:normal!important}
+.rzda-studio .rzda-tools{grid-template-columns:minmax(0,1fr);align-items:start!important}
+.rzda-studio .rzda-tools .rzda-tool-buttons{margin-top:0!important}
+@media(max-width:820px){
+ .rzda-studio[data-rzda-view="project"] .rzda-workspace,.rzda-studio[data-rzda-view="mix"] .rzda-workspace{grid-template-columns:minmax(0,1fr)}
+ .rzda-studio[data-rzda-view="mix"] .rzda-mixer-pane{grid-column:auto}
+ .rzda-studio[data-rzda-view="master"] .rzda-mixer-pane{grid-column:auto}
+ .rzda-studio[data-rzda-view="plugins"] .rzda-arrangement-pane{min-height:440px}
+}
+
+
+/* Manual Production: an active DAW workspace, not a decorative landing banner. */
+.rzda-studio{grid-template-rows:auto auto auto auto minmax(280px,1fr) auto auto auto!important;gap:10px!important}
+.rzda-studio-promo{display:none!important}
+.rzda-header{align-items:center}
+.rzda-brand-mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(176,135,255,.25);border-radius:14px;background:linear-gradient(145deg,rgba(151,103,255,.22),rgba(74,217,207,.08));font-size:22px;box-shadow:0 9px 26px rgba(82,50,155,.18)}
+.rzda-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.rzda-online-pill{border-color:rgba(121,219,202,.22);background:rgba(82,220,201,.07);color:#a3efe0}
+.rzda-online-pill i{box-shadow:0 0 12px rgba(74,224,208,.7)}
+.rzda-tools{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;padding:14px!important;border:1px solid rgba(172,135,255,.18)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(35,25,52,.86),rgba(17,14,25,.92))!important}
+.rzda-tools>.rzda-kicker{display:flex!important;align-items:center!important;gap:9px!important;font-size:11px!important;line-height:1.2!important;letter-spacing:.16em!important;color:#cfbaff!important;white-space:nowrap!important;word-break:keep-all!important;overflow:visible!important}
+.rzda-tools>.rzda-kicker:before{content:"";width:21px;height:2px;border-radius:10px;background:linear-gradient(90deg,#a879ff,#54d9d0);flex:none}
+.rzda-tool-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:0!important}
+.rzda-tool-buttons .rzda-action{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-width:0!important;min-height:42px!important;padding:10px 12px!important;border:1px solid rgba(180,151,255,.15)!important;border-radius:11px!important;background:rgba(255,255,255,.035)!important;color:#e8e0f7!important;font-size:11px!important;font-weight:750!important;line-height:1.25!important;letter-spacing:0!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;transition:transform .16s ease,border-color .16s ease,background .16s ease!important}
+.rzda-tool-buttons .rzda-action:hover{transform:translateY(-2px);border-color:rgba(180,151,255,.45)!important;background:rgba(148,107,243,.12)!important}
+.rzda-studio .rzda-project-bar>button,.rzda-studio .rzda-secondary,.rzda-studio .rzda-action,.rzda-studio .rzda-export{min-height:38px}
+.rzda-studio .rzda-track{border-radius:13px;transition:border-color .16s ease,background .16s ease,transform .16s ease}
+.rzda-studio .rzda-track:hover{transform:translateY(-1px);border-color:rgba(180,151,255,.36)}
+.rzda-studio .rzda-track.is-selected{border-color:rgba(165,124,255,.62);box-shadow:inset 3px 0 0 #a879ff,0 0 22px rgba(140,95,240,.1)}
+.rzda-studio .rzda-timeline-scroll{min-width:0;max-width:100%;overflow:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.rzda-studio .rzda-timeline{min-width:580px}
+.rzda-studio .rzda-editor-panel{border-radius:15px}
+.rzda-studio .rzda-top-tabs{display:flex;flex-wrap:nowrap;min-width:0;gap:5px;overflow-x:auto;scrollbar-width:none}
+.rzda-studio .rzda-top-tabs::-webkit-scrollbar{display:none}
+.rzda-studio .rzda-top-tabs button{flex:0 0 auto;min-height:36px;white-space:nowrap}
+.rzda-studio .rzda-transport{border:1px solid rgba(170,136,255,.17);border-radius:15px;background:linear-gradient(110deg,rgba(24,19,35,.98),rgba(14,12,22,.98));padding:12px}
+.rzda-studio .rzda-play{box-shadow:0 8px 24px rgba(137,89,238,.24)}
+.rzda-studio .rzda-status{border-radius:10px}
+@media(max-width:820px){
+ .rzda-studio{grid-template-rows:auto auto auto auto auto auto auto auto!important}
+ .rzda-studio .rzda-header{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+ .rzda-studio .rzda-brand{display:flex;align-items:center}
+ .rzda-studio .rzda-top-tabs{width:100%;padding:2px 0 6px}
+ .rzda-studio .rzda-header-actions{justify-content:space-between}
+ .rzda-studio .rzda-tools{padding:12px!important}
+}
+@media(max-width:560px){
+ .rzda-tools .rzda-tool-buttons{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .rzda-tools .rzda-tool-buttons .rzda-action{min-height:43px!important;padding:9px 7px!important;font-size:10px!important}
+ .rzda-studio .rzda-project-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+ .rzda-studio .rzda-project-bar label:first-child{grid-column:1/-1}
+ .rzda-studio .rzda-settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rzda-studio .rzda-transport{display:grid;gap:10px}
+ .rzda-studio .rzda-transport-buttons{display:flex;flex-wrap:wrap;gap:7px}
+ .rzda-studio .rzda-transport-meter{min-width:0}
+ .rzda-studio .rzda-timeline{min-width:620px}
+}
+@media(max-width:360px){
+ .rzda-tools .rzda-tool-buttons{grid-template-columns:minmax(0,1fr)!important}
+}
+
+.rzda-footer{align-items:center;gap:14px;flex-wrap:wrap}
+.rzda-footer>span{min-width:0;flex:1 1 220px;display:grid;gap:4px}
+.rzda-footer-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.rzda-footer-actions button{min-height:40px;white-space:normal}
+@media(max-width:620px){.rzda-footer-actions{width:100%;display:grid;grid-template-columns:1fr}.rzda-footer-actions button{width:100%}}

@@ -32,3 +32,58 @@
 .rz-live-media-quality select:disabled{opacity:.55}
 .rz-live-media-quality[hidden]{display:none!important}
 @media(max-width:700px){.rz-live-media-header-actions{gap:8px}.rz-live-media-quality{gap:5px}.rz-live-media-quality span{display:none}.rz-live-media-quality select{max-width:135px;min-height:34px;font-size:10px}}
+
+
+/* Live shared controls — reactions and chat are powered by LiveKit data packets. */
+.rz-live-media-window{grid-template-rows:auto minmax(0,1fr) auto auto auto!important}
+.rz-live-media-social{display:grid;grid-template-columns:minmax(0,auto) minmax(220px,1fr) minmax(220px,1fr);align-items:center;gap:12px;padding:10px 16px;border-top:1px solid rgb(255 255 255 / .08);background:#171320;min-width:0}
+.rz-live-media-social-label{font-size:9px;font-weight:850;letter-spacing:.14em;color:#bfa8e9;white-space:nowrap}
+.rz-live-media-reactions{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+.rz-live-media-reactions button{width:34px;height:34px;border:1px solid rgb(190 154 255 / .22);border-radius:11px;background:rgb(255 255 255 / .06);font-size:17px;transition:transform .16s ease,background .16s ease}
+.rz-live-media-reactions button:hover{transform:translateY(-2px) scale(1.06);background:rgb(156 119 255 / .22)}
+.rz-live-media-chat{display:flex;align-items:center;gap:7px;min-width:0;min-height:42px;max-height:70px;overflow:auto;overscroll-behavior:contain;flex-wrap:wrap}
+.rz-live-media-chat-empty{font-size:11px;color:#a9a0b8}
+.rz-live-media-chat-message,.rz-live-media-reaction-event{display:flex;align-items:baseline;gap:7px;max-width:100%;padding:6px 9px;border:1px solid rgb(255 255 255 / .08);border-radius:10px;background:rgb(255 255 255 / .045);font-size:11px;line-height:1.4;color:#eee8f7}
+.rz-live-media-chat-message strong{flex:none;color:#d5c2ff}
+.rz-live-media-chat-message span{min-width:0;overflow-wrap:anywhere}
+.rz-live-media-chat-form{display:flex;gap:6px;min-width:0}
+.rz-live-media-chat-form input{width:100%;min-width:0;min-height:38px;padding:8px 11px;border:1px solid rgb(255 255 255 / .14);border-radius:11px;background:rgb(255 255 255 / .06);color:#fff;outline:none}
+.rz-live-media-chat-form input:focus{border-color:#a987ff;box-shadow:0 0 0 3px rgb(169 135 255 / .16)}
+.rz-live-media-chat-form button{flex:none;padding:0 13px;border:1px solid rgb(174 140 255 / .32);border-radius:11px;background:rgb(133 88 239 / .25);color:#fff;font-weight:750}
+.rz-live-media-chat-form button:disabled{opacity:.5}
+.rz-live-media-floating-reaction{position:absolute;left:50%;bottom:12%;font-size:clamp(30px,5vw,55px);pointer-events:none;z-index:10;filter:drop-shadow(0 8px 18px rgb(0 0 0 / .4));animation:rz-live-reaction-float 1.8s ease-out forwards}
+@keyframes rz-live-reaction-float{0%{opacity:0;transform:translate(-50%,25px) scale(.7)}18%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-115px) scale(.9)}}
+@media(max-width:900px){.rz-live-media-social{grid-template-columns:1fr;gap:8px}.rz-live-media-chat{max-height:85px}.rz-live-media-footer{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.rz-live-media-reactions button{transition:none}.rz-live-media-floating-reaction{animation:none;opacity:1}}
+
+
+/* Live room builder: creator-controlled setup, responsive and interactive. */
+.rz-live-start-form{display:grid;gap:16px;padding:clamp(16px,2.4vw,25px)!important;border-radius:22px!important}
+.rz-live-builder-head{display:grid;gap:5px}
+.rz-live-builder-head>strong{font-size:clamp(19px,2vw,25px);letter-spacing:-.035em}
+.rz-live-builder-head p{margin:0;max-width:62ch}
+.rz-live-builder-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.7fr);gap:12px}
+.rz-live-builder-grid label{display:grid;gap:7px;font-size:12px;font-weight:750;color:var(--rz-text,#272133)}
+.rz-live-builder-grid input,.rz-live-builder-grid select,.rz-live-builder-grid textarea{width:100%;min-width:0;min-height:43px;padding:11px 13px;border-radius:12px;border:1px solid var(--rz-border,rgba(110,80,150,.18));background:var(--rz-surface,#fff);color:var(--rz-text,#272133);font:inherit}
+.rz-live-builder-grid textarea{resize:vertical;min-height:82px}
+.rz-live-description-field,.rz-live-tags-field{grid-column:1/-1}
+.rz-live-start-form>button{justify-self:start;min-height:45px;padding-inline:18px}
+.rz-live-start-form>button:disabled{opacity:.65;cursor:progress}
+.rz-live-description{margin:.45rem 0;color:var(--rz-muted,#766e81);line-height:1.5;overflow-wrap:anywhere}
+.rz-live-tags{display:flex;flex-wrap:wrap;gap:6px;margin:.5rem 0 1rem}
+.rz-live-tags span{padding:5px 9px;border-radius:999px;border:1px solid var(--rz-border,rgba(120,90,160,.2));font-size:11px}
+html.dark .rz-live-builder-grid label{color:#f5f0fb}
+html.dark .rz-live-builder-grid input,html.dark .rz-live-builder-grid select,html.dark .rz-live-builder-grid textarea{background:#211a2d;color:#f5f0fb;border-color:rgba(190,160,255,.22)}
+@media(max-width:650px){.rz-live-builder-grid{grid-template-columns:1fr}.rz-live-description-field,.rz-live-tags-field{grid-column:auto}.rz-live-start-form>button{width:100%}}
+
+/* Host-owned Live Space controls: invitations and room moderation stay with the host. */
+.rz-live-media-host-tools{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(240px,1.2fr);align-items:center;gap:9px 16px;padding:11px 16px;border-top:1px solid rgb(255 255 255 / .08);background:#1c1726}
+.rz-live-media-host-tools>div{display:grid;gap:3px}
+.rz-live-media-host-tools>div strong{font-size:13px;color:#fff}
+.rz-live-media-host-tools>div small{font-size:11px;color:#b9aec8}
+.rz-live-media-host-tools form{display:flex;gap:7px;min-width:0}
+.rz-live-media-host-tools input{width:100%;min-width:0;min-height:38px;padding:8px 11px;border:1px solid rgb(255 255 255 / .14);border-radius:10px;background:rgb(255 255 255 / .06);color:#fff}
+.rz-live-media-host-tools form button{flex:none;padding:0 14px;border:1px solid rgb(174 140 255 / .32);border-radius:10px;background:rgb(133 88 239 / .25);color:#fff;font-weight:750}
+.rz-live-media-host-tools form button:disabled{opacity:.55}
+.rz-live-media-host-tools [data-rz-live-invite-status]{grid-column:2;margin:0;min-height:15px;color:#d1b7ff;font-size:11px}
+@media(max-width:900px){.rz-live-media-host-tools{grid-template-columns:1fr}.rz-live-media-host-tools [data-rz-live-invite-status]{grid-column:auto}}

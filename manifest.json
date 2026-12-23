@@ -13,17 +13,11 @@
       "src": "/assets/logo-neon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
       "src": "/rizora-icon-128.png",
       "sizes": "128x128",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/rizora-icon-32.png",
-      "sizes": "32x32",
       "type": "image/png",
       "purpose": "any"
     }

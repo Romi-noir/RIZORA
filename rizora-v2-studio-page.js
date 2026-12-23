@@ -1,6 +1,6 @@
 (function(){
   "use strict";
-  var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,'');
+  var API=String(location.origin||"").replace(/\/+$/,"");
   var page={};
   var features=[['beats','Create Music','✦'],['player','Music Player','♫'],['production','Manual Production','▤'],['voice','Voice Tools','◉'],['releases','Releases','↗'],['collaboration','Collaboration','⇄'],['library','Library','▣']];
   var defaults={Amapiano:110,Afrobeats:115,Drill:140,Trap:130,Funk:110,Gospel:90,Country:96,"R&B":88};
@@ -130,7 +130,7 @@
     var options={method:"POST",credentials:"include",headers:headers,body:JSON.stringify(payload)};
     if(controller)options.signal=controller.signal;
     try{
-      var response=await fetch(API+path,options);
+      var response=await fetch(path,options);
       if(response.status===403){
         var refreshed=String(response.headers&&response.headers.get("X-RIZORA-CSRF-Token")||"").trim();
         if(/^[a-f0-9]{64}$/i.test(refreshed)){
@@ -189,7 +189,7 @@
   function wire(root){
     if(!root||root.__rzStudioWired)return;root.__rzStudioWired=true;activeRoot=root;
     if(localPlayerUrl){URL.revokeObjectURL(localPlayerUrl);localPlayerUrl="";}
-    root.querySelector("#rzsBack").onclick=function(){if(/^\/studio(?:\/|$)/.test(location.pathname))history.pushState({},"","/");if(window.RIZORA_GOTO)window.RIZORA_GOTO("home");};
+    root.querySelector("#rzsBack").onclick=function(){if(history.state&&(history.state.rizoraApp||history.state.rizoraStudio)&&history.length>1){history.back();return;}if(window.RIZORA_GOTO)window.RIZORA_GOTO("home");};
     root.querySelector("#rzsPromptInput").oninput=function(){var meta=parsePrompt(this.value);root.querySelector("#rzsPromptMeta").textContent="Genre · "+meta.genre+"   BPM · "+meta.bpm+"   Vibe · "+meta.vibe;};
     var createType=root.querySelector("#rzsCreateType"),modelSelect=root.querySelector("#rzsModelSelect"),durationField=root.querySelector("#rzsDurationField"),durationSelect=root.querySelector("#rzsDurationSelect"),lyricsInput=root.querySelector("#rzsLyricsInput"),generateButton=root.querySelector("#rzsGenerate");
     function updateGenerationControls(){
