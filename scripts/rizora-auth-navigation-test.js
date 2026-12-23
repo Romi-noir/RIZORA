@@ -43,7 +43,7 @@ assert.ok(core.includes('window.addEventListener("popstate"')&&core.includes("na
 assert.ok(core.includes('class="rz-auth-back" href="/"')&&core.includes('class="rz-auth-info" href="/info"'),"login has separate Back and INFO controls");
 assert.ok(core.includes('class="rz-public-info-link" href="/info"')&&core.includes('class="rz-top-info" href="/info"'),"INFO is linked from both landing and logged-in app navigation");
 assert.ok(!core.includes('location.replace("/favour-studio")'),"Favour is not forced out of the normal Creator OS");
-assert.ok(core.includes('label:"Product Ops"')&&core.includes('href="/favour-studio"'),"Favour can access Product Ops and her design workspace without losing app access");
+assert.ok(!core.includes('label:"Product Ops"')&&core.includes('label:"Your Studio"')&&core.includes('href:"/favour-studio"'),"Favour gets Your Studio and Design Studio navigation without Command Centre while retaining normal Creator OS access");
 assert.ok(server.includes('pathname === "/api/favour/studio"')&&server.includes('normalizeUsername(studioUser.username) === "favour"'),"Favour API is user-restricted");
 assert.ok(css.includes("html.rz-app-open,html.rz-app-open body")&&css.includes("body.rz-app-open>.rz-social-main>.rz-content")&&css.includes("env(safe-area-inset-bottom)")&&css.includes("touch-action:pan-y"),"app scrolling is touch-friendly and safe-area aware");
 assert.ok(studio.includes('id="rzsBeatsToolsMount"')&&studio.includes("['#rzsMerge',beats]"),"AI Arrangement and merge are displayed in AI & Beats while voice capture remains available");
