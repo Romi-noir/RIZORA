@@ -8,7 +8,7 @@ const page=read("favour-studio.html"),css=read("favour-studio.css"),app=read("fa
 const vercel=JSON.parse(read("vercel.json"));
 const favManifest=JSON.parse(read("favour-studio.webmanifest"));
 assert.ok(page.includes("favour-studio.css")&&page.includes("favour-studio.js")&&page.includes("favour-studio.webmanifest"));
-assert.ok(page.includes("rizora-theme.js?v=20261218-system-white-theme")&&page.includes("rizora-theme.css?v=20261223-unified-theme-surfaces")&&page.includes('name="color-scheme" content="light dark"'),"Your Studio must use the app-wide System, White and Black appearance engine.");
+assert.ok(page.includes("rizora-theme.js?v=20261218-system-white-theme")&&page.includes("rizora-theme.css?v=20261223-unified-theme-surfaces-v2")&&page.includes('name="color-scheme" content="light dark"'),"Your Studio must use the app-wide System, White and Black appearance engine.");
 assert.ok(favManifest.name==="Your Studio — RIZORA"&&favManifest.short_name==="Your Studio"&&favManifest.icons[0].src.includes("rizora-mark.webp"),"The standalone Design Studio must be branded Your Studio and use the current RIZORA mark.");
 assert.ok(css.includes("min-width:1260px")&&css.includes("@media (min-width: 680px) and (max-width: 1379px)")&&css.includes("min-height:44px"));
 assert.ok(app.includes("api/favour/studio")&&app.includes("restrictedAdmin!==true")&&app.includes("data-view="));
