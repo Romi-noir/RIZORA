@@ -458,6 +458,7 @@ async function handleRizoraLive(ctx){
           userId:x.userId,
           username:x.username || "creator",
           title:x.title || "RIZORA Live",
+          description:x.description || "",
           category:x.category || "general",
           viewers:Number(x.viewers || 0),
           thumbnail:x.thumbnail || ""
@@ -507,6 +508,7 @@ async function handleRizoraLive(ctx){
       userId:user.id,
       username:user.username,
       title:safeString(data.title || "RIZORA Live",100),
+      description:safeString(data.description || "",280),
       category:safeString(data.category || "general",50),
       tags:Array.isArray(data.tags)
         ? data.tags.slice(0,10).map(x=>safeString(x,30))
