@@ -58,7 +58,7 @@ for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.pn
 assert.ok(worker.includes("v113-studio-scroll-host-fix")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"PWA cache includes the refreshed session, history, INFO and scroll shell");
 for(const icon of ["/rizora-icon-32.png","/rizora-icon-128.png"])assert.ok(worker.includes(icon),"service worker precaches PWA icon "+icon);
 assert.ok(manifest.icons.some(icon=>icon.src.includes("/rizora-mark.webp")&&icon.type==="image/webp"&&icon.sizes==="512x512"),"PWA uses the current RIZORA 512px WebP app mark.");
-assert.ok(index.includes('rel="icon" type="image/webp" sizes="512x512" href="/rizora-mark.webp?v=20261223-rizora-mark-v3"')&&index.includes('rel="apple-touch-icon" sizes="512x512" href="/rizora-mark.webp?v=20261223-rizora-mark-v3"'),"Chrome, Apple touch and shortcut icons must point to the current RIZORA mark.");
+assert.ok(index.includes('rel="icon" type="image/webp" sizes="512x512" href="/rizora-mark.webp?v=20261223-rizora-mark-v4"')&&index.includes('rel="apple-touch-icon" sizes="512x512" href="/rizora-mark.webp?v=20261223-rizora-mark-v4"'),"Chrome, Apple touch and shortcut icons must point to the current RIZORA mark.");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");
 
 assert.ok(core.includes('if(/^website$/i.test(query))')&&core.includes('href="/info">Open INFO page</a>'),"Website search resolves to the official INFO page.");
