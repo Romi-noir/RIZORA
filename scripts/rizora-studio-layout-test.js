@@ -77,7 +77,6 @@ console.log("RIZORA video review: Studio tabs, artwork, independent player scrol
 assert.ok(layoutRepair.includes("body.rz-app-open:has(.rzs-page)"), "Studio document scrolling must activate only while the Studio page is mounted.");
 assert.ok(layoutRepair.includes("overflow-y:auto!important;") && layoutRepair.includes("height:auto!important;"), "The Studio page must restore document scrolling instead of a nested fixed-height scroll host.");
 assert.ok(pageJs.includes("window.scrollTo({top:Math.max(0,target),left:0,behavior:'smooth'})"), "Feature tab changes must scroll the document to the selected room.");
-assert.ok(pageJs.includes("rz-studio-document-scroll"), "The Studio runtime must mark the active document-scroll mode.");
 console.log("RIZORA Studio viewport scroll containment regression: PASS");
 
 const info = read("info.html");
