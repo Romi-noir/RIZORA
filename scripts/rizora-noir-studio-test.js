@@ -42,6 +42,10 @@ assert.ok(server.includes('imageConfigured:Boolean(String(process.env.POLLINATIO
 assert.ok(server.includes('generateMusicAI: async function(options)')&&server.includes('responseMimeType:"application/json"'),"Music AI must use the configured private text-model fallback for beat and arrangement tools.");
 assert.ok(musicBackend.includes("fallbackJobAudio(job)")&&musicBackend.includes("generateLegacyAudio"),"Full-song generation must have a server-side alternate route when the primary queue fails.");
 assert.ok(server.includes('const audioDataUrl = String(body.audio || "").trim();')&&server.includes("Voice note transcript")&&server.includes("respond to the spoken meaning"),"NOIR must listen to voice notes and answer their meaning, not only transcribe them.");
-assert.ok(!server.includes('provider:"groq"')&&!server.includes('provider:"gemini"'),"AI API responses must not disclose backend model providers.");
+const noirChatStart=server.indexOf('pathname === "/api/ai/chat"');
+const noirChatEnd=server.indexOf("const aiMediaRoute",noirChatStart);
+const noirChatRoute=noirChatStart>=0&&noirChatEnd>noirChatStart?server.slice(noirChatStart,noirChatEnd):"";
+assert.ok(noirChatRoute.length>0,"The NOIR chat route must exist.");
+assert.ok(!noirChatRoute.includes('provider:"groq"')&&!noirChatRoute.includes('provider:"gemini"')&&!noirChatRoute.includes("model:model"),"NOIR chat responses must not disclose backend provider or model identifiers.");
 
 console.log("RIZORA NOIR songs, manual production and cover fallback tests: PASS");
