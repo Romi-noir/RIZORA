@@ -13,12 +13,12 @@ const studio=read("favour-studio.js");
 const index=read("index.html");
 const sw=read("service-worker.js");
 
+const productOperatorBlock=server.match(/function isProductOperator\\(user\\) \\{[\\s\\S]*?\\n\\}/)?.[0]||"";
+assert.match(productOperatorBlock,/return isSuperAdmin\\(user\\);/,"Only the super administrator can use Product Ops.");
+assert.doesNotMatch(productOperatorBlock,/favour|restrictedAdmin/i,"Favour's restricted administrator role must not grant Product Ops access.");
 for(const text of [
  "function isProductOperator(user)",
- 'normalizeUsername(user.username) === "favour"',
- 'user.status === "active"',
- 'user.role === "admin"',
- "user.restrictedAdmin === true",
+ "function isRestrictedAdmin(user)",
  "function requireProductOperator",
  "delete reviewerVisibleUser.email",
  "delete reviewerVisibleCreator.email",
@@ -59,8 +59,8 @@ for(const text of [
 for(const text of [
  'function adminView()',
  'productOperator=!!(state.user',
- 'desktopItems.push({id:"admin",label:"Product Ops"',
- 'id="rzTopOps"',
+ 'desktopItems.push({id:"favour-studio",label:"Your Studio"',
+ 'label:"Your Studio"',
  "hasPrivateEntry",
  "requestedView"
 ])assert.ok(core.includes(text),"Creator OS access route missing: "+text);
@@ -74,6 +74,9 @@ assert.ok(studio.includes("/api/v2/media/uploads/sign"));
 assert.ok(studio.includes("/api/v2/media/uploads/complete"));
 assert.ok(index.includes("rizora-owner-command-center.js?v=20261217-favour-product-ops2"));
 assert.ok(index.includes("rizora-v2.js?v=20261221-favour-studio-nav"));
-assert.ok(sw.includes("rizora-v2-shell-v105-favour-studio-nav"));
+assert.ok(sw.includes("rizora-v2-shell-v106-product-studio-ai-refresh"));
 
-console.log("RIZORA Favour product-operator access, design and feature workflows: PASS");
+assert.ok(studio.includes('navItem("overview","Design Studio"')&&studio.includes("Your Studio")&&studio.includes("Back to Workspace"),"Favour's private workspace is Your Studio with Design Studio and Back to Workspace.");
+assert.doesNotMatch(studio,/Command centre|Command Centre|Favour Studio/,"The private workspace must not show Command Centre or the old Favour Studio label.");
+assert.ok(read("favour-studio.css").includes("@media(max-width:760px)")&&read("favour-studio.css").includes("@media(max-width:1100px)"),"Your Studio is responsive on tablets and phones.");
+console.log("RIZORA Favour workspace isolation, design and feature workflows: PASS");
