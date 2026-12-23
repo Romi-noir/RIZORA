@@ -925,22 +925,17 @@ function isRestrictedAdmin(user) {
   return !!(user && (user.restrictedAdmin === true || normalizeUsername(user.username) === "favour"));
 }
 
-// Day-to-day product operators can manage creator operations without owning
-// platform credentials, payment secrets, protected roles or owner accounts.
+// Command Centre and privileged product operations are reserved for platform super-admins.
+// Favour's private design workspace uses its own narrowly scoped /api/favour/studio route.
 function isProductOperator(user) {
-  return isSuperAdmin(user) || !!(
-    user &&
-    user.status === "active" &&
-    normalizeUsername(user.username) === "favour" &&
-    user.role === "admin" &&
-    user.restrictedAdmin === true
-  );
+  return isSuperAdmin(user);
 }
 
 function isAdmin(user) {
-  return (
+  return !!(
     user &&
     user.status === "active" &&
+    !isRestrictedAdmin(user) &&
     (
       ["admin", "super_admin"].includes(user.role) ||
       isConfiguredSuperAdminUsername(user.username)
