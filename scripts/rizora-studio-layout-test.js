@@ -69,6 +69,7 @@ assert.ok(layoutRepair.includes(".rzs-feature-page[hidden]{display:none!importan
 assert.ok(dawCss.includes(".rzda-tool-buttons .rzda-action") && dawCss.includes("overflow-wrap:normal !important") && dawCss.includes("word-break:normal !important") && dawCss.includes("white-space:normal") && dawCss.includes("@media(max-width:370px)"), "Manual Production Add to Project actions must wrap at word boundaries on desktop and narrow mobile screens.");
 assert.ok(read("rizora-v2-studio-daw.js").includes("Attach audio from device") && read("rizora-v2-studio-daw.js").includes("Choose an audio file from your device"), "Manual Production must expose an accessible device file picker.");
 assert.ok(liveClient.includes("unpkg.com/livekit-client@2.26.3"), "Live Spaces must have a fallback media SDK host if the primary CDN is unavailable.");
+assert.ok(core.includes('mobile.push({id:"favour-studio",label:"Your Studio",icon:"studio"})'), "The Favour mobile navigation must expose its private Design Studio link.");
 assert.ok(server.includes("https://cdn.jsdelivr.net https://unpkg.com"), "The Content Security Policy must allow the LiveKit fallback SDK host.");
 assert.ok(read("rizora-v2-media.js").includes("RIZORA could not reach media storage"), "Device media upload network failures must be translated into a RIZORA message.");
 assert.ok(pageJs.includes("RIZORA could not reach media generation"), "Studio AI media network failures must be translated into a RIZORA message.");
