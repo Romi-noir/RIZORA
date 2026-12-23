@@ -14,8 +14,8 @@ const index=read("index.html");
 const sw=read("service-worker.js");
 
 const operatorStart=server.indexOf("function isProductOperator(user) {");
-const operatorEnd=server.indexOf("\\n}",operatorStart);
-const productOperatorBlock=operatorStart>=0&&operatorEnd>operatorStart?server.slice(operatorStart,operatorEnd+2):"";
+const operatorEnd=server.indexOf("function isAdmin(user)",operatorStart);
+const productOperatorBlock=operatorStart>=0&&operatorEnd>operatorStart?server.slice(operatorStart,operatorEnd):"";
 assert.ok(productOperatorBlock.includes("return isSuperAdmin(user);"),"Only the super administrator can use Product Ops.");
 assert.ok(!/favour|restrictedAdmin/i.test(productOperatorBlock),"Favour's restricted administrator role must not grant Product Ops access.");
 for(const text of [
