@@ -236,8 +236,11 @@ async function main() {
   const index=require("node:fs").readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8");
   const worker=require("node:fs").readFileSync(require("node:path").join(__dirname,"../service-worker.js"),"utf8");
   const server=require("node:fs").readFileSync(require("node:path").join(__dirname,"../server.js"),"utf8");
+  const liveKitSource=require("node:fs").readFileSync(require("node:path").join(__dirname,"../rizora-livekit.js"),"utf8");
   assert.ok(client.includes("livekit-client@2.26.3")&&client.includes("events.TrackSubscribed")&&client.includes("setCameraEnabled")&&client.includes("setMicrophoneEnabled")&&client.includes("setScreenShareEnabled"),"The browser must load the LiveKit WebRTC client and publish/subscribe controls.");
   assert.ok(client.includes("presets.h1080") && client.includes("videoSimulcastLayers") && client.includes("Full HD · 1080p") && client.includes("changeVideoQuality"),"Hosts and guests must be able to publish Full HD video with adaptive layers and selectable quality.");
+  assert.ok(liveKitSource.includes("canPublishData: true"),"Room participants must be able to publish live reaction and chat events.");
+  assert.ok(client.includes("roomReactionAllowlist")&&client.includes("events.DataReceived")&&client.includes("publishRoomData")&&client.includes('type:"reaction"')&&client.includes('type:"chat"'),"Shared live reaction and chat broadcasts must be received and rendered by everyone in the room.");
 
   assert.ok(index.includes("rizora-v2-live-client.js")&&index.includes("rizora-v2-live-media.css"),"The LiveKit media client and responsive room styles must load in the app.");
   assert.ok(worker.includes("rizora-v2-live-client.js")&&worker.includes("rizora-v2-live-media.css"),"PWA cache must include LiveKit media modules.");

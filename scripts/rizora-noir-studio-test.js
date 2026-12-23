@@ -12,6 +12,8 @@ const studioDaw = read("rizora-v2-studio-daw.js");
 const musicBackend = read("rizora-v2-music.js");
 const musicEngine = read("rizora-ace-step.js");
 const server = read("server.js");
+const core = read("rizora-v2.js");
+const mediaUi = read("rizora-v2-community-fixes.js");
 
 assert.ok(studioPage.includes("Manual Production"), "Manual Production should be the user-facing hands-on workspace.");
 assert.ok(studioPage.includes("data-rzs-open-manual-production"), "Song creation screen should open the Manual Production desk.");
@@ -55,4 +57,11 @@ assert.ok(server.includes("NOIR image generation is busy") && server.includes("N
 
 assert.ok(server.includes('imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim())'), "AI media status should recognize the FAL image fallback key.");
 
+const noirAudioStart=core.indexOf("audioInput.onchange=async function(){");
+const noirAudioEnd=core.indexOf("function creatorWorkflowMarkup",noirAudioStart);
+const noirAudioUi=noirAudioStart>=0&&noirAudioEnd>noirAudioStart?core.slice(noirAudioStart,noirAudioEnd):"";
+assert.ok(noirAudioUi.includes('RIZORA_UPLOAD_FILE(file,status,{purpose:"private"})') && noirAudioUi.includes("state.aiVoiceNoteId=String(media.id)") && noirAudioUi.includes("Please listen to my attached voice note") && !noirAudioUi.includes("/api/ai/transcribe"), "NOIR must upload and send the original voice note privately without requiring a separate transcription request.");
+assert.ok(core.includes('title="Attach file from device"') && core.includes("ATTACH FILE FROM DEVICE") && core.includes('data-ai-attach="video"'), "The composer + menu must clearly attach files from the device.");
+assert.ok(core.includes("function armRizoraHistory") && core.includes("history.replaceState") && core.includes("state.user)armRizoraHistory()"), "Browser Back must remain anchored inside the signed-in RIZORA app.");
+assert.ok(mediaUi.includes('providerName=isVideo?"NOIR video generation":"NOIR image generation"') && !mediaUi.includes("AIAPI-Pro") && !mediaUi.includes("Pollinations"), "Image/video progress copy must not expose upstream services.");
 console.log("RIZORA NOIR songs, manual production and cover fallback tests: PASS");
