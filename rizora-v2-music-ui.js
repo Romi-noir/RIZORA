@@ -70,10 +70,10 @@
     card.appendChild(studio);
     var button=studio.querySelector('#rzMusicAudioGenerate'),sketchButton=studio.querySelector('#rzMusicAudioSketch'),message=studio.querySelector('#rzMusicAudioMessage'),player=studio.querySelector('#rzMusicGeneratedPlayer'),localAudioUrl='';
     api('/api/music/audio-status').then(function(status){
-      if(status.configured){message.textContent='Audio generation is connected.';return;}
+      if(status.configured){message.textContent='Your song generation workspace is ready.';return;}
       button.disabled=true;
-      message.textContent='Connect a music-generation provider and persistent media storage to enable audio generation.';
-    }).catch(function(){button.disabled=true;message.textContent='Audio generation status is unavailable. Try reopening Music Studio.';});
+      message.textContent=status.mediaStorageReady===false?'Your RIZORA media library is not connected yet, so generated tracks cannot be saved safely.':'Song generation is temporarily unavailable. Your local beat tools still work.';
+    }).catch(function(){button.disabled=true;message.textContent='Music Studio could not check its connection. Reopen the studio and try again.';});
     sketchButton.onclick=async function(){
       var genre=root.querySelector('#rzMusicAiGenre'),mood=root.querySelector('#rzMusicAiMood'),length=Number(studio.querySelector('#rzMusicAudioLength').value);
       sketchButton.disabled=true;sketchButton.textContent='Rendering…';message.textContent='Building a local instrumental sketch. It will not be uploaded or saved to your catalog.';player.innerHTML='';
