@@ -7,6 +7,8 @@ const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 const page=read("favour-studio.html"),css=read("favour-studio.css"),app=read("favour-studio.js"),server=read("server.js"),core=read("rizora-v2.js");
 const vercel=JSON.parse(read("vercel.json"));
 assert.ok(page.includes("favour-studio.css")&&page.includes("favour-studio.js")&&page.includes("favour-studio.webmanifest"));
+assert.ok(page.includes("<title>Your Studio · RIZORA</title>")&&app.includes("Your Studio")&&app.includes("Back to Workspace"),"Favor's workspace is branded Your Studio and includes a return route.");
+assert.ok(app.includes('navItem("overview","Design Studio"')&&!/Command centre|Command Centre|Favour Studio/.test(app),"Only Design Studio is listed in the private workspace.");
 assert.ok(css.includes("min-width:1260px")&&css.includes("@media (min-width: 680px) and (max-width: 1379px)")&&css.includes("min-height:44px"));
 assert.ok(app.includes("api/favour/studio")&&app.includes("restrictedAdmin!==true")&&app.includes("data-view="));
 for(const tool of ["workboard","briefs","wireframe","profile","features","library","qa","implementation","releases","assets","notes","tokens","app"])assert.ok(app.includes(tool),"Workspace must include "+tool);
@@ -23,6 +25,7 @@ assert.ok(app.includes('data-form="profile-design"')&&app.includes('data-form="f
 assert.ok(app.includes("profile_design_create")&&app.includes("feature_create")&&app.includes("implementation_create")&&app.includes("implementation_update"));
 assert.ok(app.includes("does not silently overwrite the live site design"));
 assert.ok(css.includes(".fs-access-grid")&&css.includes(".fs-profile-sample")&&css.includes(".fs-inline-form"));
+assert.ok(css.includes("@media(max-width:760px)")&&css.includes("@media(max-width:1100px)"),"Your Studio must adapt to tablet and mobile layouts.");
 assert.ok(vercel.rewrites.some(x=>x.source==="/favour-studio"&&x.destination==="/favour-studio.html"));
 assert.ok(vercel.rewrites.some(x=>x.source==="/favour-studio/"&&x.destination==="/favour-studio.html"));
 console.log("RIZORA Favour design operations, profile concepts and implementation workspace tests: PASS");
