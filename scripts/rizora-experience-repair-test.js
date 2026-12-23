@@ -43,8 +43,8 @@ assert.ok(daw.includes("Attach audio from device"));
 assert.ok(daw.includes("Choose an audio file from your device"));
 assert.ok(daw.includes("Generated track"));
 assert.ok(daw.includes("Beat sketch"));
-assert.ok(dawCss.includes("overflow-wrap:normal !important"));
-assert.ok(dawCss.includes("word-break:normal !important"));
+assert.ok(dawCss.includes("overflow-wrap: normal !important"));
+assert.ok(dawCss.includes("word-break: normal !important"));
 assert.ok(dawCss.includes("@media (max-width: 370px)"));
 
 // Live Spaces can recover from one unavailable SDK host; CSP must permit the fallback.
