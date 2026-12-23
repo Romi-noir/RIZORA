@@ -1,0 +1,40 @@
+name: RIZORA branch validation
+
+on:
+  push:
+    branches:
+      - codex/rizora-experience-repair-20261223
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run RIZORA regression suite
+        run: npm test
+      - name: Validate changed runtime modules
+        run: |
+          node --check server.js
+          node --check rizora-v2.js
+          node --check rizora-v2-live-client.js
+          node --check rizora-v2-live.js
+          node --check rizora-v2-music.js
+          node --check rizora-v2-music-ui.js
+          node --check rizora-v2-studio-page.js
+          node --check rizora-v2-studio-daw.js
+          node --check rizora-v2-media.js
