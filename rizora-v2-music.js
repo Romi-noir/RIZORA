@@ -537,6 +537,47 @@ const sendJSONResponse=sendJSON;
 const sendErrorResponse=sendError;
 const writeJSON=(payload)=>{sendJSONResponse(res,200,payload);return true;};
 const writeError=(status,message)=>{sendErrorResponse(res,status,message);return true;};
+async function generateLegacyAudio(options){
+ if(typeof musicAudioConfigured!=="function"||!musicAudioConfigured()||typeof generateMusicAudio!=="function"||typeof storeGeneratedAudio!=="function")return null;
+ const generated=await generateMusicAudio({
+  userId:options.userId||user.id,
+  prompt:options.prompt||"",
+  durationMs:Number(options.durationMs)||60000,
+  forceInstrumental:options.forceInstrumental===true
+ });
+ if(!generated||!Buffer.isBuffer(generated.buffer)||!generated.buffer.length)throw musicError(503,"NOIR could not complete this song. Please retry shortly.");
+ const media=await storeGeneratedAudio(db,options.userId||user.id,generated.buffer,"rizora-generated-track.mp3","audio/mpeg");
+ const output={
+  id:uid("music_output"),
+  userId:options.userId||user.id,
+  mediaId:media.id,
+  audioUrl:media.url,
+  modelId:"noir-audio",
+  engineLabel:"NOIR Audio",
+  durationMs:Number(options.durationMs)||60000,
+  forceInstrumental:options.forceInstrumental===true,
+  prompt:musicText(options.prompt,"",1200),
+  lyrics:musicText(options.lyrics,"",3500),
+  status:"ready",
+  createdAt:new Date().toISOString()
+ };
+ db.musicOutputs.push(output);
+ saveDB(db);
+ return {output,media};
+}
+async function fallbackJobAudio(job){
+ const fallback=await generateLegacyAudio({userId:user.id,prompt:job.prompt,durationMs:job.durationMs,forceInstrumental:job.forceInstrumental,lyrics:job.lyrics});
+ if(!fallback)return null;
+ job.status="ready";
+ job.modelId="noir-audio";
+ job.engineLabel="NOIR Audio";
+ job.output=fallback.output;
+ job.media=fallback.media;
+ job.completedAt=new Date().toISOString();
+ job.updatedAt=job.completedAt;
+ saveDB(db);
+ return fallback;
+}
 
 
 
@@ -575,7 +616,7 @@ if(method==="GET" && path==="/api/music/generate-audio-status"){
  if(job.status==="failed")return writeJSON({success:true,done:true,failed:true,error:job.error||"Music generation failed. Try again."});
  if(job.status==="finalizing"){
   const finalizingAge=Date.now()-new Date(job.updatedAt||job.createdAt||0).getTime();
-  if(Number.isFinite(finalizingAge)&&finalizingAge<90000)return writeJSON({success:true,done:false,status:"FINALIZING",queuePosition:null});
+  if(Number.isFinite(finalizingAge)&&finalizingAge<180000)return writeJSON({success:true,done:false,status:"FINALIZING",queuePosition:null});
   job.status="processing";
  }
 
@@ -583,7 +624,15 @@ if(method==="GET" && path==="/api/music/generate-audio-status"){
  try{
   queueStatus=await getAceStepRequestStatus(job.requestId,job.modelId||"noir-fast");
  }catch(error){
-  return writeError(error.status||503,error.message||"Music generation status could not be checked.");
+  try{
+   job.status="finalizing";job.updatedAt=new Date().toISOString();saveDB(db);
+   const fallback=await fallbackJobAudio(job);
+   if(fallback)return writeJSON({success:true,done:true,output:fallback.output,media:fallback.media});
+  }catch(fallbackError){
+   job.status="failed";job.error="NOIR could not complete this song. Please retry shortly.";job.failedAt=new Date().toISOString();job.updatedAt=job.failedAt;saveDB(db);
+   return writeJSON({success:true,done:true,failed:true,error:job.error});
+  }
+  return writeError(503,"NOIR could not check this generation. Please retry shortly.");
  }
  const providerStatus=String(queueStatus&&queueStatus.status||"").toUpperCase();
  job.queuePosition=Number.isFinite(Number(queueStatus&&queueStatus.queue_position))?Number(queueStatus.queue_position):null;
@@ -595,10 +644,15 @@ if(method==="GET" && path==="/api/music/generate-audio-status"){
   return writeJSON({success:true,done:false,status:providerStatus,queuePosition:job.queuePosition});
  }
  if(providerStatus==="FAILED"||(queueStatus&&queueStatus.error)){
-  job.status="failed";
-  job.error="The music service could not generate this track. Please adjust the prompt and try again.";
-  job.failedAt=new Date().toISOString();
-  saveDB(db);
+  try{
+   job.status="finalizing";job.updatedAt=new Date().toISOString();saveDB(db);
+   const fallback=await fallbackJobAudio(job);
+   if(fallback)return writeJSON({success:true,done:true,output:fallback.output,media:fallback.media});
+  }catch(fallbackError){
+   job.status="failed";job.error="NOIR could not complete this song. Please retry shortly.";job.failedAt=new Date().toISOString();job.updatedAt=job.failedAt;saveDB(db);
+   return writeJSON({success:true,done:true,failed:true,error:job.error});
+  }
+  job.status="failed";job.error="NOIR could not complete this song. Please retry shortly.";job.failedAt=new Date().toISOString();saveDB(db);
   return writeJSON({success:true,done:true,failed:true,error:job.error});
  }
  if(providerStatus!=="COMPLETED"){
@@ -640,11 +694,14 @@ if(method==="GET" && path==="/api/music/generate-audio-status"){
   saveDB(db);
   return writeJSON({success:true,done:true,output,media});
  }catch(error){
-  job.status="failed";
-  job.error=error&&error.message?String(error.message).slice(0,240):"The generated track could not be saved.";
-  job.failedAt=new Date().toISOString();
-  job.updatedAt=job.failedAt;
-  saveDB(db);
+  try{
+   const fallback=await fallbackJobAudio(job);
+   if(fallback)return writeJSON({success:true,done:true,output:fallback.output,media:fallback.media});
+  }catch(fallbackError){
+   job.status="failed";job.error="NOIR could not save the generated track. Please retry shortly.";job.failedAt=new Date().toISOString();job.updatedAt=job.failedAt;saveDB(db);
+   return writeJSON({success:true,done:true,failed:true,error:job.error});
+  }
+  job.status="failed";job.error="NOIR could not save the generated track. Please retry shortly.";job.failedAt=new Date().toISOString();job.updatedAt=job.failedAt;saveDB(db);
   return writeJSON({success:true,done:true,failed:true,error:job.error});
  }
 }
@@ -734,12 +791,17 @@ if(method==="POST" && path==="/api/music/generate-audio"){
    sendJSONResponse(res,202,{success:true,pending:true,job:{id:job.id,status:job.status,queuePosition:job.queuePosition,engineLabel:job.engineLabel}});
    return true;
   }catch(error){
-   return writeError(error.status||503,error.message||"RIZORA music generation could not be started.");
+   const status=Number(error&&error.status)||0;
+   const retryable=!status||[401,403,408,425,429,500,502,503,504].includes(status);
+   const fallbackReady=typeof musicAudioConfigured==="function"&&musicAudioConfigured();
+   if(!retryable||!fallbackReady){
+    return writeError(status===400?400:503,status===400?"Review the song details and try again.":"NOIR could not start that generation. Please retry shortly.");
+   }
+   console.warn("RIZORA song generation primary route unavailable; using alternate route",{status:status||0});
   }
  }
 
- // Keep the existing provider as a backward-compatible fallback, and retain
- // its existing use for installations that have not added the ACE-Step key.
+ // A configured alternate song engine keeps music creation available when the primary queue is unreachable.
  if(typeof musicAudioConfigured!=="function"||!musicAudioConfigured()){
   return writeError(503,"RIZORA music generation is not available right now. Please try again shortly.");
  }
@@ -747,38 +809,13 @@ if(method==="POST" && path==="/api/music/generate-audio"){
   return writeError(503,"RIZORA audio generation is not available right now.");
  }
 
- let generated;
  try{
-  generated=await generateMusicAudio({
-   userId:user.id,
-   prompt:fullPrompt,
-   durationMs,
-   forceInstrumental:instrumental
-  });
+  const fallback=await generateLegacyAudio({userId:user.id,prompt:fullPrompt,lyrics,durationMs,forceInstrumental:instrumental});
+  if(!fallback)return writeError(503,"NOIR song generation is temporarily unavailable. Please retry shortly.");
+  return writeJSON({success:true,output:fallback.output,media:fallback.media});
  }catch(error){
-  return writeError(error.status||503,error.message||"Audio generation failed. Try again shortly.");
- }
-
- try{
-  const media=await storeGeneratedAudio(db,user.id,generated&&generated.buffer,"rizora-generated-track.mp3","audio/mpeg");
-  const output={
-   id:uid("music_output"),
-   userId:user.id,
-   mediaId:media.id,
-   audioUrl:media.url,
-   provider:"ElevenLabs",
-   modelId:"music_v2_5",
-   durationMs,
-   forceInstrumental:instrumental,
-   prompt:fullPrompt,
-   status:"ready",
-   createdAt:new Date().toISOString()
-  };
-  db.musicOutputs.push(output);
-  saveDB(db);
-  return writeJSON({success:true,output,media});
- }catch(error){
-  return writeError(error.status||500,error.status?error.message:"Generated audio could not be saved.");
+  console.warn("RIZORA alternate song generation unavailable",{status:Number(error&&error.status)||0});
+  return writeError(error&&error.status===429?429:503,error&&error.status===413?"The generated track exceeded RIZORA's media limit.": "NOIR could not complete this song. Please retry shortly.");
  }
 }
 
