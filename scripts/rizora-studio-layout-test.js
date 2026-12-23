@@ -29,9 +29,9 @@ assert.ok(pageJs.includes("data-rzs-open-releases") && pageJs.includes("data-rzs
 assert.match(pageCss, /\.rzs-feature-mount\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, "Studio feature cards must use balanced desktop columns.");
 assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-template-columns:minmax\(0,1fr\)/, "Studio feature cards must stack on mobile.");
 assert.match(pageCss, /\.rzs-feature-mount>\.rzda-studio[\s\S]*grid-column:1\/-1/, "The DAW must span the full feature mount.");
-assert.ok(index.includes("rizora-v2-studio-page.css?v=20261219-manual-song-workspace"), "The manual/song workspace stylesheet must be cache-busted.");
-assert.ok(index.includes("rizora-v2-studio-page.js?v=20261219-noir-full-song-polling-ai-beat-arrangement"), "The Studio song generation module must be cache-busted.");
-assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261221-video-review-fixes'), "The final layout polish layer must load after the app styles.");
+assert.ok(index.includes("rizora-v2-studio-page.css?v=20261223-creator-workspace-live-ai"), "The manual/song workspace stylesheet must be cache-busted.");
+assert.ok(index.includes("rizora-v2-studio-page.js?v=20261223-creator-workspace-live-ai"), "The Studio song generation module must be cache-busted.");
+assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261223-creator-workspace-live-ai'), "The final layout polish layer must load after the app styles.");
 assert.ok(layoutRepair.includes("grid-template-columns: 200px minmax(0, 1fr) !important;") && layoutRepair.includes("max-width: 1380px"), "Laptop widths must reclaim the right rail for the main Studio workspace.");
 assert.ok(layoutRepair.includes("body.rz-app-open .rzs-page") && layoutRepair.includes("height: auto !important;") && layoutRepair.includes("body.rz-app-open .rzda-studio"), "Studio pages and the DAW must use the main page scroller instead of nested fixed-height frames.");
 assert.ok(layoutRepair.includes(".rz-profile-theme-buttons") && layoutRepair.includes("grid-template-columns: repeat(3, minmax(0, 1fr))"), "System, White and Black must render as a single three-way theme selector.");
