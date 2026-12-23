@@ -33,8 +33,8 @@ assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-t
 assert.match(pageCss, /\.rzs-feature-mount>\.rzda-studio[\s\S]*grid-column:1\/-1/, "The DAW must span the full feature mount.");
 assert.ok(index.includes("rizora-v2-studio-page.css?v=20261223-creator-workspace-live-ai"), "The manual/song workspace stylesheet must be cache-busted.");
 assert.ok(index.includes('<script src="/rizora-v2-live-client.js?v=20261223-livekit-fallback-v1" defer></script>') && index.includes('<script src="/rizora-v2-music-ui.js?v=20261223-audio-readiness-v2" defer></script>'), "LiveKit and Music Studio clients must be valid, loadable script tags.");
-const scriptTags=[...index.matchAll(/<script\\b[^>]*>/gi)].map(match=>match[0]);
-assert.ok(scriptTags.filter(tag=>tag.includes("src=")).every(tag=>/^<script src="[^"]+"(?:\\s+[^>]*)?>$/.test(tag)), "Every external JavaScript module must have a valid quoted src attribute.");
+const scriptTags=[...index.matchAll(/<script\b[^>]*>/gi)].map(match=>match[0]);
+assert.ok(scriptTags.filter(tag=>tag.includes("src=")).every(tag=>/^<script src="[^"]+"(?:\s+[^>]*)?>$/.test(tag)), "Every external JavaScript module must have a valid quoted src attribute.");
 assert.ok(index.includes("rizora-v2-studio-page.js?v=20261223-media-network-errors-v1"), "The Studio song generation module must be cache-busted.");
 assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261223-experience-ui-v2'), "The final layout polish layer must load after the app styles.");
 assert.ok(layoutRepair.includes("grid-template-columns: 200px minmax(0, 1fr) !important;") && layoutRepair.includes("max-width: 1380px"), "Laptop widths must reclaim the right rail for the main Studio workspace.");
