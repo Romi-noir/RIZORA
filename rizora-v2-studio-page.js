@@ -189,7 +189,7 @@
   function wire(root){
     if(!root||root.__rzStudioWired)return;root.__rzStudioWired=true;activeRoot=root;
     if(localPlayerUrl){URL.revokeObjectURL(localPlayerUrl);localPlayerUrl="";}
-    root.querySelector("#rzsBack").onclick=function(){if(history.state&&history.state.rizoraApp){history.back();return;}if(window.RIZORA_GOTO)window.RIZORA_GOTO("home");};
+    root.querySelector("#rzsBack").onclick=function(){if(history.state&&(history.state.rizoraApp||history.state.rizoraStudio)){history.back();return;}if(window.RIZORA_GOTO)window.RIZORA_GOTO("home");};
     root.querySelector("#rzsPromptInput").oninput=function(){var meta=parsePrompt(this.value);root.querySelector("#rzsPromptMeta").textContent="Genre · "+meta.genre+"   BPM · "+meta.bpm+"   Vibe · "+meta.vibe;};
     var createType=root.querySelector("#rzsCreateType"),modelSelect=root.querySelector("#rzsModelSelect"),durationField=root.querySelector("#rzsDurationField"),durationSelect=root.querySelector("#rzsDurationSelect"),lyricsInput=root.querySelector("#rzsLyricsInput"),generateButton=root.querySelector("#rzsGenerate");
     function updateGenerationControls(){
