@@ -8106,12 +8106,12 @@ if (method === "POST" && pathname === "/api/ai/vision") {
     let audio = null;
     let transcript = "";
     if (audioDataUrl) {
-      const match = audioDataUrl.match(/^data:([^;,]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=\\s]+)$/i);
+      const match = audioDataUrl.match(/^data:([^;,]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=\s]+)$/i);
       if (!match) return sendError(res, 400, "The attached voice note is not valid audio data.");
       const mimeType = String(body.mimeType || match[1] || "").toLowerCase().split(";")[0];
       const allowedAudio = new Set(["audio/webm","audio/ogg","audio/wav","audio/mp4","audio/mpeg"]);
       if (!allowedAudio.has(mimeType)) return sendError(res, 415, "This voice-note format is not supported. Try recording or uploading it as WebM, OGG, WAV, MP4 or MP3.");
-      const buffer = Buffer.from(match[2].replace(/\\s+/g, ""), "base64");
+      const buffer = Buffer.from(match[2].replace(/\s+/g, ""), "base64");
       if (!buffer.length) return sendError(res, 400, "The voice note is empty.");
       if (buffer.length > 3 * 1024 * 1024) return sendError(res, 413, "Keep voice notes under 3 MB.");
       audio = {mimeType:mimeType, data:buffer.toString("base64"), buffer:buffer};
@@ -8156,8 +8156,8 @@ if (method === "POST" && pathname === "/api/ai/vision") {
       }
     }
 
-    const contextualMessage = accountContext + "\\nUser request: " + message +
-      (transcript ? "\\n\\nVoice note transcript (respond to the spoken meaning; do not merely repeat it):\\n" + transcript : "");
+    const contextualMessage = accountContext + "\nUser request: " + message +
+      (transcript ? "\n\nVoice note transcript (respond to the spoken meaning; do not merely repeat it):\n" + transcript : "");
 
     let groqFailure = null;
     if (groqKey) {
@@ -8188,7 +8188,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
 
     if (geminiKey) {
       try {
-        const parts = [{text:systemPrompt + "\\n\\n" + contextualMessage}];
+        const parts = [{text:systemPrompt + "\n\n" + contextualMessage}];
         if (audio && !transcript) parts.push({inlineData:{mimeType:audio.mimeType,data:audio.data}});
         const fallbackResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
           method:"POST",
@@ -8199,7 +8199,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
         const fallbackData = await fallbackResponse.json().catch(function(){return {};});
         if (fallbackResponse.ok) {
           const candidateParts = fallbackData && fallbackData.candidates && fallbackData.candidates[0] && fallbackData.candidates[0].content && fallbackData.candidates[0].content.parts;
-          const reply = Array.isArray(candidateParts) ? candidateParts.map(function(part){return String(part && part.text || "");}).filter(Boolean).join("\\n").trim() : "";
+          const reply = Array.isArray(candidateParts) ? candidateParts.map(function(part){return String(part && part.text || "");}).filter(Boolean).join("\n").trim() : "";
           if (reply) return sendJSON(res, 200, {success:true,reply:reply,voiceNote:Boolean(audio)});
         } else {
           console.warn("RIZORA fallback AI request unavailable", {status:fallbackResponse.status});
@@ -8488,48 +8488,24 @@ if (method === "POST" && pathname === "/api/ai/vision") {
       form.append("prompt", "RIZORA creator platform, RoMi, @romi.noir, creator analytics, missions, boosts, social growth, AI, content and branding.");
       const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method:"POST",headers:{Authorization:"Bearer " + groqKey},body:form,signal:AbortSignal.timeout(45000)});
       const data = await response.json().catch(function(){ return {}; });
-      if (!response.ok) return sendJSON(res, response.status === 429 ? 429 : 502, {success:false,provider:"groq",code:response.status === 429 ? "GROQ_RATE_LIMIT" : "GROQ_STT_ERROR",error:response.status === 429 ? "NOIR ® voice is temporarily rate-limited." : "NOIR ® could not transcribe that voice recording."});
-      return sendJSON(res, 200, {success:true,provider:"groq",model:String(process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo").trim(),text:String(data.text || "").trim()});
+      if (!response.ok) return sendJSON(res, response.status === 429 ? 429 : 502, {success:false,code:response.status === 429 ? "VOICE_RATE_LIMIT" : "VOICE_UNAVAILABLE",error:response.status === 429 ? "NOIR ® voice is temporarily rate-limited." : "NOIR ® could not transcribe that voice recording."});
+      return sendJSON(res, 200, {success:true,text:String(data.text || "").trim()});
     } catch (error) {
       console.error("RIZORA GROQ STT NETWORK ERROR", error);
       return sendJSON(res, 502, {success:false,provider:"groq",code:"GROQ_STT_NETWORK_ERROR",error:"NOIR ® could not reach voice transcription."});
     }
   }
-  if (
-    method === "GET" &&
-    pathname === "/api/ai/status"
-  ) {
-
-    return sendJSON(
-      res,
-      200,
-      {
-        success:true,
-        provider:"groq",
-        configured:
-          Boolean(
-            String(
-              process.env.GROQ_API_KEY || ""
-            ).trim()
-          ),
-        imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim()),
-        videoConfigured:Boolean(String(process.env.NOVAI_API_KEY||"").trim()),
-        mediaProvider:"pollinations+aiapi-pro",
-        imageProvider:String(process.env.FAL_KEY||"").trim()?"fal":(String(process.env.POLLINATIONS_API_KEY||"").trim()?"pollinations":"unavailable"),
-        videoProvider:"aiapi-pro",
-        imageModel:String(process.env.POLLINATIONS_IMAGE_MODEL||"black-forest-labs/flux.1-schnell").trim(),
-        videoModel:String(process.env.NOVAI_VIDEO_MODEL||"cogvideox-flash").trim(),
-        voiceIsolationConfigured:Boolean(String(process.env.ELEVENLABS_API_KEY||"").trim()),
-        voiceAndMusicConfigured:Boolean(String(process.env.ELEVENLABS_API_KEY||"").trim()),
-        model:
-          String(
-            process.env.GROQ_MODEL ||
-            "openai/gpt-oss-120b"
-          ).trim()
-      }
-    );
+  if (method === "GET" && pathname === "/api/ai/status") {
+    return sendJSON(res, 200, {
+      success:true,
+      configured:Boolean(String(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || "").trim()),
+      imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY || process.env.FAL_KEY || "").trim()),
+      videoConfigured:Boolean(String(process.env.NOVAI_API_KEY || "").trim()),
+      voiceConfigured:Boolean(String(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || "").trim()),
+      voiceIsolationConfigured:Boolean(String(process.env.ELEVENLABS_API_KEY || "").trim()),
+      voiceAndMusicConfigured:Boolean(String(process.env.ELEVENLABS_API_KEY || "").trim())
+    });
   }
-
 
 if (
   method === "GET" &&
