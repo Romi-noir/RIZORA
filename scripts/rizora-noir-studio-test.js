@@ -14,6 +14,8 @@ const musicEngine = read("rizora-ace-step.js");
 const server = read("server.js");
 const core = read("rizora-v2.js");
 const mediaUi = read("rizora-v2-community-fixes.js");
+const musicUi = read("rizora-v2-music-ui.js");
+const chatProxy = read("api/ai/chat.js");
 
 assert.ok(studioPage.includes("Manual Production"), "Manual Production should be the user-facing hands-on workspace.");
 assert.ok(studioPage.includes("data-rzs-open-manual-production"), "Song creation screen should open the Manual Production desk.");
@@ -41,6 +43,10 @@ assert.ok(musicEngine.includes("fal-ai/minimax-music/v2.6"), "The complete song 
 assert.ok(musicEngine.includes("lyrics_optimizer"), "The full-song model should draft lyrics when none are supplied.");
 assert.ok(server.includes("fal-ai/flux-2/klein/9b"), "NOIR cover art must have a FAL_KEY-backed image fallback.");
 assert.ok(server.includes("function groqTranscriptionFallback") && server.includes("Voice note transcript (respond to the spoken meaning") && server.includes("NOIR could not understand that voice note"), "NOIR must understand voice notes and must not silently answer from text alone when audio understanding fails.");
+assert.ok(server.includes("GEMINI_AUDIO_MODEL") && server.includes("Listen to the attached voice note itself") && server.includes("AbortSignal.timeout(24000)"), "NOIR must give its native multimodal audio model enough time to listen and answer the recording.");
+assert.ok(server.includes("AbortSignal.timeout(12000)") && server.includes("AbortSignal.timeout(15000)"), "NOIR text and transcription fallbacks must use bounded but usable network windows.");
+assert.ok(chatProxy.includes("AbortSignal.timeout(55000)"), "The Vercel NOIR proxy must not cut off the backend multimodal request early.");
+assert.ok(musicUi.includes("button.disabled=false") && musicUi.includes("You can still try generating"), "A failed status probe must not block a working music generation endpoint.");
 const chatStart=server.indexOf('pathname === "/api/ai/chat"');
 const chatEnd=server.indexOf("const aiMediaRoute",chatStart);
 const chatRoute=chatStart>=0&&chatEnd>chatStart?server.slice(chatStart,chatEnd):"";
