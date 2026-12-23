@@ -13447,7 +13447,7 @@ async function rizoraGroqCompletion(options) {
         "Content-Type": "application/json",
         Authorization: "Bearer " + apiKey
       },
-      signal: AbortSignal.timeout(9000),
+      signal: AbortSignal.timeout(12000),
       body: JSON.stringify({
         model: modelName,
         messages,
@@ -13471,13 +13471,16 @@ async function rizoraGroqCompletion(options) {
     const audio = options.audio && typeof options.audio.data === "string" ? options.audio : null;
     if (audio && audio.data) {
       contents[contents.length - 1].parts.push({
+        text: "Listen to the attached voice note itself. Answer the spoken request in the speaker’s language and context. Do not return only a transcript unless the creator explicitly asks for transcription."
+      });
+      contents[contents.length - 1].parts.push({
         inlineData: {
           mimeType: String(audio.mimeType || "audio/webm"),
           data: audio.data
         }
       });
     }
-    const model = String(process.env.GEMINI_TEXT_MODEL || "gemini-3.8-flash").trim();
+    const model = String(process.env.GEMINI_AUDIO_MODEL || process.env.GEMINI_TEXT_MODEL || "gemini-3.8-flash").trim();
     const result = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
@@ -13486,7 +13489,7 @@ async function rizoraGroqCompletion(options) {
         contents,
         generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
       }),
-      signal: AbortSignal.timeout(9000)
+      signal: AbortSignal.timeout(24000)
     });
     if (!result.ok) {
       console.warn("NOIR Gemini fallback unavailable", { status: result.status, model });
@@ -13522,7 +13525,7 @@ async function rizoraGroqCompletion(options) {
       method: "POST",
       headers: { Authorization: "Bearer " + apiKey },
       body: form,
-      signal: AbortSignal.timeout(18000)
+      signal: AbortSignal.timeout(15000)
     });
     if (!result.ok) {
       console.warn("NOIR voice-note understanding fallback unavailable", { status: result.status });
