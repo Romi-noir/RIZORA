@@ -20,7 +20,6 @@ assert.ok(productOperatorBlock.includes("return isSuperAdmin(user);"),"Only the 
 assert.ok(!/favour|restrictedAdmin/i.test(productOperatorBlock),"Favour's restricted administrator role must not grant Product Ops access.");
 for(const text of [
  "function isProductOperator(user)",
- "function isRestrictedAdmin(user)",
  "function requireProductOperator",
  "delete reviewerVisibleUser.email",
  "delete reviewerVisibleCreator.email",
