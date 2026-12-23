@@ -32,8 +32,8 @@ assert.match(pageCss, /\.rzs-feature-mount\{display:grid;grid-template-columns:r
 assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-template-columns:minmax\(0,1fr\)/, "Studio feature cards must stack on mobile.");
 assert.match(pageCss, /\.rzs-feature-mount>\.rzda-studio[\s\S]*grid-column:1\/-1/, "The DAW must span the full feature mount.");
 assert.ok(index.includes("rizora-v2-studio-page.css?v=20261223-creator-workspace-live-ai"), "The manual/song workspace stylesheet must be cache-busted.");
-assert.ok(index.includes("rizora-v2-studio-page.js?v=20261223-studio-feature-scroll-v1"), "The Studio song generation module must be cache-busted.");
-assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261223-studio-scroll-host-v1'), "The final layout polish layer must load after the app styles.");
+assert.ok(index.includes("rizora-v2-studio-page.js?v=20261223-studio-feature-scroll-v2"), "The Studio song generation module must be cache-busted.");
+assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261223-studio-scroll-host-v2'), "The final layout polish layer must load after the app styles.");
 assert.ok(layoutRepair.includes("grid-template-columns: 200px minmax(0, 1fr) !important;") && layoutRepair.includes("max-width: 1380px"), "Laptop widths must reclaim the right rail for the main Studio workspace.");
 assert.ok(layoutRepair.includes("body.rz-app-open .rzs-page") && layoutRepair.includes("height: auto !important;") && layoutRepair.includes("body.rz-app-open .rzda-studio"), "Studio pages and the DAW must use the main page scroller instead of nested fixed-height frames.");
 assert.ok(pageJs.includes("function ensureStudioScrollHost") && pageJs.includes("function focusStudioFeature") && pageJs.includes("focusStudioFeature(root,pageRoot,feature)"), "Switching Studio tabs must focus the selected feature in the app scroll host.");
@@ -74,6 +74,9 @@ console.log("RIZORA video review: Studio tabs, artwork, independent player scrol
 
 // Regression: the page scroller must be bounded by a viewport-sized parent;
 // a 100%-height child under an auto-height parent is not a scroll container.
-assert.match(layoutRepair, /body\\.rz-app-open > \\.rz-social-main\\s*\\{[\\s\\S]*?height:\\s*calc\\(100dvh\\s*-\\s*var\\(--rz-app-top/);
-assert.match(layoutRepair, /body\\.rz-app-open > \\.rz-social-main\\s*>\\s*#content\\.rz-studio-scroll-host[\\s\\S]*?overflow-y:\\s*auto/);
-assert.match(layoutRepair, /@media \\(max-width: 820px\\)[\\s\\S]*?body\\.rz-app-open > \\.rz-social-main[\\s\\S]*?height:\\s*calc\\(100dvh/);
+assert.ok(layoutRepair.includes("body.rz-app-open > .rz-social-main"), "The app main region must own a bounded viewport height.");
+assert.ok(layoutRepair.includes("height: calc(100dvh - var(--rz-app-top, 70px)) !important;"), "Desktop app content must be bounded below the top bar.");
+assert.ok(layoutRepair.includes("body.rz-app-open > .rz-social-main > #content.rz-studio-scroll-host"), "The Studio scroll host must be the app content child.");
+assert.ok(layoutRepair.includes("overflow-y: auto !important;") && layoutRepair.includes("max-height: 100% !important;"), "The Studio content child must scroll within the bounded viewport.");
+assert.ok(layoutRepair.includes("@media (max-width: 820px)") && layoutRepair.includes("height: calc(100dvh - var(--rz-app-top, 60px)) !important;"), "Mobile app content must also be bounded below its top bar.");
+console.log("RIZORA Studio viewport scroll containment regression: PASS");
