@@ -26,6 +26,9 @@ const themeCss=fs.readFileSync(path.join(__dirname,'../rizora-theme.css'),'utf8'
 for(const token of ['--rzt-bg-rgb','--rzt-fg-rgb','--rzt-muted','--rzt-border','--rzt-card']){
   assert.ok(themeCss.includes(token),'theme token '+token+' must be defined');
 }
+assert.ok(themeCss.includes("RIZORA light surfaces: remove legacy charcoal gradients")&&themeCss.includes(".rzda-studio")&&themeCss.includes(".rz-live-media-window"),"Light mode must replace legacy black panels across music, production and live surfaces.");
+assert.ok(themeCss.includes("var(--rzt-card)")&&themeCss.includes("var(--rzt-card-2)"),"Studio surfaces must use the active RIZORA theme tokens rather than hard-coded black backgrounds.");
+
 assert.ok(!themeCss.includes(".rz-public-feature b){background:var(--rzt-glass-strong)"),"Landing feature action labels must not receive filled glass-button styling.");
 assert.ok(/#rzPublicLanding \.rz-public-feature > b\{[^}]*background:transparent !important/s.test(themeCss),"Landing feature action labels must remain transparent text actions.");
 
