@@ -554,19 +554,13 @@ ensureMusic(db);
 
 
 if(method==="GET" && path==="/api/music/audio-status"){
- const missingSettings=typeof musicAudioRequirements==="function"?musicAudioRequirements():[];
  const aceStorageReady=musicGenerationStorageReady();
  const aceStepReady=isAceStepConfigured()&&aceStorageReady;
- const legacyReady=typeof musicAudioConfigured==="function"&&musicAudioConfigured()&&missingSettings.length===0;
- const aceMissing=[];
- if(!isAceStepConfigured())aceMissing.push("FAL_KEY");
- if(!aceStorageReady)aceMissing.push("persistent RIZORA media storage (Cloudinary or Supabase private storage)");
+ const legacyReady=typeof musicAudioConfigured==="function"&&musicAudioConfigured();
  return writeJSON({
   success:true,
-  provider:"RIZORA Music",
   configured:aceStepReady||legacyReady,
-  generator:aceStepReady?"ace-step":(legacyReady?"legacy":"unavailable"),
-  missingSettings:aceStepReady||legacyReady?[]:(aceMissing.length?aceMissing:missingSettings),
+  mediaStorageReady:aceStorageReady,
   durationOptionsSeconds:[15,30,60,90,120],
   availableEngines:["noir-fast","noir-lyrics","noir-song-pro"]
  });
@@ -747,7 +741,7 @@ if(method==="POST" && path==="/api/music/generate-audio"){
  // Keep the existing provider as a backward-compatible fallback, and retain
  // its existing use for installations that have not added the ACE-Step key.
  if(typeof musicAudioConfigured!=="function"||!musicAudioConfigured()){
-  return writeError(503,"Audio generation is not ready. Configure FAL_KEY (or the existing music provider) and durable media storage.");
+  return writeError(503,"RIZORA music generation is not available right now. Please try again shortly.");
  }
  if(typeof generateMusicAudio!=="function"){
   return writeError(503,"RIZORA audio generation is not available right now.");
