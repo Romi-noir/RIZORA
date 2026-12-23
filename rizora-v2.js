@@ -1033,9 +1033,13 @@ function wireNoirAttachments(form,input){
     if(typeof window.RIZORA_UPLOAD_FILE!=="function"){
       status.textContent="Secure voice-note upload is still loading. Try again.";return;
     }
+    var uploadFile=file;
+    if(typeof File==="function"&&String(file.type||"").toLowerCase()!==mimeType){
+      uploadFile=new File([file],file.name||"rizora-voice-note",{type:mimeType,lastModified:file.lastModified||Date.now()});
+    }
     status.textContent="Uploading your original voice note privately…";
     try{
-      var media=await window.RIZORA_UPLOAD_FILE(file,status,{purpose:"private"});
+      var media=await window.RIZORA_UPLOAD_FILE(uploadFile,status,{purpose:"private"});
       if(!media||!media.id||!media.url)throw new Error("RIZORA could not confirm the private voice-note upload.");
       state.aiVoiceNoteName=file.name||"Voice note";
       state.aiVoiceNoteUrl=String(media.url);

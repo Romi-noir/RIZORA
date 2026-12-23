@@ -8,7 +8,17 @@ function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"
 function fmtDate(v){try{return new Date(v).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});}catch(_){return "";}}
 function toast(message){var el=document.getElementById("fsToast");if(!el)return;el.textContent=message;el.classList.add("is-visible");clearTimeout(toast.timer);toast.timer=setTimeout(function(){el.classList.remove("is-visible");},2600);}
 function csrf(){return fetch("/api/auth/csrf",{credentials:"include",headers:{"Accept":"application/json"}}).then(function(r){return r.json().then(function(d){if(!r.ok||!d.csrfToken)throw new Error("Secure session could not be prepared. Reload and try again.");return d.csrfToken;});});}
-function request(url,options){options=options||{};var headers=Object.assign({"Accept":"application/json","Content-Type":"application/json"},options.headers||{}),method=String(options.method||"GET").toUpperCase();var ready=method==="GET"?Promise.resolve(""):csrf();return ready.then(function(token){if(token)headers["X-CSRF-Token"]=token;return fetch(url,{method:method,headers:headers,credentials:"include",body:options.body||undefined});}).then(function(r){return r.json().catch(function(){return {};}).then(function(d){if(!r.ok){var e=new Error(d.message||d.error||"The request failed.");e.status=r.status;throw e;}return d;});});}
+function request(url,options){
+ options=options||{};
+ var headers=Object.assign({"Accept":"application/json","Content-Type":"application/json"},options.headers||{}),method=String(options.method||"GET").toUpperCase();
+ var ready=method==="GET"?Promise.resolve(""):csrf();
+ return ready.catch(function(){throw new Error("Your Studio could not prepare a secure connection. Reload and try again.");}).then(function(token){
+  if(token)headers["X-CSRF-Token"]=token;
+  return fetch(url,{method:method,headers:headers,credentials:"include",body:options.body||undefined}).catch(function(){
+   throw new Error("Your Studio could not connect to RIZORA. Check your connection and try again.");
+  });
+ }).then(function(r){return r.json().catch(function(){return {};}).then(function(d){if(!r.ok){var e=new Error(d.message||d.error||"The request failed.");e.status=r.status;throw e;}return d;});});
+}
 
 function uploadProviderFile(url,method,body,headers,status){
  return new Promise(function(resolve,reject){

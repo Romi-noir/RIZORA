@@ -29,6 +29,7 @@ assert.ok(app.includes("does not silently overwrite the live site design"));
 assert.ok(css.includes(".fs-access-grid")&&css.includes(".fs-profile-sample")&&css.includes(".fs-inline-form"));
 assert.ok(css.includes('html[data-rizora-theme="light"]')&&css.includes("var(--rzt-card")&&css.includes("min-width:0;grid-template-columns:minmax(0,1fr)"),"Your Studio surfaces and layout must follow the selected theme and fit tablet/mobile widths.");
 assert.ok(app.includes("Back to Workspace")&&app.includes("data-back-workspace"),"Design Studio must keep a visible Back to Workspace action.");
+assert.ok(app.includes("Your Studio could not connect to RIZORA")&&app.includes("Your Studio could not prepare a secure connection"),"Design Studio network and session errors must be understandable, not raw fetch failures.");
 assert.ok(vercel.rewrites.some(x=>x.source==="/favour-studio"&&x.destination==="/favour-studio.html"));
 assert.ok(vercel.rewrites.some(x=>x.source==="/favour-studio/"&&x.destination==="/favour-studio.html"));
 console.log("RIZORA Favour design operations, profile concepts and implementation workspace tests: PASS");

@@ -12,7 +12,7 @@
     async function request(url,options){
       var controller=typeof AbortController!=="undefined"?new AbortController():null,timer=controller?setTimeout(function(){controller.abort();},isVideo?25000:130000):null;
       try{return await fetch(url,Object.assign({credentials:"include",headers:authHeaders("application/json")},options||{},controller?{signal:controller.signal}:{}));}
-      catch(error){if(error&&error.name==="AbortError")throw new Error(providerName+" is taking longer than expected. Try again in a moment.");throw error;}
+      catch(error){if(error&&error.name==="AbortError")throw new Error(providerName+" took too long to respond. Try again in a moment.");throw new Error("RIZORA could not connect to media generation. Check your connection and try again.");}
       finally{if(timer)clearTimeout(timer);}
     }
     async function requestError(response){var data={};try{data=await response.json();}catch(_){}return new Error(data.error||data.message||(response.status===503?providerName+" is not configured for this workspace.":"Media generation failed."));}
