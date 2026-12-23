@@ -92,7 +92,7 @@ function createParticipantToken(config, options) {
     roomJoin: true,
     canPublish,
     canSubscribe: true,
-    canPublishData: canPublish
+    canPublishData: true
   };
   if (canPublish) grants.canPublishSources = LIVEKIT_SOURCE_PERMISSIONS;
 
