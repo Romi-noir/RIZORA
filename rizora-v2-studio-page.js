@@ -161,7 +161,8 @@
       if(!blob.size)throw new Error("The AI service returned an empty file.");
       return blob;
     }catch(error){
-      if(error&&error.name==="AbortError")throw new Error("AI image generation timed out. Try again.");
+      if(error&&error.name==="AbortError")throw new Error("RIZORA media generation took too long. Try again.");
+      if(error&&(/Failed to fetch|NetworkError|Load failed/i.test(String(error.message||""))||error.name==="TypeError"))throw new Error("RIZORA could not reach media generation. Check your connection and try again.");
       throw error;
     }finally{
       if(timer)clearTimeout(timer);
