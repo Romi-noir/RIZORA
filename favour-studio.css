@@ -274,3 +274,106 @@
   .fs-card,.fs-board-card,.fs-access-card,.fs-task,.fs-record{border-radius:16px}
 }
 
+
+
+/* Your Studio follows the shared RIZORA System / White / Black appearance. */
+html[data-rizora-theme]{
+  --fs-bg:var(--rzt-bg,#0d0b12);
+  --fs-panel:var(--rzt-card,#15121d);
+  --fs-panel2:var(--rzt-card-2,#1b1725);
+  --fs-stroke:var(--rzt-border,rgba(236,225,255,.09));
+  --fs-soft:var(--rzt-muted,rgba(239,232,255,.58));
+  --fs-text:var(--rzt-text,#f7f3ff);
+}
+html.dark[data-rizora-theme="dark"]{color-scheme:dark;}
+html[data-rizora-theme="light"]{color-scheme:light;}
+html[data-rizora-theme="light"],
+html[data-rizora-theme="light"] body{
+  background:var(--rzt-bg,#fff)!important;
+  color:var(--rzt-text,#111)!important;
+}
+html[data-rizora-theme="light"] .fs-viewport,
+html[data-rizora-theme="light"] .fs-desktop,
+html[data-rizora-theme="light"] .fs-main{
+  background:var(--rzt-bg,#fff)!important;
+  color:var(--rzt-text,#111)!important;
+}
+html[data-rizora-theme="light"] .fs-sidebar{
+  background:rgba(255,255,255,.96)!important;
+  border-color:var(--rzt-border,#e5e5e5)!important;
+  box-shadow:0 8px 28px rgba(20,15,32,.05);
+}
+html[data-rizora-theme="light"] .fs-topbar{
+  background:rgba(255,255,255,.92)!important;
+  border-color:var(--rzt-border,#e5e5e5)!important;
+}
+html[data-rizora-theme="light"] :is(.fs-card,.fs-board-card,.fs-access-card,.fs-task,.fs-record,.fs-empty,.fs-table-wrap,.fs-library-item,.fs-feature-card,.fs-brief-card,.fs-release-card){
+  background:var(--rzt-card,#f5f5f5)!important;
+  background-image:none!important;
+  color:var(--rzt-text,#111)!important;
+  border-color:var(--rzt-border,#e5e5e5)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.05)!important;
+}
+html[data-rizora-theme="light"] :is(.fs-page-title,.fs-topbar-title,.fs-card h2,.fs-card h3,.fs-card h4,.fs-record h4,.fs-board-card strong,.fs-task-title,.fs-stat,.fs-user strong){
+  color:var(--rzt-text,#111)!important;
+}
+html[data-rizora-theme="light"] :is(.fs-page-copy,.fs-stat-label,.fs-kicker,.fs-eyebrow,.fs-workspace-label,.fs-user small,.fs-record p,.fs-board-card p,.fs-live-state,.fs-app-footer){
+  color:var(--rzt-muted,#5c5c5c)!important;
+}
+html[data-rizora-theme="light"] .fs-nav button,
+html[data-rizora-theme="light"] .fs-nav a{
+  color:#40384a!important;
+}
+html[data-rizora-theme="light"] .fs-nav button:hover,
+html[data-rizora-theme="light"] .fs-nav a:hover{
+  background:rgba(139,92,246,.08)!important;
+  color:#4e2c8e!important;
+}
+html[data-rizora-theme="light"] .fs-nav button.is-active,
+html[data-rizora-theme="light"] .fs-nav a.is-active{
+  color:#4b2b8b!important;
+  background:rgba(139,92,246,.12)!important;
+  border-color:rgba(139,92,246,.22)!important;
+}
+html[data-rizora-theme="light"] :is(.fs-field input,.fs-field select,.fs-field textarea,.fs-form input,.fs-form select,.fs-form textarea,.fs-search input){
+  background:#fff!important;
+  color:#17131d!important;
+  border-color:var(--rzt-border,#e5e5e5)!important;
+}
+html[data-rizora-theme="light"] :is(.fs-profile-sample,.fs-wireframe-preview,.fs-preview,.fs-code-preview){
+  background:var(--rzt-card-2,#ececec)!important;
+  color:var(--rzt-text,#111)!important;
+  border-color:var(--rzt-border,#e5e5e5)!important;
+  box-shadow:var(--rzt-shadow,0 8px 24px rgba(0,0,0,.05))!important;
+}
+html[data-rizora-theme="light"] .fs-chip{
+  background:rgba(139,92,246,.08)!important;
+  color:#4d3473!important;
+  border-color:rgba(139,92,246,.16)!important;
+}
+html[data-rizora-theme="light"] .fs-button:not(.primary),
+html[data-rizora-theme="light"] .fs-small-button,
+html[data-rizora-theme="light"] .fs-task-action{
+  background:#fff!important;
+  color:#332448!important;
+  border-color:var(--rzt-border,#e5e5e5)!important;
+}
+html[data-rizora-theme="light"] .fs-toast{
+  background:rgba(255,255,255,.96)!important;
+  color:#17131d!important;
+  border-color:var(--rzt-border,#e5e5e5)!important;
+  box-shadow:0 16px 44px rgba(0,0,0,.12);
+}
+@media(max-width:1379px){
+  .fs-desktop{width:100%;min-width:0;}
+}
+@media(max-width:900px){
+  .fs-desktop{width:100%;min-width:0;grid-template-columns:minmax(0,1fr);}
+  .fs-sidebar{position:relative;top:auto;width:100%;height:auto;min-height:0;}
+}
+@media(max-width:560px){
+  .fs-topbar{padding-inline:2px;}
+  .fs-top-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .fs-top-actions .fs-button{width:100%;min-width:0;white-space:normal;}
+  .fs-content{padding-inline:2px;}
+}

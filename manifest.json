@@ -10,15 +10,15 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/assets/logo-neon.png",
+      "src": "/rizora-mark.webp",
       "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/webp",
       "purpose": "any maskable"
     },
     {
-      "src": "/rizora-icon-128.png",
-      "sizes": "128x128",
-      "type": "image/png",
+      "src": "/rizora-mark.webp?v=20261223-rizora-mark-v3",
+      "sizes": "512x512",
+      "type": "image/webp",
       "purpose": "any"
     }
   ],
