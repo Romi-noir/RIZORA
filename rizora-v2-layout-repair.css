@@ -1065,3 +1065,50 @@ body.rz-app-open .rz-mobile-nav button.active{background:rgba(140,102,225,.15);c
   body.rz-app-open .rz-btn,body.rz-app-open .rz-xnav-item,body.rz-app-open .rz-mobile-nav button{transition:none}
 }
 
+
+
+/* Music Studio scroll contract: #content is the single vertical scroll host. */
+body.rz-app-open #content.rz-studio-scroll-host {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-gutter: stable;
+  scroll-behavior: smooth;
+}
+body.rz-app-open #content.rz-studio-scroll-host > .rzs-page {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  grid-template-rows: auto auto auto auto !important;
+  overflow: visible !important;
+  padding-bottom: 30px !important;
+}
+body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-pages,
+body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-page {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  overscroll-behavior: auto !important;
+}
+body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-page {
+  scroll-margin-top: 76px;
+}
+body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-page[hidden] {
+  display: none !important;
+}
+body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-page:not([hidden]) {
+  display: grid !important;
+}
+body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-nav {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 80 !important;
+  max-width: 100% !important;
+  touch-action: pan-x;
+}

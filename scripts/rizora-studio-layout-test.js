@@ -36,6 +36,8 @@ assert.ok(index.includes("rizora-v2-studio-page.js?v=20261223-creator-workspace-
 assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261223-creator-workspace-live-ai'), "The final layout polish layer must load after the app styles.");
 assert.ok(layoutRepair.includes("grid-template-columns: 200px minmax(0, 1fr) !important;") && layoutRepair.includes("max-width: 1380px"), "Laptop widths must reclaim the right rail for the main Studio workspace.");
 assert.ok(layoutRepair.includes("body.rz-app-open .rzs-page") && layoutRepair.includes("height: auto !important;") && layoutRepair.includes("body.rz-app-open .rzda-studio"), "Studio pages and the DAW must use the main page scroller instead of nested fixed-height frames.");
+assert.ok(pageJs.includes("function ensureStudioScrollHost") && pageJs.includes("function focusStudioFeature") && pageJs.includes("focusStudioFeature(root,pageRoot,feature)"), "Switching Studio tabs must focus the selected feature in the app scroll host.");
+assert.ok(layoutRepair.includes("#content.rz-studio-scroll-host") && layoutRepair.includes("overflow-y: auto !important;") && layoutRepair.includes("overscroll-behavior-y: contain !important;"), "Music Studio must have one explicit vertical scroll host on desktop and mobile.");
 assert.ok(layoutRepair.includes(".rz-profile-theme-buttons") && layoutRepair.includes("grid-template-columns: repeat(3, minmax(0, 1fr))"), "System, White and Black must render as a single three-way theme selector.");
 assert.ok(studioTools.includes("Save a draft anytime.") && !studioTools.includes("Checking your plan…"), "The release panel must not remain on a permanent plan-check loading message.");
 
