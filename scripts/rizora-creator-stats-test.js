@@ -30,9 +30,13 @@ assert.deepEqual(calculateCreatorSocialStats(db,creatorId),{posts:2,followers:2,
 assert.deepEqual(calculateCreatorSocialStats({},creatorId),{posts:0,followers:0,following:0,likes:0});
 const page=renderCreatorProfilePage({
   baseUrl:"https://rizora.com.ng",
-  creator:{publicUsername:"romi.noir",displayName:"RoMi Noir",posts:900,followers:9000,following:900,likes:90000},
+  creator:{publicUsername:"romi.noir",displayName:"RoMi",posts:900,followers:9000,following:900,likes:90000},
   stats:{posts:2,followers:2,following:1,likes:3},profile:{}
 });
+assert.ok(page.includes("<title>RoMi Noir — Artist, Developer &amp; RIZORA Creator</title>"));
+assert.ok(page.includes("<meta property=\"og:title\" content=\"RoMi Noir — Artist, Developer &amp; RIZORA Creator\">"));
+assert.ok(page.includes("Ajiboye Hallelujah Oluwaromi"));
+assert.ok(page.includes("RoMi Noir is an artist, developer and creator of RIZORA."));
 assert.ok(page.includes("2</strong> posts"));
 assert.ok(page.includes("2</strong> followers"));
 assert.ok(page.includes("1</strong> following"));
