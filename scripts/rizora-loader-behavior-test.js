@@ -42,7 +42,7 @@ assert.ok(js.includes("MutationObserver"));
 assert.ok(js.includes(".rz-public-shell, .rz-auth, .rz-top"));
 assert.ok(js.includes("8000"));
 assert.ok(js.includes('var LOGO = "/assets/rizora-r-emblem.svg"'));
-assert.ok(sw.includes("rizora-v2-shell-v107-creator-os-repair"));
+assert.ok(sw.includes("rizora-v2-shell-v108-creator-workspace-live-ai"),"Offline app shell must include the latest RIZORA workspace cache.");
 for (const asset of ["/rizora-loader.css","/rizora-ui-reactants.css","/rizora-loader.js","/assets/rizora-r-emblem.svg"]) {
   assert.ok(sw.includes(asset), "Missing service-worker asset: " + asset);
 }
