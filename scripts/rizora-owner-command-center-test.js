@@ -14,8 +14,8 @@ assert.ok(integrations.includes("authProviderIdentityMatchesUser(providerUser, i
 assert.ok(integrations.includes('method: "PUT", admin: true'));
 assert.ok(server.includes("function isProductOperator(user)"));
 const operatorStart=server.indexOf("function isProductOperator(user) {");
-const operatorEnd=server.indexOf("\\n}",operatorStart);
-const productOperatorBlock=operatorStart>=0&&operatorEnd>operatorStart?server.slice(operatorStart,operatorEnd+2):"";
+const operatorEnd=server.indexOf("function isAdmin(user)",operatorStart);
+const productOperatorBlock=operatorStart>=0&&operatorEnd>operatorStart?server.slice(operatorStart,operatorEnd):"";
 assert.ok(productOperatorBlock.includes("return isSuperAdmin(user);"),"Only super administrators may use Product Ops APIs.");
 assert.ok(!/favour|restrictedAdmin/i.test(productOperatorBlock),"The restricted design account must not be a Product Ops operator.");
 assert.ok(command.includes('function canManage(){var user=window.state&&window.state.user;return Boolean(user&&user.role==="super_admin");}'));
