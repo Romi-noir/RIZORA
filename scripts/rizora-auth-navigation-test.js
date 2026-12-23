@@ -39,11 +39,12 @@ assert.ok(core.includes('document.body.classList.add("rz-app-open")'),"authentic
 assert.ok(core.includes('var m=await api("/api/auth/me")')&&core.includes("state.user=m.user"),"a valid existing session is restored on normal homepage visits and refreshes");
 assert.ok(!core.includes('(routePath==="/"||routePath==="/index.html")&&!hasPrivateEntry'),"normal homepage visits check the existing session before choosing the landing page");
 assert.ok(core.includes("hasPrivateEntry")&&core.includes("allowedViews.indexOf(requestedView)>=0"),"authenticated Creator OS deep links are available only for approved app views");
-assert.ok(core.includes('window.addEventListener("popstate"')&&core.includes("navigateView(destination,{fromHistory:true})"),"browser Back restores the previous in-app view");
+assert.ok(core.includes('window.addEventListener("popstate"')&&core.includes("navigateView(destination,{fromHistory:true})")&&core.includes("history.pushState({rizoraApp:true,view:destination}"),"browser Back restores the previous in-app view");
+assert.ok(studio.includes('history.back()')&&!studio.includes('history.pushState({},"","/")'),"Music Studio Back returns to the previous page instead of resetting to Home");
 assert.ok(core.includes('class="rz-auth-back" href="/"')&&core.includes('class="rz-auth-info" href="/info"'),"login has separate Back and INFO controls");
 assert.ok(core.includes('class="rz-public-info-link" href="/info"')&&core.includes('class="rz-top-info" href="/info"'),"INFO is linked from both landing and logged-in app navigation");
 assert.ok(!core.includes('location.replace("/favour-studio")'),"Favour is not forced out of the normal Creator OS");
-assert.ok(core.includes('label:"Product Ops"')&&core.includes('href="/favour-studio"'),"Favour can access Product Ops and her design workspace without losing app access");
+assert.ok(core.includes('label:"Your Studio"')&&core.includes('href:"/favour-studio"')&&core.includes('productOperator=owner;'),"Favour can access Your Studio without Product Ops privileges");
 assert.ok(server.includes('pathname === "/api/favour/studio"')&&server.includes('normalizeUsername(studioUser.username) === "favour"'),"Favour API is user-restricted");
 assert.ok(css.includes("html.rz-app-open,html.rz-app-open body")&&css.includes("body.rz-app-open>.rz-social-main>.rz-content")&&css.includes("env(safe-area-inset-bottom)")&&css.includes("touch-action:pan-y"),"app scrolling is touch-friendly and safe-area aware");
 assert.ok(studio.includes('id="rzsBeatsToolsMount"')&&studio.includes("['#rzsMerge',beats]"),"AI Arrangement and merge are displayed in AI & Beats while voice capture remains available");
@@ -55,9 +56,9 @@ for(const symbol of ["✦","⚙","🌐","👑","⚡","⚖","📸","🎵","✖","
 assert.ok(!/software engineer/i.test(founder)&&/Digital Creator/.test(founder),"founder profile uses Digital Creator");
 assert.ok(!/software developer|software engineer/i.test(creator),"creator SEO page uses Digital Creator");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator).includes(legacy),"creator UI does not use legacy icon asset "+legacy);
-assert.ok(worker.includes("v105-favour-studio-nav")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"PWA cache includes the refreshed session, history, INFO and scroll shell");
-for(const icon of ["/rizora-icon-32.png","/rizora-icon-128.png"])assert.ok(worker.includes(icon),"service worker precaches PWA icon "+icon);
-assert.ok(manifest.icons.some(icon=>icon.src==="/assets/logo-neon.png"&&icon.type==="image/png"&&icon.sizes==="512x512"),"PWA uses the supported RIZORA 512px PNG app icon");
+assert.ok(worker.includes("v106-product-studio-ai-refresh")&&worker.includes('"/rizora-mark.webp"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"PWA cache includes the refreshed session, history, INFO and scroll shell");
+assert.ok(manifest.icons.length>=1&&manifest.icons.every(icon=>icon.src==="/rizora-mark.webp"&&icon.type==="image/webp"),"PWA icons use the current RIZORA WebP brand mark");
+assert.ok(index.includes('rel="icon" type="image/webp"')&&index.includes('/rizora-mark.webp?v=20261223-brand-icon'),"Chrome favicons and app icons use the current RIZORA mark");
 console.log("RIZORA auth, OTP, navigation, theme, and logo regression tests: PASS");
 
 assert.ok(core.includes('if(/^website$/i.test(query))')&&core.includes('href="/info">Open INFO page</a>'),"Website search resolves to the official INFO page.");
