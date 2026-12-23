@@ -77,7 +77,8 @@
           '<div class="rz-live-media-heading"><span class="rz-live-media-eyebrow">RIZORA LIVE</span><h2></h2><p class="rz-live-media-status" data-rz-live-status role="status" aria-live="polite">Preparing secure connection…</p></div>' +
           '<div class="rz-live-media-header-actions"><label class="rz-live-media-quality" data-rz-live-quality-wrap><span>VIDEO QUALITY</span><select data-rz-live-quality aria-label="Broadcast video quality"><option value="1080" selected>Full HD · 1080p</option><option value="auto">Auto · adaptive</option><option value="720">HD · 720p</option></select></label><span class="rz-live-media-role"></span><button type="button" class="rz-live-media-close" data-rz-live-action="close" aria-label="Leave Live Space">×</button></div>' +
         '</header>' +
-        '<div class="rz-live-media-stage"><div class="rz-live-media-grid" data-rz-live-grid></div></div>' +
+        '<div class="rz-live-media-stage"><div class="rz-live-media-grid" data-rz-live-grid></div><div class="rz-live-reaction-overlay" data-rz-live-reaction-overlay aria-live="polite" aria-label="Live reactions"></div></div>' +
+        '<div class="rz-live-media-reactions" data-rz-live-reactions aria-label="Send a live reaction"><span>REACT</span><button type="button" data-rz-live-reaction="❤️" aria-label="Send heart reaction">❤️</button><button type="button" data-rz-live-reaction="🔥" aria-label="Send fire reaction">🔥</button><button type="button" data-rz-live-reaction="👏" aria-label="Send applause reaction">👏</button><button type="button" data-rz-live-reaction="😂" aria-label="Send laughing reaction">😂</button><button type="button" data-rz-live-reaction="🥳" aria-label="Send celebration reaction">🥳</button><button type="button" data-rz-live-reaction="✨" aria-label="Send sparkle reaction">✨</button></div>' +
         '<footer class="rz-live-media-footer">' +
           '<div class="rz-live-media-device-controls" data-rz-live-publisher-controls>' +
             '<button type="button" class="rz-live-media-control" data-rz-live-action="mic" aria-pressed="true"><span aria-hidden="true">🎙</span><span data-rz-live-mic-label>Mute mic</span></button>' +
@@ -255,9 +256,41 @@
     }
   }
 
+  const LIVE_REACTIONS = new Set(["❤️","🔥","👏","😂","🥳","✨"]);
+  function showLiveReaction(session, emoji, participantName) {
+    if (!session || !session.overlay || !LIVE_REACTIONS.has(emoji)) return;
+    const layer = session.overlay.querySelector("[data-rz-live-reaction-overlay]");
+    if (!layer) return;
+    const chip = document.createElement("span");
+    chip.className = "rz-live-reaction-pop";
+    chip.textContent = emoji;
+    if (participantName) chip.setAttribute("aria-label", String(participantName).slice(0,40) + " reacted");
+    layer.appendChild(chip);
+    window.setTimeout(function(){ if (chip.isConnected) chip.remove(); }, 1900);
+  }
+  async function sendLiveReaction(session, emoji) {
+    if (!session || !session.room || !LIVE_REACTIONS.has(emoji)) return;
+    showLiveReaction(session, emoji, session.room.localParticipant && (session.room.localParticipant.name || "You"));
+    try {
+      const bytes = new TextEncoder().encode(JSON.stringify({emoji:emoji}));
+      await session.room.localParticipant.publishData(bytes, {reliable:false, topic:"rizora-live-reactions"});
+    } catch (error) {
+      setStatus(session, "Your reaction could not be shared. Check your connection.", "error");
+    }
+  }
+
   function wireRoom(session) {
     const room = session.room;
     const events = session.sdk.RoomEvent;
+    room.on(events.DataReceived || "dataReceived", function (payload, participant, kind, topic) {
+      if (topic && topic !== "rizora-live-reactions") return;
+      try {
+        const raw = new TextDecoder().decode(payload);
+        const data = JSON.parse(raw);
+        const emoji = String(data && data.emoji || "");
+        if (LIVE_REACTIONS.has(emoji)) showLiveReaction(session, emoji, participant && (participant.name || participant.identity || ""));
+      } catch (_) {}
+    });
     room.on(events.TrackSubscribed, function (track, publication, participant) {
       attachTrack(session, track, participant, false);
     });
@@ -480,6 +513,15 @@
       });
     }
     session.overlay.addEventListener("click", function (event) {
+      const reaction = event.target && event.target.closest ? event.target.closest("[data-rz-live-reaction]") : null;
+      if (reaction) {
+        const emoji = reaction.getAttribute("data-rz-live-reaction") || "";
+        reaction.classList.remove("is-popping");
+        void reaction.offsetWidth;
+        reaction.classList.add("is-popping");
+        sendLiveReaction(session, emoji);
+        return;
+      }
       const button = event.target && event.target.closest ? event.target.closest("[data-rz-live-action]") : null;
       if (!button) return;
       const action = button.getAttribute("data-rz-live-action");
