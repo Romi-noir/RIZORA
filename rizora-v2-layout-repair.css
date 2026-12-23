@@ -1169,12 +1169,10 @@ body.rz-app-open #content.rz-studio-scroll-host > .rzs-page {
 
 /* Studio scroll recovery: let the document own vertical scrolling while a Studio page is mounted.
    The previous nested 100dvh/overflow-hidden chain trapped wheel and touch scrolling on some layouts. */
-body.rz-app-open.rz-studio-document-scroll,
 body.rz-app-open:has(.rzs-page){
   height:auto!important;min-height:100dvh!important;max-height:none!important;
   overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;
 }
-body.rz-app-open.rz-studio-document-scroll > .rz-social-main,
 body.rz-app-open:has(.rzs-page) > .rz-social-main{
   height:auto!important;min-height:calc(100dvh - var(--rz-app-top,70px))!important;
   max-height:none!important;overflow:visible!important;align-items:start!important;
