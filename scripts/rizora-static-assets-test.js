@@ -26,11 +26,11 @@ const manifest=JSON.parse(read('manifest.json'));
 const communityFixes=read('rizora-v2-community-fixes.js');
 assert.equal(manifest.theme_color.toLowerCase(),'#ffffff','PWA theme colour must match the white System default.');
 assert.equal(manifest.background_color.toLowerCase(),'#ffffff','PWA launch surface must match the white System default.');
-assert.ok(manifest.icons.some(icon=>icon.src==='/assets/logo-neon.png'&&icon.sizes==='512x512'&&icon.type==='image/png'),'PWA must use the supported 512px PNG RIZORA brand icon.');
-assert.ok(manifest.icons.some(icon=>icon.src==='/rizora-icon-128.png'),'PWA must include the 128px PNG icon.');
-assert.ok(index.includes('apple-touch-icon')&&index.includes('/assets/logo-neon.png'),'Apple touch icon must use a supported PNG, not WebP.');
-assert.ok(index.includes('/rizora-mark.webp?v=20261223-rizora-chrome-mark'),'Chrome tab favicon must use the current RIZORA brand mark.');
-assert.ok(index.includes('/rizora-icon-32.png')&&index.includes('/rizora-icon-128.png'),'Browser favicon PNG fallbacks must use the correct sizes.');
+assert.ok(manifest.icons.some(icon=>icon.src.includes('/rizora-mark.webp')&&icon.sizes==='512x512'&&icon.type==='image/webp'),'PWA must use the current 512px RIZORA WebP brand mark.');
+assert.ok(manifest.icons.every(icon=>icon.src.includes('/rizora-mark.webp')&&icon.type==='image/webp'),'PWA manifest icons must use the same current RIZORA mark.');
+assert.ok(index.includes('apple-touch-icon')&&index.includes('/rizora-mark.webp?v=20261223-rizora-mark-v3'),'Apple touch icon must use the current RIZORA mark.');
+assert.ok(index.includes('/rizora-mark.webp?v=20261223-rizora-mark-v3'),'Chrome tab favicon must use the current RIZORA brand mark.');
+assert.ok(!index.includes('/rizora-icon-32.png')&&!index.includes('/rizora-icon-128.png')&&!index.includes('/assets/logo-neon.png'),'Browser and touch icons must not reference the retired RIZORA logo files.');
 assert.ok(core.includes('/assets/rizora-default-avatar.svg')&&!core.includes('/assets/rizora-default-avatar.jpg'),'Core profile avatars must use the branded default.');
 assert.ok(communityFixes.includes('/assets/rizora-default-avatar.svg')&&!communityFixes.includes('/assets/rizora-default-avatar.jpg'),'Broken remote profile images must fall back to the branded avatar.');
 for(const asset of ['/assets/rizora-default-avatar.svg','/rizora-icon-32.png','/rizora-icon-128.png','/assets/logo-neon.png']){
