@@ -161,7 +161,7 @@ assert(envExample.includes("POLLINATIONS_IMAGE_MODEL=black-forest-labs/flux.1-sc
 assert(envExample.includes("NOVAI_VIDEO_MODEL=cogvideox-flash"),"AIAPI-Pro video model default is missing from .env.example.");
 assert(core.includes("var timeoutMs=Number(opt.timeoutMs)") && core.includes("Math.min(timeoutMs,119000)"),"API timeout overrides must be bounded below Vercel rewrite timeout limits.");
 assert(musicUi.includes("timeoutMs:119000") && musicUi.includes("timeoutMs:100000"),"Music and voiceover generation timeouts are missing.");
-assert(server.includes("AbortSignal.timeout(20000)") && server.includes("AbortSignal.timeout(45000)"),"Groq chat and transcription provider timeouts are missing.");
+assert(server.includes("api.groq.com/openai/v1/chat/completions") && server.includes("AbortSignal.timeout(9000)") && server.includes("api.groq.com/openai/v1/audio/transcriptions") && server.includes("AbortSignal.timeout(18000)") && server.includes("AbortSignal.timeout(26000)"),"Groq chat and Groq/Gemini transcription provider timeouts are missing.");
 assert(core.includes("timeoutMs:50000") && core.includes("timeoutMs:60000"),"AI idea and main chat client timeouts are missing.");
 assert(voice.includes("timeoutMs:60000"),"AI voice transcription client timeout is missing.");
 assert(musicUi.includes("timeoutMs:50000"),"Music AI client timeout is missing.");
