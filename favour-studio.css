@@ -179,3 +179,27 @@ html,body{overflow-x:hidden;overflow-y:auto;min-height:100%;}
  .fs-grid.stats{grid-template-columns:minmax(0,1fr);}
  .fs-top-actions .fs-button{flex:1 1 auto;}
 }
+
+/* Your Studio follows the device appearance while keeping every tool usable. */
+@media(prefers-color-scheme:light){
+ :root{color-scheme:light;--fs-bg:#f4f1f8;--fs-panel:#fff;--fs-panel2:#f3eff8;--fs-stroke:rgba(55,40,78,.14);--fs-soft:#6f657c;--fs-text:#211a2a;--fs-accent:#7445d6;--fs-green:#178b65;--fs-amber:#9a6816;--fs-red:#c23b52;}
+ html,body{background:#f4f1f8!important;color:var(--fs-text)!important;}
+ .fs-viewport,.fs-desktop{background:#f4f1f8!important;color:var(--fs-text)!important;}
+ .fs-desktop{background:radial-gradient(ellipse at 75% 0,rgba(137,93,210,.08),transparent 38%),#f4f1f8!important;}
+ .fs-sidebar{background:rgba(255,255,255,.92)!important;border-color:var(--fs-stroke)!important;}
+ .fs-brand small,.fs-workspace-label,.fs-eyebrow,.fs-note,.fs-live-state,.fs-user small{color:var(--fs-soft)!important;}
+ .fs-brand strong,.fs-topbar-title,.fs-page-title,.fs-card-title,.fs-card h3,.fs-card h4{color:var(--fs-text)!important;}
+ .fs-nav button{color:#554a61!important;}
+ .fs-nav button:hover,.fs-nav button.is-active{background:rgba(124,82,196,.1)!important;color:#372650!important;border-color:rgba(124,82,196,.22)!important;}
+ .fs-main,.fs-topbar{border-color:var(--fs-stroke)!important;}
+ .fs-card,.fs-column,.fs-wireframe-wrap,.fs-board-card,.fs-code-preview,.fs-toast{background:#fff!important;color:var(--fs-text)!important;border-color:var(--fs-stroke)!important;box-shadow:0 12px 30px rgba(48,32,70,.07)!important;}
+ .fs-field input,.fs-field select,.fs-field textarea{background:#fff!important;color:var(--fs-text)!important;border-color:var(--fs-stroke)!important;}
+ .fs-field select option{background:#fff!important;color:var(--fs-text)!important;}
+ .fs-button,.fs-logout{background:#f0ebf7!important;color:#392b4c!important;border-color:var(--fs-stroke)!important;}
+ .fs-button.primary{background:linear-gradient(125deg,#7542db,#9b7ae5 58%,#4dbbad)!important;color:#fff!important;border:0!important;}
+ .fs-button.ghost{background:transparent!important;color:#583d86!important;}
+ .fs-token-preview,.fs-record{background:#f8f5fb!important;border-color:var(--fs-stroke)!important;color:var(--fs-text)!important;}
+ .fs-wireframe-preview{background:#fff!important;color:#241b30!important;border-color:var(--fs-stroke)!important;}
+ .fs-wireframe-preview .wf-top,.fs-wireframe-preview .wf-card{background:#f3eff8!important;color:#38284e!important;}
+ .fs-profile-sample-person>span{background:#ded4ee!important;color:#38284e!important;}
+}
