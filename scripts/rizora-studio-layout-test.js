@@ -33,6 +33,8 @@ assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-t
 assert.match(pageCss, /\.rzs-feature-mount>\.rzda-studio[\s\S]*grid-column:1\/-1/, "The DAW must span the full feature mount.");
 assert.ok(index.includes("rizora-v2-studio-page.css?v=20261223-creator-workspace-live-ai"), "The manual/song workspace stylesheet must be cache-busted.");
 assert.ok(index.includes('<script src="/rizora-v2-live-client.js?v=20261223-livekit-fallback-v1" defer></script>') && index.includes('<script src="/rizora-v2-music-ui.js?v=20261223-audio-readiness-v2" defer></script>'), "LiveKit and Music Studio clients must be valid, loadable script tags.");
+const scriptTags=[...index.matchAll(/<script\\b[^>]*>/gi)].map(match=>match[0]);
+assert.ok(scriptTags.filter(tag=>tag.includes("src=")).every(tag=>/^<script src="[^"]+"(?:\\s+[^>]*)?>$/.test(tag)), "Every external JavaScript module must have a valid quoted src attribute.");
 assert.ok(index.includes("rizora-v2-studio-page.js?v=20261223-media-network-errors-v1"), "The Studio song generation module must be cache-busted.");
 assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261223-experience-ui-v2'), "The final layout polish layer must load after the app styles.");
 assert.ok(layoutRepair.includes("grid-template-columns: 200px minmax(0, 1fr) !important;") && layoutRepair.includes("max-width: 1380px"), "Laptop widths must reclaim the right rail for the main Studio workspace.");
@@ -68,6 +70,7 @@ assert.ok(read("rizora-v2-player.js").includes("is-art-fallback"), "Broken artwo
 assert.ok(layoutRepair.includes(".rzp-track-list") && layoutRepair.includes(".rzp-queue-list") && layoutRepair.includes("overflow-y:auto!important"), "Music Player songs and queue must scroll independently from the persistent player dock.");
 assert.ok(layoutRepair.includes(".rzs-feature-page[hidden]{display:none!important}") && layoutRepair.includes(".rzs-page{"), "Music Studio must switch feature rooms using the header tabs without scrolling into adjacent feature pages.");
 assert.ok(dawCss.includes(".rzda-tool-buttons .rzda-action") && dawCss.includes("overflow-wrap:normal !important") && dawCss.includes("word-break:normal !important") && dawCss.includes("white-space:normal") && dawCss.includes("@media(max-width:370px)"), "Manual Production Add to Project actions must wrap at word boundaries on desktop and narrow mobile screens.");
+assert.ok(dawCss.includes('html[data-rizora-theme="light"] body.rz-app-open .rzda-studio') && dawCss.includes('html[data-rizora-theme="dark"] body.rz-app-open .rzda-studio'), "Manual Production must follow the selected RIZORA light/dark theme.");
 assert.ok(read("rizora-v2-studio-daw.js").includes("Attach audio from device") && read("rizora-v2-studio-daw.js").includes("Choose an audio file from your device"), "Manual Production must expose an accessible device file picker.");
 assert.ok(liveClient.includes("unpkg.com/livekit-client@2.26.3"), "Live Spaces must have a fallback media SDK host if the primary CDN is unavailable.");
 assert.ok(core.includes('mobile.push({id:"favour-studio",label:"Your Studio",icon:"studio"})'), "The Favour mobile navigation must expose its private Design Studio link.");
