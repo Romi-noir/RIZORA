@@ -77,6 +77,6 @@ assert.ok(studio.includes("/api/v2/media/uploads/sign"));
 assert.ok(studio.includes("/api/v2/media/uploads/complete"));
 assert.ok(index.includes("rizora-owner-command-center.js?v=20261223-superadmin-only-v1"));
 assert.ok(index.includes("rizora-v2.js?v=20261224-studio-navigation-flow-v2"));
-assert.ok(sw.includes("rizora-v2-shell-v115-experience-repair"));
+assert.ok(sw.includes("rizora-v2-shell-v116-studio-navigation-ui"));
 
 console.log("RIZORA Favour product-operator access, design and feature workflows: PASS");
