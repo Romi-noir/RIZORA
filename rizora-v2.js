@@ -311,7 +311,34 @@ function armRizoraHistory(){
     rzAppHistoryArmed=true;
   }catch(_){}
 }
-function navigateView(view,options){options=options||{};var destination=String(view||"home");if(destination==="flow")destination="discover";if(state.user)armRizoraHistory();if(destination==="admin"&&isFavourDesignAccount())destination="home";state.view=destination;if(destination==="create"){state.composerPeopleTags=[];state.pendingPeopleTag=null;}if(!options.fromHistory){var nextUrl=destination==="studio"&&location.pathname.indexOf("/studio")===0?location.pathname+location.search:"/?open="+encodeURIComponent(destination);if(location.pathname+location.search!==nextUrl){try{history.pushState({rizoraApp:true,view:destination},"",nextUrl);}catch(_){}}}shell();var content=$("content");if(content)content.scrollTop=0;if(!options.skipLoad)load();}
+function navigateView(view,options){
+  options=options||{};
+  var destination=String(view||"home");
+  if(destination==="flow")destination="discover";
+  if(state.user)armRizoraHistory();
+  if(destination==="admin"&&isFavourDesignAccount())destination="home";
+  state.view=destination;
+  if(destination==="create"){state.composerPeopleTags=[];state.pendingPeopleTag=null;}
+  if(!options.fromHistory){
+    var nextUrl=destination==="studio"&&location.pathname.indexOf("/studio")===0
+      ?location.pathname+location.search
+      :"/?open="+encodeURIComponent(destination);
+    if(location.pathname+location.search!==nextUrl){
+      try{history.pushState({rizoraApp:true,view:destination},"",nextUrl);}catch(_){}
+    }
+  }
+  // Keep the existing app shell and update only the active workspace.
+  // Rebuilding document.body on every navigation reinitialised every widget,
+  // discarded local UI state, and made Studio transitions feel like a freeze.
+  document.querySelectorAll("[data-nav]").forEach(function(button){
+    button.classList.toggle("active",button.getAttribute("data-nav")===destination);
+  });
+  if(typeof renderView==="function")renderView();
+  else shell();
+  var contentRoot=$("content");
+  if(contentRoot)contentRoot.scrollTop=0;
+  if(!options.skipLoad)load({refreshAccount:false});
+}
 window.RIZORA_GOTO=function(view,options){navigateView(view,options||{});};
 if(!window.__rzAppHistoryListener){window.__rzAppHistoryListener=true;window.addEventListener("popstate",function(event){if(!state.user)return;var path=String(location.pathname||"/"),params=new URLSearchParams(location.search||""),destination=state.view||"home",studioRoute=path.indexOf("/studio")===0;if(studioRoute)destination="studio";else{var requested=String(params.get("open")||"");var allowed=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];if(allowed.indexOf(requested)>=0)destination=requested;else if(event.state&&event.state.rizoraApp&&allowed.indexOf(event.state.view)>=0)destination=event.state.view;}navigateView(destination,{fromHistory:true});if(studioRoute&&window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.showFeature){var feature=path.split("/")[2]||"beats";window.setTimeout(function(){window.RIZORA_STUDIO_PAGE.showFeature(feature);},80);}});}
 
@@ -1750,17 +1777,26 @@ function wire(){
 }
 function renderView(){view();wire();}
 var workspaceLoadSequence=0;
-async function load(){
+async function load(options){
+  options=options||{};
+  var refreshAccount=options.refreshAccount!==false;
   var run=++workspaceLoadSequence;
   if(state.view!=="messages"&&window.RizoraPresence)window.RizoraPresence.stopChatSync();
   try{
     if(!state.user){
       var me=await api("/api/auth/me",{timeoutMs:20000});
       state.user=me.user;
+      refreshAccount=true;
     }
-    var x=await api("/api/v2/me",{timeoutMs:20000});
-    if(run!==workspaceLoadSequence)return false;
-    state.user=x.user||state.user;
+    if(refreshAccount){
+      var x=await api("/api/v2/me",{timeoutMs:20000});
+      if(run!==workspaceLoadSequence)return false;
+      state.user=x.user||state.user;
+      state.profile=x.profile||state.profile||{};
+    }else{
+      if(run!==workspaceLoadSequence)return false;
+      state.profile=state.profile||{};
+    }
     if(!state.initialRouteConsumed){
       state.initialRouteConsumed=true;
       var requestedView="";
@@ -1768,7 +1804,6 @@ async function load(){
       var allowedViews=["home","studio","discover","live","notifications","messages","grow","ai","profile","create","admin","official","stories","communities","boosts","opportunities","analytics","safety"];
       if(allowedViews.indexOf(requestedView)>=0)state.view=(requestedView==="admin"&&isFavourDesignAccount())?"home":requestedView;
     }
-    state.profile=x.profile||state.profile||{};
     window.RIZORA_CURRENT_USER=state.user;
     state.points=Number(state.user&&state.user.points||0);
     if(window.RizoraPresence)window.RizoraPresence.startHeartbeat();
