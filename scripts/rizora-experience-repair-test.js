@@ -19,7 +19,7 @@ const finishAuthStart = core.indexOf("async function finishAuth");
 const finishAuthEnd = core.indexOf('$("verifyOtp").onclick', finishAuthStart);
 const finishAuthSource = core.slice(finishAuthStart, finishAuthEnd);
 assert.ok(finishAuthSource.includes("shell();") && finishAuthSource.indexOf("shell();") < finishAuthSource.indexOf("load().catch"), "Password and OTP sign-in must render the app before waiting for workspace APIs.");
-assert.ok(!/await\\s+load\\s*\\(/.test(finishAuthSource), "Post-login UI must not block on optional workspace hydration.");
+assert.ok(!finishAuthSource.includes("await load()"), "Post-login UI must not block on optional workspace hydration.");
 const googleStart = core.indexOf("google.accounts.id.initialize");
 const googleEnd = core.indexOf("google.accounts.id.renderButton", googleStart);
 const googleAuthSource = core.slice(googleStart, googleEnd);
@@ -27,7 +27,7 @@ assert.ok(googleAuthSource.includes("shell();") && googleAuthSource.indexOf("she
 const bootStart = core.lastIndexOf("async function boot()");
 const bootSource = core.slice(bootStart);
 assert.ok(bootSource.includes("shell();") && bootSource.includes("load().then(function(loaded)"), "Restored sessions must show the workspace while profile and home data load.");
-assert.ok(!/await\\s+load\\s*\\(/.test(bootSource), "Initial session restoration must not block first workspace paint.");
+assert.ok(!bootSource.includes("await load()"), "Initial session restoration must not block first workspace paint.");
 
 const theme = read("rizora-theme.css");
 const layout = read("rizora-v2-layout-repair.css");
