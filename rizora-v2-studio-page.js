@@ -97,11 +97,10 @@
   function focusStudioFeature(root,pageRoot,id){
     var host=ensureStudioScrollHost(root),panel=pageRoot&&pageRoot.querySelector('[data-rzs-panel="'+id+'"]');
     if(!host||!panel)return;
-    var nav=pageRoot.querySelector('.rzs-feature-nav'),panelRect=panel.getBoundingClientRect();
-    var navHeight=nav?nav.getBoundingClientRect().height:0;
-    var topbar=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rz-app-top'))||70;
-    var target=window.scrollY+panelRect.top-topbar-navHeight-14;
-    window.scrollTo({top:Math.max(0,target),left:0,behavior:'smooth'});
+    var hostRect=host.getBoundingClientRect(),panelRect=panel.getBoundingClientRect();
+    var nav=pageRoot.querySelector('.rzs-feature-nav'),navHeight=nav?nav.getBoundingClientRect().height:0;
+    var target=host.scrollTop+panelRect.top-hostRect.top-navHeight-12;
+    host.scrollTo({top:Math.max(0,target),left:0,behavior:'smooth'});
   }
   function showFeature(root,id){var pageRoot=root&&root.querySelector?root.querySelector('.rzs-page'):document.querySelector('.rzs-page');if(!pageRoot)return;id=features.some(function(item){return item[0]===id;})?id:'beats';var selected=pageRoot.querySelector('[data-rzs-feature="'+id+'"]');if(!selected)return;pageRoot.querySelectorAll('[data-rzs-feature]').forEach(function(button){var active=button===selected;button.classList.toggle('active',active);button.setAttribute('aria-pressed',active?'true':'false');});pageRoot.querySelectorAll('[data-rzs-panel]').forEach(function(panel){panel.hidden=panel.getAttribute('data-rzs-panel')!==id;});setFeaturePromo(pageRoot,id);}
   function organizeFeaturePages(root){var pageRoot=root&&root.querySelector?root.querySelector('.rzs-page'):document.querySelector('.rzs-page');if(!pageRoot)return;var production=pageRoot.querySelector('#rzsProductionMount'),voice=pageRoot.querySelector('#rzsVoiceToolsMount'),beats=pageRoot.querySelector('#rzsBeatsToolsMount'),library=pageRoot.querySelector('#rzsLibraryMount'),publish=pageRoot.querySelector('#rzsPublishMount');

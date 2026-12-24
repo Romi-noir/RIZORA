@@ -35,7 +35,7 @@ assert.ok(navigation.includes("renderView()") && !navigation.includes("shell();"
 assert.ok(navigation.includes("load({refreshAccount:false})"), "Workspace navigation must reuse the authenticated user instead of refetching account state on every click.");
 assert.ok(core.includes("var refreshAccount=options.refreshAccount!==false"), "Workspace refresh must support a fast path for the selected view.");
 assert.ok(layoutRepair.includes("RIZORA Music Studio — design system refresh") && layoutRepair.includes(".rzs-feature-symbol") && layoutRepair.includes(".rzp-playlist-art"), "Music Studio must use the refreshed themed controls and non-black icon/artwork surfaces.");
-assert.ok(index.includes("20261224-studio-navigation-flow-v2") && index.includes("20261224-dashboard-glyphs-v2"), "The Studio navigation and visual assets must be cache-busted.");
+assert.ok(index.includes("20261224-studio-navigation-flow-v2") && index.includes("20261224-studio-scroll-owner-v1"), "The Studio navigation and visual assets must be cache-busted.");
 assert.ok(!pageJs.includes("Audius tracks"), "Music Studio catalog copy must stay provider-neutral.");
 
 assert.ok(pageJs.includes("data-rzs-open-releases") && pageJs.includes("data-rzs-open-deals") && pageJs.includes("data-rzs-open-hub"), "Studio shortcuts must expose their connected app actions.");
@@ -43,8 +43,8 @@ assert.match(pageCss, /\.rzs-feature-mount\{display:grid;grid-template-columns:r
 assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-template-columns:minmax\(0,1fr\)/, "Studio feature cards must stack on mobile.");
 assert.match(pageCss, /\.rzs-feature-mount>\.rzda-studio[\s\S]*grid-column:1\/-1/, "The DAW must span the full feature mount.");
 assert.ok(index.includes("rizora-v2-studio-page.css?v=20261223-creator-workspace-live-ai"), "The manual/song workspace stylesheet must be cache-busted.");
-assert.ok(index.includes("rizora-v2-studio-page.js?v=20261224-studio-visual-copy-v3"), "The Studio song generation module must be cache-busted.");
-assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261224-dashboard-glyphs-v2'), "The final layout polish layer must load after the app styles.");
+assert.ok(index.includes("rizora-v2-studio-page.js?v=20261224-studio-scroll-owner-v1"), "The Studio song generation module must be cache-busted.");
+assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261224-studio-scroll-owner-v1'), "The final layout polish layer must load after the app styles.");
 assert.ok(layoutRepair.includes("grid-template-columns: 200px minmax(0, 1fr) !important;") && layoutRepair.includes("max-width: 1380px"), "Laptop widths must reclaim the right rail for the main Studio workspace.");
 assert.ok(layoutRepair.includes("body.rz-app-open .rzs-page") && layoutRepair.includes("height: auto !important;") && layoutRepair.includes("body.rz-app-open .rzda-studio"), "Studio pages and the DAW must use the main page scroller instead of nested fixed-height frames.");
 assert.ok(pageJs.includes("function ensureStudioScrollHost") && pageJs.includes("function focusStudioFeature") && pageJs.includes("focusStudioFeature(root,pageRoot,feature)"), "Switching Studio tabs must focus the selected feature in the app scroll host.");
@@ -88,11 +88,14 @@ assert.ok(liveClient.includes("roomReactionAllowlist") && liveClient.includes("e
 console.log("RIZORA video review: Studio tabs, artwork, independent player scroll and ad removal: PASS");
 
 
-// Regression: Studio uses natural document scrolling; no nested fixed-height overflow trap.
-assert.ok(layoutRepair.includes("body.rz-app-open:has(.rzs-page)"), "Studio document scrolling must activate only while the Studio page is mounted.");
-assert.ok(layoutRepair.includes("overflow-y:auto!important;") && layoutRepair.includes("height:auto!important;"), "The Studio page must restore document scrolling instead of a nested fixed-height scroll host.");
-assert.ok(pageJs.includes("window.scrollTo({top:Math.max(0,target),left:0,behavior:'smooth'})"), "Feature tab changes must scroll the document to the selected room.");
-console.log("RIZORA Studio viewport scroll containment regression: PASS");
+// Regression: #content owns vertical scrolling; Studio panels grow naturally.
+assert.ok(layoutRepair.includes("body.rz-app-open:has(.rzs-page) > .rz-social-main > #content.rz-studio-scroll-host"), "Studio must use #content as its single scroll owner.");
+assert.ok(layoutRepair.includes("overflow-y:auto!important;") && layoutRepair.includes("touch-action:pan-y!important;"), "The Studio scroll owner must accept native touch and wheel scrolling.");
+assert.ok(layoutRepair.includes("#content.rz-studio-scroll-host > .rzs-page") && layoutRepair.includes("height:auto!important;") && layoutRepair.includes("overflow:visible!important;"), "Studio page and feature panels must grow naturally instead of clipping.");
+assert.ok(pageJs.includes("host.scrollTo({top:Math.max(0,target),left:0,behavior:'smooth'})") && !pageJs.includes("window.scrollTo({top:Math.max(0,target),left:0,behavior:'smooth'})"), "Feature tab changes must scroll the actual app content host.");
+assert.ok(core.includes("var restoredScrollTop=currentContent?currentContent.scrollTop:0") && core.includes("if(nextContent)nextContent.scrollTop=restoredScrollTop"), "Background workspace refreshes must preserve the user's scroll position.");
+assert.ok(index.includes("20261224-studio-scroll-owner-v1") && worker.includes("20261224-studio-scroll-owner-v1"), "The Studio scroll fix must be cache-busted in HTML and the service worker.");
+console.log("RIZORA Studio single-owner scrolling regression: PASS");
 
 const info = read("info.html");
 const homePage = read("index.html");
@@ -109,5 +112,5 @@ for (const unsupportedClaim of ["zero downtime", "full copyright ownership", "lo
   assert.ok(!info.toLowerCase().includes(unsupportedClaim.toLowerCase()), "Public Info Hub must not make unsupported guarantees: " + unsupportedClaim);
 }
 assert.ok(seo.includes("${base}/info") && seo.includes("${base}/romi-noir"), "The generated sitemap must include the public Info Hub and founder profile.");
-assert.ok(worker.includes("rizora-v2-shell-v117-dashboard-glyphs") && worker.includes("20261224-dashboard-glyphs-v2") && worker.includes("20261224-studio-visual-copy-v3"), "The service worker must refresh the new Studio repair assets.");
+assert.ok(worker.includes("rizora-v2-shell-v117-dashboard-glyphs") && worker.includes("20261224-studio-scroll-owner-v1") && worker.includes("20261224-studio-scroll-owner-v1"), "The service worker must refresh the new Studio repair assets.");
 

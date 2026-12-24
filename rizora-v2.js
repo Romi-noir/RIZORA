@@ -1907,7 +1907,13 @@ async function load(options){
   }
 
   await Promise.all(jobs);
-  if(run===workspaceLoadSequence)renderView();
+  if(run===workspaceLoadSequence){
+    var currentContent=$("content");
+    var restoredScrollTop=currentContent?currentContent.scrollTop:0;
+    renderView();
+    var nextContent=$("content");
+    if(nextContent)nextContent.scrollTop=restoredScrollTop;
+  }
   return true;
 }
 async function refreshUnreadNotifications(){

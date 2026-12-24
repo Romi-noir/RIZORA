@@ -83,7 +83,7 @@ assert.ok(favour.includes("@media(max-width:560px)"));
 // Browser and installed-app icon metadata use the current RIZORA mark and fresh cache keys.
 assert.ok(index.includes("rizora-mark.webp?v=20261223-rizora-mark-v4"));
 assert.ok(index.includes("rizora-manifest-v4"));
-assert.ok(index.includes("20261224-dashboard-glyphs-v2"));
+assert.ok(index.includes("20261224-studio-scroll-owner-v1"));
 assert.ok(index.includes("20261224-studio-navigation-flow-v2"));
 assert.ok(index.includes("audio-readiness-v2"));
 assert.ok(index.includes("livekit-fallback-v1"));
@@ -96,7 +96,7 @@ for (const key of [
   "network-errors-v1",
   "audio-readiness-v2",
   "livekit-fallback-v1",
-  "20261224-dashboard-glyphs-v2",
+  "20261224-studio-scroll-owner-v1",
   "theme-aware-production-v4",
   "project-import-word-wrap-v2"
 ]) assert.ok(worker.includes(key), "Service worker is missing refreshed asset: " + key);
