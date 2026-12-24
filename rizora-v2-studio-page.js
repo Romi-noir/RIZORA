@@ -204,7 +204,21 @@
   function resetTrack(root,kind,meta){var old=tracks[kind];if(old.audioUrl&&old.audioUrl.indexOf("blob:")===0)URL.revokeObjectURL(old.audioUrl);tracks[kind]={kind:kind,audioUrl:"",coverUrl:"",coverSource:"",meta:meta,ready:kind==="organic",wav:null};root.querySelector('[data-track-meta="'+kind+'"]').textContent=metaLine(meta);root.querySelector('[data-track-title="'+kind+'"]').textContent=kind==="organic"?"Quick sketch ready":"Waiting for NOIR";root.querySelector('[data-player-status="'+kind+'"]').textContent=kind==="organic"?"Local starter groove · ready to play.":"Waiting for your generation request…";root.querySelector('[data-meter="'+kind+'"]').className=kind==="organic"?"is-live":"";coverMarkup(root,kind,"");}
   function saveLibrary(root){var prompt=cleanPrompt(root.querySelector("#rzsPromptInput").value);if(!prompt){status(root,"Give the studio a prompt before saving.","error");return;}var entry={id:"rzs_"+Date.now(),prompt:prompt,meta:tracks.organic.meta||parsePrompt(prompt),organicReady:tracks.organic.ready,aiReady:tracks.ai.ready,coverOrganic:!!tracks.organic.coverUrl,coverAi:!!tracks.ai.coverUrl,createdAt:new Date().toISOString()};try{var rows=JSON.parse(localStorage.getItem("rizora_studio_library")||"[]");rows.unshift(entry);localStorage.setItem("rizora_studio_library",JSON.stringify(rows.slice(0,50)));}catch(e){}status(root,"Saved to your RIZORA Studio library.","success");}
   function wire(root){
-    if(!root)return;ensureStudioScrollHost(root);if(root.__rzStudioWired)return;root.__rzStudioWired=true;activeRoot=root;
+    if(!root)return;
+    ensureStudioScrollHost(root);
+    var currentPageRoot=root.querySelector(".rzs-page");
+    if(!currentPageRoot)return;
+    // The app keeps the outer #content node and replaces only its inner view.
+    // Track the exact Studio page instance, not the permanent container, so a
+    // rerender gets fresh handlers instead of inheriting a stale "wired" flag.
+    if(root.__rzStudioWired&&root.__rzStudioWiredPage===currentPageRoot)return;
+    var previousPageRoot=root.__rzStudioWiredPage;
+    if(previousPageRoot&&previousPageRoot!==currentPageRoot&&previousPageRoot.__rzStudioPanelObserver){
+      previousPageRoot.__rzStudioPanelObserver.disconnect();
+    }
+    root.__rzStudioWired=true;
+    root.__rzStudioWiredPage=currentPageRoot;
+    activeRoot=root;
     if(localPlayerUrl){URL.revokeObjectURL(localPlayerUrl);localPlayerUrl="";}
     root.querySelector("#rzsBack").onclick=function(){if(history.state&&(history.state.rizoraApp||history.state.rizoraStudio)&&history.length>1){history.back();return;}if(window.RIZORA_GOTO)window.RIZORA_GOTO("home");};
     root.querySelector("#rzsPromptInput").oninput=function(){var meta=parsePrompt(this.value);root.querySelector("#rzsPromptMeta").textContent="Genre · "+meta.genre+"   BPM · "+meta.bpm+"   Vibe · "+meta.vibe;};
