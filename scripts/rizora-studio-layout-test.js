@@ -35,7 +35,7 @@ assert.ok(navigation.includes("renderView()") && !navigation.includes("shell();"
 assert.ok(navigation.includes("load({refreshAccount:false})"), "Workspace navigation must reuse the authenticated user instead of refetching account state on every click.");
 assert.ok(core.includes("var refreshAccount=options.refreshAccount!==false"), "Workspace refresh must support a fast path for the selected view.");
 assert.ok(layoutRepair.includes("RIZORA Music Studio — design system refresh") && layoutRepair.includes(".rzs-feature-symbol") && layoutRepair.includes(".rzp-playlist-art"), "Music Studio must use the refreshed themed controls and non-black icon/artwork surfaces.");
-assert.ok(index.includes("20261224-studio-navigation-flow-v2") && index.includes("20261224-music-studio-flow-ui-v1"), "The Studio navigation and visual assets must be cache-busted.");
+assert.ok(index.includes("20261224-studio-navigation-flow-v2") && index.includes("20261224-dashboard-glyphs-v2"), "The Studio navigation and visual assets must be cache-busted.");
 assert.ok(!pageJs.includes("Audius tracks"), "Music Studio catalog copy must stay provider-neutral.");
 
 assert.ok(pageJs.includes("data-rzs-open-releases") && pageJs.includes("data-rzs-open-deals") && pageJs.includes("data-rzs-open-hub"), "Studio shortcuts must expose their connected app actions.");
@@ -44,7 +44,7 @@ assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-t
 assert.match(pageCss, /\.rzs-feature-mount>\.rzda-studio[\s\S]*grid-column:1\/-1/, "The DAW must span the full feature mount.");
 assert.ok(index.includes("rizora-v2-studio-page.css?v=20261223-creator-workspace-live-ai"), "The manual/song workspace stylesheet must be cache-busted.");
 assert.ok(index.includes("rizora-v2-studio-page.js?v=20261224-studio-visual-copy-v3"), "The Studio song generation module must be cache-busted.");
-assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261224-music-studio-flow-ui-v1'), "The final layout polish layer must load after the app styles.");
+assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261224-dashboard-glyphs-v2'), "The final layout polish layer must load after the app styles.");
 assert.ok(layoutRepair.includes("grid-template-columns: 200px minmax(0, 1fr) !important;") && layoutRepair.includes("max-width: 1380px"), "Laptop widths must reclaim the right rail for the main Studio workspace.");
 assert.ok(layoutRepair.includes("body.rz-app-open .rzs-page") && layoutRepair.includes("height: auto !important;") && layoutRepair.includes("body.rz-app-open .rzda-studio"), "Studio pages and the DAW must use the main page scroller instead of nested fixed-height frames.");
 assert.ok(pageJs.includes("function ensureStudioScrollHost") && pageJs.includes("function focusStudioFeature") && pageJs.includes("focusStudioFeature(root,pageRoot,feature)"), "Switching Studio tabs must focus the selected feature in the app scroll host.");
@@ -109,5 +109,5 @@ for (const unsupportedClaim of ["zero downtime", "full copyright ownership", "lo
   assert.ok(!info.toLowerCase().includes(unsupportedClaim.toLowerCase()), "Public Info Hub must not make unsupported guarantees: " + unsupportedClaim);
 }
 assert.ok(seo.includes("${base}/info") && seo.includes("${base}/romi-noir"), "The generated sitemap must include the public Info Hub and founder profile.");
-assert.ok(worker.includes("rizora-v2-shell-v116-studio-navigation-ui") && worker.includes("20261224-music-studio-flow-ui-v1") && worker.includes("20261224-studio-visual-copy-v3"), "The service worker must refresh the new Studio repair assets.");
+assert.ok(worker.includes("rizora-v2-shell-v117-dashboard-glyphs") && worker.includes("20261224-dashboard-glyphs-v2") && worker.includes("20261224-studio-visual-copy-v3"), "The service worker must refresh the new Studio repair assets.");
 
