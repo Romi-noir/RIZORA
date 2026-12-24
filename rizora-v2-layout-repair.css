@@ -1759,3 +1759,50 @@ html[data-rizora-theme="dark"] body.rz-app-open .rzda-studio :is(
   body.rz-app-open .rzs-feature-nav button,
   body.rz-app-open .rzs-feature-promo:after{transition:none!important;animation:none!important}
 }
+
+
+
+/* RIZORA symbol treatment: remove opaque black tiles from small icon holders. */
+body.rz-app-open :is(
+  .rz-command-icon,.rz-feature-showcase-icon,.rz-studio-tool-mark,
+  .rz-workflow-tool-icon,.rz-ai-mark,.rz-stage-focus-icon
+){
+  display:grid!important;
+  place-items:center!important;
+  border:1px solid color-mix(in srgb,var(--rzms-accent,#7041d4) 18%,transparent)!important;
+  border-radius:14px!important;
+  background:linear-gradient(145deg,#7041d4,#a17af2)!important;
+  color:#fff!important;
+  box-shadow:0 8px 20px rgba(112,65,212,.18)!important;
+  text-shadow:none!important;
+}
+body.rz-app-open .rz-command-icon{
+  width:42px!important;height:42px!important;
+  font-size:20px!important;font-weight:850!important;
+}
+body.rz-app-open .rz-feature-showcase-icon{
+  width:48px!important;height:48px!important;
+  font-size:22px!important;
+}
+body.rz-app-open .rz-studio-tool-mark{
+  width:46px!important;height:46px!important;
+  font-size:22px!important;
+}
+body.rz-app-open .rz-workflow-tool-icon{
+  width:36px!important;height:36px!important;
+  font-size:17px!important;
+}
+body.rz-app-open .rz-ai-mark{
+  width:34px!important;height:34px!important;
+  overflow:hidden!important;
+}
+body.rz-app-open .rz-ai-mark img{width:22px!important;height:22px!important;object-fit:contain!important}
+body.rz-app-open .rz-command-card{
+  border:1px solid var(--rzms-border)!important;
+  border-radius:20px!important;
+  background:var(--rzms-surface)!important;
+  box-shadow:var(--rzms-shadow)!important;
+}
+body.rz-app-open .rz-command-card .rz-kicker{color:var(--rzms-accent)!important}
+body.rz-app-open .rz-command-card :is(h3,p){color:var(--rzms-text)!important}
+body.rz-app-open .rz-command-card p{color:var(--rzms-muted)!important}
