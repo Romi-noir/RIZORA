@@ -83,7 +83,7 @@ for (const key of [
   "audio-readiness-v2",
   "livekit-fallback-v1",
   "experience-ui-v2",
-  "word-wrap-v3",
+  "theme-aware-production-v4",
   "project-import-word-wrap-v2"
 ]) assert.ok(worker.includes(key), "Service worker is missing refreshed asset: " + key);
 
