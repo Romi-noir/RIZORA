@@ -615,7 +615,31 @@ function auth(){
       if(verifyButton){verifyButton.disabled=false;verifyButton.textContent="Verify code";}
     }
   }
-  async function finishAuth(result,intent){if(result.token)setRizoraAuthToken(result.token);if(intent==="signup"){try{sessionStorage.removeItem("rizora_community_referral_code");sessionStorage.removeItem("rizora_community_referral_source");}catch(_){}}state.user=result.user;window.RIZORA_CURRENT_USER=state.user;try{sessionStorage.removeItem("rz_premium_suggestion_dismissed");}catch(_){}var loaded=await load();if(loaded!==true)throw new Error("Your sign-in succeeded, but RIZORA could not restore the session. Refresh and try again.");if(intent==="signup"){if(window.RIZORA_POPUP)window.RIZORA_POPUP("Welcome to RIZORA","@"+(state.user.publicUsername||state.user.username)+" is now live.","success");else toast("Welcome to RIZORA.");}else if(intent==="password_reset")toast("Password updated. You are signed in.");else toast("Welcome back to RIZORA.");}
+  async function finishAuth(result,intent){
+  if(result&&result.token)setRizoraAuthToken(result.token);
+  if(intent==="signup"){
+    try{sessionStorage.removeItem("rizora_community_referral_code");sessionStorage.removeItem("rizora_community_referral_source");}catch(_){}
+  }
+  state.user=result&&result.user?result.user:null;
+  if(!state.user)throw new Error("RIZORA did not return your account details. Please sign in again.");
+  window.RIZORA_CURRENT_USER=state.user;
+  state.points=Number(state.user.points||0);
+  if(!state.profile)state.profile={};
+  try{sessionStorage.removeItem("rz_premium_suggestion_dismissed");}catch(_){}
+  // Authentication is complete. Render the workspace before waiting for optional
+  // profile, feed, update and notification requests so a slow endpoint cannot
+  // leave the creator stuck on the login screen.
+  shell();
+  load().catch(function(error){
+    console.warn("RIZORA post-login workspace refresh failed",error);
+    if(state.user)toast("You’re signed in. Some workspace details are still loading.");
+  });
+  if(intent==="signup"){
+    if(window.RIZORA_POPUP)window.RIZORA_POPUP("Welcome to RIZORA","@"+(state.user.publicUsername||state.user.username)+" is now live.","success");
+    else toast("Welcome to RIZORA.");
+  }else if(intent==="password_reset")toast("Password updated. You are signed in.");
+  else toast("Welcome back to RIZORA.");
+}
   $("verifyOtp").onclick=verifyCode;$("resendOtp").onclick=function(event){event.preventDefault();if(countdown===0&&pending)requestCode(pending.intent);};$("changeContact").onclick=function(event){
     event.preventDefault();if(countdownTimer)clearInterval(countdownTimer);pending=null;
     $("otpBox").hidden=true;setAuthControls("otpBox",false);
@@ -730,6 +754,10 @@ function googleButton(){
             if(d.token)setRizoraAuthToken(d.token);
             state.user=d.user;
             window.RIZORA_CURRENT_USER=state.user;
+            state.points=Number(state.user&&state.user.points||0);
+            if(!state.profile)state.profile={};
+            // Google sign-in uses the same immediate workspace handoff as password and OTP.
+            shell();
             return load().then(function(){
               if(d.created){
                 var emailInfo=d.emailDelivery||{};
@@ -742,7 +770,7 @@ function googleButton(){
                 toast("Welcome back to RIZORA.");
               }
             });
-          }).catch(function(e){$("authError").textContent=e.message||"Google sign-in failed. Try your password instead.";});
+          }).catch(function(e){var errorNode=$("authError");if(errorNode)errorNode.textContent=e.message||"Google sign-in failed. Try your password instead.";else if(state.user)toast("You’re signed in. Some workspace details are still loading.");});
         }});
         google.accounts.id.renderButton(mount,{theme:"outline",size:"large",width:320,text:"continue_with",shape:"rectangular"});
     });
@@ -1789,8 +1817,16 @@ async function boot(){
       var appUrl=location.pathname+location.search;
       if(routePath.indexOf("/studio")!==0){var params=new URLSearchParams(location.search||"");params.set("open",state.view);appUrl=location.pathname+"?"+params.toString();}
       try{history.replaceState({rizoraApp:true,view:state.view},"",appUrl);}catch(_){}
-      await load();
-      if(state.view==="studio"&&window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.showFeature)window.RIZORA_STUDIO_PAGE.showFeature(studioRoute||"beats");
+      // Show the authenticated workspace immediately; hydrate its data in the background.
+      shell();
+      load().then(function(loaded){
+        if(loaded===true&&state.view==="studio"&&window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.showFeature){
+          window.RIZORA_STUDIO_PAGE.showFeature(studioRoute||"beats");
+        }
+      }).catch(function(error){
+        console.warn("RIZORA restored-session workspace refresh failed",error);
+        if(state.user)toast("Your workspace is open. Some details are still loading.");
+      });
     }else if(hasPrivateEntry){
       location.replace("/login?next="+encodeURIComponent(location.pathname+location.search));
     }
