@@ -333,8 +333,7 @@ function navigateView(view,options){
   document.querySelectorAll("[data-nav]").forEach(function(button){
     button.classList.toggle("active",button.getAttribute("data-nav")===destination);
   });
-  if(typeof renderView==="function")renderView();
-  else shell();
+  renderView();
   var contentRoot=$("content");
   if(contentRoot)contentRoot.scrollTop=0;
   if(!options.skipLoad)load({refreshAccount:false});
