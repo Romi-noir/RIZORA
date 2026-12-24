@@ -28,6 +28,14 @@ for (const feature of ["beats", "player", "production", "voice", "releases", "co
 assert.ok(pageJs.includes("pageRoot.addEventListener('click'"), "Studio feature navigation and action buttons must have a click handler.");
 assert.ok(pageJs.includes("history.pushState({rizoraStudio:true,feature:feature}"), "Studio tabs must update deep-link routes.");
 assert.ok(pageJs.includes("window.RIZORA_PLAYER.wire(root)"), "Studio must wire the music player controls.");
+const navigation = core.slice(core.indexOf("function navigateView("), core.indexOf("window.RIZORA_GOTO"));
+assert.ok(navigation.includes("renderView()") && !navigation.includes("shell();"), "In-app navigation must update the existing workspace instead of rebuilding the full document shell.");
+assert.ok(navigation.includes("load({refreshAccount:false})"), "Workspace navigation must reuse the authenticated user instead of refetching account state on every click.");
+assert.ok(core.includes("var refreshAccount=options.refreshAccount!==false"), "Workspace refresh must support a fast path for the selected view.");
+assert.ok(layoutRepair.includes("RIZORA Music Studio — design system refresh") && layoutRepair.includes(".rzs-feature-symbol") && layoutRepair.includes(".rzp-playlist-art"), "Music Studio must use the refreshed themed controls and non-black icon/artwork surfaces.");
+assert.ok(index.includes("20261224-studio-navigation-flow-v2") && index.includes("20261224-music-studio-flow-ui-v1"), "The Studio navigation and visual assets must be cache-busted.");
+assert.ok(!pageJs.includes("Audius tracks"), "Music Studio catalog copy must stay provider-neutral.");
+
 assert.ok(pageJs.includes("data-rzs-open-releases") && pageJs.includes("data-rzs-open-deals") && pageJs.includes("data-rzs-open-hub"), "Studio shortcuts must expose their connected app actions.");
 assert.match(pageCss, /\.rzs-feature-mount\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, "Studio feature cards must use balanced desktop columns.");
 assert.match(pageCss, /@media\(max-width:780px\)\{\s*\.rzs-feature-mount\{grid-template-columns:minmax\(0,1fr\)/, "Studio feature cards must stack on mobile.");
@@ -99,5 +107,5 @@ for (const unsupportedClaim of ["zero downtime", "full copyright ownership", "lo
   assert.ok(!info.toLowerCase().includes(unsupportedClaim.toLowerCase()), "Public Info Hub must not make unsupported guarantees: " + unsupportedClaim);
 }
 assert.ok(seo.includes("${base}/info") && seo.includes("${base}/romi-noir"), "The generated sitemap must include the public Info Hub and founder profile.");
-assert.ok(worker.includes("rizora-v2-shell-v115-experience-repair") && worker.includes("experience-ui-v2") && worker.includes("media-network-errors-v1"), "The service worker must refresh the new Studio repair assets.");
+assert.ok(worker.includes("rizora-v2-shell-v116-studio-navigation-ui") && worker.includes("experience-ui-v2") && worker.includes("media-network-errors-v1"), "The service worker must refresh the new Studio repair assets.");
 
