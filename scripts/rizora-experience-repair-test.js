@@ -76,7 +76,7 @@ assert.ok(index.includes("livekit-fallback-v1"));
 assert.ok(index.includes("project-import-word-wrap-v2"));
 assert.equal(manifest.icons.length, 1);
 assert.ok(manifest.icons[0].src.includes("rizora-mark-v4"));
-assert.ok(worker.includes("rizora-v2-shell-v114-experience-repair"));
+assert.ok(worker.includes("rizora-v2-shell-v115-daw-theme"));
 for (const key of [
   "favour-studio-mobile-v1",
   "network-errors-v1",
