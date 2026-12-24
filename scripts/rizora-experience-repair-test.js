@@ -96,7 +96,7 @@ for (const key of [
   "network-errors-v1",
   "audio-readiness-v2",
   "livekit-fallback-v1",
-  "experience-ui-v2",
+  "20261224-music-studio-flow-ui-v1",
   "theme-aware-production-v4",
   "project-import-word-wrap-v2"
 ]) assert.ok(worker.includes(key), "Service worker is missing refreshed asset: " + key);
