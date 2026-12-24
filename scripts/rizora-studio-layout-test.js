@@ -68,6 +68,11 @@ assert.ok(read("rizora-v2-player.js").includes("is-art-fallback"), "Broken artwo
 assert.ok(layoutRepair.includes(".rzp-track-list") && layoutRepair.includes(".rzp-queue-list") && layoutRepair.includes("overflow-y:auto!important"), "Music Player songs and queue must scroll independently from the persistent player dock.");
 assert.ok(layoutRepair.includes(".rzs-feature-page[hidden]{display:none!important}") && layoutRepair.includes(".rzs-page{"), "Music Studio must switch feature rooms using the header tabs without scrolling into adjacent feature pages.");
 assert.ok(dawCss.includes(".rzda-tool-buttons .rzda-action") && dawCss.includes("overflow-wrap: normal !important") && dawCss.includes("word-break: normal !important") && dawCss.includes("white-space:normal") && dawCss.includes("@media (max-width: 370px)"), "Manual Production Add to Project actions must wrap cleanly on desktop and narrow mobile screens.");
+assert.ok(dawCss.includes('html[data-rizora-theme="light"] body.rz-app-open .rzda-studio') && dawCss.includes('html[data-rizora-theme="dark"] body.rz-app-open .rzda-studio'), "Manual Production must follow System, White and Black appearance settings.");
+assert.ok(index.includes('<link rel="stylesheet" href="/rizora-v2-studio-daw.css?v=20261223-theme-aware-production-v4">'), "The theme-aware DAW stylesheet must load through a valid link tag.");
+const externalAssetTags=[...index.matchAll(/<(?:script|link)\\b[^>]*>/gi)].map(match=>match[0]).filter(tag=>/\\b(?:src|href)=/.test(tag));
+assert.ok(externalAssetTags.every(tag=>/\\b(?:src|href)="[^"]+"(?:\\s|\\/?>)/.test(tag)), "All linked scripts and stylesheets must have complete quoted asset URLs.");
+assert.ok(index.includes('<script src="/rizora-v2-live-client.js?v=20261223-livekit-fallback-v1" defer></script>') && index.includes('<script src="/rizora-v2-music-ui.js?v=20261223-audio-readiness-v2" defer></script>'), "LiveKit and Music Studio modules must load as valid scripts.");
 assert.ok(core.includes('id="rzLiveStartForm"') && core.includes('name="description"') && core.includes('name="tags"') && core.includes('/api/v2/live/start') && core.includes('RIZORA_LIVE_MEDIA.open(result.live.id,"host"'), "Create Room must submit a real room configuration and open its host control room.");
 assert.ok(liveClient.includes("roomReactionAllowlist") && liveClient.includes("events.DataReceived") && liveClient.includes("publishRoomData") && liveClient.includes('topic:"rizora-room"'), "Live Space chat and reactions must use shared LiveKit data events, not static decorative UI.");
 console.log("RIZORA video review: Studio tabs, artwork, independent player scroll and ad removal: PASS");
@@ -94,5 +99,5 @@ for (const unsupportedClaim of ["zero downtime", "full copyright ownership", "lo
   assert.ok(!info.toLowerCase().includes(unsupportedClaim.toLowerCase()), "Public Info Hub must not make unsupported guarantees: " + unsupportedClaim);
 }
 assert.ok(seo.includes("${base}/info") && seo.includes("${base}/romi-noir"), "The generated sitemap must include the public Info Hub and founder profile.");
-assert.ok(worker.includes("rizora-v2-shell-v114-experience-repair") && worker.includes("experience-ui-v2") && worker.includes("media-network-errors-v1"), "The service worker must refresh the new Studio repair assets.");
+assert.ok(worker.includes("rizora-v2-shell-v115-experience-repair") && worker.includes("experience-ui-v2") && worker.includes("media-network-errors-v1"), "The service worker must refresh the new Studio repair assets.");
 
