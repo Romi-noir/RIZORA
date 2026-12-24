@@ -5794,6 +5794,7 @@ if(
       }
     }
 
+    let deferredLegacyPasswordMigration = null;
     let validPassword = false;
     if (providerAuthEnabled) {
       if (user.supabaseId) {
@@ -5832,25 +5833,21 @@ if(
             sendError(res, error.status || 502, "Supabase sign-in is temporarily unavailable. Try a verification code instead.");
             return;
           }
-          // A legacy RIZORA password may be valid even when the linked Supabase
-          // password was never migrated. Verify the old hash before allowing the
-          // internal session, then update Supabase through its admin API where
-          // service-role access is configured. Provider outages never use this path.
+          // Verify the legacy password locally, but do not hold the sign-in
+          // response open while two Supabase admin requests attempt migration.
+          // The authenticated RIZORA session is independent of that maintenance task.
           const legacyPasswordValid = await verifyPassword(password, user.passwordHash);
           if (legacyPasswordValid) {
             validPassword = true;
             user.authLinkPending = true;
             audit(db, "legacy_password_login_fallback", user, { provider: "supabase" });
-            try {
-              await updateSupabaseUserPasswordById(user.supabaseId, password, authContactForUser(user));
-              user.authLinkPending = false;
-              audit(db, "legacy_password_migrated_to_supabase", user, { provider: "supabase" });
-            } catch (migrationError) {
-              audit(db, "legacy_password_migration_deferred", user, {
-                provider: "supabase",
-                providerStatus: Number(migrationError.providerStatus || 0) || null
-              });
-            }
+            deferredLegacyPasswordMigration = {
+              userId: user.id,
+              supabaseId: String(user.supabaseId || ""),
+              passwordHash: String(user.passwordHash || ""),
+              password,
+              identity: authContactForUser(user)
+            };
           }
         }
       } else {
@@ -6010,6 +6007,42 @@ if(
           safeUser(user)
       }
     );
+
+    // Password migration is best-effort account maintenance. Start it only
+    // after the session response has been sent so a slow provider cannot make
+    // a successful RIZORA login appear frozen.
+    if (deferredLegacyPasswordMigration) {
+      const migration = deferredLegacyPasswordMigration;
+      setImmediate(function() {
+        const currentUser = db.users.find(item => item.id === migration.userId);
+        if (!currentUser ||
+            String(currentUser.supabaseId || "") !== migration.supabaseId ||
+            String(currentUser.passwordHash || "") !== migration.passwordHash) {
+          return;
+        }
+        updateSupabaseUserPasswordById(migration.supabaseId, migration.password, migration.identity)
+          .then(function() {
+            const latestUser = db.users.find(item => item.id === migration.userId);
+            if (!latestUser ||
+                String(latestUser.supabaseId || "") !== migration.supabaseId ||
+                String(latestUser.passwordHash || "") !== migration.passwordHash) {
+              return;
+            }
+            latestUser.authLinkPending = false;
+            audit(db, "legacy_password_migrated_to_supabase", latestUser, { provider: "supabase" });
+            saveDB(db);
+          })
+          .catch(function(migrationError) {
+            const latestUser = db.users.find(item => item.id === migration.userId);
+            if (!latestUser || String(latestUser.supabaseId || "") !== migration.supabaseId) return;
+            audit(db, "legacy_password_migration_deferred", latestUser, {
+              provider: "supabase",
+              providerStatus: Number(migrationError.providerStatus || 0) || null
+            });
+            saveDB(db);
+          });
+      });
+    }
 
     return;
   }
