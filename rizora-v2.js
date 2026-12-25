@@ -42,6 +42,18 @@ function avatar(u){
   var image="<img class=\"rz-avatar\" src=\""+esc(normalizeMediaUrl(u&&u.avatarUrl||"/assets/rizora-default-avatar.svg"))+"\" alt=\""+esc((u&&(u.displayName||u.username)||"Creator")+" profile")+"\" loading=\"lazy\">";
   return "<span class=\"rz-avatar-wrap\" data-rz-avatar-user=\""+esc(u&&u.id||"")+"\">"+image+"</span>";
 }
+if(!window.__rzAvatarFallbackBound){
+  window.__rzAvatarFallbackBound=true;
+  document.addEventListener("error",function(event){
+    var image=event.target;
+    if(!image||String(image.tagName||"").toLowerCase()!=="img")return;
+    var marker=String(image.className||"")+" "+String(image.alt||"");
+    if(!/(avatar|profile)/i.test(marker))return;
+    if(image.dataset&&image.dataset.rzAvatarFallback)return;
+    if(image.dataset)image.dataset.rzAvatarFallback="1";
+    image.src="/assets/rizora-default-avatar.svg";
+  },true);
+}
 var POST_FILTERS=["original","noir","lagos","vintage","warm","cool","bw","cinematic","soft","golden-hour","vivid"];
 var POST_EFFECTS=["none","blur","glow","vhs","grain","slow-zoom","shake","mirror","fisheye","sparkle"];
 function normalizePostMediaStyle(value){
