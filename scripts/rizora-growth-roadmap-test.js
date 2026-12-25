@@ -13,6 +13,7 @@ const pkg=JSON.parse(fs.readFileSync("package.json","utf8"));
  ["referral link uses the account endpoint",ui.includes('api("/api/referrals/me")')],
  ["momentum uses the existing creator goal endpoint",ui.includes('"/api/v2/growth/momentum?timezone="')],
  ["no fabricated reach claims",ui.includes("Reach and follower growth are not estimated or guaranteed.")],
+ ["momentum reads the direct API response",ui.includes(`momentum=data(4,"",{})`)],
  ["momentum reads the API progress shape",ui.includes("momentum.progress&&momentum.progress.posts")],
  ["momentum reads the saved goal shape",ui.includes("momentum.goal&&momentum.goal.weeklyPosts")],
  ["momentum reads the streak shape",ui.includes("momentum.streak&&momentum.streak.weeks")],
