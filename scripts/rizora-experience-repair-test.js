@@ -110,13 +110,13 @@ assert.match(index, /<title>RIZORA — Creator OS for Social, Music &amp; AI \| 
 assert.ok(index.includes('name="description" content="RIZORA is the Creator OS'));
 assert.ok(index.includes('property="og:image" content="https://rizora.com.ng/assets/rizora-landing-splash.webp"'));
 assert.ok(index.includes('name="twitter:image" content="https://rizora.com.ng/assets/rizora-landing-splash.webp"'));
-assert.ok(index.includes('href="/assets/rizora-r-emblem.svg"'));
+assert.ok(index.includes('src="/assets/rizora-r-emblem.svg"'));
 assert.ok((index.match(/<details><summary>/g)||[]).length===5, "The static landing must expose five semantic FAQs.");
 for (const key of [
-  "Main Creator OS workspace screenshot",
-  "NOIR strategy session screenshot",
+  "Creator OS workspace",
+  "Insert real NOIR ® strategy session screenshot",
   "analytics dashboard screenshot",
-  "Growth missions and boosts",
+  "GROWTH MISSIONS AND BOOSTS",
   "Creator campaigns and opportunities",
   "NOIR ®",
   "TikTok, Instagram or X",
@@ -151,7 +151,7 @@ assert.ok(core.includes('String(labels[name]||name.split("-").map(function(part)
 assert.ok(core.includes('image.dataset.rzAvatarFallback="1"'));
 assert.ok(core.includes('/assets/rizora-default-avatar.svg'));
 assert.ok(globalUi.includes('rzCreatorDeskTop') && globalUi.includes('rz-global-top-button'));
-assert.ok(index.includes('.rz-global-fab{display:none!important}') && index.includes('.rz-global-top-button{display:inline-flex!important}'));
+assert.ok(index.includes('.rz-global-fab{display:none!important}') && index.includes('.rz-global-top-button{display:inline-flex!important;'));
 assert.ok(index.includes('.rz-command-card .rz-command-icon') && index.includes('.rz-feature-showcase-slide .rz-feature-showcase-icon'));
 assert.ok(info.includes('rizora-info-mobile-clearance') && info.includes('safe-area-inset-bottom'));
 
