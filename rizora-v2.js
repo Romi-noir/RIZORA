@@ -67,8 +67,12 @@ function restoreComposerDraft(draft){
 function clearComposerDraft(){
   if(state.composerDraftTimer){clearTimeout(state.composerDraftTimer);state.composerDraftTimer=null;}
   var key=composerDraftStorageKey();if(key){try{localStorage.removeItem(key);}catch(_){}}
-  var id=String(state.composerDraftId||"");state.composerDraftId="";
-  if(id&&state.user)api("/api/v2/drafts/"+encodeURIComponent(id),{method:"DELETE"}).catch(function(){});
+  if(state.user){
+    (state.composerDraftSync||Promise.resolve()).catch(function(){}).then(function(){
+      var id=String(state.composerDraftId||"");state.composerDraftId="";
+      if(id)return api("/api/v2/drafts/"+encodeURIComponent(id),{method:"DELETE"}).catch(function(){});
+    });
+  }else state.composerDraftId="";
 }
 function persistComposerDraft(showToast){
   var snapshot=cacheComposerDraft();if(!snapshot)return Promise.resolve(false);
