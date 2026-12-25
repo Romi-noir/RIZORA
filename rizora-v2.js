@@ -1772,7 +1772,7 @@ function wire(){
         $("postError").textContent=error.message;
         cacheComposerDraft();
       }
-    }bindMediaPicker("postMediaFile","postMediaStatus","postMedia");initializeComposerDraft();wirePostMediaEditor("postMediaEditor","postMedia");wirePeopleTagComposer();$("saveDraft").onclick=function(){persistComposerDraft(true);};$("clearPostOptions").onclick=function(){$("postPollQuestion").value="";["1","2","3","4"].forEach(function(n){$("postPollOption"+n).value="";});$("postSchedule").value="";$("postCollab").value="";queueComposerDraftSave();};
+    };bindMediaPicker("postMediaFile","postMediaStatus","postMedia");initializeComposerDraft();wirePostMediaEditor("postMediaEditor","postMedia");wirePeopleTagComposer();$("saveDraft").onclick=function(){persistComposerDraft(true);};$("clearPostOptions").onclick=function(){$("postPollQuestion").value="";["1","2","3","4"].forEach(function(n){$("postPollOption"+n).value="";});$("postSchedule").value="";$("postCollab").value="";queueComposerDraftSave();};
   }
   if(state.view==="discover"){
     document.querySelectorAll("[data-discover-category]").forEach(function(b){b.onclick=function(){state.discoverCategory=b.getAttribute("data-discover-category");state.focusedPostId="";state.focusedPost=null;state.activeHashtag="";state.hashtagDetail=null;state.feedTab="for-you";state.feedOffset=0;state.feed=[];load();};});
