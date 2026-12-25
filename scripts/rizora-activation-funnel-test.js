@@ -44,5 +44,7 @@ assert.ok(frontend.includes("FIRST WIN UNLOCKED"), "The first-publish success st
 assert.ok(backend.includes('path === "/api/v2/activation"') && backend.includes('path === "/api/v2/activation/events"'),
   "Creator activation state and event routes must exist.");
 assert.ok(backend.includes('path==="/api/v2/drafts"&&method==="POST"'), "Draft create/update route must remain available.");
+assert.ok(backend.includes('if(requestedDraftId&&!draft)requestedDraftId="";'), "A deleted server draft must be recreatable from the local recovery copy.");
+assert.ok(backend.includes("draft.pollQuestion=pollQuestion;draft.pollOptions=pollOptions;"), "The full composer draft options must be persisted for resume.");
 assert.ok(worker.includes("rizora-v2-shell-v118-activation-funnel"), "The updated shell must have a fresh offline cache.");
 console.log("RIZORA creator activation and draft recovery tests: PASS");
