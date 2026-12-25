@@ -142,10 +142,9 @@ function makeRouteContext(route, method, body, currentUser, database) {
   );
   assert.equal(await handleRizoraGrowth(anonymousCall.ctx), true);
   assert.equal(anonymousCall.res.statusCode, 401, "Momentum data must require authentication.");
-})().catch(function(error) {
+})().then(function() {
+  console.log("RIZORA creator momentum and weekly habit tests: PASS");
+}).catch(function(error) {
   console.error(error);
   process.exitCode = 1;
 });
-
-
-console.log("RIZORA creator momentum and weekly habit tests: PASS");
