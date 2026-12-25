@@ -11,11 +11,112 @@ try{
 var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,"");
 function normalizeMediaUrl(value){var raw=String(value||"").trim();try{var parsed=new URL(raw,API);if(parsed.hostname==="rizora-guse.onrender.com"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)&&/^\/api\/v2\/media\//i.test(parsed.pathname))return location.origin+parsed.pathname+parsed.search;}catch(_){}return raw;}
 window.RIZORA_CURRENT_USER=null;
-var state={user:null,profile:null,view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",aiVoiceNoteName:"",aiVoiceNoteUrl:"",aiVoiceNoteId:"",aiVoiceTranscript:"",aiVideoAttachmentName:"",aiVideoAttachmentUrl:"",aiVideoAttachmentId:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
+var state={user:null,profile:null,activation:null,firstPublish:null,composerDraftId:"",composerDraftTimer:null,composerDraftSync:Promise.resolve(),view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",aiVoiceNoteName:"",aiVoiceNoteUrl:"",aiVoiceNoteId:"",aiVoiceTranscript:"",aiVideoAttachmentName:"",aiVideoAttachmentUrl:"",aiVideoAttachmentId:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
 state.updates=[];state.referralLink="";
 window.state=state;
 
 function $(id){return document.getElementById(id);}
+
+function getActivationAnonymousId(){
+  var key="rizora_activation_session_v1",value="";
+  try{value=String(sessionStorage.getItem(key)||"");}catch(_){}
+  if(/^[a-zA-Z0-9_-]{16,80}$/.test(value))return value;
+  value="rz_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,18);
+  try{sessionStorage.setItem(key,value);}catch(_){}
+  return value;
+}
+function activationDeviceClass(){
+  try{var width=Number(window.innerWidth||0);return width<=600?"mobile":width<=1024?"tablet":"desktop";}catch(_){return "unknown";}
+}
+function trackActivationEvent(eventName,surface){
+  var allowed=["signup_started","composer_opened","post_publish_started","post_publish_failed"];
+  if(allowed.indexOf(eventName)<0)return Promise.resolve(false);
+  return api("/api/v2/activation/events",{method:"POST",body:JSON.stringify({event:eventName,anonymousId:getActivationAnonymousId(),deviceClass:activationDeviceClass(),surface:surface||"unknown"})})
+    .then(function(result){return !!(result&&result.accepted);}).catch(function(){return false;});
+}
+function composerDraftStorageKey(){
+  var owner=String(state.user&&state.user.id||"").trim();
+  return owner?"rizora_composer_draft_v1:"+owner:"";
+}
+function composerDraftPayload(){
+  if(!$("postForm"))return null;
+  var styleNode=$("postMediaEditor")&&$("postMediaEditor").querySelector("[data-media-style-value]"),style={};
+  try{style=JSON.parse(styleNode&&styleNode.value||"{}");}catch(_){}
+  var options=["1","2","3","4"].map(function(n){var field=$("postPollOption"+n);return field?String(field.value||"").trim():"";}).filter(Boolean);
+  return {id:state.composerDraftId||"",title:textPreview($("postText")&&$("postText").value||""),text:String($("postText")&&$("postText").value||""),mediaUrl:String($("postMedia")&&$("postMedia").value||""),mediaStyle:style,pollQuestion:String($("postPollQuestion")&&$("postPollQuestion").value||""),pollOptions:options,collab:String($("postCollab")&&$("postCollab").value||""),scheduledFor:String($("postSchedule")&&$("postSchedule").value||"")};
+}
+function cacheComposerDraft(){
+  var key=composerDraftStorageKey(),payload=composerDraftPayload();
+  if(!key||!payload||!(payload.text.trim()||payload.mediaUrl.trim()||payload.pollQuestion.trim()))return null;
+  payload.id=state.composerDraftId||"";payload.updatedAt=new Date().toISOString();
+  try{localStorage.setItem(key,JSON.stringify(payload));}catch(_){}
+  return payload;
+}
+function restoreComposerDraft(draft){
+  if(!draft||!$("postForm"))return;
+  $("postText").value=String(draft.text||"");$("postMedia").value=String(draft.mediaUrl||"");$("postPollQuestion").value=String(draft.pollQuestion||"");
+  ["1","2","3","4"].forEach(function(n){var field=$("postPollOption"+n);if(field)field.value=String((draft.pollOptions||[])[Number(n)-1]||"");});
+  $("postCollab").value=String(draft.collab||"");$("postSchedule").value=String(draft.scheduledFor||"");
+  var styleNode=$("postMediaEditor")&&$("postMediaEditor").querySelector("[data-media-style-value]");
+  if(styleNode&&draft.mediaStyle)styleNode.value=JSON.stringify(draft.mediaStyle);
+  state.composerDraftId=String(draft.id||"");
+  if(draft.mediaUrl&&$("postMediaStatus"))$("postMediaStatus").textContent="Saved media attachment restored.";
+  if($("postStatus"))$("postStatus").textContent="Your unsent post has been restored.";
+  var key=composerDraftStorageKey();if(key){try{localStorage.setItem(key,JSON.stringify(draft));}catch(_){}}
+}
+function clearComposerDraft(){
+  if(state.composerDraftTimer){clearTimeout(state.composerDraftTimer);state.composerDraftTimer=null;}
+  var key=composerDraftStorageKey();if(key){try{localStorage.removeItem(key);}catch(_){}}
+  if(state.user){
+    (state.composerDraftSync||Promise.resolve()).catch(function(){}).then(function(){
+      var id=String(state.composerDraftId||"");state.composerDraftId="";
+      if(id)return api("/api/v2/drafts/"+encodeURIComponent(id),{method:"DELETE"}).catch(function(){});
+    });
+  }else state.composerDraftId="";
+}
+function persistComposerDraft(showToast){
+  var snapshot=cacheComposerDraft();if(!snapshot)return Promise.resolve(false);
+  state.composerDraftSync=(state.composerDraftSync||Promise.resolve()).catch(function(){}).then(async function(){
+    var latest=cacheComposerDraft()||snapshot;
+    try{
+      var result=await api("/api/v2/drafts",{method:"POST",body:JSON.stringify(latest)});
+      state.composerDraftId=String(result&&result.draft&&result.draft.id||state.composerDraftId||"");
+      latest.id=state.composerDraftId;latest.updatedAt=new Date().toISOString();
+      var key=composerDraftStorageKey();if(key){try{localStorage.setItem(key,JSON.stringify(latest));}catch(_){}}
+      if($("postStatus"))$("postStatus").textContent="Draft saved to your RIZORA account.";
+      if(showToast)toast("Draft saved. You can resume it from Create.");
+      return true;
+    }catch(error){
+      if($("postStatus"))$("postStatus").textContent="Draft saved on this device. Account sync will retry when connected.";
+      if(showToast)toast("Your draft is saved on this device; account sync could not complete.");
+      return false;
+    }
+  });
+  return state.composerDraftSync;
+}
+function queueComposerDraftSave(){
+  cacheComposerDraft();
+  if(state.composerDraftTimer)clearTimeout(state.composerDraftTimer);
+  state.composerDraftTimer=setTimeout(function(){state.composerDraftTimer=null;persistComposerDraft(false);},900);
+}
+function initializeComposerDraft(){
+  var form=$("postForm");if(!form)return;
+  var key=composerDraftStorageKey(),localDraft=null;
+  if(key){try{localDraft=JSON.parse(localStorage.getItem(key)||"null");}catch(_){}}
+  if(localDraft&&!String($("postText").value||"").trim()&&!String($("postMedia").value||"").trim())restoreComposerDraft(localDraft);
+  form.addEventListener("input",queueComposerDraftSave);form.addEventListener("change",queueComposerDraftSave);
+  var mediaStatus=$("postMediaStatus");
+  if(mediaStatus&&typeof MutationObserver!=="undefined"){var observer=new MutationObserver(queueComposerDraftSave);observer.observe(mediaStatus,{childList:true,subtree:true,characterData:true});}
+  var localId=String(localDraft&&localDraft.id||"");
+  api("/api/v2/drafts").then(function(result){
+    var drafts=Array.isArray(result.drafts)?result.drafts:[],latest=drafts[0],panel=$("rzDraftResume");
+    if(!latest||!panel||String(latest.id||"")===localId||localDraft)return;
+    panel.innerHTML='<div class="rz-draft-resume-copy"><strong>Saved draft available</strong><span class="rz-mini">Resume your last saved post without starting over.</span></div><button id="rzResumeSavedDraft" class="rz-btn" type="button">Resume saved draft</button>';
+    var resume=$("rzResumeSavedDraft");
+    if(resume)resume.onclick=function(){restoreComposerDraft(latest);wirePostMediaEditor("postMediaEditor","postMedia");panel.innerHTML='<span class="rz-mini">Saved draft restored.</span>';};
+  }).catch(function(){});
+}
+
 
 window.RIZORA_LIVE_USERS=[];
 
@@ -317,8 +418,12 @@ function navigateView(view,options){
   if(destination==="flow")destination="discover";
   if(state.user)armRizoraHistory();
   if(destination==="admin"&&isFavourDesignAccount())destination="home";
+  if(state.view==="create"&&destination!=="create"){cacheComposerDraft();persistComposerDraft(false);}
   state.view=destination;
-  if(destination==="create"){state.composerPeopleTags=[];state.pendingPeopleTag=null;}
+  if(destination==="create"){
+    if(!options.fromHistory)trackActivationEvent("composer_opened","create");
+    state.composerPeopleTags=[];state.pendingPeopleTag=null;
+  }
   if(!options.fromHistory){
     var nextUrl=destination==="studio"&&location.pathname.indexOf("/studio")===0
       ?location.pathname+location.search
@@ -380,6 +485,7 @@ function landing(){
 }
 function auth(){
   var mode=state.authMode==="signup"?"signup":"login",otpMode=false,pending=null,countdown=0,countdownTimer=null,turnstileToken="",turnstileWidget=null,challengeRequired=true;
+  if(mode==="signup")trackActivationEvent("signup_started","auth");
   document.body.classList.remove("rz-app-open");document.documentElement.classList.remove("rz-app-open");
   document.body.classList.add("rz-auth-page");
   window.RIZORA_TURNSTILE_TOKEN="";
@@ -922,8 +1028,10 @@ function creatorCommandCenter(){
   var owner=!!(state.user&&(state.user.ownerAccount===true||state.user.role==='super_admin')),productOperator=owner;
   var ownerCard=productOperator?'<article class="rz-command-card rz-command-owner"><div class="rz-command-icon">◆</div><div class="rz-kicker">PRODUCT OPERATIONS</div><h3>Creator and platform operations</h3><p>Manage creator support, reports, verification, campaigns, growth missions and connected-service health.</p><div class="rz-command-actions"><button class="rz-btn primary" data-go="admin">Open product operations</button><a class="rz-btn" href="/favour-studio">Open design workspace</a></div></article>':'';
   return '<div class="rz-command-center">'+
-    '<section class="rz-command-hero"><div><div class="rz-kicker">RIZORA MUSIC CREATOR OS '+(owner?'<span class="rz-owner-chip">PREMIUM+ · OWNER</span>':'')+'</div><h2>Good to see you, '+esc(firstName)+'.</h2><p>Make the track, shape the content, release through RIZORA, then grow the audience around your work.</p><div class="rz-command-actions"><button class="rz-btn primary" data-open-music="1">Open Music Studio</button><button class="rz-btn" data-go="ai">Ask NOIR ®</button><button class="rz-btn" data-go="create">Create a post</button></div></div><div class="rz-command-score"><b>'+Number(state.points||0)+'</b><span>creator points</span><div class="rz-command-progress"><i style="width:'+Math.min(100,Math.max(8,Number(state.points||0)%101))+'%"></i></div></div></section>'+
-    '<section class="rz-command-grid">'+
+    '<section class="rz-command-hero"><div><div class="rz-kicker">RIZORA MUSIC CREATOR OS '+(owner?'<span class="rz-owner-chip">PREMIUM+ · OWNER</span>':'')+'</div><h2>Good to see you, '+esc(firstName)+'.</h2><p>Make the track, shape the content, release through RIZORA, then grow the audience around your work.</p><div class="rz-command-actions"><button class="rz-btn primary" data-open-music="1">Open Music Studio</button><button class="rz-btn" data-go="ai">Ask NOIR ®</button><button class="rz-btn" data-go="create">'+(state.activation&&state.activation.activated?'Create a post':'Create your first post')+'</button></div></div><div class="rz-command-score"><b>'+Number(state.points||0)+'</b><span>creator points</span><div class="rz-command-progress"><i style="width:'+Math.min(100,Math.max(8,Number(state.points||0)%101))+'%"></i></div></div></section>'+
+    (state.activation&&state.activation.activated!==true?'<section class="rz-card rz-activation-onboarding"><div class="rz-kicker">YOUR FIRST WIN</div><h3>Start with your first post</h3><p class="rz-muted">Give your creator profile a real beginning. Pick a creator lane to personalize your experience, or skip it and publish right away.</p><div class="rz-creator-lane-grid">'+[
+      ["musician","Musician"],["video_creator","Skit / video creator"],["designer","Designer"],["writer_educator","Writer / educator"],["brand_business","Brand / business"],["other","Other creator"]
+    ].map(function(item){return '<button type="button" class="rz-creator-lane '+(state.activation&&state.activation.creatorLane===item[0]?'active':'')+'" data-creator-lane="'+item[0]+'" aria-pressed="'+(state.activation&&state.activation.creatorLane===item[0]?'true':'false')+'">'+item[1]+'</button>';}).join('')+'</div><div class="rz-command-actions"><button type="button" class="rz-btn primary" data-go="create">Create your first post</button><span class="rz-mini">Choosing a lane is optional.</span></div></section>':'')+'<section class="rz-command-grid">'+
       '<article class="rz-command-card"><div class="rz-command-icon">↗</div><div class="rz-kicker">GROW</div><h3>Build momentum</h3><p>'+Number(state.tasks.length||0)+' growth tasks are ready. Track progress and find your next move in one place.</p><div class="rz-command-actions"><button class="rz-btn" data-go="grow">Open Grow</button></div></article>'+
       '<article class="rz-command-card"><div class="rz-command-icon">◎</div><div class="rz-kicker">COMMUNITY</div><h3>Turn your network into progress</h3><p>'+feedCount+' posts in your feed. Join missions, collaborate with creators and earn verified contribution points through Community HQ.</p><div class="rz-command-actions"><button class="rz-btn primary" data-go="communities">Open Community HQ</button><button class="rz-btn" data-go="discover">Discover</button><button class="rz-btn" data-go="messages">Inbox</button></div></article>'+
        '<article class="rz-command-card wide"><div class="rz-kicker">START HERE</div><h3>'+(next?esc(next.title):'Your Creator OS is ready')+'</h3><p>'+(next?esc(next.description||'Complete this step to build your RIZORA foundation.'): 'Publish something, shape your profile, or open Music Studio when you are ready.')+'</p><div class="rz-command-actions">'+(next?'<button class="rz-btn primary" data-onboarding-follow="'+esc(next.username)+'">Follow creator</button>':'<button class="rz-btn primary" data-go="profile">Open profile</button>')+'<button class="rz-btn" data-go="discover">Explore RIZORA</button></div></article>'+ownerCard+
@@ -1144,7 +1252,7 @@ function peopleTagComposerMarkup(){
   return "<details id='postTagPeople' class='rz-compose-options'><summary>Tag People</summary><div class='rz-compose-option'><p class='rz-mini'>Choose a person, then tap the photo or video to place their tag. Drag a tag to move it; tap a label to remove it.</p><label class='rz-label' for='postTagSearch'>Find a creator</label><input id='postTagSearch' class='rz-input' type='search' autocomplete='off' placeholder='Search by name or @username'><div id='postTagStatus' class='rz-mini' role='status' aria-live='polite'></div><div id='postTagResults' class='rz-tag-search-results'></div><div id='postTagQueue' class='rz-tag-queue' aria-live='polite'></div></div></details>";
 }
 function postComposerView(){
-  return card("CREATE","<h2>Create a post</h2><p class='rz-muted'>Create is for composing and publishing. All published posts and community browsing live in Discover.</p><button id='openDiscoverFeed' class='rz-text-action' type='button'>Browse posts in Discover →</button><form id='postForm' class='rz-compose' style='margin-top:14px'><textarea id='postText' class='rz-textarea' placeholder='Write a caption. Use #hashtags and @mentions.'></textarea><input id='postMedia' type='hidden'><label class='rz-ai-toggle'><input id='postAiAssisted' type='checkbox'><span>AI-assisted</span></label><div class='rz-media-picker'><input id='postMediaFile' class='rz-media-file' type='file' accept='image/*,video/*,audio/*'><div id='postMediaStatus' class='rz-media-status'></div></div>"+postMediaEditor("","","postMediaEditor")+peopleTagComposerMarkup()+"<details class='rz-compose-options'><summary>More post options</summary><div class='rz-compose-option-grid'><div class='rz-compose-option'><div class='rz-kicker'>POLL</div><input id='postPollQuestion' class='rz-input' placeholder='Ask your audience a question'><input id='postPollOption1' class='rz-input' placeholder='Option 1'><input id='postPollOption2' class='rz-input' placeholder='Option 2'><input id='postPollOption3' class='rz-input' placeholder='Option 3 (optional)'><input id='postPollOption4' class='rz-input' placeholder='Option 4 (optional)'></div><div class='rz-compose-option'><div class='rz-kicker'>SCHEDULE</div><input id='postSchedule' class='rz-input' type='datetime-local'><div class='rz-mini'>Choose a future time to publish automatically.</div><div class='rz-kicker' style='margin-top:12px'>COLLABORATOR</div><input id='postCollab' class='rz-input' placeholder='Invite @username after publishing'><div class='rz-mini'>The creator receives a collaboration invite.</div></div></div><div class='rz-actions' style='margin-top:10px'><button id='saveDraft' type='button' class='rz-btn'>Save draft</button><button id='clearPostOptions' type='button' class='rz-btn'>Clear options</button></div></details><div class='rz-actions'><button class='rz-btn primary' type='submit'>Publish</button></div><div id='postStatus' class='rz-mini' role='status' aria-live='polite'></div><div id='postError' class='rz-error' role='alert'></div></form>");
+  return card("CREATE","<h2>Create a post</h2><p class='rz-muted'>Create is for composing and publishing. All published posts and community browsing live in Discover.</p>"+(state.activation&&state.activation.activated!==true?"<p class='rz-mini rz-first-post-guidance'>Your first post is your first win on RIZORA. Share something you make, a thought, or a work in progress.</p>":"")+"<div id='rzDraftResume' class='rz-draft-resume' aria-live='polite'></div><button id='openDiscoverFeed' class='rz-text-action' type='button'>Browse posts in Discover →</button><form id='postForm' class='rz-compose' style='margin-top:14px'><textarea id='postText' class='rz-textarea' placeholder='Write a caption. Use #hashtags and @mentions.'></textarea><input id='postMedia' type='hidden'><label class='rz-ai-toggle'><input id='postAiAssisted' type='checkbox'><span>AI-assisted</span></label><div class='rz-media-picker'><input id='postMediaFile' class='rz-media-file' type='file' accept='image/*,video/*,audio/*'><div id='postMediaStatus' class='rz-media-status'></div></div>"+postMediaEditor("","","postMediaEditor")+peopleTagComposerMarkup()+"<details class='rz-compose-options'><summary>More post options</summary><div class='rz-compose-option-grid'><div class='rz-compose-option'><div class='rz-kicker'>POLL</div><input id='postPollQuestion' class='rz-input' placeholder='Ask your audience a question'><input id='postPollOption1' class='rz-input' placeholder='Option 1'><input id='postPollOption2' class='rz-input' placeholder='Option 2'><input id='postPollOption3' class='rz-input' placeholder='Option 3 (optional)'><input id='postPollOption4' class='rz-input' placeholder='Option 4 (optional)'></div><div class='rz-compose-option'><div class='rz-kicker'>SCHEDULE</div><input id='postSchedule' class='rz-input' type='datetime-local'><div class='rz-mini'>Choose a future time to publish automatically.</div><div class='rz-kicker' style='margin-top:12px'>COLLABORATOR</div><input id='postCollab' class='rz-input' placeholder='Invite @username after publishing'><div class='rz-mini'>The creator receives a collaboration invite.</div></div></div><div class='rz-actions' style='margin-top:10px'><button id='saveDraft' type='button' class='rz-btn'>Save draft</button><button id='clearPostOptions' type='button' class='rz-btn'>Clear options</button></div></details><div class='rz-actions'><button class='rz-btn primary' type='submit'>Publish</button></div><div id='postStatus' class='rz-mini' role='status' aria-live='polite'></div><div id='postError' class='rz-error' role='alert'></div></form>");
 }
 function discoverView(){
   var search=state.search||{},query=String(state.query||"").trim(),resultParts=[],data=state.discover||{};
@@ -1178,7 +1286,8 @@ function discoverView(){
   else categoryContent='<section class="rz-discover-feed-section"><div class="rz-discover-section-head"><div><span class="rz-kicker">EXPLORE</span><h3>'+(state.discoverCategory==="music"?'Music posts':state.discoverCategory==="videos"?'Videos':state.discoverCategory==="photos"?'Photos':'Posts from RIZORA')+'</h3></div><button class="rz-btn" type="button" id="createFromDiscover">Create post</button></div>'+(state.discoverCategory==="for-you"?'<div class="rz-actions rz-feed-tabs">'+[{id:"for-you",label:"For You"},{id:"following",label:"Following"},{id:"trending",label:"Trending"}].map(function(tab){return '<button type="button" class="rz-btn '+(state.feedTab===tab.id?'primary':'')+'" data-tab="'+tab.id+'" aria-pressed="'+(state.feedTab===tab.id?'true':'false')+'">'+tab.label+'</button>';}).join('')+'</div>':'')+feedMarkup+(state.feedHasMore?'<button type="button" id="loadMoreDiscover" class="rz-btn rz-discover-load-more">Load more posts</button>':'')+'</section>';
   var trendCards=trendingPosts.slice(0,8).map(function(item){var type=String(item.messageType||"").toLowerCase(),media="";if(type==="image"&&item.mediaUrl)media='<img src="'+esc(normalizeMediaUrl(item.mediaUrl))+'" alt="" loading="lazy">';else media='<div class="rz-discover-trend-art">'+(type==="video"?"Video":type==="audio"?"Audio":"R")+'</div>';return '<button type="button" class="rz-discover-trend-card" data-open-post="'+esc(item.id)+'">'+media+'<span><strong>'+esc((item.author&&item.author.displayName)||'Creator')+'</strong><small>'+esc(textPreview(item.text||'A post from the community'))+'</small></span></button>';}).join('');
   var trendingMarkup=trendingPosts.length?'<section class="rz-discover-trending"><div class="rz-discover-section-head"><h3>Trending now</h3></div><div class="rz-discover-trend-rail">'+trendCards+'</div></section>':'';
-  return card("DISCOVER","<h2>Discover</h2><div class='rz-discover-search-row'><input id='q' class='rz-input' value='"+esc(state.query||"") +"' placeholder='Search songs, users, posts or hashtags' aria-label='Search RIZORA'><button id='doSearch' class='rz-btn primary' type='button'>Search</button><button id='clearDiscoverSearch' class='rz-text-action' type='button' "+(query?'':'hidden')+">Clear</button></div>"+
+  var firstWinMarkup=state.firstPublish&&state.firstPublish.isFirst?'<section class="rz-card rz-first-post-win" role="status"><div class="rz-kicker">FIRST WIN UNLOCKED</div><h3>Your first post is live on RIZORA.</h3><p class="rz-muted">You have published your first creator post. Share it with your community, then discover creators and ideas to help you keep moving.</p><div class="rz-command-actions"><button class="rz-btn primary" type="button" data-open-post="'+esc(state.firstPublish.post&&state.firstPublish.post.id||"")+'">View your first post</button><button class="rz-btn" type="button" data-dismiss-first-win>Continue exploring</button></div></section>':'';
+  return firstWinMarkup+card("DISCOVER","<h2>Discover</h2><div class='rz-discover-search-row'><input id='q' class='rz-input' value='"+esc(state.query||"") +"' placeholder='Search songs, users, posts or hashtags' aria-label='Search RIZORA'><button id='doSearch' class='rz-btn primary' type='button'>Search</button><button id='clearDiscoverSearch' class='rz-text-action' type='button' "+(query?'':'hidden')+">Clear</button></div>"+
     (query?"<div class='rz-discover-search-results'>"+resultParts.join("")+"</div>":recentMarkup+bannerMarkup+tagRail+trendingMarkup)+categoryTabs+categoryContent);
 }
 
@@ -1598,6 +1707,12 @@ function socialTask(t){
   return '<article class="rz-card rz-task rz-social-task"><div class="rz-social-task-heading"><strong>'+esc(t.title)+'</strong><span class="rz-points">+'+Number(t.reward||0)+' pts</span></div><div>'+esc(t.description||"")+'</div>'+(url?'<a class="rz-btn rz-mission-link" href="'+url+'" target="_blank" rel="noopener noreferrer">Open mission ↗</a>':"")+'<div class="rz-social-task-status">'+esc(status)+'</div>'+proofControls+'<button class="rz-btn primary" data-social="'+esc(t.id)+'"'+(locked?" disabled":" disabled")+'>'+(pending?"Under review":approved?"Approved":Number(t.cooldownMs||0)>0?"On cooldown":"Submit proof")+'</button></article>';
 }
 function wire(){
+  document.querySelectorAll("[data-dismiss-first-win]").forEach(function(button){button.onclick=function(){state.firstPublish=null;view();wire();};});
+  document.querySelectorAll("[data-creator-lane]").forEach(function(button){button.onclick=async function(){
+    var lane=button.getAttribute("data-creator-lane");button.disabled=true;
+    try{var result=await api("/api/v2/activation",{method:"PATCH",body:JSON.stringify({creatorLane:lane})});state.activation=result.activation||state.activation;view();wire();}
+    catch(error){toast(error.message||"Creator category could not be saved.");button.disabled=false;}
+  };});
   document.querySelectorAll("[data-edit-post]").forEach(function(button){var actions=button.parentElement;if(!actions)return;var id=button.getAttribute("data-edit-post"),item=null;[state.feed,state.profilePosts,state.discover&&state.discover.posts,state.hashtagDetail&&state.hashtagDetail.posts,state.search&&state.search.posts].forEach(function(pool){(Array.isArray(pool)?pool:[]).forEach(function(postItem){if(String(postItem.id)===String(id))item=postItem;});});var createdAt=item&&new Date(item.createdAt||0).getTime(),editable=Number.isFinite(createdAt)&&Date.now()-createdAt<=48*60*60*1000;if(!editable){button.remove();}else{button.setAttribute("aria-label","Edit post (available for 48 hours after publishing)");button.onclick=function(){openEditPost(id);};}if(!actions.querySelector("[data-delete-post]")){var remove=document.createElement("button");remove.type="button";remove.className="rz-post-action rz-post-delete";remove.setAttribute("data-delete-post",id);remove.textContent="Delete";actions.appendChild(remove);}});
   document.querySelectorAll("[data-delete-post]").forEach(function(button){button.onclick=async function(){var id=button.getAttribute("data-delete-post");if(!window.confirm("Delete this post? You can do this at any time."))return;button.disabled=true;try{await api("/api/v2/posts/"+encodeURIComponent(id),{method:"DELETE"});toast("Post deleted.");load();}catch(error){button.disabled=false;toast(error.message||"Post could not be deleted.");}};});
   document.querySelectorAll(".rz-tags [data-hashtag]").forEach(function(button){button.onclick=function(){openDiscoverHashtag(button.getAttribute("data-hashtag"));};});
@@ -1610,7 +1725,54 @@ function wire(){
   if(state.view==="studio"&&window.RIZORA_STUDIO_PAGE&&typeof window.RIZORA_STUDIO_PAGE.wire==="function")window.RIZORA_STUDIO_PAGE.wire($("content"));
   if(state.view==="create"){
     var openDiscover=$("openDiscoverFeed");if(openDiscover)openDiscover.onclick=function(){state.discoverCategory="for-you";state.feedTab="for-you";state.feedOffset=0;state.feed=[];state.activeHashtag="";state.hashtagDetail=null;state.focusedPostId="";state.focusedPost=null;state.query="";state.search=null;navigateView("discover");};
-    $("postForm").onsubmit=async function(e){e.preventDefault();var text=$("postText").value.trim(),mediaUrl=$("postMedia").value.trim(),peopleTags=(state.composerPeopleTags||[]).map(function(tag){return {userId:tag.userId,x:tag.x,y:tag.y};}),aiAssisted=$("postAiAssisted")&&$("postAiAssisted").checked,mediaStyle=JSON.parse($("postMediaEditor").querySelector("[data-media-style-value]").value||"{}"),schedule=$("postSchedule").value.trim(),pollQuestion=$("postPollQuestion").value.trim(),pollOptions=[$("postPollOption1").value.trim(),$("postPollOption2").value.trim(),$("postPollOption3").value.trim(),$("postPollOption4").value.trim()].filter(Boolean),collab=$("postCollab").value.trim().replace(/^@/,"");$("postError").textContent="";$("postStatus").textContent="";try{var created;if(schedule){if(pollQuestion)throw new Error("Publish the poll now or schedule it as a normal post.");var d=await api("/api/v2/schedules",{method:"POST",body:JSON.stringify({text:text,mediaUrl:mediaUrl,mediaStyle:mediaStyle,peopleTags:peopleTags,scheduledFor:new Date(schedule).toISOString()})});$("postStatus").textContent="Scheduled for "+new Date(d.schedule.scheduledFor).toLocaleString();}else if(pollQuestion){if(pollOptions.length<2)throw new Error("Add at least two poll options.");var p=await api("/api/v2/polls",{method:"POST",body:JSON.stringify({text:text,mediaUrl:mediaUrl,mediaStyle:mediaStyle,peopleTags:peopleTags,question:pollQuestion,options:pollOptions.map(function(label){return{label:label};})})});created=p.post;$("postStatus").textContent="Poll published.";if(collab&&created)await api("/api/v2/posts/"+encodeURIComponent(created.id)+"/collaborators/invite",{method:"POST",body:JSON.stringify({username:collab})});}else{var n=await api("/api/v2/posts",{method:"POST",body:JSON.stringify({text:text,mediaUrl:mediaUrl,mediaStyle:mediaStyle,peopleTags:peopleTags,aiAssisted:aiAssisted})});created=n.post||n;if(collab&&created)await api("/api/v2/posts/"+encodeURIComponent(created.id)+"/collaborators/invite",{method:"POST",body:JSON.stringify({username:collab})});$("postStatus").textContent=collab?"Published · collaboration invite sent.":"Published.";}$("postText").value="";$("postMedia").value="";$("postPollQuestion").value="";["1","2","3","4"].forEach(function(n){$("postPollOption"+n).value="";});$("postSchedule").value="";$("postCollab").value="";if(created){state.composerPeopleTags=[];state.pendingPeopleTag=null;state.view="discover";state.query="";state.search=null;state.discoverCategory="for-you";state.feedTab="for-you";state.activeHashtag="";state.focusedPostId="";state.focusedPost=null;}load();}catch(err){$("postError").textContent=err.message;}};bindMediaPicker("postMediaFile","postMediaStatus","postMedia");wirePostMediaEditor("postMediaEditor","postMedia");wirePeopleTagComposer();$("saveDraft").onclick=async function(){try{await api("/api/v2/drafts",{method:"POST",body:JSON.stringify({title:textPreview($("postText").value),text:$("postText").value,mediaUrl:$("postMedia").value})});toast("Draft saved.");}catch(err){$("postError").textContent=err.message;}};$("clearPostOptions").onclick=function(){$("postPollQuestion").value="";["1","2","3","4"].forEach(function(n){$("postPollOption"+n).value="";});$("postSchedule").value="";$("postCollab").value="";};
+    $("postForm").onsubmit=async function(e){
+      e.preventDefault();
+      var text=$("postText").value.trim(),mediaUrl=$("postMedia").value.trim(),peopleTags=(state.composerPeopleTags||[]).map(function(tag){return {userId:tag.userId,x:tag.x,y:tag.y};}),aiAssisted=$("postAiAssisted")&&$("postAiAssisted").checked,mediaStyle=JSON.parse($("postMediaEditor").querySelector("[data-media-style-value]").value||"{}"),schedule=$("postSchedule").value.trim(),pollQuestion=$("postPollQuestion").value.trim(),pollOptions=[$("postPollOption1").value.trim(),$("postPollOption2").value.trim(),$("postPollOption3").value.trim(),$("postPollOption4").value.trim()].filter(Boolean),collab=$("postCollab").value.trim().replace(/^@/,"");
+      $("postError").textContent="";$("postStatus").textContent="";
+      var publishAttempted=false,wasFirstPublish=false;
+      try{
+        var created;
+        if(schedule){
+          if(pollQuestion)throw new Error("Publish the poll now or schedule it as a normal post.");
+          var scheduled=await api("/api/v2/schedules",{method:"POST",body:JSON.stringify({text:text,mediaUrl:mediaUrl,mediaStyle:mediaStyle,peopleTags:peopleTags,scheduledFor:new Date(schedule).toISOString()})});
+          $("postStatus").textContent="Scheduled for "+new Date(scheduled.schedule.scheduledFor).toLocaleString();
+          clearComposerDraft();
+        }else if(pollQuestion){
+          if(pollOptions.length<2)throw new Error("Add at least two poll options.");
+          if(!state.activation){try{var before=await api("/api/v2/activation?anonymousId="+encodeURIComponent(getActivationAnonymousId()));state.activation=before.activation||null;}catch(_){}}
+          wasFirstPublish=!(state.activation&&state.activation.activated===true);
+          publishAttempted=true;trackActivationEvent("post_publish_started","create");
+          var poll=await api("/api/v2/polls",{method:"POST",body:JSON.stringify({text:text,mediaUrl:mediaUrl,mediaStyle:mediaStyle,peopleTags:peopleTags,question:pollQuestion,options:pollOptions.map(function(label){return{label:label};})})});
+          created=poll.post;$("postStatus").textContent="Poll published.";
+          if(collab&&created){try{await api("/api/v2/posts/"+encodeURIComponent(created.id)+"/collaborators/invite",{method:"POST",body:JSON.stringify({username:collab})});}catch(inviteError){toast("Post published, but the collaboration invitation could not be sent.");}}
+        }else{
+          if(!state.activation){try{var beforePost=await api("/api/v2/activation?anonymousId="+encodeURIComponent(getActivationAnonymousId()));state.activation=beforePost.activation||null;}catch(_){}}
+          wasFirstPublish=!(state.activation&&state.activation.activated===true);
+          publishAttempted=true;trackActivationEvent("post_publish_started","create");
+          var response=await api("/api/v2/posts",{method:"POST",body:JSON.stringify({text:text,mediaUrl:mediaUrl,mediaStyle:mediaStyle,peopleTags:peopleTags,aiAssisted:aiAssisted})});
+          created=response.post||response;
+          if(collab&&created){try{await api("/api/v2/posts/"+encodeURIComponent(created.id)+"/collaborators/invite",{method:"POST",body:JSON.stringify({username:collab})});}catch(inviteError){toast("Post published, but the collaboration invitation could not be sent.");}}
+          $("postStatus").textContent=collab?"Published · collaboration invite sent.":"Published.";
+        }
+        if(created){
+          clearComposerDraft();
+          state.firstPublish={post:created,isFirst:wasFirstPublish===true};
+          state.activation=Object.assign({},state.activation||{},{activated:true,firstPostId:state.activation&&state.activation.firstPostId||created.id,firstPostAt:state.activation&&state.activation.firstPostAt||created.createdAt||new Date().toISOString(),publishCount:Number(state.activation&&state.activation.publishCount||0)+1});
+          state.feed=[created].concat((state.feed||[]).filter(function(item){return String(item.id)!==String(created.id);}));
+        }
+        $("postText").value="";$("postMedia").value="";$("postPollQuestion").value="";
+        ["1","2","3","4"].forEach(function(n){$("postPollOption"+n).value="";});
+        $("postSchedule").value="";$("postCollab").value="";
+        if(created){
+          state.composerPeopleTags=[];state.pendingPeopleTag=null;state.view="discover";state.query="";state.search=null;state.discoverCategory="for-you";state.feedTab="for-you";state.activeHashtag="";state.focusedPostId="";state.focusedPost=null;
+        }
+        load();
+      }catch(error){
+        if(publishAttempted)trackActivationEvent("post_publish_failed","create");
+        $("postError").textContent=error.message;
+        cacheComposerDraft();
+      }
+    };bindMediaPicker("postMediaFile","postMediaStatus","postMedia");initializeComposerDraft();wirePostMediaEditor("postMediaEditor","postMedia");wirePeopleTagComposer();$("saveDraft").onclick=function(){persistComposerDraft(true);};$("clearPostOptions").onclick=function(){$("postPollQuestion").value="";["1","2","3","4"].forEach(function(n){$("postPollOption"+n).value="";});$("postSchedule").value="";$("postCollab").value="";queueComposerDraftSave();};
   }
   if(state.view==="discover"){
     document.querySelectorAll("[data-discover-category]").forEach(function(b){b.onclick=function(){state.discoverCategory=b.getAttribute("data-discover-category");state.focusedPostId="";state.focusedPost=null;state.activeHashtag="";state.hashtagDetail=null;state.feedTab="for-you";state.feedOffset=0;state.feed=[];load();};});
@@ -1834,6 +1996,10 @@ async function load(options){
     });
     jobs.push(job);
   }
+
+  request("/api/v2/activation?anonymousId="+encodeURIComponent(getActivationAnonymousId()),function(result){
+    state.activation=result&&result.activation?result.activation:null;
+  },function(){state.activation=state.activation||null;});
 
   if(viewForLoad==="home"||viewForLoad==="admin"){
     request("/api/v2/updates",function(result){state.updates=Array.isArray(result.updates)?result.updates:[];},function(){state.updates=[];});

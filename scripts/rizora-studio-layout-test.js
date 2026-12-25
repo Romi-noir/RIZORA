@@ -35,7 +35,7 @@ assert.ok(navigation.includes("renderView()") && !navigation.includes("shell();"
 assert.ok(navigation.includes("load({refreshAccount:false})"), "Workspace navigation must reuse the authenticated user instead of refetching account state on every click.");
 assert.ok(core.includes("var refreshAccount=options.refreshAccount!==false"), "Workspace refresh must support a fast path for the selected view.");
 assert.ok(layoutRepair.includes("RIZORA Music Studio — design system refresh") && layoutRepair.includes(".rzs-feature-symbol") && layoutRepair.includes(".rzp-playlist-art"), "Music Studio must use the refreshed themed controls and non-black icon/artwork surfaces.");
-assert.ok(index.includes("20261224-studio-navigation-flow-v2") && index.includes("20261224-studio-scroll-owner-v1"), "The Studio navigation and visual assets must be cache-busted.");
+assert.ok(index.includes("20261225-activation-funnel-v1") && index.includes("20261224-studio-scroll-owner-v1"), "The current workspace shell and Studio visual assets must be cache-busted.");
 assert.ok(!pageJs.includes("Audius tracks"), "Music Studio catalog copy must stay provider-neutral.");
 
 assert.ok(pageJs.includes("data-rzs-open-releases") && pageJs.includes("data-rzs-open-deals") && pageJs.includes("data-rzs-open-hub"), "Studio shortcuts must expose their connected app actions.");
@@ -112,5 +112,5 @@ for (const unsupportedClaim of ["zero downtime", "full copyright ownership", "lo
   assert.ok(!info.toLowerCase().includes(unsupportedClaim.toLowerCase()), "Public Info Hub must not make unsupported guarantees: " + unsupportedClaim);
 }
 assert.ok(seo.includes("${base}/info") && seo.includes("${base}/romi-noir"), "The generated sitemap must include the public Info Hub and founder profile.");
-assert.ok(worker.includes("rizora-v2-shell-v117-dashboard-glyphs") && worker.includes("20261224-studio-scroll-owner-v1") && worker.includes("20261224-studio-scroll-owner-v1"), "The service worker must refresh the new Studio repair assets.");
+assert.ok(worker.includes("rizora-v2-shell-v119-growth-roadmap") && worker.includes("20261224-studio-scroll-owner-v1") && worker.includes("20261224-studio-scroll-owner-v1"), "The service worker must refresh the new Studio repair assets.");
 

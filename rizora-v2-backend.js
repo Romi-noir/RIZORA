@@ -1,6 +1,6 @@
 const { handleRizoraMedia } = require("./rizora-v2-media-backend");
 const { handleRizoraBusiness } = require("./rizora-v2-business");
-const { handleRizoraGrowth } = require("./rizora-v2-growth");
+const { handleRizoraGrowth, recordSuccessfulPublish } = require("./rizora-v2-growth");
 const { handleRizoraPlatform } = require("./rizora-v2-platform");
 const { handleRizoraUpgrades } = require("./rizora-v2-upgrades");
 const { handleRizoraFans } = require("./rizora-v2-fans");
@@ -328,7 +328,7 @@ async function handleRizoraV2(ctx){
     var attachedMedia=mediaRecordForUrl(db,media,user.id),internalMedia=/\/api\/v2\/media\//i.test(media);
     if(internalMedia&&!attachedMedia){ctx.sendError(res,403,"This uploaded media does not belong to your account. Upload it again before publishing.");return true;}
     var hs=tags(text),ms=mentions(text),messageType=mediaTypeFromUrl(media,mediaMessageType(attachedMedia)),post={id:ctx.uid("post_"),userId:user.id,text:text,mediaUrl:media,mediaId:attachedMedia&&attachedMedia.id||"",mimeType:attachedMedia&&attachedMedia.mimeType||"",messageType:messageType,mediaStyle:normalizePostMediaStyle(pb.mediaStyle),peopleTags:(messageType==="image"||messageType==="video")?normalizePeopleTags(db,user.id,pb.peopleTags):[],aiAssisted:pb.aiAssisted===true,hashtags:hs,mentions:ms,createdAt:new Date().toISOString()};
-    db.rzV2.posts.push(post);hs.forEach(function(tag){db.rzV2.hashtags[tag]=Number(db.rzV2.hashtags[tag]||0)+1;});
+    db.rzV2.posts.push(post);recordSuccessfulPublish(db,user,post,ctx);hs.forEach(function(tag){db.rzV2.hashtags[tag]=Number(db.rzV2.hashtags[tag]||0)+1;});
     notifyNewPeopleTags(db,user,post,[]);
     // Keep followers informed when a creator publishes. Cap the fan-out so a
     // large account cannot make a publish request slow or flood the database.
