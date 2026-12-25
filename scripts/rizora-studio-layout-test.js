@@ -112,5 +112,5 @@ for (const unsupportedClaim of ["zero downtime", "full copyright ownership", "lo
   assert.ok(!info.toLowerCase().includes(unsupportedClaim.toLowerCase()), "Public Info Hub must not make unsupported guarantees: " + unsupportedClaim);
 }
 assert.ok(seo.includes("${base}/info") && seo.includes("${base}/romi-noir"), "The generated sitemap must include the public Info Hub and founder profile.");
-assert.ok(worker.includes("rizora-v2-shell-v118-activation-funnel") && worker.includes("20261224-studio-scroll-owner-v1") && worker.includes("20261224-studio-scroll-owner-v1"), "The service worker must refresh the new Studio repair assets.");
+assert.ok(worker.includes("rizora-v2-shell-v119-growth-roadmap") && worker.includes("20261224-studio-scroll-owner-v1") && worker.includes("20261224-studio-scroll-owner-v1"), "The service worker must refresh the new Studio repair assets.");
 
