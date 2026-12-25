@@ -137,15 +137,22 @@ function recordSuccessfulPublish(db, user, post, ctx) {
   if (!db || !user || !user.id || !post || !post.id || !ctx) return { isFirst: false, activated: false };
   ensureGrowth(db);
   var record = db.rzV2.creatorActivation[user.id] || (db.rzV2.creatorActivation[user.id] = {});
-  var isFirst = !record.firstPostAt;
-  if (isFirst) {
-    record.firstPostId = post.id;
-    record.firstPostAt = post.createdAt || new Date().toISOString();
+  var creatorPosts = (db.rzV2.posts || []).filter(function(item) {
+    return item && item.userId === user.id && item.deleted !== true;
+  }).slice().sort(function(a,b) {
+    return (Date.parse(a.createdAt || "") || 0) - (Date.parse(b.createdAt || "") || 0);
+  });
+  var earliestPost = creatorPosts[0] || post;
+  var isFirst = !record.firstPostAt && String(earliestPost.id) === String(post.id);
+  // Backfill older creators from their actual earliest published post. A
+  // historical account must not be counted as newly activated just because
+  // it reaches this endpoint before its first activation read has completed.
+  if (!record.firstPostAt) {
+    record.firstPostId = earliestPost.id;
+    record.firstPostAt = earliestPost.createdAt || post.createdAt || new Date().toISOString();
     record.activatedAt = record.firstPostAt;
   }
-  record.publishCount = (db.rzV2.posts || []).filter(function(item) {
-    return item && item.userId === user.id && item.deleted !== true;
-  }).length;
+  record.publishCount = creatorPosts.length;
   var alreadyRecorded = db.rzV2.activationEvents.some(function(event) {
     return event && event.type === "post_publish_succeeded" && event.postId === post.id;
   });
