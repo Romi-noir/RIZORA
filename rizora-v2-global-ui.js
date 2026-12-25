@@ -140,14 +140,20 @@
     document.querySelectorAll("[data-global-tab]").forEach(function(btn){btn.onclick=function(){var t=btn.getAttribute("data-global-tab");if(t==="assistant")assistant();if(t==="channels")channels();if(t==="feeds")feeds();if(t==="insights")insights();};});
   }
   async function mount(){
-    if(mounted||document.getElementById("rzCreatorDesk"))return;
-    try{var me=await api("/api/auth/me");user=me.user;}catch(_){return;}
-    mounted=true;
-    var b=document.createElement("button");
-    b.id="rzCreatorDesk";b.className="rz-global-fab";b.textContent="Creator Desk";
-    b.title="RIZORA Creator Desk";
-    b.onclick=assistant;
-    document.body.appendChild(b);
+    if(document.getElementById("rzCreatorDeskTop")&&document.getElementById("rzCreatorDesk"))return;
+    if(!user){try{var me=await api("/api/auth/me");user=me.user;}catch(_){return;}}
+    var actions=document.querySelector(".rz-top-inner .rz-actions");
+    if(actions&&!document.getElementById("rzCreatorDeskTop")){
+      var topButton=document.createElement("button");
+      topButton.type="button";topButton.id="rzCreatorDeskTop";topButton.className="rz-btn rz-global-top-button";
+      topButton.textContent="Desk";topButton.title="Open RIZORA Creator Desk";topButton.setAttribute("aria-label","Open Creator Desk");
+      topButton.onclick=assistant;actions.insertBefore(topButton,actions.firstChild);
+    }
+    if(!document.getElementById("rzCreatorDesk")){
+      var b=document.createElement("button");
+      b.id="rzCreatorDesk";b.className="rz-global-fab";b.textContent="Creator Desk";
+      b.title="RIZORA Creator Desk";b.onclick=assistant;document.body.appendChild(b);
+    }
   }
   function boot(){setTimeout(mount,700);setInterval(mount,2000);}
   window.RIZORA_GLOBAL={assistant:assistant,channels:channels,feeds:feeds,insights:insights};
