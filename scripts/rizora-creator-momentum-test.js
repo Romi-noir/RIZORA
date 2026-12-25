@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { buildCreatorMomentum } = require("../rizora-v2-growth");
+const { buildCreatorMomentum, handleRizoraGrowth } = require("../rizora-v2-growth");
 
 const user = { id: "creator_momentum_test", username: "momentum" };
 const db = {
@@ -66,4 +66,86 @@ assert.ok(index.includes("rizora-v2-growth-ui.js?v=20261225-weekly-momentum-v1")
   "The refreshed growth UI must be versioned in the app shell.");
 assert.ok(worker.includes('"/rizora-v2-growth-ui.js?v=20261225-weekly-momentum-v1"'),
   "The refreshed growth UI must be included in the installable app shell.");
+
+function makeRouteContext(route, method, body, currentUser, database) {
+  let saves = 0;
+  const req = {
+    url: route,
+    method: method,
+    async *[Symbol.asyncIterator]() {
+      if (body !== undefined) yield Buffer.from(JSON.stringify(body));
+    }
+  };
+  const res = {
+    statusCode: 0,
+    headers: {},
+    body: "",
+    writeHead(status, headers) {
+      this.statusCode = status;
+      this.headers = headers || {};
+    },
+    end(payload) {
+      this.body = String(payload || "");
+    }
+  };
+  const ctx = {
+    db: database,
+    req: req,
+    res: res,
+    getCurrentUser() { return currentUser || null; },
+    saveDB() { saves += 1; },
+    sendJSON(response, status, payload) {
+      response.writeHead(status, { "Content-Type": "application/json" });
+      response.end(JSON.stringify(payload));
+    },
+    sendError(response, status, message) {
+      response.writeHead(status, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ success: false, message: message }));
+    },
+    cleanString(value, max) { return String(value || "").slice(0, max); },
+    uid(prefix) { return String(prefix || "") + "route-test"; }
+  };
+  return { ctx: ctx, res: res, getSaves: function() { return saves; } };
+}
+
+(async function verifyMomentumRoutes() {
+  const activeUser = { id: user.id, username: "momentum", status: "active" };
+  const getCall = makeRouteContext(
+    "/api/v2/growth/momentum?timezone=Africa%2FLagos", "GET", undefined, activeUser, db
+  );
+  assert.equal(await handleRizoraGrowth(getCall.ctx), true);
+  const getPayload = JSON.parse(getCall.res.body);
+  assert.equal(getCall.res.statusCode, 200);
+  assert.equal(getPayload.goal.weeklyPosts, 2);
+  assert.equal(getPayload.progress.posts, 2);
+
+  const patchCall = makeRouteContext(
+    "/api/v2/growth/momentum", "PATCH",
+    { weeklyPostTarget: 4, timezone: "Africa/Lagos" }, activeUser, db
+  );
+  assert.equal(await handleRizoraGrowth(patchCall.ctx), true);
+  const patchPayload = JSON.parse(patchCall.res.body);
+  assert.equal(patchCall.res.statusCode, 200);
+  assert.equal(patchPayload.goal.weeklyPosts, 4);
+  assert.equal(db.rzV2.creatorMomentum[user.id].weeklyPostTarget, 4);
+  assert.equal(patchCall.getSaves(), 1, "Saving a weekly target must persist the account change.");
+
+  const invalidCall = makeRouteContext(
+    "/api/v2/growth/momentum", "PATCH",
+    { weeklyPostTarget: 99 }, activeUser, db
+  );
+  assert.equal(await handleRizoraGrowth(invalidCall.ctx), true);
+  assert.equal(invalidCall.res.statusCode, 400, "Out-of-range goals must be rejected.");
+
+  const anonymousCall = makeRouteContext(
+    "/api/v2/growth/momentum", "GET", undefined, null, db
+  );
+  assert.equal(await handleRizoraGrowth(anonymousCall.ctx), true);
+  assert.equal(anonymousCall.res.statusCode, 401, "Momentum data must require authentication.");
+})().catch(function(error) {
+  console.error(error);
+  process.exitCode = 1;
+});
+
+
 console.log("RIZORA creator momentum and weekly habit tests: PASS");
