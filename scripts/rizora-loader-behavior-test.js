@@ -42,7 +42,7 @@ assert.ok(js.includes("MutationObserver"));
 assert.ok(js.includes(".rz-public-shell, .rz-auth, .rz-top"));
 assert.ok(js.includes("8000"));
 assert.ok(js.includes('var LOGO = "/assets/rizora-r-emblem.svg"'));
-assert.ok(sw.includes("rizora-v2-shell-v117-dashboard-glyphs"),"Offline app shell must include the latest RIZORA workspace cache.");
+assert.ok(sw.includes("rizora-v2-shell-v118-activation-funnel"),"Offline app shell must include the latest RIZORA workspace cache.");
 for (const asset of ["/rizora-loader.css","/rizora-ui-reactants.css","/rizora-loader.js","/assets/rizora-r-emblem.svg"]) {
   assert.ok(sw.includes(asset), "Missing service-worker asset: " + asset);
 }
@@ -50,6 +50,6 @@ for (const asset of ['"rizora-loader.css"','"rizora-loader.js"','"rizora-ui-reac
   assert.ok(server.includes(asset), "Missing backend static allowlist asset: " + asset);
 }
 assert.ok(server.includes('normalized.startsWith("assets/")'));
-assert.ok(audit.includes("rizora-v2-shell-v117-dashboard-glyphs") && audit.includes("favour-studio.html"));
+assert.ok(audit.includes("rizora-v2-shell-v118-activation-funnel") && audit.includes("favour-studio.html"));
 assert.ok(audit.includes("CREATE\\.\\s*GROW\\s*ONLY"));
 console.log("RIZORA loader behavior: PASS");
