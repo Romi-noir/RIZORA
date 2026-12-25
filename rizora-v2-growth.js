@@ -285,12 +285,16 @@ async function handleRizoraGrowth(ctx) {
 
   if (path === "/api/v2/activation" && method === "GET") {
     if (!user) { ctx.sendError(res,401,"Authentication required."); return true; }
-    var anonymousId = String(url.searchParams.get("anonymousId") || "").slice(0,80);
+    var anonymousId = String(url.searchParams.get("anonymousId") || "").slice(0,80),changed=false;
     if (anonymousId && !/^[a-zA-Z0-9_-]{16,80}$/.test(anonymousId)) anonymousId = "";
+    var priorActivation = JSON.stringify(db.rzV2.creatorActivation[user.id] || null);
     var activation = activationFor(db,user);
+    if (JSON.stringify(db.rzV2.creatorActivation[user.id] || null) !== priorActivation) changed=true;
     if (anonymousId) {
       db.rzV2.activationEvents.forEach(function(event) {
-        if (event && event.type === "signup_started" && event.anonymousId === anonymousId && !event.userId) event.userId = user.id;
+        if (event && event.type === "signup_started" && event.anonymousId === anonymousId && !event.userId) {
+          event.userId = user.id;changed=true;
+        }
       });
     }
     var signupEventExists = db.rzV2.activationEvents.some(function(event) {
@@ -298,8 +302,9 @@ async function handleRizoraGrowth(ctx) {
     });
     if (!signupEventExists) {
       pushActivationEvent(db,ctx,{type:"signup_completed",userId:user.id,anonymousId:anonymousId,createdAt:activation.signupAt || new Date().toISOString(),surface:"auth"});
+      changed=true;
     }
-    ctx.saveDB(db);
+    if(changed)ctx.saveDB(db);
     ctx.sendJSON(res,200,{success:true,activation:activation});
     return true;
   }
