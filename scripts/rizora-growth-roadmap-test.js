@@ -13,5 +13,8 @@ const pkg=JSON.parse(fs.readFileSync("package.json","utf8"));
  ["referral link uses the account endpoint",ui.includes('api("/api/referrals/me")')],
  ["momentum uses the existing creator goal endpoint",ui.includes('"/api/v2/growth/momentum?timezone="')],
  ["no fabricated reach claims",ui.includes("Reach and follower growth are not estimated or guaranteed.")],
- ["momentum reads the API progress shape",ui.includes("momentum.progress&&momentum.progress.posts")],\n ["momentum reads the saved goal shape",ui.includes("momentum.goal&&momentum.goal.weeklyPosts")],\n ["momentum reads the streak shape",ui.includes("momentum.streak&&momentum.streak.weeks")],\n ["roadmap test is included in npm test",pkg.scripts.test.includes("rizora-growth-roadmap-test.js")]
+ ["momentum reads the API progress shape",ui.includes("momentum.progress&&momentum.progress.posts")],
+ ["momentum reads the saved goal shape",ui.includes("momentum.goal&&momentum.goal.weeklyPosts")],
+ ["momentum reads the streak shape",ui.includes("momentum.streak&&momentum.streak.weeks")],
+ ["roadmap test is included in npm test",pkg.scripts.test.includes("rizora-growth-roadmap-test.js")]
 ].forEach(([name,ok])=>{if(!ok)throw new Error("FAIL "+name);console.log("PASS "+name);});
