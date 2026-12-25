@@ -13,7 +13,7 @@ const db = {
       { id: "lagos_monday", userId: user.id, createdAt: "2026-12-20T23:30:00.000Z", text: "Monday local post" },
       { id: "thursday_post", userId: user.id, createdAt: "2026-12-24T10:00:00.000Z", text: "Thursday post" },
       { id: "sunday_last_week", userId: user.id, createdAt: "2026-12-20T22:59:00.000Z", text: "Sunday post" },
-      { id: "older_week", userId: user.id, createdAt: "2026-12-10T10:00:00.000Z", text: "Older post" },
+      { id: "older_week", userId: user.id, createdAt: "2026-12-01T10:00:00.000Z", text: "Older post" },
       { id: "deleted_post", userId: user.id, createdAt: "2026-12-25T08:00:00.000Z", deleted: true, text: "Deleted" },
       { id: "other_creator", userId: "another_user", createdAt: "2026-12-25T08:00:00.000Z", text: "Not mine" }
     ],
