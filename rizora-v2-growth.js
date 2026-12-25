@@ -350,7 +350,9 @@ async function handleRizoraGrowth(ctx) {
     var pollQuestion=clean(ctx,b.pollQuestion,240),pollOptions=(Array.isArray(b.pollOptions)?b.pollOptions:[]).map(function(option){return clean(ctx,option,120);}).filter(Boolean).slice(0,4);
     if(blocked([title,text,mediaUrl,pollQuestion].concat(pollOptions))){ctx.sendError(res,422,"That draft content is not allowed.");return true;}
     var requestedDraftId=clean(ctx,b.id,160),draft=requestedDraftId?db.rzV2.drafts.find(function(item){return item.id===requestedDraftId&&item.userId===user.id;}):null;
-    if(requestedDraftId&&!draft){ctx.sendError(res,404,"Draft not found. Save it again to create a new draft.");return true;}
+    // A locally cached draft can outlive a manually deleted server copy. Recreate
+    // it as a new account draft instead of trapping the creator in a 404 loop.
+    if(requestedDraftId&&!draft)requestedDraftId="";
     var nowIso=new Date().toISOString();
     if(!draft){draft={id:ctx.uid("draft_"),userId:user.id,createdAt:nowIso};db.rzV2.drafts.push(draft);}
     draft.title=title||"Untitled draft";draft.text=text;draft.mediaUrl=mediaUrl;
