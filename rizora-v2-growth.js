@@ -353,14 +353,14 @@ async function handleRizoraGrowth(ctx) {
     // A locally cached draft can outlive a manually deleted server copy. Recreate
     // it as a new account draft instead of trapping the creator in a 404 loop.
     if(requestedDraftId&&!draft)requestedDraftId="";
-    var nowIso=new Date().toISOString();
+    var nowIso=new Date().toISOString(),isNewDraft=!draft;
     if(!draft){draft={id:ctx.uid("draft_"),userId:user.id,createdAt:nowIso};db.rzV2.drafts.push(draft);}
     draft.title=title||"Untitled draft";draft.text=text;draft.mediaUrl=mediaUrl;
     draft.mediaStyle=normalizePostMediaStyle(b.mediaStyle);
     draft.peopleTags=Array.isArray(b.peopleTags)?b.peopleTags.slice(0,10):[];
     draft.pollQuestion=pollQuestion;draft.pollOptions=pollOptions;draft.collab=clean(ctx,b.collab,80);draft.scheduledFor=clean(ctx,b.scheduledFor,80);
     draft.updatedAt=nowIso;
-    ctx.saveDB(db);ctx.sendJSON(res,200,{success:true,draft:draft});return true;
+    ctx.saveDB(db);ctx.sendJSON(res,isNewDraft?201:200,{success:true,draft:draft});return true;
   }
   var draftMatch=path.match(/^\/api\/v2\/drafts\/([^/]+)$/);
   if(draftMatch&&(method==="PATCH"||method==="DELETE")){
