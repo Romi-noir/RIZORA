@@ -116,7 +116,7 @@ for (const key of [
   "Creator OS workspace",
   "Insert real NOIR ® strategy session screenshot",
   "analytics dashboard screenshot",
-  "GROWTH MISSIONS AND BOOSTS",
+  "Growth missions and boosts",
   "Creator campaigns and opportunities",
   "NOIR ®",
   "TikTok, Instagram or X",
@@ -135,7 +135,7 @@ assert.ok(worker.includes('launch=20261225-v1'));
 
 // The interactive page repeats the product explanation and uses one primary signup CTA.
 assert.ok(core.includes('Create your account <span aria-hidden="true">&rarr;</span>'));
-assert.ok(core.includes('Growth missions and boosts'));
+assert.ok(core.includes('GROWTH MISSIONS AND BOOSTS'));
 assert.ok(core.includes('Creator campaigns and opportunities') || core.includes('CAMPAIGNS AND OPPORTUNITIES'));
 assert.ok(core.includes('What NOIR ® takes in'));
 assert.ok(core.includes('RIZORA-native activity'));
