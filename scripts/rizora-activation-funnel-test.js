@@ -32,6 +32,16 @@ assert.equal(second.isFirst, false, "Later posts must not reactivate the creator
 assert.equal(db.rzV2.creatorActivation[user.id].firstPostId, firstPost.id);
 assert.equal(db.rzV2.creatorActivation[user.id].publishCount, 2);
 assert.equal(db.rzV2.activationEvents.filter((event) => event.type === "post_publish_succeeded").length, 2);
+
+const legacyOlderPost = { id: "post_legacy_older", userId: "legacy_creator_test", createdAt: "2026-12-20T10:00:00.000Z" };
+const legacyNewPost = { id: "post_legacy_new", userId: "legacy_creator_test", createdAt: "2026-12-25T11:00:00.000Z" };
+const legacyUser = { id: "legacy_creator_test", username: "legacy", status: "active" };
+const legacyDb = { rzV2: { posts: [legacyOlderPost, legacyNewPost] } };
+const legacy = recordSuccessfulPublish(legacyDb, legacyUser, legacyNewPost, ctx);
+assert.equal(legacy.isFirst, false, "An existing creator with older published posts must not be counted as newly activated.");
+assert.equal(legacyDb.rzV2.creatorActivation[legacyUser.id].firstPostId, legacyOlderPost.id);
+assert.equal(legacy.activated, true);
+
 assert.ok(saves >= 0, "The helper must remain side-effect safe; the request handler owns persistence.");
 
 const frontend = fs.readFileSync(path.join(__dirname, "..", "rizora-v2.js"), "utf8");
