@@ -11,6 +11,7 @@ function ensureGrowth(db) {
   db.rzV2.pollVotes = db.rzV2.pollVotes || [];
   db.rzV2.creatorActivation = db.rzV2.creatorActivation && typeof db.rzV2.creatorActivation === "object" ? db.rzV2.creatorActivation : {};
   db.rzV2.activationEvents = Array.isArray(db.rzV2.activationEvents) ? db.rzV2.activationEvents : [];
+  db.rzV2.creatorMomentum = db.rzV2.creatorMomentum && typeof db.rzV2.creatorMomentum === "object" ? db.rzV2.creatorMomentum : {};
 }
 
 async function readBody(req) {
@@ -285,10 +286,168 @@ function csvCell(value) {
   return '"' + String(value == null ? "" : value).replace(/"/g,'""') + '"';
 }
 
+
+function momentumTimeZone(value) {
+  var zone = String(value || "UTC").trim().slice(0, 80) || "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone }).format(new Date());
+    return zone;
+  } catch (_) {
+    return "UTC";
+  }
+}
+function momentumLocalDateKey(value, formatter) {
+  var date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  var fields = {};
+  formatter.formatToParts(date).forEach(function(part) { fields[part.type] = part.value; });
+  if (!fields.year || !fields.month || !fields.day) return "";
+  return fields.year + "-" + fields.month + "-" + fields.day;
+}
+function momentumWeekKeyFromDateKey(dateKey) {
+  var date = new Date(String(dateKey || "") + "T00:00:00.000Z");
+  if (!Number.isFinite(date.getTime())) return "";
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+  return date.toISOString().slice(0, 10);
+}
+function shiftMomentumDateKey(dateKey, days) {
+  var date = new Date(String(dateKey || "") + "T00:00:00.000Z");
+  if (!Number.isFinite(date.getTime())) return "";
+  date.setUTCDate(date.getUTCDate() + Number(days || 0));
+  return date.toISOString().slice(0, 10);
+}
+function normalizeWeeklyPostTarget(value) {
+  var target = Number(value);
+  return Number.isInteger(target) && target >= 1 && target <= 7 ? target : 3;
+}
+function buildCreatorMomentum(db, user, nowValue, timeZoneValue) {
+  db = db || {};
+  db.rzV2 = db.rzV2 || {};
+  db.rzV2.creatorMomentum = db.rzV2.creatorMomentum && typeof db.rzV2.creatorMomentum === "object"
+    ? db.rzV2.creatorMomentum
+    : {};
+  var now = nowValue == null ? new Date() : new Date(nowValue);
+  if (!Number.isFinite(now.getTime())) now = new Date();
+  var timeZone = momentumTimeZone(timeZoneValue);
+  var formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: timeZone, year: "numeric", month: "2-digit", day: "2-digit"
+  });
+  var currentDateKey = momentumLocalDateKey(now, formatter);
+  var currentWeekKey = momentumWeekKeyFromDateKey(currentDateKey);
+  var previousWeekKey = shiftMomentumDateKey(currentWeekKey, -7);
+  var weeklyPosts = Object.create(null);
+  var ownPosts = (db.rzV2.posts || []).filter(function(post) {
+    if (!post || post.userId !== user.id || post.deleted === true) return false;
+    var created = new Date(post.createdAt || "").getTime();
+    return Number.isFinite(created) && created <= now.getTime();
+  });
+  ownPosts.forEach(function(post) {
+    var dayKey = momentumLocalDateKey(post.createdAt, formatter);
+    var weekKey = momentumWeekKeyFromDateKey(dayKey);
+    if (!weekKey) return;
+    if (!weeklyPosts[weekKey]) weeklyPosts[weekKey] = [];
+    weeklyPosts[weekKey].push(post);
+  });
+  function aggregate(posts) {
+    var interactions = 0, activeDays = Object.create(null), top = null;
+    (posts || []).forEach(function(post) {
+      var metrics = postMetrics(db, post);
+      var score = metrics.likes + metrics.comments * 2 + metrics.saves * 2 +
+        metrics.reposts * 3 + metrics.pollVotes;
+      interactions += metrics.likes + metrics.comments + metrics.saves +
+        metrics.reposts + metrics.pollVotes;
+      var dayKey = momentumLocalDateKey(post.createdAt, formatter);
+      if (dayKey) activeDays[dayKey] = true;
+      if (!top || score > top.engagementScore) {
+        top = {
+          id: post.id,
+          text: String(post.text || "").slice(0, 180),
+          engagementScore: score,
+          metrics: metrics
+        };
+      }
+    });
+    return {
+      posts: (posts || []).length,
+      interactions: interactions,
+      activeDays: Object.keys(activeDays).length,
+      topPost: top
+    };
+  }
+  var current = aggregate(weeklyPosts[currentWeekKey] || []);
+  var previous = aggregate(weeklyPosts[previousWeekKey] || []);
+  var record = db.rzV2.creatorMomentum[user.id] || {};
+  var target = normalizeWeeklyPostTarget(record.weeklyPostTarget);
+  var streakCursor = current.posts > 0 ? currentWeekKey : previousWeekKey;
+  var streakWeeks = 0;
+  for (var i = 0; i < 104; i += 1) {
+    if (!weeklyPosts[streakCursor] || !weeklyPosts[streakCursor].length) break;
+    streakWeeks += 1;
+    streakCursor = shiftMomentumDateKey(streakCursor, -7);
+  }
+  return {
+    timeZone: timeZone,
+    week: {
+      key: currentWeekKey,
+      start: currentWeekKey,
+      end: shiftMomentumDateKey(currentWeekKey, 6)
+    },
+    goal: { weeklyPosts: target },
+    progress: {
+      posts: current.posts,
+      interactions: current.interactions,
+      activeDays: current.activeDays,
+      remaining: Math.max(0, target - current.posts),
+      percent: Math.min(100, Math.round(current.posts * 100 / target))
+    },
+    streak: {
+      weeks: streakWeeks,
+      currentWeekActive: current.posts > 0,
+      atRisk: current.posts === 0 && streakWeeks > 0
+    },
+    lastWeek: {
+      start: previousWeekKey,
+      posts: previous.posts,
+      interactions: previous.interactions
+    },
+    topPost: current.topPost
+  };
+}
+
 async function handleRizoraGrowth(ctx) {
   var db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req);
   var url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();
   ensureGrowth(db);publishDueSchedules(db,ctx);
+
+
+  if (path === "/api/v2/growth/momentum" && method === "GET") {
+    if (!user) { ctx.sendError(res, 401, "Authentication required."); return true; }
+    var momentumTimeZoneQuery = url.searchParams.get("timezone") || "UTC";
+    ctx.sendJSON(res, 200, Object.assign({ success: true },
+      buildCreatorMomentum(db, user, Date.now(), momentumTimeZoneQuery)));
+    return true;
+  }
+
+  if (path === "/api/v2/growth/momentum" && method === "PATCH") {
+    if (!user || !activeUser(user)) {
+      ctx.sendError(res, 403, "Your account cannot update creator goals right now.");
+      return true;
+    }
+    var momentumBody = await readBody(req);
+    var weeklyPostTarget = Number(momentumBody.weeklyPostTarget);
+    if (!Number.isInteger(weeklyPostTarget) || weeklyPostTarget < 1 || weeklyPostTarget > 7) {
+      ctx.sendError(res, 400, "Choose a weekly post goal between 1 and 7.");
+      return true;
+    }
+    var momentumRecord = db.rzV2.creatorMomentum[user.id] ||
+      (db.rzV2.creatorMomentum[user.id] = {});
+    momentumRecord.weeklyPostTarget = weeklyPostTarget;
+    momentumRecord.updatedAt = new Date().toISOString();
+    ctx.saveDB(db);
+    ctx.sendJSON(res, 200, Object.assign({ success: true },
+      buildCreatorMomentum(db, user, Date.now(), momentumBody.timezone || "UTC")));
+    return true;
+  }
 
   if (path === "/api/v2/activation" && method === "GET") {
     if (!user) { ctx.sendError(res,401,"Authentication required."); return true; }
@@ -549,5 +708,5 @@ async function handleRizoraGrowth(ctx) {
   return false;
 }
 
-module.exports = { handleRizoraGrowth, publishDueSchedules, recordSuccessfulPublish };
+module.exports = { handleRizoraGrowth, publishDueSchedules, recordSuccessfulPublish, buildCreatorMomentum };
 
