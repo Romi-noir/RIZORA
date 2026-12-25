@@ -418,7 +418,7 @@ function navigateView(view,options){
   if(destination==="flow")destination="discover";
   if(state.user)armRizoraHistory();
   if(destination==="admin"&&isFavourDesignAccount())destination="home";
-  if(state.view==="create"&&destination!=="create")cacheComposerDraft();
+  if(state.view==="create"&&destination!=="create"){cacheComposerDraft();persistComposerDraft(false);}
   state.view=destination;
   if(destination==="create"){
     if(!options.fromHistory)trackActivationEvent("composer_opened","create");
@@ -1744,14 +1744,14 @@ function wire(){
           publishAttempted=true;trackActivationEvent("post_publish_started","create");
           var poll=await api("/api/v2/polls",{method:"POST",body:JSON.stringify({text:text,mediaUrl:mediaUrl,mediaStyle:mediaStyle,peopleTags:peopleTags,question:pollQuestion,options:pollOptions.map(function(label){return{label:label};})})});
           created=poll.post;$("postStatus").textContent="Poll published.";
-          if(collab&&created)await api("/api/v2/posts/"+encodeURIComponent(created.id)+"/collaborators/invite",{method:"POST",body:JSON.stringify({username:collab})});
+          if(collab&&created){try{await api("/api/v2/posts/"+encodeURIComponent(created.id)+"/collaborators/invite",{method:"POST",body:JSON.stringify({username:collab})});}catch(inviteError){toast("Post published, but the collaboration invitation could not be sent.");}}
         }else{
           if(!state.activation){try{var beforePost=await api("/api/v2/activation?anonymousId="+encodeURIComponent(getActivationAnonymousId()));state.activation=beforePost.activation||null;}catch(_){}}
           wasFirstPublish=!(state.activation&&state.activation.activated===true);
           publishAttempted=true;trackActivationEvent("post_publish_started","create");
           var response=await api("/api/v2/posts",{method:"POST",body:JSON.stringify({text:text,mediaUrl:mediaUrl,mediaStyle:mediaStyle,peopleTags:peopleTags,aiAssisted:aiAssisted})});
           created=response.post||response;
-          if(collab&&created)await api("/api/v2/posts/"+encodeURIComponent(created.id)+"/collaborators/invite",{method:"POST",body:JSON.stringify({username:collab})});
+          if(collab&&created){try{await api("/api/v2/posts/"+encodeURIComponent(created.id)+"/collaborators/invite",{method:"POST",body:JSON.stringify({username:collab})});}catch(inviteError){toast("Post published, but the collaboration invitation could not be sent.");}}
           $("postStatus").textContent=collab?"Published · collaboration invite sent.":"Published.";
         }
         if(created){
