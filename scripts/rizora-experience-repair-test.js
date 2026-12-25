@@ -35,6 +35,8 @@ const favour = read("favour-studio.css");
 const index = read("index.html");
 const manifest = JSON.parse(read("manifest.json"));
 const worker = read("service-worker.js");
+const globalUi = read("rizora-v2-global-ui.js");
+const info = read("info.html");
 
 // NOIR must try native audio understanding with realistic response windows.
 assert.ok(server.includes("GEMINI_AUDIO_MODEL"));
@@ -90,7 +92,7 @@ assert.ok(index.includes("livekit-fallback-v1"));
 assert.ok(index.includes("project-import-word-wrap-v2"));
 assert.equal(manifest.icons.length, 1);
 assert.ok(manifest.icons[0].src.includes("rizora-mark-v4"));
-assert.ok(worker.includes("rizora-v2-shell-v117-dashboard-glyphs"));
+assert.ok(worker.includes("rizora-v2-shell-v118-launch-readiness"));
 for (const key of [
   "20261224-studio-navigation-flow-v2",
   "network-errors-v1",
@@ -100,5 +102,57 @@ for (const key of [
   "theme-aware-production-v4",
   "project-import-word-wrap-v2"
 ]) assert.ok(worker.includes(key), "Service worker is missing refreshed asset: " + key);
+
+
+// Public landing content must be available before JavaScript, and the rendered
+// landing must retain the same launch-critical product, access and trust details.
+assert.match(index, /<title>RIZORA — Creator OS for Social, Music &amp; AI \| RoMi Noir<\/title>/);
+assert.ok(index.includes('name="description" content="RIZORA is the Creator OS'));
+assert.ok(index.includes('property="og:image" content="https://rizora.com.ng/assets/rizora-landing-splash.webp"'));
+assert.ok(index.includes('name="twitter:image" content="https://rizora.com.ng/assets/rizora-landing-splash.webp"'));
+assert.ok(index.includes('href="/assets/rizora-r-emblem.svg"'));
+assert.ok((index.match(/<details><summary>/g)||[]).length===5, "The static landing must expose five semantic FAQs.");
+for (const key of [
+  "Main Creator OS workspace screenshot",
+  "NOIR strategy session screenshot",
+  "analytics dashboard screenshot",
+  "Growth missions and boosts",
+  "Creator campaigns and opportunities",
+  "NOIR ®",
+  "TikTok, Instagram or X",
+  "Add to Home Screen",
+  "Ajiboye Hallelujah Oluwaromi",
+  "support@rizora.com.ng",
+  "[TODO:"
+]) assert.ok(index.includes(key), "Static launch page is missing: "+key);
+assert.ok(index.includes('href="/signup">Create your account</a>'));
+assert.ok(index.includes('href="/login">Log in to RIZORA</a>'));
+assert.ok(index.includes('href="/info">RIZORA Info Hub</a>'));
+assert.ok(index.includes('allow JavaScript for rizora.com.ng'));
+assert.ok(index.includes('href="/signup">Create your account</a>') && index.includes('href="/login">Log in to RIZORA</a>'), "The no-JavaScript fallback must keep direct signup and login links.");
+assert.ok(index.includes('launch=20261225-v1'));
+assert.ok(worker.includes('launch=20261225-v1'));
+
+// The interactive page repeats the product explanation and uses one primary signup CTA.
+assert.ok(core.includes('Create your account <span aria-hidden="true">&rarr;</span>'));
+assert.ok(core.includes('Growth missions and boosts'));
+assert.ok(core.includes('Creator campaigns and opportunities') || core.includes('CAMPAIGNS AND OPPORTUNITIES'));
+assert.ok(core.includes('What NOIR ® takes in'));
+assert.ok(core.includes('RIZORA-native activity'));
+assert.ok((core.match(/<details><summary>/g)||[]).length>=5, "The rendered landing must contain the five FAQ entries.");
+assert.ok(core.includes('Beta tester feedback 01') && core.includes('Beta tester feedback 02'));
+assert.ok(core.includes('[TODO: confirm support@rizora.com.ng before deployment]'));
+
+// A known effect may never render as the JavaScript string "undefined".
+for (const key of ['blur:"Blur"','glow:"Glow"','vhs:"VHS"','grain:"Film Grain"','shake:"Shake"','mirror:"Mirror"','fisheye:"Fisheye"','sparkle:"Sparkle"']) {
+  assert.ok(core.includes(key), "Media editor is missing a display label: "+key);
+}
+assert.ok(core.includes('String(labels[name]||name.split("-").map(function(part)'));
+assert.ok(core.includes('image.dataset.rzAvatarFallback="1"'));
+assert.ok(core.includes('/assets/rizora-default-avatar.svg'));
+assert.ok(globalUi.includes('rzCreatorDeskTop') && globalUi.includes('rz-global-top-button'));
+assert.ok(index.includes('.rz-global-fab{display:none!important}') && index.includes('.rz-global-top-button{display:inline-flex!important}'));
+assert.ok(index.includes('.rz-command-card .rz-command-icon') && index.includes('.rz-feature-showcase-slide .rz-feature-showcase-icon'));
+assert.ok(info.includes('rizora-info-mobile-clearance') && info.includes('safe-area-inset-bottom'));
 
 console.log("RIZORA experience repair regression tests: PASS");
