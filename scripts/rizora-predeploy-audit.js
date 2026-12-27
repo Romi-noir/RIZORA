@@ -244,6 +244,9 @@ assert(sw.includes("/delete-account.html"),"External account deletion page must 
 assert(fs.readFileSync(path.join(root,"privacy.html"),"utf8").includes("/delete-account"),"Privacy page must link to account deletion.");
 assert(fs.readFileSync(path.join(root,"rizora-v2-modern.js"),"utf8").includes("/api/v2/reports"),"UGC reporting API must be present.");
 assert(fs.readFileSync(path.join(root,"rizora-v2-modern-ui.js"),"utf8").includes("Community reports"),"Moderator report inbox must be present.");
+assert(fs.readFileSync(path.join(root,"rizora-v2.js"),"utf8").includes("data-ai-report"),"AI responses must have an in-app report action.");
+assert(fs.readFileSync(path.join(root,"rizora-v2-modern.js"),"utf8").includes('"ai_output"'),"AI-generated output reports must be accepted by the moderation API.");
+assert(read("terms.html").includes("Report response"),"Terms must disclose reporting AI-generated responses.");
 assert(sw.includes("rizora-v2-shell-v120-account-safety") && sw.includes("rizora-v2-live-client.js") && sw.includes("rizora-v2-live-media.css") && sw.includes("rizora-community-hq-ui.js") && sw.includes("rizora-community-hq.css") && sw.includes("rizora-mark.webp") && sw.includes("rizora-theme.css") && sw.includes("rizora-theme.js") && sw.includes("rizora-presentation-stability.css") && sw.includes("rizora-v2-landing-mobile.css") && sw.includes("favour-studio.html") && sw.includes("favour-studio.js"),"Service worker cache version, theme assets, restored mobile landing or Favour workspace assets are stale.");
 for(const asset of ["rizora-ad-1.mp3","rizora-ad-2.mp3"]){assert(player.includes("/assets/ads/"+asset),"Music player is missing audio ad asset "+asset+".");}
 assert(player.includes("function ensureSoundGraph") && player.includes("function isEnhanceableTrack") && player.includes("player.setSoundEnhance=setSoundEnhance"),"RIZORA Clarity audio processing is missing.");
