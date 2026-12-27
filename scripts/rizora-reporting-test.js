@@ -22,5 +22,8 @@ async function call(user,method,url,payload){const action=setup(user,method,url,
  r=await call(moderator,"PATCH","/api/v2/admin/reports/report_1",{decision:"remove_content"});assert.equal(r.status,200);assert.equal(db.rzV2.posts[0].removed,true);
  r=await call(reporter,"POST","/api/v2/reports",{targetType:"user",targetId:"author",reason:"impersonation"});assert.equal(r.status,201);
  r=await call(moderator,"PATCH","/api/v2/admin/reports/report_2",{decision:"warn_user"});assert.equal(r.status,200);assert.equal(author.warningCount,1);
+ r=await call(reporter,"POST","/api/v2/reports",{targetType:"ai_output",targetId:"noir-test-1",reason:"hate_or_abuse",content:"An offensive AI response",details:"Please review this generated response."});assert.equal(r.status,201);
+ r=await call(moderator,"GET","/api/v2/admin/reports");assert.equal(r.status,200);const aiReport=r.body.reports.find(x=>x.targetType==="ai_output");assert.ok(aiReport);assert.equal(aiReport.targetSummary,"An offensive AI response");
+ r=await call(moderator,"PATCH","/api/v2/admin/reports/"+aiReport.id,{decision:"escalate_ai"});assert.equal(r.status,200);assert.equal(aiReport.status,"actioned");
  console.log("RIZORA reporting and moderation API: PASS");
 })().catch(error=>{console.error(error);process.exitCode=1;});
