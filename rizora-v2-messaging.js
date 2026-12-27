@@ -172,6 +172,7 @@ async function handleRizoraMessaging(ctx) {
       db.rzV2.groups.some(item => item.id === conversationId);
     const memberSet = new Set(members);
     const messages = db.rzV2.messages.filter(item => {
+      if (item.moderationHidden === true) return false;
       if (isGroupConversation) return item.groupId === conversationId;
       return members.length === 2 &&
         !item.groupId &&
