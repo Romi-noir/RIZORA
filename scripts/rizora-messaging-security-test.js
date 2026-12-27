@@ -113,6 +113,19 @@ async function main() {
     "direct conversation must not reveal messages from another DM or group"
   );
 
+
+  const blockedDb = fixture();
+  blockedDb.rzV2.blocks = [{ id: "block-1", userId: "user-a", targetUserId: "user-b" }];
+  const blockedRead = await invoke(blockedDb, "user-a", "GET", "/api/messaging/conversation/direct-ab");
+  assert.equal(blockedRead.status, 404, "blocked direct conversations must not be readable");
+  const blockedSend = await invoke(blockedDb, "user-a", "POST", "/api/messaging/message", { to: "user-b", text: "Should be blocked." });
+  assert.equal(blockedSend.status, 403, "blocked users must not receive new direct messages");
+  assert.equal(blockedDb.rzV2.messages.length, 5, "blocked message attempts must not be stored");
+  const blockedReply = await invoke(blockedDb, "user-a", "POST", "/api/messaging/read", { messageId: "ab-a" });
+  assert.equal(blockedReply.status, 404, "blocked users must not mutate read state in hidden direct messages");
+  const blockedFromOtherSide = await invoke(blockedDb, "user-b", "POST", "/api/messaging/message", { to: "user-a", text: "Should also be blocked." });
+  assert.equal(blockedFromOtherSide.status, 403, "block enforcement must work in both directions");
+
   const group = await invoke(db, "user-a", "GET", "/api/messaging/conversation/group-1");
   assert.equal(group.status, 200);
   assert.deepEqual(
