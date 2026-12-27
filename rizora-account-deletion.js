@@ -41,6 +41,7 @@ function purgeAccountData(db,id){
  const user=(db.users||[]).find(x=>x.id===id);if(!user)throw Object.assign(new Error("The account could not be found."),{status:404});
  const postIds=new Set((db.rzV2&&db.rzV2.posts||[]).filter(x=>x.userId===id).map(x=>x.id));
  const media=(db.rzV2&&db.rzV2.media||[]).filter(x=>x.ownerId===id);
+ const pendingUploads=(db.rzV2&&db.rzV2.mediaUploads||[]).filter(x=>x.userId===id||x.ownerId===id);
  const reports=db.rzV2&&Array.isArray(db.rzV2.reports)?db.rzV2.reports:[];
  purgeReferences(db,id,"",new WeakSet());
  db.users=(db.users||[]).filter(x=>x.id!==id);db.sessions=(db.sessions||[]).filter(x=>x.userId!==id);db.notifications=(db.notifications||[]).filter(x=>x.userId!==id);
