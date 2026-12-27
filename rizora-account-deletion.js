@@ -65,7 +65,7 @@ async function cleanupMedia(records,ctx){
  const root=path.resolve(process.env.RIZORA_MEDIA_ROOT||path.join(__dirname,"uploads","rizora"));
  for(const record of records){
   if(record.provider==="cloudinary"&&record.publicId)await ctx.deleteCloudinaryObject({publicId:record.publicId,resourceType:record.resourceType||"image"});
-  else if(record.provider==="supabase"&&record.objectPath)await ctx.deletePrivateObject(record.objectPath);
+  else if(record.provider==="supabase"&&record.objectPath)await ctx.deletePrivateObject(record.objectPath, record.bucket);
   else if(record.path){const p=path.resolve(record.path);if(p!==root&&!p.startsWith(root+path.sep))throw Object.assign(new Error("Stored media path could not be safely verified."),{status:503});try{await fs.promises.unlink(p);}catch(e){if(e.code!=="ENOENT")throw Object.assign(new Error("Some account media could not be removed. Retry the deletion request."),{status:503});}}
  }
 }
