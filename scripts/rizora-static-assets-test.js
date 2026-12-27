@@ -38,3 +38,25 @@ for(const asset of ['/assets/rizora-default-avatar.svg','/rizora-icon-32.png','/
 }
 
 console.log('RIZORA Render static asset allowlist: PASS');
+
+
+const landingHtml=read('index.html');
+const landingCore=read('rizora-v2.js');
+const approvedCreatorOS='Your all-in-one Creator OS that helps creators grow, connect, create, and access opportunities.';
+assert.ok(landingHtml.includes(approvedCreatorOS),'Static homepage must show the approved Creator OS positioning.');
+assert.ok(landingCore.includes(approvedCreatorOS),'JavaScript-rendered homepage must show the approved Creator OS positioning.');
+const signupAt=landingHtml.indexOf('href="/signup"');
+const loginAt=landingHtml.indexOf('href="/login"');
+const infoAt=landingHtml.indexOf('href="/info"');
+assert.ok(signupAt>=0&&loginAt>signupAt&&infoAt>loginAt,'Static homepage CTA order must be create account, login, then Info Hub.');
+assert.ok(landingHtml.includes('>Create your account</a>'),'Static homepage signup CTA must use the approved label.');
+assert.ok(landingHtml.includes('>Log in to RIZORA</a>'),'Static homepage login CTA must be labelled.');
+assert.ok(landingHtml.includes('>RIZORA Info Hub</a>'),'Static homepage Info Hub CTA must be labelled.');
+assert.ok(!landingHtml.includes('Open JavaScript to use the full RIZORA Creator OS.'),'Obsolete black no-JavaScript placeholder must be removed.');
+assert.ok(landingHtml.includes('#rzLandingSplash,#rizoraBoot{display:none!important}'),'No-JavaScript users must see the useful static homepage instead of a stuck splash.');
+assert.ok(landingHtml.includes('20261227-creator-os-home-copy-v1'),'Homepage script URL must refresh browsers after the copy update.');
+assert.ok(landingCore.includes('id="landingSignupHero" class="rz-btn primary">Create your account'),'Rendered homepage must have one clearly-labelled primary create-account CTA.');
+assert.ok(landingCore.includes('id="landingLogin" class="rz-btn">Log in</button><a class="rz-public-info-link" href="/info">RIZORA Info Hub</a>'),'Rendered homepage navigation must keep login and Info Hub as secondary links.');
+assert.ok(!landingCore.includes('id="landingSignup" class="rz-btn primary"'),'Rendered homepage must not duplicate the primary create-account button in the header.');
+
+console.log('RIZORA approved homepage copy and CTA hierarchy: PASS');
