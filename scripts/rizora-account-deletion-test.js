@@ -8,5 +8,5 @@ assert.equal(result.media.length,1);assert.deepEqual(db.users.map(x=>x.id),["use
 assert.deepEqual(db.rzV2.posts.map(x=>x.id),["post_b"]);assert.deepEqual(db.rzV2.comments.map(x=>x.id),["comment_b"]);assert.equal(db.rzV2.media.length,0);
 assert.equal(db.rzV2.reports[0].reporterId,null);assert.equal(db.rzV2.reports[1].targetUserId,null);assert.equal(db.payments[0].userId,null);assert.equal(db.payments[0].email,undefined);
 assert.equal(db.creatorProfiles[id],undefined);assert.equal(db.userSettings[id],undefined);assert.equal(db.analytics[id],undefined);assert.equal(db.rzV2.preferences[id],undefined);
-assert.equal(db.rzV2.messages.length,1);assert.deepEqual(db.rzV2.conversations[0].members,["user_keep"]);
+assert.equal(db.rzV2.messages.length,1);assert.equal(db.rzV2.conversations.length,0,"a direct conversation must be removed when its other participant deletes their account");
 console.log("RIZORA account deletion data purge: PASS");
