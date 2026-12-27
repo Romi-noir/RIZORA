@@ -197,6 +197,26 @@ async function updateSupabaseUserPasswordById(userId, password, identity) {
   return supabaseAuthRequest("/admin/users/" + encodeURIComponent(id), { password: String(password || "") }, { method: "PUT", admin: true });
 }
 
+async function deleteSupabaseUserById(userId, identity) {
+  const id=String(userId||"").trim();
+  if(!id)throw integrationError("A verified provider account ID is required.",400,"AUTH_ID_REQUIRED");
+  if(!identity||(!identity.email&&!identity.phone))throw integrationError("A verified email or phone is required before deleting the linked provider account.",409,"AUTH_IDENTITY_REQUIRED");
+  const lookup=await supabaseAuthRequest("/admin/users/"+encodeURIComponent(id),undefined,{method:"GET",admin:true});
+  const providerUser=lookup.user||lookup;
+  if(!authProviderIdentityMatchesUser(providerUser,identity))throw integrationError("The linked provider account does not match the verified RIZORA identity.",409,"AUTH_IDENTITY_MISMATCH");
+  return supabaseAuthRequest("/admin/users/"+encodeURIComponent(id),undefined,{method:"DELETE",admin:true});
+}
+
+async function deleteSupabaseUserById(userId, identity) {
+  const id=String(userId||"").trim();
+  if(!id)throw integrationError("A verified provider account ID is required.",400,"AUTH_ID_REQUIRED");
+  if(!identity||(!identity.email&&!identity.phone))throw integrationError("A verified email or phone is required before deleting the linked provider account.",409,"AUTH_IDENTITY_REQUIRED");
+  const lookup=await supabaseAuthRequest("/admin/users/"+encodeURIComponent(id),undefined,{method:"GET",admin:true});
+  const providerUser=lookup.user||lookup;
+  if(!authProviderIdentityMatchesUser(providerUser,identity))throw integrationError("The linked provider account does not match the verified RIZORA identity.",409,"AUTH_IDENTITY_MISMATCH");
+  return supabaseAuthRequest("/admin/users/"+encodeURIComponent(id),undefined,{method:"DELETE",admin:true});
+}
+
 async function verifyTurnstile(token, remoteIp) {
   const config = integrationsConfig();
   const hasSiteKey = Boolean(config.turnstileSiteKey);
@@ -406,9 +426,11 @@ async function fetchPrivateObject(objectPath, range = "") {
   return fetch(url, { headers, signal: AbortSignal.timeout(30000) });
 }
 
-async function deletePrivateObject(objectPath) {
+async function deletePrivateObject(objectPath, bucketName) {
   const config = requireSupabaseAdmin();
-  const url = config.supabaseUrl + "/storage/v1/object/" + encodeURIComponent(config.supabasePrivateBucket);
+  const bucket = String(bucketName || config.supabasePrivateBucket || "").trim();
+  if (!bucket) throw integrationError("The private media bucket could not be identified.", 400, "STORAGE_BUCKET_REQUIRED");
+  const url = config.supabaseUrl + "/storage/v1/object/" + encodeURIComponent(bucket);
   return providerJson(url, {
     method: "DELETE",
     headers: supabaseHeaders(config, { admin: true }),
@@ -440,6 +462,7 @@ module.exports = {
   requestPasswordRecovery,
   updateSupabasePassword,
   updateSupabaseUserPasswordById,
+  deleteSupabaseUserById,
   verifyTurnstile,
   cloudinarySignature,
   createCloudinaryUploadIntent,

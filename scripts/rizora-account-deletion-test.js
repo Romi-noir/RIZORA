@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {purgeAccountData}=require("../rizora-account-deletion");
+const id="user_delete";
+const db={users:[{id,username:"deleteme"},{id:"user_keep",username:"keep"}],sessions:[{userId:id,token:"a"},{userId:"user_keep",token:"b"}],notifications:[{userId:id},{userId:"user_keep"}],payments:[{userId:id,email:"private@example.com",amount:1000}],creatorProfiles:{[id]:{bio:"private"}},userSettings:{[id]:{}},analytics:{[id]:{}},rzV2:{posts:[{id:"post_a",userId:id,text:"private post"},{id:"post_b",userId:"user_keep"}],comments:[{id:"comment_a",postId:"post_a",userId:"user_keep"},{id:"comment_b",postId:"post_b",userId:"user_keep"}],media:[{id:"media_a",ownerId:id}],reports:[{id:"report_a",reporterId:id,targetUserId:"user_keep"},{id:"report_b",reporterId:"user_keep",targetUserId:id}],preferences:{[id]:{}},messages:[{id:"msg_a",from:id,to:"user_keep"},{id:"msg_b",from:"user_keep",to:"user_keep"}],conversations:[{id:"conv_a",members:[id,"user_keep"]}]}};
+const result=purgeAccountData(db,id);
+assert.equal(result.media.length,1);assert.deepEqual(db.users.map(x=>x.id),["user_keep"]);assert.equal(db.sessions.length,1);assert.equal(db.notifications.length,1);
+assert.deepEqual(db.rzV2.posts.map(x=>x.id),["post_b"]);assert.deepEqual(db.rzV2.comments.map(x=>x.id),["comment_b"]);assert.equal(db.rzV2.media.length,0);
+assert.equal(db.rzV2.reports[0].reporterId,null);assert.equal(db.rzV2.reports[1].targetUserId,null);assert.equal(db.payments[0].userId,null);assert.equal(db.payments[0].email,undefined);
+assert.equal(db.creatorProfiles[id],undefined);assert.equal(db.userSettings[id],undefined);assert.equal(db.analytics[id],undefined);assert.equal(db.rzV2.preferences[id],undefined);
+assert.equal(db.rzV2.messages.length,1);assert.equal(db.rzV2.conversations.length,0,"a direct conversation must be removed when its other participant deletes their account");
+console.log("RIZORA account deletion data purge: PASS");

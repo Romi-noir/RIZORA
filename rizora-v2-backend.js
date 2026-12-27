@@ -1,6 +1,6 @@
 const { handleRizoraMedia } = require("./rizora-v2-media-backend");
 const { handleRizoraBusiness } = require("./rizora-v2-business");
-const { handleRizoraGrowth } = require("./rizora-v2-growth");
+const { handleRizoraGrowth, recordSuccessfulPublish } = require("./rizora-v2-growth");
 const { handleRizoraPlatform } = require("./rizora-v2-platform");
 const { handleRizoraUpgrades } = require("./rizora-v2-upgrades");
 const { handleRizoraFans } = require("./rizora-v2-fans");
@@ -94,6 +94,7 @@ function tags(text){var out={};String(text||"").split(/\s+/).forEach(function(x)
 function mentions(text){var out={};String(text||"").split(/\s+/).forEach(function(x){if(/^@[a-zA-Z0-9_.-]{3,30}$/.test(x))out[x.slice(1).toLowerCase()]=1;});return Object.keys(out).slice(0,20);}
 function normalizePostMediaStyle(value){var style=value&&typeof value==="object"?value:{},filters=["original","noir","lagos","vintage","warm","cool","bw","cinematic","soft","golden-hour","vivid"],effects=["none","blur","glow","vhs","grain","slow-zoom","shake","mirror","fisheye","sparkle"],crops=["original","square","portrait","story","landscape"],animations=["none","fade","pop","typewriter"],filter=String(style.filter||"original"),effect=String(style.effect||"none"),crop=String(style.crop||"original"),overlayColor=String(style.overlayColor||"white"),overlayAnimation=String(style.overlayAnimation||"none"),strength=Number(style.strength),rotation=Number(style.rotation),speed=Number(style.speed),trimStart=Number(style.trimStart),trimEnd=Number(style.trimEnd),overlayX=Number(style.overlayX),overlayY=Number(style.overlayY),range=function(key,min,max,fallback){var n=Number(style[key]);return Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):fallback;};if(filters.indexOf(filter)<0)filter="original";if(effects.indexOf(effect)<0)effect="none";if(crops.indexOf(crop)<0)crop="original";if(["white","black"].indexOf(overlayColor)<0)overlayColor="white";if(animations.indexOf(overlayAnimation)<0)overlayAnimation="none";if(!Number.isFinite(strength))strength=100;if([0,90,180,270].indexOf(rotation)<0)rotation=0;if([.5,1,1.5,2].indexOf(speed)<0)speed=1;if(!Number.isFinite(trimStart))trimStart=0;if(!Number.isFinite(trimEnd))trimEnd=0;if(!Number.isFinite(overlayX))overlayX=50;if(!Number.isFinite(overlayY))overlayY=82;return {filter:filter,effect:effect,strength:Math.max(0,Math.min(100,Math.round(strength))),crop:crop,rotation:rotation,flipX:style.flipX===true,speed:speed,brightness:range("brightness",50,150,100),contrast:range("contrast",50,150,100),saturation:range("saturation",0,200,100),warmth:range("warmth",-100,100,0),sharpness:range("sharpness",0,100,0),highlights:range("highlights",-100,100,0),shadows:range("shadows",-100,100,0),overlayText:String(style.overlayText||"").slice(0,160),overlayColor:overlayColor,overlayAnimation:overlayAnimation,overlayX:Math.max(0,Math.min(100,overlayX)),overlayY:Math.max(0,Math.min(100,overlayY)),trimStart:Math.round(Math.max(0,Math.min(3600,trimStart))*10)/10,trimEnd:Math.round(Math.max(0,Math.min(3600,trimEnd))*10)/10};}
 function decorate(db,post){
+  if(!post || post.removed===true || post.deleted===true) return null;
   var author=db.users.find(function(u){return u.id===post.userId;});
   if(!author)return null;
   var attached=mediaRecordForUrl(db,post.mediaUrl,post.userId);
@@ -328,7 +329,7 @@ async function handleRizoraV2(ctx){
     var attachedMedia=mediaRecordForUrl(db,media,user.id),internalMedia=/\/api\/v2\/media\//i.test(media);
     if(internalMedia&&!attachedMedia){ctx.sendError(res,403,"This uploaded media does not belong to your account. Upload it again before publishing.");return true;}
     var hs=tags(text),ms=mentions(text),messageType=mediaTypeFromUrl(media,mediaMessageType(attachedMedia)),post={id:ctx.uid("post_"),userId:user.id,text:text,mediaUrl:media,mediaId:attachedMedia&&attachedMedia.id||"",mimeType:attachedMedia&&attachedMedia.mimeType||"",messageType:messageType,mediaStyle:normalizePostMediaStyle(pb.mediaStyle),peopleTags:(messageType==="image"||messageType==="video")?normalizePeopleTags(db,user.id,pb.peopleTags):[],aiAssisted:pb.aiAssisted===true,hashtags:hs,mentions:ms,createdAt:new Date().toISOString()};
-    db.rzV2.posts.push(post);hs.forEach(function(tag){db.rzV2.hashtags[tag]=Number(db.rzV2.hashtags[tag]||0)+1;});
+    db.rzV2.posts.push(post);recordSuccessfulPublish(db,user,post,ctx);hs.forEach(function(tag){db.rzV2.hashtags[tag]=Number(db.rzV2.hashtags[tag]||0)+1;});
     notifyNewPeopleTags(db,user,post,[]);
     // Keep followers informed when a creator publishes. Cap the fan-out so a
     // large account cannot make a publish request slow or flood the database.
@@ -394,7 +395,7 @@ async function handleRizoraV2(ctx){
     var commentsPost=db.rzV2.posts.find(function(p){return p.id===commentsRoute[1];});
     if(!commentsPost){ctx.sendError(res,404,"Post not found.");return true;}
     var commentSort=String(url.searchParams.get("sort")||"newest").toLowerCase()==="top"?"top":"newest";
-    var rawComments=(db.rzV2.comments||[]).filter(function(c){return c.postId===commentsPost.id&&((c.hidden!==true)||commentsPost.userId===user.id);}).slice();
+    var rawComments=(db.rzV2.comments||[]).filter(function(c){return c.postId===commentsPost.id&&c.moderationRemoved!==true&&((c.hidden!==true)||commentsPost.userId===user.id);}).slice();
     var commentLikes=db.rzV2.commentLikes||[];
     var commentMap={};
     rawComments.forEach(function(c){

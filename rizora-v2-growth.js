@@ -9,6 +9,9 @@ function ensureGrowth(db) {
   db.rzV2.collaborationInvites = db.rzV2.collaborationInvites || [];
   db.rzV2.collaborations = db.rzV2.collaborations || [];
   db.rzV2.pollVotes = db.rzV2.pollVotes || [];
+  db.rzV2.creatorActivation = db.rzV2.creatorActivation && typeof db.rzV2.creatorActivation === "object" ? db.rzV2.creatorActivation : {};
+  db.rzV2.activationEvents = Array.isArray(db.rzV2.activationEvents) ? db.rzV2.activationEvents : [];
+  db.rzV2.creatorMomentum = db.rzV2.creatorMomentum && typeof db.rzV2.creatorMomentum === "object" ? db.rzV2.creatorMomentum : {};
 }
 
 async function readBody(req) {
@@ -87,6 +90,109 @@ function mediaRecordForUrl(db,value,ownerId){
 function mediaMessageType(media){var mime=String(media&&media.mimeType||"").toLowerCase();return mime.indexOf("image/")===0?"image":mime.indexOf("video/")===0?"video":mime.indexOf("audio/")===0?"audio":media?"file":"text";}
 function normalizePostMediaStyle(value){var style=value&&typeof value==="object"?value:{},filters=["original","noir","lagos","vintage","warm","cool","bw","cinematic","soft","golden-hour","vivid"],effects=["none","blur","glow","vhs","grain","slow-zoom","shake","mirror","fisheye","sparkle"],crops=["original","square","portrait","story","landscape"],animations=["none","fade","pop","typewriter"],filter=String(style.filter||"original"),effect=String(style.effect||"none"),crop=String(style.crop||"original"),overlayColor=String(style.overlayColor||"white"),overlayAnimation=String(style.overlayAnimation||"none"),strength=Number(style.strength),rotation=Number(style.rotation),speed=Number(style.speed),trimStart=Number(style.trimStart),trimEnd=Number(style.trimEnd),overlayX=Number(style.overlayX),overlayY=Number(style.overlayY),range=function(key,min,max,fallback){var n=Number(style[key]);return Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):fallback;};if(filters.indexOf(filter)<0)filter="original";if(effects.indexOf(effect)<0)effect="none";if(crops.indexOf(crop)<0)crop="original";if(["white","black"].indexOf(overlayColor)<0)overlayColor="white";if(animations.indexOf(overlayAnimation)<0)overlayAnimation="none";if(!Number.isFinite(strength))strength=100;if([0,90,180,270].indexOf(rotation)<0)rotation=0;if([.5,1,1.5,2].indexOf(speed)<0)speed=1;if(!Number.isFinite(trimStart))trimStart=0;if(!Number.isFinite(trimEnd))trimEnd=0;if(!Number.isFinite(overlayX))overlayX=50;if(!Number.isFinite(overlayY))overlayY=82;return {filter:filter,effect:effect,strength:Math.max(0,Math.min(100,Math.round(strength))),crop:crop,rotation:rotation,flipX:style.flipX===true,speed:speed,brightness:range("brightness",50,150,100),contrast:range("contrast",50,150,100),saturation:range("saturation",0,200,100),warmth:range("warmth",-100,100,0),sharpness:range("sharpness",0,100,0),highlights:range("highlights",-100,100,0),shadows:range("shadows",-100,100,0),overlayText:String(style.overlayText||"").slice(0,160),overlayColor:overlayColor,overlayAnimation:overlayAnimation,overlayX:Math.max(0,Math.min(100,overlayX)),overlayY:Math.max(0,Math.min(100,overlayY)),trimStart:Math.round(Math.max(0,Math.min(3600,trimStart))*10)/10,trimEnd:Math.round(Math.max(0,Math.min(3600,trimEnd))*10)/10};}
 
+
+var CREATOR_LANES = ["musician","video_creator","designer","writer_educator","brand_business","other"];
+var activationEventThrottle = new Map();
+function pushActivationEvent(db, ctx, entry) {
+  db.rzV2.activationEvents = Array.isArray(db.rzV2.activationEvents) ? db.rzV2.activationEvents : [];
+  db.rzV2.activationEvents.push({
+    id: ctx.uid("act_"),
+    type: entry.type,
+    userId: entry.userId || "",
+    anonymousId: entry.anonymousId || "",
+    postId: entry.postId || "",
+    deviceClass: entry.deviceClass || "unknown",
+    surface: entry.surface || "unknown",
+    createdAt: entry.createdAt || new Date().toISOString()
+  });
+  if (db.rzV2.activationEvents.length > 10000) {
+    db.rzV2.activationEvents.splice(0, db.rzV2.activationEvents.length - 10000);
+  }
+}
+function activationFor(db, user) {
+  db.rzV2.creatorActivation = db.rzV2.creatorActivation || {};
+  var record = db.rzV2.creatorActivation[user.id] || (db.rzV2.creatorActivation[user.id] = {});
+  var posts = (db.rzV2.posts || []).filter(function(post) {
+    return post && post.userId === user.id && post.deleted !== true;
+  });
+  posts.sort(function(a,b) {
+    return (Date.parse(a.createdAt || "") || 0) - (Date.parse(b.createdAt || "") || 0);
+  });
+  if (!record.firstPostAt && posts.length) {
+    record.firstPostId = posts[0].id || "";
+    record.firstPostAt = posts[0].createdAt || new Date().toISOString();
+    record.activatedAt = record.firstPostAt;
+  }
+  record.publishCount = posts.length;
+  record.signupCompletedAt = record.signupCompletedAt || user.createdAt || "";
+  return {
+    creatorLane: CREATOR_LANES.indexOf(record.creatorLane) >= 0 ? record.creatorLane : "",
+    activated: !!record.firstPostAt,
+    signupAt: record.signupCompletedAt || "",
+    firstPostAt: record.firstPostAt || "",
+    firstPostId: record.firstPostId || "",
+    publishCount: Number(record.publishCount || 0)
+  };
+}
+function recordSuccessfulPublish(db, user, post, ctx) {
+  if (!db || !user || !user.id || !post || !post.id || !ctx) return { isFirst: false, activated: false };
+  ensureGrowth(db);
+  var record = db.rzV2.creatorActivation[user.id] || (db.rzV2.creatorActivation[user.id] = {});
+  var creatorPosts = (db.rzV2.posts || []).filter(function(item) {
+    return item && item.userId === user.id && item.deleted !== true;
+  }).slice().sort(function(a,b) {
+    return (Date.parse(a.createdAt || "") || 0) - (Date.parse(b.createdAt || "") || 0);
+  });
+  var earliestPost = creatorPosts[0] || post;
+  var isFirst = !record.firstPostAt && String(earliestPost.id) === String(post.id);
+  // Backfill older creators from their actual earliest published post. A
+  // historical account must not be counted as newly activated just because
+  // it reaches this endpoint before its first activation read has completed.
+  if (!record.firstPostAt) {
+    record.firstPostId = earliestPost.id;
+    record.firstPostAt = earliestPost.createdAt || post.createdAt || new Date().toISOString();
+    record.activatedAt = record.firstPostAt;
+  }
+  record.publishCount = creatorPosts.length;
+  var alreadyRecorded = db.rzV2.activationEvents.some(function(event) {
+    return event && event.type === "post_publish_succeeded" && event.postId === post.id;
+  });
+  if (!alreadyRecorded) {
+    pushActivationEvent(db, ctx, {
+      type: "post_publish_succeeded",
+      userId: user.id,
+      postId: post.id,
+      createdAt: post.createdAt || new Date().toISOString(),
+      surface: "create"
+    });
+  }
+  return { isFirst: isFirst, activated: true, firstPostAt: record.firstPostAt, firstPostId: record.firstPostId };
+}
+function activationEventAllowed(db, ctx, user, anonymousId, eventType, deviceClass, surface) {
+  var now = Date.now(), identity = user ? "u:" + user.id : "a:" + anonymousId;
+  var key = identity + ":" + eventType, prior = activationEventThrottle.get(key) || 0;
+  if (now - prior < 5000) return false;
+  activationEventThrottle.set(key, now);
+  if (activationEventThrottle.size > 20000) activationEventThrottle.clear();
+  var recent = db.rzV2.activationEvents.filter(function(event) {
+    return event && (user ? event.userId === user.id : event.anonymousId === anonymousId) &&
+      new Date(event.createdAt || 0).getTime() > now - 60 * 60 * 1000;
+  }).length;
+  if (recent >= 60) return false;
+  if (eventType === "signup_started" && db.rzV2.activationEvents.some(function(event) {
+    return event && event.type === eventType && event.anonymousId === anonymousId &&
+      new Date(event.createdAt || 0).getTime() > now - 30 * 24 * 60 * 60 * 1000;
+  })) return false;
+  pushActivationEvent(db, ctx, {
+    type: eventType,
+    userId: user && user.id || "",
+    anonymousId: anonymousId,
+    deviceClass: deviceClass,
+    surface: surface
+  });
+  return true;
+}
+
 function makePost(db, ctx, user, data) {
   var text = clean(ctx, data.text || data.caption, 4000);
   var mediaUrl = clean(ctx, data.mediaUrl, 1200);
@@ -113,6 +219,7 @@ function makePost(db, ctx, user, data) {
     createdAt: new Date().toISOString()
   };
   db.rzV2.posts.push(post);
+  recordSuccessfulPublish(db,user,post,ctx);
   notifyNewPeopleTags(db,user,post,[]);
   db.rzV2.hashtags = db.rzV2.hashtags || {};
   hashtags.forEach(function(tag) { db.rzV2.hashtags[tag] = Number(db.rzV2.hashtags[tag] || 0) + 1; });
@@ -179,10 +286,224 @@ function csvCell(value) {
   return '"' + String(value == null ? "" : value).replace(/"/g,'""') + '"';
 }
 
+
+function momentumTimeZone(value) {
+  var zone = String(value || "UTC").trim().slice(0, 80) || "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone }).format(new Date());
+    return zone;
+  } catch (_) {
+    return "UTC";
+  }
+}
+function momentumLocalDateKey(value, formatter) {
+  var date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  var fields = {};
+  formatter.formatToParts(date).forEach(function(part) { fields[part.type] = part.value; });
+  if (!fields.year || !fields.month || !fields.day) return "";
+  return fields.year + "-" + fields.month + "-" + fields.day;
+}
+function momentumWeekKeyFromDateKey(dateKey) {
+  var date = new Date(String(dateKey || "") + "T00:00:00.000Z");
+  if (!Number.isFinite(date.getTime())) return "";
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+  return date.toISOString().slice(0, 10);
+}
+function shiftMomentumDateKey(dateKey, days) {
+  var date = new Date(String(dateKey || "") + "T00:00:00.000Z");
+  if (!Number.isFinite(date.getTime())) return "";
+  date.setUTCDate(date.getUTCDate() + Number(days || 0));
+  return date.toISOString().slice(0, 10);
+}
+function normalizeWeeklyPostTarget(value) {
+  var target = Number(value);
+  return Number.isInteger(target) && target >= 1 && target <= 7 ? target : 3;
+}
+function buildCreatorMomentum(db, user, nowValue, timeZoneValue) {
+  db = db || {};
+  db.rzV2 = db.rzV2 || {};
+  db.rzV2.creatorMomentum = db.rzV2.creatorMomentum && typeof db.rzV2.creatorMomentum === "object"
+    ? db.rzV2.creatorMomentum
+    : {};
+  var now = nowValue == null ? new Date() : new Date(nowValue);
+  if (!Number.isFinite(now.getTime())) now = new Date();
+  var timeZone = momentumTimeZone(timeZoneValue);
+  var formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: timeZone, year: "numeric", month: "2-digit", day: "2-digit"
+  });
+  var currentDateKey = momentumLocalDateKey(now, formatter);
+  var currentWeekKey = momentumWeekKeyFromDateKey(currentDateKey);
+  var previousWeekKey = shiftMomentumDateKey(currentWeekKey, -7);
+  var weeklyPosts = Object.create(null);
+  var ownPosts = (db.rzV2.posts || []).filter(function(post) {
+    if (!post || post.userId !== user.id || post.deleted === true) return false;
+    var created = new Date(post.createdAt || "").getTime();
+    return Number.isFinite(created) && created <= now.getTime();
+  });
+  ownPosts.forEach(function(post) {
+    var dayKey = momentumLocalDateKey(post.createdAt, formatter);
+    var weekKey = momentumWeekKeyFromDateKey(dayKey);
+    if (!weekKey) return;
+    if (!weeklyPosts[weekKey]) weeklyPosts[weekKey] = [];
+    weeklyPosts[weekKey].push(post);
+  });
+  function aggregate(posts) {
+    var interactions = 0, activeDays = Object.create(null), top = null;
+    (posts || []).forEach(function(post) {
+      var metrics = postMetrics(db, post);
+      var score = metrics.likes + metrics.comments * 2 + metrics.saves * 2 +
+        metrics.reposts * 3 + metrics.pollVotes;
+      interactions += metrics.likes + metrics.comments + metrics.saves +
+        metrics.reposts + metrics.pollVotes;
+      var dayKey = momentumLocalDateKey(post.createdAt, formatter);
+      if (dayKey) activeDays[dayKey] = true;
+      if (!top || score > top.engagementScore) {
+        top = {
+          id: post.id,
+          text: String(post.text || "").slice(0, 180),
+          engagementScore: score,
+          metrics: metrics
+        };
+      }
+    });
+    return {
+      posts: (posts || []).length,
+      interactions: interactions,
+      activeDays: Object.keys(activeDays).length,
+      topPost: top
+    };
+  }
+  var current = aggregate(weeklyPosts[currentWeekKey] || []);
+  var previous = aggregate(weeklyPosts[previousWeekKey] || []);
+  var record = db.rzV2.creatorMomentum[user.id] || {};
+  var target = normalizeWeeklyPostTarget(record.weeklyPostTarget);
+  var streakCursor = current.posts > 0 ? currentWeekKey : previousWeekKey;
+  var streakWeeks = 0;
+  for (var i = 0; i < 104; i += 1) {
+    if (!weeklyPosts[streakCursor] || !weeklyPosts[streakCursor].length) break;
+    streakWeeks += 1;
+    streakCursor = shiftMomentumDateKey(streakCursor, -7);
+  }
+  return {
+    timeZone: timeZone,
+    week: {
+      key: currentWeekKey,
+      start: currentWeekKey,
+      end: shiftMomentumDateKey(currentWeekKey, 6)
+    },
+    goal: { weeklyPosts: target },
+    progress: {
+      posts: current.posts,
+      interactions: current.interactions,
+      activeDays: current.activeDays,
+      remaining: Math.max(0, target - current.posts),
+      percent: Math.min(100, Math.round(current.posts * 100 / target))
+    },
+    streak: {
+      weeks: streakWeeks,
+      currentWeekActive: current.posts > 0,
+      atRisk: current.posts === 0 && streakWeeks > 0
+    },
+    lastWeek: {
+      start: previousWeekKey,
+      posts: previous.posts,
+      interactions: previous.interactions
+    },
+    topPost: current.topPost
+  };
+}
+
 async function handleRizoraGrowth(ctx) {
   var db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req);
   var url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();
   ensureGrowth(db);publishDueSchedules(db,ctx);
+
+
+  if (path === "/api/v2/growth/momentum" && method === "GET") {
+    if (!user) { ctx.sendError(res, 401, "Authentication required."); return true; }
+    var momentumTimeZoneQuery = url.searchParams.get("timezone") || "UTC";
+    ctx.sendJSON(res, 200, Object.assign({ success: true },
+      buildCreatorMomentum(db, user, Date.now(), momentumTimeZoneQuery)));
+    return true;
+  }
+
+  if (path === "/api/v2/growth/momentum" && method === "PATCH") {
+    if (!user || !activeUser(user)) {
+      ctx.sendError(res, 403, "Your account cannot update creator goals right now.");
+      return true;
+    }
+    var momentumBody = await readBody(req);
+    var weeklyPostTarget = Number(momentumBody.weeklyPostTarget);
+    if (!Number.isInteger(weeklyPostTarget) || weeklyPostTarget < 1 || weeklyPostTarget > 7) {
+      ctx.sendError(res, 400, "Choose a weekly post goal between 1 and 7.");
+      return true;
+    }
+    var momentumRecord = db.rzV2.creatorMomentum[user.id] ||
+      (db.rzV2.creatorMomentum[user.id] = {});
+    momentumRecord.weeklyPostTarget = weeklyPostTarget;
+    momentumRecord.updatedAt = new Date().toISOString();
+    ctx.saveDB(db);
+    ctx.sendJSON(res, 200, Object.assign({ success: true },
+      buildCreatorMomentum(db, user, Date.now(), momentumBody.timezone || "UTC")));
+    return true;
+  }
+
+  if (path === "/api/v2/activation" && method === "GET") {
+    if (!user) { ctx.sendError(res,401,"Authentication required."); return true; }
+    var anonymousId = String(url.searchParams.get("anonymousId") || "").slice(0,80),changed=false;
+    if (anonymousId && !/^[a-zA-Z0-9_-]{16,80}$/.test(anonymousId)) anonymousId = "";
+    var priorActivation = JSON.stringify(db.rzV2.creatorActivation[user.id] || null);
+    var activation = activationFor(db,user);
+    if (JSON.stringify(db.rzV2.creatorActivation[user.id] || null) !== priorActivation) changed=true;
+    if (anonymousId) {
+      db.rzV2.activationEvents.forEach(function(event) {
+        if (event && event.type === "signup_started" && event.anonymousId === anonymousId && !event.userId) {
+          event.userId = user.id;changed=true;
+        }
+      });
+    }
+    var signupEventExists = db.rzV2.activationEvents.some(function(event) {
+      return event && event.type === "signup_completed" && event.userId === user.id;
+    });
+    if (!signupEventExists) {
+      pushActivationEvent(db,ctx,{type:"signup_completed",userId:user.id,anonymousId:anonymousId,createdAt:activation.signupAt || new Date().toISOString(),surface:"auth"});
+      changed=true;
+    }
+    if(changed)ctx.saveDB(db);
+    ctx.sendJSON(res,200,{success:true,activation:activation});
+    return true;
+  }
+
+  if (path === "/api/v2/activation" && method === "PATCH") {
+    if (!user || !activeUser(user)) { ctx.sendError(res,403,"Your account cannot update onboarding right now."); return true; }
+    var laneBody = await readBody(req), lane = String(laneBody.creatorLane || "").trim();
+    if (CREATOR_LANES.indexOf(lane) < 0) { ctx.sendError(res,400,"Choose a valid creator category."); return true; }
+    var laneRecord = db.rzV2.creatorActivation[user.id] || (db.rzV2.creatorActivation[user.id] = {});
+    laneRecord.creatorLane = lane;
+    laneRecord.updatedAt = new Date().toISOString();
+    pushActivationEvent(db,ctx,{type:"onboarding_lane_selected",userId:user.id,surface:"onboarding"});
+    ctx.saveDB(db);
+    ctx.sendJSON(res,200,{success:true,activation:activationFor(db,user)});
+    return true;
+  }
+
+  if (path === "/api/v2/activation/events" && method === "POST") {
+    var eventBody = await readBody(req);
+    var eventType = String(eventBody.event || "");
+    var allowedEvents = ["signup_started","composer_opened","post_publish_started","post_publish_failed"];
+    if (allowedEvents.indexOf(eventType) < 0) { ctx.sendError(res,400,"That activation event is not supported."); return true; }
+    var eventAnonymousId = String(eventBody.anonymousId || "").slice(0,80);
+    if (eventAnonymousId && !/^[a-zA-Z0-9_-]{16,80}$/.test(eventAnonymousId)) eventAnonymousId = "";
+    if (eventType === "signup_started" && !eventAnonymousId) { ctx.sendError(res,400,"A valid session identifier is required."); return true; }
+    if (eventType !== "signup_started" && !user) { ctx.sendError(res,401,"Authentication required."); return true; }
+    var eventDeviceClass = ["mobile","tablet","desktop","unknown"].indexOf(eventBody.deviceClass) >= 0 ? eventBody.deviceClass : "unknown";
+    var eventSurface = ["landing","auth","create","unknown"].indexOf(eventBody.surface) >= 0 ? eventBody.surface : "unknown";
+    var accepted = activationEventAllowed(db,ctx,user,eventAnonymousId,eventType,eventDeviceClass,eventSurface);
+    if (accepted) ctx.saveDB(db);
+    ctx.sendJSON(res,accepted?202:200,{success:true,accepted:accepted});
+    return true;
+  }
 
   if(path==="/api/v2/drafts"&&method==="GET"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
@@ -192,9 +513,20 @@ async function handleRizoraGrowth(ctx) {
   if(path==="/api/v2/drafts"&&method==="POST"){
     if(!user||!activeUser(user)){ctx.sendError(res,403,"Your account cannot save creator content right now.");return true;}
     var b=await readBody(req),title=clean(ctx,b.title,160),text=clean(ctx,b.text||b.caption,4000),mediaUrl=clean(ctx,b.mediaUrl,1200);
-    if(blocked([title,text,mediaUrl])){ctx.sendError(res,422,"That draft content is not allowed.");return true;}
-    var draft={id:ctx.uid("draft_"),userId:user.id,title:title||"Untitled draft",text:text,mediaUrl:mediaUrl,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
-    db.rzV2.drafts.push(draft);ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,draft:draft});return true;
+    var pollQuestion=clean(ctx,b.pollQuestion,240),pollOptions=(Array.isArray(b.pollOptions)?b.pollOptions:[]).map(function(option){return clean(ctx,option,120);}).filter(Boolean).slice(0,4);
+    if(blocked([title,text,mediaUrl,pollQuestion].concat(pollOptions))){ctx.sendError(res,422,"That draft content is not allowed.");return true;}
+    var requestedDraftId=clean(ctx,b.id,160),draft=requestedDraftId?db.rzV2.drafts.find(function(item){return item.id===requestedDraftId&&item.userId===user.id;}):null;
+    // A locally cached draft can outlive a manually deleted server copy. Recreate
+    // it as a new account draft instead of trapping the creator in a 404 loop.
+    if(requestedDraftId&&!draft)requestedDraftId="";
+    var nowIso=new Date().toISOString(),isNewDraft=!draft;
+    if(!draft){draft={id:ctx.uid("draft_"),userId:user.id,createdAt:nowIso};db.rzV2.drafts.push(draft);}
+    draft.title=title||"Untitled draft";draft.text=text;draft.mediaUrl=mediaUrl;
+    draft.mediaStyle=normalizePostMediaStyle(b.mediaStyle);
+    draft.peopleTags=Array.isArray(b.peopleTags)?b.peopleTags.slice(0,10):[];
+    draft.pollQuestion=pollQuestion;draft.pollOptions=pollOptions;draft.collab=clean(ctx,b.collab,80);draft.scheduledFor=clean(ctx,b.scheduledFor,80);
+    draft.updatedAt=nowIso;
+    ctx.saveDB(db);ctx.sendJSON(res,isNewDraft?201:200,{success:true,draft:draft});return true;
   }
   var draftMatch=path.match(/^\/api\/v2\/drafts\/([^/]+)$/);
   if(draftMatch&&(method==="PATCH"||method==="DELETE")){
@@ -206,7 +538,13 @@ async function handleRizoraGrowth(ctx) {
     if(dbb.title!=null)draft.title=clean(ctx,dbb.title,160);
     if(dbb.text!=null)draft.text=clean(ctx,dbb.text,4000);
     if(dbb.mediaUrl!=null)draft.mediaUrl=clean(ctx,dbb.mediaUrl,1200);
-    if(blocked([draft.title,draft.text,draft.mediaUrl])){ctx.sendError(res,422,"That draft content is not allowed.");return true;}
+    if(dbb.mediaStyle!=null)draft.mediaStyle=normalizePostMediaStyle(dbb.mediaStyle);
+    if(dbb.peopleTags!=null)draft.peopleTags=Array.isArray(dbb.peopleTags)?dbb.peopleTags.slice(0,10):[];
+    if(dbb.pollQuestion!=null)draft.pollQuestion=clean(ctx,dbb.pollQuestion,240);
+    if(dbb.pollOptions!=null)draft.pollOptions=(Array.isArray(dbb.pollOptions)?dbb.pollOptions:[]).map(function(option){return clean(ctx,option,120);}).filter(Boolean).slice(0,4);
+    if(dbb.collab!=null)draft.collab=clean(ctx,dbb.collab,80);
+    if(dbb.scheduledFor!=null)draft.scheduledFor=clean(ctx,dbb.scheduledFor,80);
+    if(blocked([draft.title,draft.text,draft.mediaUrl,draft.pollQuestion].concat(draft.pollOptions||[]))){ctx.sendError(res,422,"That draft content is not allowed.");return true;}
     draft.updatedAt=new Date().toISOString();ctx.saveDB(db);ctx.sendJSON(res,200,{success:true,draft:draft});return true;
   }
   var draftPublish=path.match(/^\/api\/v2\/drafts\/([^/]+)\/publish$/);
@@ -370,5 +708,5 @@ async function handleRizoraGrowth(ctx) {
   return false;
 }
 
-module.exports = { handleRizoraGrowth, publishDueSchedules };
+module.exports = { handleRizoraGrowth, publishDueSchedules, recordSuccessfulPublish, buildCreatorMomentum };
 
