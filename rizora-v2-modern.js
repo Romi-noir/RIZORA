@@ -325,7 +325,7 @@ async function handleRizoraModern(ctx) {
     if(decision==="restrict_user"&&target&&ctx.isSuperAdmin&&ctx.isSuperAdmin(target)){ctx.sendError(res,403,"Protected platform accounts cannot be restricted through this report action.");return true;}
     if(decision==="remove_content"){
       if(report.targetType==="post"){const item=db.rzV2.posts.find(x=>x.id===report.targetId);if(item){item.removed=true;item.removedAt=new Date().toISOString();item.removedBy=user.id;}}
-      else if(report.targetType==="comment"){const item=db.rzV2.comments.find(x=>x.id===report.targetId);if(item){item.hidden=true;item.hiddenAt=new Date().toISOString();item.hiddenBy=user.id;}}
+      else if(report.targetType==="comment"){const item=db.rzV2.comments.find(x=>x.id===report.targetId);if(item){item.moderationRemoved=true;item.moderationRemovedAt=new Date().toISOString();item.hiddenBy=user.id;}}
       else if(report.targetType==="message"){const item=(db.rzV2.messages||[]).find(x=>x.id===report.targetId);if(item){item.moderationHidden=true;item.moderationHiddenAt=new Date().toISOString();}}
       else{ctx.sendError(res,400,"Choose an account-level action for an account report.");return true;}
       report.status="actioned";
