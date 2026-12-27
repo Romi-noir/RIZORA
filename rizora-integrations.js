@@ -426,9 +426,11 @@ async function fetchPrivateObject(objectPath, range = "") {
   return fetch(url, { headers, signal: AbortSignal.timeout(30000) });
 }
 
-async function deletePrivateObject(objectPath) {
+async function deletePrivateObject(objectPath, bucketName) {
   const config = requireSupabaseAdmin();
-  const url = config.supabaseUrl + "/storage/v1/object/" + encodeURIComponent(config.supabasePrivateBucket);
+  const bucket = String(bucketName || config.supabasePrivateBucket || "").trim();
+  if (!bucket) throw integrationError("The private media bucket could not be identified.", 400, "STORAGE_BUCKET_REQUIRED");
+  const url = config.supabaseUrl + "/storage/v1/object/" + encodeURIComponent(bucket);
   return providerJson(url, {
     method: "DELETE",
     headers: supabaseHeaders(config, { admin: true }),
