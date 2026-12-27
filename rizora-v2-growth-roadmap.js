@@ -21,7 +21,7 @@
       api("/api/v2/collaborations/inbox")
     ]);
     function data(index,key,fallback){var result=results[index];return result.status==="fulfilled"?(key?(result.value&&result.value[key]!==undefined?result.value[key]:fallback):result.value):fallback;}
-    var discover=data(0,"",{}),analytics=data(1,"posts",[]),opportunities=data(2,"opportunities",[]),referral=data(3,"referralLink",""),momentum=data(4,"momentum",{}),inbox=data(5,"invites",[]);
+    var discover=data(0,"",{}),analytics=data(1,"posts",[]),opportunities=data(2,"opportunities",[]),referral=data(3,"referralLink",""),momentum=data(4,"",{}),inbox=data(5,"invites",[]);
     discover=discover||{};analytics=Array.isArray(analytics)?analytics:[];opportunities=Array.isArray(opportunities)?opportunities:[];inbox=Array.isArray(inbox)?inbox:[];
     var creators=Array.isArray(discover.creators)?discover.creators:[],hashtags=Array.isArray(discover.trendingHashtags)?discover.trendingHashtags:[],posts=Array.isArray(discover.posts)?discover.posts:[];
     var totals=analytics.reduce(function(sum,post){var m=post.metrics||{};sum.likes+=Number(m.likes||0);sum.comments+=Number(m.comments||0);sum.saves+=Number(m.saves||0);sum.reposts+=Number(m.reposts||0);sum.interactions+=Number(m.likes||0)+Number(m.comments||0)+Number(m.saves||0)+Number(m.reposts||0);return sum;},{likes:0,comments:0,saves:0,reposts:0,interactions:0});
