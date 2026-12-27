@@ -121,7 +121,7 @@ jobs:
             if [[ -z "${!name:-}" ]]; then missing+=("$name"); fi
           done
           if (( ${#missing[@]} )); then
-            printf '::error::Missing GitHub Actions secrets: %s. Add them under Settings > Secrets and variables > Actions.\\n' "${missing[*]}"
+            printf '::error::Missing GitHub Actions secrets: %s. Add them under Settings > Secrets and variables > Actions.\n' "${missing[*]}"
             exit 1
           fi
           if ! [[ "$RIZORA_ANDROID_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
@@ -131,7 +131,7 @@ jobs:
           install -d "$RUNNER_TEMP/rizora-signing"
           printf '%s' "$RIZORA_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rizora-signing/rizora-upload.jks"
           test -s "$RUNNER_TEMP/rizora-signing/rizora-upload.jks"
-          printf 'RIZORA_ANDROID_KEYSTORE_PATH=%s\\n' "$RUNNER_TEMP/rizora-signing/rizora-upload.jks" >> "$GITHUB_ENV"
+          printf 'RIZORA_ANDROID_KEYSTORE_PATH=%s\n' "$RUNNER_TEMP/rizora-signing/rizora-upload.jks" >> "$GITHUB_ENV"
       - name: Install project dependencies
         run: npm ci
       - name: Synchronize Android wrapper
