@@ -463,7 +463,6 @@ module.exports = {
   updateSupabasePassword,
   updateSupabaseUserPasswordById,
   deleteSupabaseUserById,
-  deleteSupabaseUserById,
   verifyTurnstile,
   cloudinarySignature,
   createCloudinaryUploadIntent,
