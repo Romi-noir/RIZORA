@@ -276,9 +276,12 @@ async function handleRizoraModern(ctx) {
     let b={};try{b=await bodyFor(req);}catch(e){ctx.sendError(res,400,e.message);return true;}
     const kind=String(b.targetType||"").toLowerCase(),targetId=clean(ctx,b.targetId,160),reason=String(b.reason||"").toLowerCase();
     const reasons=["harassment","hate_or_abuse","sexual_content","violence","spam_or_scam","impersonation","privacy","copyright","other"];
-    if(!["user","post","comment","message"].includes(kind)||!targetId||!reasons.includes(reason)){ctx.sendError(res,400,"Choose the item you are reporting and a valid reason.");return true;}
+    if(!["user","post","comment","message","ai_output"].includes(kind)||!targetId||!reasons.includes(reason)){ctx.sendError(res,400,"Choose the item you are reporting and a valid reason.");return true;}
     let targetUserId="",targetSummary="";
-    if(kind==="user"){
+    if(kind==="ai_output"){
+      targetUserId="rizora_ai";
+      targetSummary=clean(ctx,b.content,700)||"Reported AI-generated output.";
+    }else if(kind==="user"){
       const target=findUser(db,targetId);if(!target){ctx.sendError(res,404,"Creator not found.");return true;}
       targetUserId=target.id;targetSummary="@"+String(target.publicUsername||target.username||"creator").slice(0,60);
     }else if(kind==="post"){
@@ -318,7 +321,7 @@ async function handleRizoraModern(ctx) {
     if(!user||!ctx.isProductOperator||!ctx.isProductOperator(user)){ctx.sendError(res,403,"Moderator access is required.");return true;}
     let b={};try{b=await bodyFor(req);}catch(e){ctx.sendError(res,400,e.message);return true;}
     const report=db.rzV2.reports.find(x=>x.id===decodeURIComponent(reportReview[1]));if(!report){ctx.sendError(res,404,"Report not found.");return true;}
-    const decision=String(b.decision||"").toLowerCase(),allowed=["reviewing","dismissed","remove_content","warn_user","restrict_user"];
+    const decision=String(b.decision||"").toLowerCase(),allowed=["reviewing","dismissed","remove_content","warn_user","restrict_user","escalate_ai"];
     if(!allowed.includes(decision)){ctx.sendError(res,400,"Choose a valid moderation action.");return true;}
     const target=(db.users||[]).find(x=>x.id===report.targetUserId);
     if(decision==="restrict_user"&&(!ctx.isSuperAdmin||!ctx.isSuperAdmin(user))){ctx.sendError(res,403,"Super Admin access is required for account restrictions.");return true;}
@@ -337,6 +340,9 @@ async function handleRizoraModern(ctx) {
     }else if(decision==="restrict_user"){
       if(!target){ctx.sendError(res,404,"Reported creator no longer exists.");return true;}
       target.postingRestricted=true;target.postingRestrictedAt=new Date().toISOString();target.postingRestrictedBy=user.id;report.status="actioned";
+    }else if(decision==="escalate_ai"){
+      if(report.targetType!=="ai_output"){ctx.sendError(res,400,"AI escalation is only available for AI-generated content reports.");return true;}
+      report.status="actioned";
     }else report.status=decision;
     report.reviewedBy=user.id;report.reviewedAt=new Date().toISOString();report.moderationAction=decision;report.updatedAt=new Date().toISOString();
     if(ctx.audit)ctx.audit(db,"ugc_report_reviewed",user,{reportId:report.id,decision,targetType:report.targetType});
