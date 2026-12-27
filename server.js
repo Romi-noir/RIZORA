@@ -27,6 +27,7 @@ const { handleRizoraLive } = require("./rizora-v2-live");
 const { handleRizoraMusic } = require("./rizora-v2-music");
 const { handleRizoraMedia, storeGeneratedAudio } = require("./rizora-v2-media-backend");
 const { handleRizoraMessaging } = require("./rizora-v2-messaging");
+const { handleRizoraAccountDeletion } = require("./rizora-account-deletion");
 const { buildCreatorSitemap, creatorPublicSlug, renderCreatorProfilePage } = require("./rizora-seo");
 const { calculateCreatorSocialStats } = require("./rizora-creator-stats");
 const {
@@ -38,6 +39,9 @@ const {
   verifyTurnstile,
   updateSupabasePassword,
   updateSupabaseUserPasswordById,
+  deleteSupabaseUserById,
+  deletePrivateObject,
+  deleteCloudinaryObject,
   signInWithPassword,
   signInWithIdToken,
   createLegacySupabaseUser,
@@ -2737,7 +2741,7 @@ const MIME_TYPES = {
 const PUBLIC_ROOT_FILES = new Set([
   "rizora-loader.css", "rizora-loader.js", "rizora-ui-reactants.css",
   "rizora-landing-splash.css", "rizora-chatroom.css", "rizora-snap-notifications.css", "rizora-presentation-stability.css",
-  "index.html", "verification.html", "terms.html", "privacy.html", "copyright.html", "info.html", "romi-noir.html", "favour-studio.html", "favour-studio.css", "favour-studio.js", "favour-studio.webmanifest", "rizora-community-hq-ui.js", "rizora-community-hq.css", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
+  "index.html", "verification.html", "terms.html", "privacy.html", "delete-account.html", "copyright.html", "info.html", "romi-noir.html", "favour-studio.html", "favour-studio.css", "favour-studio.js", "favour-studio.webmanifest", "rizora-community-hq-ui.js", "rizora-community-hq.css", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
   "rizora-theme.js",
   "rizora-v2-studio.css",
   "rizora-v2-studio-page.css",
@@ -2790,6 +2794,7 @@ function serveStatic(
   if (requestedPath === "/verification" || requestedPath === "/verification/") requestedPath = "/verification.html";
   if (requestedPath === "/terms" || requestedPath === "/terms/") requestedPath = "/terms.html";
   if (requestedPath === "/privacy" || requestedPath === "/privacy/") requestedPath = "/privacy.html";
+  if (requestedPath === "/delete-account" || requestedPath === "/delete-account/") requestedPath = "/delete-account.html";
   if (requestedPath === "/copyright" || requestedPath === "/copyright/") requestedPath = "/copyright.html";
   if (requestedPath === "/info" || requestedPath === "/info/") requestedPath = "/info.html";
   if (requestedPath === "/romi-noir" || requestedPath === "/romi-noir/") requestedPath = "/romi-noir.html";
@@ -4235,7 +4240,8 @@ if (method === "POST" && pathname === "/api/paystack/webhook") {
   return sendJSON(res, 200, { received: true });
 }
 
-if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;
+if (await handleRizoraAccountDeletion({ req, res, db, getCurrentUser, saveDB, sendJSON, sendError, readBody, uid, sendRizoraEmail, deleteSupabaseUserById, deletePrivateObject, deleteCloudinaryObject, flushDBPersistence, clearSessionCookie, clearCSRFCookie })) return;
+  if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;
     if (await handleRizoraGlobal({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;
     if (await handleRizoraEnterprise({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;
     if (await handleRizoraLive({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, hasPremium })) return;
