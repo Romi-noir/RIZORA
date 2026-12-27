@@ -73,13 +73,34 @@ async function security(){
 }
 async function safety(){
   var b=await Promise.all([api("/api/v2/blocks"),api("/api/v2/mutes")]),blocks=b[0].users||[],mutes=b[1].users||[];
-  var body='<div class="rz-modern-card"><div class="rz-kicker">SAFETY</div><h3>Block or mute a creator</h3><form id="rzRelationForm" class="rz-modern-actions"><input class="rz-input" id="rzRelationUser" placeholder="@username" required><select class="rz-input" id="rzRelationType"><option value="mutes">Mute</option><option value="blocks">Block</option></select><button class="rz-btn primary">Apply</button></form><p class="rz-modern-note">Blocked and muted creators are removed from your For You feed. Blocking also cancels the mute relationship.</p></div>'+
+
+  var reportCreator='<div class="rz-modern-card"><div class="rz-kicker">REPORT A CREATOR</div><h3>Report an account</h3><form id="rzCreatorReportForm" class="rz-modern-form"><input class="rz-input" id="rzCreatorReportTarget" placeholder="@username" maxlength="40" required><select class="rz-input" id="rzCreatorReportReason"><option value="harassment">Harassment or bullying</option><option value="hate_or_abuse">Hate or abusive behaviour</option><option value="sexual_content">Sexual content</option><option value="violence">Violence or threats</option><option value="spam_or_scam">Spam or scams</option><option value="impersonation">Impersonation</option><option value="privacy">Privacy violation</option><option value="copyright">Copyright concern</option><option value="other">Other</option></select><textarea class="rz-input" id="rzCreatorReportDetails" maxlength="1200" placeholder="Add details (optional)"></textarea><button class="rz-btn primary" type="submit">Submit account report</button><div id="rzCreatorReportStatus" role="status"></div></form></div>';
+  var body=reportCreator+'<div class="rz-modern-card"><div class="rz-kicker">SAFETY</div><h3>Block or mute a creator</h3><form id="rzRelationForm" class="rz-modern-actions"><input class="rz-input" id="rzRelationUser" placeholder="@username" required><select class="rz-input" id="rzRelationType"><option value="mutes">Mute</option><option value="blocks">Block</option></select><button class="rz-btn primary">Apply</button></form><p class="rz-modern-note">Blocked and muted creators are removed from your For You feed. Blocking also cancels the mute relationship.</p></div>'+
     '<div class="rz-modern-grid rz-modern-grid-2"><section class="rz-modern-card"><div class="rz-kicker">BLOCKED</div>'+(blocks.length?blocks.map(function(u){return '<div class="rz-modern-row"><div><strong>@'+esc(u.publicUsername||u.username)+'</strong><span>'+esc(u.displayName)+'</span></div><button class="rz-btn" data-rz-unblock="'+esc(u.publicUsername||u.username)+'">Unblock</button></div>';}).join(""):'<div class="rz-modern-note">No blocked creators.</div>')+'</section>'+
     '<section class="rz-modern-card"><div class="rz-kicker">MUTED</div>'+(mutes.length?mutes.map(function(u){return '<div class="rz-modern-row"><div><strong>@'+esc(u.publicUsername||u.username)+'</strong><span>'+esc(u.displayName)+'</span></div><button class="rz-btn" data-rz-unmute="'+esc(u.publicUsername||u.username)+'">Unmute</button></div>';}).join(""):'<div class="rz-modern-note">No muted creators.</div>')+'</section></div>';
   var m=modal("Safety Controls","Keep your feed useful and your space comfortable.",body);
+  m.querySelector("#rzCreatorReportForm").onsubmit=async function(e){e.preventDefault();var status=m.querySelector("#rzCreatorReportStatus");try{var target=m.querySelector("#rzCreatorReportTarget").value.trim().replace(/^@/,"");await api("/api/v2/reports",{method:"POST",body:JSON.stringify({targetType:"user",targetId:target,reason:m.querySelector("#rzCreatorReportReason").value,details:m.querySelector("#rzCreatorReportDetails").value})});status.textContent="Report submitted. Our moderation team will review it.";m.querySelector("#rzCreatorReportForm").reset();}catch(error){status.textContent=error.message||"Your report could not be submitted.";}};
   m.querySelector("#rzRelationForm").onsubmit=async function(e){e.preventDefault();var key=m.querySelector("#rzRelationUser").value.trim().replace(/^@/,""),type=m.querySelector("#rzRelationType").value;try{await api("/api/v2/"+type+"/"+encodeURIComponent(key),{method:"POST",body:"{}"});safety();}catch(err){notify(err.message);}};
   m.querySelectorAll("[data-rz-unblock]").forEach(function(b){b.onclick=async function(){try{await api("/api/v2/blocks/"+encodeURIComponent(b.getAttribute("data-rz-unblock")),{method:"DELETE"});safety();}catch(e){notify(e.message);}};});
   m.querySelectorAll("[data-rz-unmute]").forEach(function(b){b.onclick=async function(){try{await api("/api/v2/mutes/"+encodeURIComponent(b.getAttribute("data-rz-unmute")),{method:"DELETE"});safety();}catch(e){notify(e.message);}};});
+}
+
+async function reportItem(targetType,targetId,summary){
+  var reasons=[["harassment","Harassment or bullying"],["hate_or_abuse","Hate or abusive behaviour"],["sexual_content","Sexual content"],["violence","Violence or threats"],["spam_or_scam","Spam or scams"],["impersonation","Impersonation"],["privacy","Privacy violation"],["copyright","Copyright concern"],["other","Other"]];
+  var body='<form id="rzReportItemForm" class="rz-modern-form"><p class="rz-modern-note">Reporting: '+esc(summary||targetType)+' · Your report is private and sent to the moderation team.</p><label class="rz-label" for="rzReportReason">Reason</label><select id="rzReportReason" class="rz-input">'+reasons.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>';}).join("")+'</select><label class="rz-label" for="rzReportDetails">Details (optional)</label><textarea id="rzReportDetails" class="rz-input" maxlength="1200" placeholder="Describe the issue and add relevant context."></textarea><button class="rz-btn primary" type="submit">Submit report</button><div id="rzReportItemStatus" role="status"></div></form>';
+  var m=modal("Report "+(targetType==="user"?"creator":"content"),"Help keep RIZORA safe and respectful.",body);
+  m.querySelector("#rzReportItemForm").onsubmit=async function(e){e.preventDefault();var status=m.querySelector("#rzReportItemStatus");try{await api("/api/v2/reports",{method:"POST",body:JSON.stringify({targetType:targetType,targetId:targetId,reason:m.querySelector("#rzReportReason").value,details:m.querySelector("#rzReportDetails").value})});status.textContent="Report submitted. Our moderation team will review it.";setTimeout(close,900);}catch(error){status.textContent=error.message||"The report could not be submitted.";}}
+}
+async function moderation(){
+  try{
+    var data=await api("/api/v2/admin/reports"),reports=data.reports||[];
+    var body=reports.length?reports.map(function(r){
+      var target=r.target?(r.target.displayName+" (@"+r.target.username+")"):r.targetSummary;
+      return '<article class="rz-modern-card"><div class="rz-kicker">'+esc(r.targetType)+' · '+esc(r.status)+'</div><h3>'+esc(target||r.targetId)+'</h3><p class="rz-modern-note">Reason: '+esc(r.reason.replace(/_/g," "))+' · Reported '+esc(new Date(r.createdAt).toLocaleString())+'</p><p>'+esc(r.details||r.targetSummary||"No additional details supplied.")+'</p><p class="rz-modern-note">From: '+esc(r.reporter&&("@"+r.reporter.username)||"Deleted account")+'</p><div class="rz-modern-actions"><button class="rz-btn" data-report-review="reviewing" data-report-id="'+esc(r.id)+'">Mark reviewing</button><button class="rz-btn" data-report-review="dismissed" data-report-id="'+esc(r.id)+'">Dismiss</button>'+(r.targetType==="post"||r.targetType==="comment"||r.targetType==="message"?'<button class="rz-btn" data-report-review="remove_content" data-report-id="'+esc(r.id)+'">Remove content</button>':'')+'<button class="rz-btn" data-report-review="warn_user" data-report-id="'+esc(r.id)+'">Warn creator</button>'+(window.RIZORA_CURRENT_USER&&window.RIZORA_CURRENT_USER.role==="super_admin"?'<button class="rz-btn" data-report-review="restrict_user" data-report-id="'+esc(r.id)+'">Restrict posting</button>':'')+'</div></article>';
+    }).join(""):'<div class="rz-modern-card">No community reports are waiting for review.</div>';
+    var m=modal("Community reports","Review reported accounts and content, then record the action taken.",body);
+    m.querySelectorAll("[data-report-review]").forEach(function(button){button.onclick=async function(){button.disabled=true;try{await api("/api/v2/admin/reports/"+encodeURIComponent(button.getAttribute("data-report-id")),{method:"PATCH",body:JSON.stringify({decision:button.getAttribute("data-report-review")})});moderation();}catch(error){button.disabled=false;notify(error.message);}};});
+  }catch(error){notify(error.message);}
 }
 async function exportData(){
   try{var d=await api("/api/v2/data/export"),blob=new Blob([JSON.stringify(d.data,null,2)],{type:"application/json"}),name="rizora-data-export-"+new Date().toISOString().slice(0,10)+".json";if(window.RIZORA_DOWNLOAD&&window.RIZORA_DOWNLOAD.blob)window.RIZORA_DOWNLOAD.blob(blob,name,"account-export");else{var url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);}notify("Your RIZORA data export is ready.");}catch(e){notify(e.message);}
@@ -88,18 +109,19 @@ function inject(){
   var aside=document.querySelector(".rz-sidebar"),nav=aside&&aside.querySelector(".rz-nav");
   if(aside&&nav&&!document.getElementById("rzModernControls")){
     var box=document.createElement("div");box.id="rzModernControls";box.className="rz-modern-tools";
-    box.innerHTML='<div class="rz-enterprise-heading">ACCOUNT CONTROLS</div><button class="rz-btn" data-modern="preferences">Preferences</button><button class="rz-btn" data-modern="security">Security</button><button class="rz-btn" data-modern="safety">Safety & Privacy</button><button class="rz-btn" data-modern="export">Export my data</button>';
+    box.innerHTML='<div class="rz-enterprise-heading">ACCOUNT CONTROLS</div><button class="rz-btn" data-modern="preferences">Preferences</button><button class="rz-btn" data-modern="security">Security</button><button class="rz-btn" data-modern="safety">Safety & Privacy</button><button class="rz-btn" data-modern="export">Export my data</button>'+((window.RIZORA_CURRENT_USER&&["super_admin","admin"].includes(window.RIZORA_CURRENT_USER.role))?'<button class="rz-btn" data-modern="moderation">Community reports</button>':'');
     aside.appendChild(box);
     box.querySelector('[data-modern="preferences"]').onclick=preferences;
     box.querySelector('[data-modern="security"]').onclick=security;
     box.querySelector('[data-modern="safety"]').onclick=safety;
     box.querySelector('[data-modern="export"]').onclick=exportData;
+    var moderationButton=box.querySelector('[data-modern="moderation"]');if(moderationButton)moderationButton.onclick=moderation;
   }
   if(!document.getElementById("rzModernFloat")){
     var f=document.createElement("button");f.id="rzModernFloat";f.className="rz-modern-float";f.textContent="Controls";f.onclick=preferences;document.body.appendChild(f);
   }
 }
-window.RIZORA_CONTROL_CENTER={preferences:preferences,security:security,safety:safety,exportData:exportData};
+window.RIZORA_CONTROL_CENTER={preferences:preferences,security:security,safety:safety,exportData:exportData,moderation:moderation,report:reportItem};
 setTimeout(inject,300);setInterval(inject,1400);
 })();
 

@@ -14,6 +14,7 @@ function ensureModern(db) {
   db.rzV2.saves = db.rzV2.saves || [];
   db.rzV2.reposts = db.rzV2.reposts || [];
   db.rzV2.pollVotes = db.rzV2.pollVotes || [];
+  db.rzV2.reports = Array.isArray(db.rzV2.reports) ? db.rzV2.reports : [];
 }
 
 function bodyFor(req) {
@@ -267,6 +268,79 @@ async function handleRizoraModern(ctx) {
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
     (db.notifications||[]).forEach(n=>{if(n.userId===user.id)n.read=true;});
     ctx.saveDB(db);ctx.sendJSON(res,200,{success:true});return true;
+  }
+
+
+  if(path==="/api/v2/reports" && method==="POST"){
+    if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
+    let b={};try{b=await bodyFor(req);}catch(e){ctx.sendError(res,400,e.message);return true;}
+    const kind=String(b.targetType||"").toLowerCase(),targetId=clean(ctx,b.targetId,160),reason=String(b.reason||"").toLowerCase();
+    const reasons=["harassment","hate_or_abuse","sexual_content","violence","spam_or_scam","impersonation","privacy","copyright","other"];
+    if(!["user","post","comment","message"].includes(kind)||!targetId||!reasons.includes(reason)){ctx.sendError(res,400,"Choose the item you are reporting and a valid reason.");return true;}
+    let targetUserId="",targetSummary="";
+    if(kind==="user"){
+      const target=findUser(db,targetId);if(!target){ctx.sendError(res,404,"Creator not found.");return true;}
+      targetUserId=target.id;targetSummary="@"+String(target.publicUsername||target.username||"creator").slice(0,60);
+    }else if(kind==="post"){
+      const target=(db.rzV2.posts||[]).find(x=>x.id===targetId&&!x.deleted&&!x.removed);if(!target){ctx.sendError(res,404,"Post not found.");return true;}
+      targetUserId=target.userId;targetSummary=String(target.text||"").slice(0,180);
+    }else if(kind==="comment"){
+      const target=(db.rzV2.comments||[]).find(x=>x.id===targetId&&!x.deleted&&!x.hidden);if(!target){ctx.sendError(res,404,"Comment not found.");return true;}
+      targetUserId=target.userId;targetSummary=String(target.text||"").slice(0,180);
+    }else{
+      const target=(db.rzV2.messages||[]).find(x=>x.id===targetId);if(!target){ctx.sendError(res,404,"Message not found.");return true;}
+      const inGroup=!!target.groupId&&(db.rzV2.conversations||[]).some(x=>x.id===target.groupId&&Array.isArray(x.members)&&x.members.includes(user.id));
+      if(!(target.to===user.id||target.toUserId===user.id||inGroup)){ctx.sendError(res,404,"Message not found.");return true;}
+      targetUserId=target.from||target.fromUserId||"";targetSummary=String(target.text||"").slice(0,180)||"Shared media or attachment";
+    }
+    if(!targetUserId||targetUserId===user.id){ctx.sendError(res,400,"You cannot report your own account or content.");return true;}
+    const recent=db.rzV2.reports.filter(x=>x.reporterId===user.id&&Date.parse(x.createdAt||"")>Date.now()-86400000);
+    if(recent.length>=20){ctx.sendError(res,429,"You have reached the daily report limit. Try again later.");return true;}
+    const duplicate=db.rzV2.reports.find(x=>x.reporterId===user.id&&x.targetType===kind&&x.targetId===targetId&&["open","reviewing"].includes(x.status));
+    if(duplicate){ctx.sendError(res,409,"You have already reported this item. Our team can review the existing report.");return true;}
+    const report={id:ctx.uid("report_"),reporterId:user.id,targetType:kind,targetId,targetUserId,reason,details:clean(ctx,b.details,1200),targetSummary,status:"open",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+    db.rzV2.reports.unshift(report);if(db.rzV2.reports.length>3000)db.rzV2.reports.length=3000;
+    if(ctx.audit)ctx.audit(db,"ugc_report_created",user,{reportId:report.id,targetType:kind,reason});
+    ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,reportId:report.id,status:report.status});return true;
+  }
+
+  if(path==="/api/v2/admin/reports" && method==="GET"){
+    if(!user||!ctx.isProductOperator||!ctx.isProductOperator(user)){ctx.sendError(res,403,"Moderator access is required.");return true;}
+    const reports=db.rzV2.reports.slice(0,300).map(x=>{
+      const reporter=(db.users||[]).find(u=>u.id===x.reporterId),target=(db.users||[]).find(u=>u.id===x.targetUserId);
+      return {id:x.id,targetType:x.targetType,targetId:x.targetId,targetUserId:x.targetUserId,targetSummary:x.targetSummary,reason:x.reason,details:x.details,status:x.status,createdAt:x.createdAt,updatedAt:x.updatedAt,reporter:reporter?{username:reporter.publicUsername||reporter.username,displayName:reporter.displayName||reporter.username}:null,target:target?{username:target.publicUsername||target.username,displayName:target.displayName||target.username}:null};
+    });
+    ctx.sendJSON(res,200,{success:true,reports});return true;
+  }
+
+  const reportReview=path.match(/^\/api\/v2\/admin\/reports\/([^/]+)$/);
+  if(reportReview&&method==="PATCH"){
+    if(!user||!ctx.isProductOperator||!ctx.isProductOperator(user)){ctx.sendError(res,403,"Moderator access is required.");return true;}
+    let b={};try{b=await bodyFor(req);}catch(e){ctx.sendError(res,400,e.message);return true;}
+    const report=db.rzV2.reports.find(x=>x.id===decodeURIComponent(reportReview[1]));if(!report){ctx.sendError(res,404,"Report not found.");return true;}
+    const decision=String(b.decision||"").toLowerCase(),allowed=["reviewing","dismissed","remove_content","warn_user","restrict_user"];
+    if(!allowed.includes(decision)){ctx.sendError(res,400,"Choose a valid moderation action.");return true;}
+    const target=(db.users||[]).find(x=>x.id===report.targetUserId);
+    if(decision==="restrict_user"&&(!ctx.isSuperAdmin||!ctx.isSuperAdmin(user))){ctx.sendError(res,403,"Super Admin access is required for account restrictions.");return true;}
+    if(decision==="restrict_user"&&target&&ctx.isSuperAdmin&&ctx.isSuperAdmin(target)){ctx.sendError(res,403,"Protected platform accounts cannot be restricted through this report action.");return true;}
+    if(decision==="remove_content"){
+      if(report.targetType==="post"){const item=db.rzV2.posts.find(x=>x.id===report.targetId);if(item){item.removed=true;item.removedAt=new Date().toISOString();item.removedBy=user.id;}}
+      else if(report.targetType==="comment"){const item=db.rzV2.comments.find(x=>x.id===report.targetId);if(item){item.hidden=true;item.hiddenAt=new Date().toISOString();item.hiddenBy=user.id;}}
+      else if(report.targetType==="message"){const item=(db.rzV2.messages||[]).find(x=>x.id===report.targetId);if(item){item.moderationHidden=true;item.moderationHiddenAt=new Date().toISOString();}}
+      else{ctx.sendError(res,400,"Choose an account-level action for an account report.");return true;}
+      report.status="actioned";
+    }else if(decision==="warn_user"){
+      if(!target){ctx.sendError(res,404,"Reported creator no longer exists.");return true;}
+      target.warningCount=Number(target.warningCount||0)+1;target.lastWarningAt=new Date().toISOString();db.notifications||=[];
+      db.notifications.unshift({id:ctx.uid("notif_"),userId:target.id,title:"Community safety notice",message:"A moderator has issued a community-guidelines warning. Please review the RIZORA Terms of Service.",type:"moderation",read:false,createdAt:new Date().toISOString()});
+      report.status="actioned";
+    }else if(decision==="restrict_user"){
+      if(!target){ctx.sendError(res,404,"Reported creator no longer exists.");return true;}
+      target.postingRestricted=true;target.postingRestrictedAt=new Date().toISOString();target.postingRestrictedBy=user.id;report.status="actioned";
+    }else report.status=decision;
+    report.reviewedBy=user.id;report.reviewedAt=new Date().toISOString();report.moderationAction=decision;report.updatedAt=new Date().toISOString();
+    if(ctx.audit)ctx.audit(db,"ugc_report_reviewed",user,{reportId:report.id,decision,targetType:report.targetType});
+    ctx.saveDB(db);ctx.sendJSON(res,200,{success:true,report:{id:report.id,status:report.status,decision}});return true;
   }
 
   const rel=path.match(/^\/api\/v2\/(blocks|mutes)\/([^/]+)$/);
