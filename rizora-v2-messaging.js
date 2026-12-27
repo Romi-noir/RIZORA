@@ -9,6 +9,7 @@ function uid(prefix) {
 function ensure(db) {
   db.rzV2 ||= {};
   db.rzV2.messages ||= [];
+  db.rzV2.blocks ||= [];
   db.rzV2.conversations ||= [];
   db.rzV2.groups ||= [];
   db.rzV2.stickers ||= [];
@@ -26,6 +27,12 @@ async function readBody(req) {
 
 function save(ctx) { ctx.saveDB(ctx.db); }
 function activeUser(db, id) { return (db.users || []).find(user => user.id === id && (user.status || "active") === "active"); }
+function isBlocked(db, a, b) {
+  return (db.rzV2.blocks || []).some(item =>
+    (item.userId === a && item.targetUserId === b) ||
+    (item.userId === b && item.targetUserId === a)
+  );
+}
 function isConversationMember(db, conversationId, userId) {
   const conversation = db.rzV2.conversations.find(item => item.id === conversationId);
   return !!conversation && Array.isArray(conversation.members) && conversation.members.includes(userId);
@@ -35,7 +42,7 @@ function canAccessMessage(db, message, userId) {
   if (message.groupId) {
     return isConversationMember(db, message.groupId, userId);
   }
-  return message.from === userId || message.to === userId;
+  return (message.from === userId || message.to === userId) && !(message.from && message.to && isBlocked(db, message.from, message.to));
 }
 function updateStreak(db, a, b) {
   const key = [a, b].sort().join(":");
@@ -72,6 +79,7 @@ async function handleRizoraMessaging(ctx) {
     const groupId = body.groupId ? String(body.groupId).trim() : null;
     if (!to && !groupId) { sendError(res, 400, "Recipient required."); return true; }
     if (to && !activeUser(db, to)) { sendError(res, 404, "Recipient not found."); return true; }
+    if (to && isBlocked(db, user.id, to)) { sendError(res, 403, "This direct conversation is unavailable because one of the accounts has blocked the other."); return true; }
     if (groupId && !isConversationMember(db, groupId, user.id)) { sendError(res, 403, "You are not a member of this group."); return true; }
     const text = String(body.text || "").trim().slice(0, 4000);
     const mediaId = body.mediaId ? String(body.mediaId).slice(0, 120) : "";
@@ -170,6 +178,7 @@ async function handleRizoraMessaging(ctx) {
     const members = Array.isArray(conversation.members) ? conversation.members : [];
     const isGroupConversation = Boolean(conversation.groupId) ||
       db.rzV2.groups.some(item => item.id === conversationId);
+    if (!isGroupConversation && members.length === 2 && isBlocked(db, members[0], members[1])) { sendError(res, 404, "Conversation not found."); return true; }
     const memberSet = new Set(members);
     const messages = db.rzV2.messages.filter(item => {
       if (item.moderationHidden === true) return false;
