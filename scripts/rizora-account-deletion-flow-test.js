@@ -1,16 +1,23 @@
 "use strict";
 const assert=require("node:assert/strict");
+const fs=require("fs");
+const path=require("path");
+const os=require("os");
 const {handleRizoraAccountDeletion}=require("../rizora-account-deletion");
 const user={id:"user_email",username:"emailuser",email:"user@example.com",status:"active"};
-const db={users:[user],sessions:[],notifications:[],rzV2:{media:[],posts:[],comments:[],reports:[]}};
-let emailText="",status=0,response,saves=0;
+const root=fs.mkdtempSync(path.join(os.tmpdir(),"rizora-delete-flow-"));
+process.env.RIZORA_MEDIA_ROOT=root;
+const tempDir=path.join(root,"_tmp","pending-session");fs.mkdirSync(tempDir,{recursive:true});fs.writeFileSync(path.join(tempDir,"000000.part"),"pending");
+const db={users:[user],sessions:[],notifications:[],rzV2:{media:[],mediaUploads:[{id:"pending-cloud",userId:user.id,provider:"cloudinary",providerData:{publicId:"rizora/user_email/pending",resourceType:"image"}},{id:"pending-private",userId:user.id,provider:"supabase",providerData:{bucket:"rizora-private-media",objectPath:"user_email/pending.wav"}},{id:"pending-chunks",userId:user.id,tempDir}],posts:[],comments:[],reports:[]}};
+let emailText="",status=0,response,saves=0,deletedFiles=[];
 let req={method:"POST",url:"/api/account-deletion/request",socket:{remoteAddress:"127.0.0.1"},headers:{}};
 const res={setHeader(){}};
-const ctx={req,res,db,getCurrentUser:()=>null,sendJSON(_r,s,d){status=s;response=d;},sendError(_r,s,m){status=s;response={error:m};},readBody:async()=>({username:"emailuser",email:"user@example.com"}),saveDB(){saves++;},sendRizoraEmail:async o=>{emailText=o.text;return {sent:true};},deleteCloudinaryObject:async()=>{},deletePrivateObject:async()=>{},deleteSupabaseUserById:async()=>{},clearSessionCookie(){},clearCSRFCookie(){},flushDBPersistence:async()=>{}};
+const ctx={req,res,db,getCurrentUser:()=>null,sendJSON(_r,s,d){status=s;response=d;},sendError(_r,s,m){status=s;response={error:m};},readBody:async()=>({username:"emailuser",email:"user@example.com"}),saveDB(){saves++;},sendRizoraEmail:async o=>{emailText=o.text;return {sent:true};},deleteCloudinaryObject:async args=>{deletedFiles.push({provider:"cloudinary",...args});},deletePrivateObject:async (objectPath,bucket)=>{deletedFiles.push({provider:"supabase",objectPath,bucket});},deleteSupabaseUserById:async()=>{},clearSessionCookie(){},clearCSRFCookie(){},flushDBPersistence:async()=>{}};
 (async()=>{
  assert.equal(await handleRizoraAccountDeletion(ctx),true);assert.equal(status,200);const requestId=response.requestId;assert.ok(requestId);
  const code=(emailText.match(/code is (\d{6})/)||[])[1];assert.ok(code);
  req={...req,url:"/api/account-deletion/confirm"};ctx.req=req;ctx.readBody=async()=>({requestId,code});
- assert.equal(await handleRizoraAccountDeletion(ctx),true);assert.equal(status,200);assert.equal(response.deleted,true);assert.equal(db.users.length,0);assert.ok(saves>=2);
+ assert.equal(await handleRizoraAccountDeletion(ctx),true);assert.equal(status,200);assert.equal(response.deleted,true);assert.equal(db.users.length,0);assert.equal(db.rzV2.mediaUploads.length,0);assert.equal(deletedFiles.length,2);assert.equal(fs.existsSync(tempDir),false);assert.ok(saves>=2);
+ fs.rmSync(root,{recursive:true,force:true});delete process.env.RIZORA_MEDIA_ROOT;
  console.log("RIZORA account deletion email verification flow: PASS");
 })().catch(error=>{console.error(error);process.exitCode=1;});
