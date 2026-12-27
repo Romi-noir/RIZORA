@@ -30,3 +30,8 @@ database/db.json
 
 uploads/
 backups/
+
+*.jks
+*.keystore
+keystore.properties
+android/app/release-upload.*
