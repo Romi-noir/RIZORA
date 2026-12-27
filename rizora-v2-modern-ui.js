@@ -102,6 +102,13 @@ async function moderation(){
     m.querySelectorAll("[data-report-review]").forEach(function(button){button.onclick=async function(){button.disabled=true;try{await api("/api/v2/admin/reports/"+encodeURIComponent(button.getAttribute("data-report-id")),{method:"PATCH",body:JSON.stringify({decision:button.getAttribute("data-report-review")})});moderation();}catch(error){button.disabled=false;notify(error.message);}};});
   }catch(error){notify(error.message);}
 }
+
+async function deleteAccount(){
+  var user=window.RIZORA_CURRENT_USER||{},body='<div class="rz-modern-card"><div class="rz-kicker">PERMANENT ACTION</div><h3>Delete your RIZORA account</h3><p class="rz-modern-note">Your profile, posts, messages and associated account data will be removed. Financial or security records may be retained where required by law. We will email a confirmation code before anything is deleted.</p><form id="rzDeleteAccountForm" class="rz-modern-form"><label class="rz-label" for="rzDeleteAccountUsername">Confirm your username</label><input class="rz-input" id="rzDeleteAccountUsername" required value="'+esc(user.username||"")+'" autocomplete="username"><button class="rz-btn primary" id="rzDeleteAccountRequest" type="submit">Email me a confirmation code</button><div id="rzDeleteAccountCodeWrap" hidden><label class="rz-label" for="rzDeleteAccountCode">Email confirmation code</label><input class="rz-input" id="rzDeleteAccountCode" inputmode="numeric" maxlength="6" placeholder="6-digit code"><button class="rz-btn primary" id="rzDeleteAccountConfirm" type="button">Permanently delete my account</button></div><div id="rzDeleteAccountStatus" role="status"></div></form><p class="rz-modern-note">Cannot access your account? Use the public <a href="/delete-account" target="_blank" rel="noopener">account deletion page</a>.</p></div>';
+  var m=modal("Delete account","Confirm by email before permanent deletion.",body),requestId="";
+  m.querySelector("#rzDeleteAccountForm").onsubmit=async function(e){e.preventDefault();var button=m.querySelector("#rzDeleteAccountRequest"),status=m.querySelector("#rzDeleteAccountStatus");button.disabled=true;try{var d=await api("/api/account-deletion/request",{method:"POST",body:JSON.stringify({username:m.querySelector("#rzDeleteAccountUsername").value.trim()})});requestId=d.requestId;m.querySelector("#rzDeleteAccountCodeWrap").hidden=false;status.textContent=d.message;}catch(error){status.textContent=error.message||"The verification code could not be sent.";}finally{button.disabled=false;}};
+  m.querySelector("#rzDeleteAccountConfirm").onclick=async function(){var button=this,status=m.querySelector("#rzDeleteAccountStatus"),code=m.querySelector("#rzDeleteAccountCode").value.trim();if(!requestId||!/^\d{6}$/.test(code)){status.textContent="Enter the 6-digit email code.";return;}if(!window.confirm("This permanently deletes your account and cannot be undone. Continue?"))return;button.disabled=true;try{await api("/api/account-deletion/confirm",{method:"POST",body:JSON.stringify({requestId:requestId,code:code})});status.textContent="Your RIZORA account has been deleted.";setTimeout(function(){close();location.href="/";},900);}catch(error){status.textContent=error.message||"Account deletion could not be completed.";}finally{button.disabled=false;}};
+}
 async function exportData(){
   try{var d=await api("/api/v2/data/export"),blob=new Blob([JSON.stringify(d.data,null,2)],{type:"application/json"}),name="rizora-data-export-"+new Date().toISOString().slice(0,10)+".json";if(window.RIZORA_DOWNLOAD&&window.RIZORA_DOWNLOAD.blob)window.RIZORA_DOWNLOAD.blob(blob,name,"account-export");else{var url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);}notify("Your RIZORA data export is ready.");}catch(e){notify(e.message);}
 }
@@ -109,19 +116,20 @@ function inject(){
   var aside=document.querySelector(".rz-sidebar"),nav=aside&&aside.querySelector(".rz-nav");
   if(aside&&nav&&!document.getElementById("rzModernControls")){
     var box=document.createElement("div");box.id="rzModernControls";box.className="rz-modern-tools";
-    box.innerHTML='<div class="rz-enterprise-heading">ACCOUNT CONTROLS</div><button class="rz-btn" data-modern="preferences">Preferences</button><button class="rz-btn" data-modern="security">Security</button><button class="rz-btn" data-modern="safety">Safety & Privacy</button><button class="rz-btn" data-modern="export">Export my data</button>'+((window.RIZORA_CURRENT_USER&&["super_admin","admin"].includes(window.RIZORA_CURRENT_USER.role))?'<button class="rz-btn" data-modern="moderation">Community reports</button>':'');
+    box.innerHTML='<div class="rz-enterprise-heading">ACCOUNT CONTROLS</div><button class="rz-btn" data-modern="preferences">Preferences</button><button class="rz-btn" data-modern="security">Security</button><button class="rz-btn" data-modern="safety">Safety & Privacy</button><button class="rz-btn" data-modern="export">Export my data</button><button class="rz-btn" data-modern="delete">Delete my account</button>'+((window.RIZORA_CURRENT_USER&&["super_admin","admin"].includes(window.RIZORA_CURRENT_USER.role))?'<button class="rz-btn" data-modern="moderation">Community reports</button>':'');
     aside.appendChild(box);
     box.querySelector('[data-modern="preferences"]').onclick=preferences;
     box.querySelector('[data-modern="security"]').onclick=security;
     box.querySelector('[data-modern="safety"]').onclick=safety;
     box.querySelector('[data-modern="export"]').onclick=exportData;
+    box.querySelector('[data-modern="delete"]').onclick=deleteAccount;
     var moderationButton=box.querySelector('[data-modern="moderation"]');if(moderationButton)moderationButton.onclick=moderation;
   }
   if(!document.getElementById("rzModernFloat")){
     var f=document.createElement("button");f.id="rzModernFloat";f.className="rz-modern-float";f.textContent="Controls";f.onclick=preferences;document.body.appendChild(f);
   }
 }
-window.RIZORA_CONTROL_CENTER={preferences:preferences,security:security,safety:safety,exportData:exportData,moderation:moderation,report:reportItem};
+window.RIZORA_CONTROL_CENTER={preferences:preferences,security:security,safety:safety,exportData:exportData,moderation:moderation,report:reportItem,deleteAccount:deleteAccount};
 setTimeout(inject,300);setInterval(inject,1400);
 })();
 
