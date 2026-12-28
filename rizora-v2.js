@@ -1465,7 +1465,7 @@ async function openChat(target){
     var messageHtml=d.messages.map(function(m){
       var mediaMarkup="",mediaType=String(m.messageType||m.type||m.mimeType||"").toLowerCase(),mediaUrl=normalizeMediaUrl(m.mediaUrl||"");
       var validMediaUrl=mediaUrl.indexOf("https://")===0||mediaUrl.indexOf("http://")===0||mediaUrl.charAt(0)==="/";
-      if(m.mediaUrl&&!m.isViewOnce&&validMediaUrl{
+      if(m.mediaUrl&&!m.isViewOnce&&validMediaUrl){
         if(mediaType==="image"||mediaType.indexOf("image/")===0){mediaMarkup='<img class="rz-chat-attachment-image" src="'+esc(mediaUrl)+'" alt="Photo attachment" loading="lazy">';}
         else if(mediaType==="video"||mediaType.indexOf("video/")===0){mediaMarkup='<video class="rz-chat-attachment-video" controls playsinline preload="metadata" src="'+esc(mediaUrl)+'"></video>';}
         else if(mediaType==="voice"||mediaType.indexOf("audio/")===0){mediaMarkup='<audio controls preload="metadata" class="rz-chat-attachment-audio" data-rz-media-src="'+esc(mediaUrl)+'"></audio>';}
