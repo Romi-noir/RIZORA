@@ -683,7 +683,10 @@ async function handleInboxMessageRoutes(ctx, user, path, method) {
     try { messageBody = await readBody(ctx.req); }
     catch (error) { ctx.sendError(res,400,error.message); return true; }
     var text = clean(ctx,messageBody.text,2000);
-    if (!text) { ctx.sendError(res,400,"Write a message before sending."); return true; }
+    var mediaId = String(messageBody.mediaId || "").trim();
+    var media = mediaId ? ((db.rzV2.media || []).find(function(item) { return item && item.id === mediaId && item.ownerId === user.id; }) || null) : null;
+    if (mediaId && !media) { ctx.sendError(res,404,"Message media not found or is not owned by your account."); return true; }
+    if (!text && !media) { ctx.sendError(res,400,"Add a message or attachment before sending."); return true; }
     if (blocked(text)) { ctx.sendError(res,422,"That message is not allowed."); return true; }
     var recipient = group ? null : findUser(db,target);
     if (!group && (!recipient || recipient.status !== "active" || recipient.id === user.id || inboxBlocked(db,user.id,recipient.id))) {
@@ -698,7 +701,9 @@ async function handleInboxMessageRoutes(ctx, user, path, method) {
     var message = {
       id:ctx.uid("msg_"),fromUserId:user.id,toUserId:recipient ? recipient.id : null,
       from:user.id,to:recipient ? recipient.id : null,groupId:group ? group.id : null,
-      text:text,mediaId:null,mediaUrl:"",mimeType:"",messageType:"text",type:"text",
+      text:text,mediaId:media ? media.id : null,mediaUrl:media ? String(media.url || "") : "",mimeType:media ? String(media.mimeType || "") : "",
+      messageType:media ? (["image","video","voice","audio","file"].indexOf(String(messageBody.messageType || messageBody.type || "").toLowerCase()) >= 0 ? String(messageBody.messageType || messageBody.type).toLowerCase() : mediaMessageType(media)) : "text",
+      type:media ? (["image","video","voice","audio","file"].indexOf(String(messageBody.messageType || messageBody.type || "").toLowerCase()) >= 0 ? String(messageBody.messageType || messageBody.type).toLowerCase() : mediaMessageType(media)) : "text",
       replyTo:parent ? parent.id : null,read:false,readBy:[user.id],reactions:{},createdAt:now
     };
     db.rzV2.messages.push(message);
