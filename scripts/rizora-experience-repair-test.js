@@ -90,7 +90,7 @@ assert.ok(index.includes("livekit-fallback-v1"));
 assert.ok(index.includes("project-import-word-wrap-v2"));
 assert.equal(manifest.icons.length, 1);
 assert.ok(manifest.icons[0].src.includes("20261228-brand-v3"));
-assert.ok(worker.includes("rizora-v2-shell-v124-current-brand"));
+assert.ok(worker.includes("rizora-v2-shell-v125-noir-theme-studio"));
 for (const key of [
   "20261228-account-menu-brand-v2",
   "network-errors-v1",
