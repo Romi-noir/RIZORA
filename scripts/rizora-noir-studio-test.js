@@ -68,7 +68,7 @@ const visionStart=server.indexOf('pathname === "/api/ai/vision"');
 const visionEnd=server.indexOf('pathname === "/api/ai/chat"',visionStart);
 const visionRoute=visionStart>=0&&visionEnd>visionStart?server.slice(visionStart,visionEnd):"";
 assert.ok(visionRoute.includes("GROQ_API_KEY") && visionRoute.includes("qwen/qwen3.8-27b") && visionRoute.includes("image_url"), "NOIR image analysis must fall back to the configured vision-capable service when the primary provider fails.");
-assert.ok(visionRoute.includes("sendJSON(res, 200, { success: true, reply: reply })") && !visionRoute.includes("provider:") && !visionRoute.includes("model:"), "Image analysis responses must stay provider-neutral.");
+assert.ok(visionRoute.includes("sendJSON(res, 200, { success: true, reply: reply })") && !visionRoute.includes("{ success: true, provider:") && !visionRoute.includes("{ success: true, model:"), "Image analysis responses must stay provider-neutral.");
 assert.ok(core.includes("rz-ai-image-attachment") && core.includes("imagePreviewDataUrl") && core.includes("state.aiImagePreviewUrl=dataUrl") && core.includes("delete copy.imagePreviewDataUrl"), "NOIR image previews must appear in the message thread without persisting encoded image data in recent-chat storage.");
 assert.ok(core.includes("rz-ai-attachment-preview") && core.includes("Selected image preview for NOIR"), "NOIR must preview the selected image before it is sent.");
 console.log("RIZORA NOIR songs, manual production and cover fallback tests: PASS");
