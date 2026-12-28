@@ -1097,7 +1097,7 @@ function aiFormattedText(value){
 }
 function aiMessageMarkup(message,index){
   var role=message.role==="you"?"user":(message.role==="error"?"error":"assistant"),label=role==="user"?"You":(role==="error"?"Connection":"NOIR ®"),mark=role==="user"?"You":(role==="error"?"!":'<img src="/rizora-mark.webp" alt="">'),listen=message.role==="ai"?'<button type="button" class="rz-ai-listen" data-ai-speak="'+index+'">Listen</button><button type="button" class="rz-ai-listen rz-ai-report" data-ai-report="'+index+'">Report response</button>':"",audio=message.audioUrl?'<div class="rz-ai-voice-note"><audio controls preload="metadata" src="'+esc(message.audioUrl)+'"></audio><small>'+esc(message.audioName||"Voice note")+'</small></div>':"",video=message.videoUrl?'<div class="rz-ai-video-note"><video controls preload="metadata" playsinline src="'+esc(message.videoUrl)+'"></video><small>'+esc(message.videoName||"Video attachment")+'</small></div>':"",imagePreview=String(message.imagePreview||"");
-  var safeImage=/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/i.test(imagePreview)?'<figure class="rz-ai-message-image"><img src="'+esc(imagePreview)+'" alt="Image shared with NOIR" loading="lazy"><figcaption>'+esc(message.imageName||"Shared image")+'</figcaption></figure>':"";
+  var safeImage=(imagePreview.indexOf("data:image/jpeg;base64,")===0||imagePreview.indexOf("data:image/png;base64,")===0||imagePreview.indexOf("data:image/webp;base64,")===0)?'<figure class="rz-ai-message-image"><img src="'+esc(imagePreview)+'" alt="Image shared with NOIR" loading="lazy"><figcaption>'+esc(message.imageName||"Shared image")+'</figcaption></figure>':"";
   return '<article class="rz-ai-message rz-ai-message-'+role+'"><div class="rz-ai-mark" aria-hidden="true">'+mark+'</div><div class="rz-ai-message-content"><div class="rz-ai-message-head"><strong>'+label+'</strong>'+listen+'</div><div class="rz-ai-message-text">'+aiFormattedText(message.text)+safeImage+audio+video+'</div></div></article>';
 }
 function noirRecentKey(){return state.user&&state.user.id?"rizora_noir_recent_"+String(state.user.id):"";}
@@ -1464,7 +1464,8 @@ async function openChat(target){
     d.messages.forEach(function(message){messagesById[String(message.id)]=message;});
     var messageHtml=d.messages.map(function(m){
       var mediaMarkup="",mediaType=String(m.messageType||m.type||m.mimeType||"").toLowerCase(),mediaUrl=normalizeMediaUrl(m.mediaUrl||"");
-      if(m.mediaUrl&&!m.isViewOnce&&(/^https?:\\/\\//i.test(mediaUrl)||mediaUrl.charAt(0)==="/")){
+      var validMediaUrl=mediaUrl.indexOf("https://")===0||mediaUrl.indexOf("http://")===0||mediaUrl.charAt(0)==="/";
+      if(m.mediaUrl&&!m.isViewOnce&&validMediaUrl{
         if(mediaType==="image"||mediaType.indexOf("image/")===0){mediaMarkup='<img class="rz-chat-attachment-image" src="'+esc(mediaUrl)+'" alt="Photo attachment" loading="lazy">';}
         else if(mediaType==="video"||mediaType.indexOf("video/")===0){mediaMarkup='<video class="rz-chat-attachment-video" controls playsinline preload="metadata" src="'+esc(mediaUrl)+'"></video>';}
         else if(mediaType==="voice"||mediaType.indexOf("audio/")===0){mediaMarkup='<audio controls preload="metadata" class="rz-chat-attachment-audio" data-rz-media-src="'+esc(mediaUrl)+'"></audio>';}
