@@ -1421,8 +1421,12 @@ function communitiesView(){
 }
 function messagesView(){
   var conversations=Array.isArray(state.conversations)?state.conversations:[],unreadTotal=conversations.reduce(function(total,item){return total+Number(item.unread||0);},0);
-  var rows=conversations.map(function(c){var unread=Number(c.unread||0),name=String(c.user&&c.user.displayName||c.user&&c.user.username||"Creator"),handle=String(c.user&&(c.user.publicUsername||c.user.username)||"creator");return '<button type="button" class="rz-conversation-row" data-chat="'+esc(c.otherUserId)+'" data-chat-search="'+esc([name,handle,c.lastText||""].join(" ").toLowerCase())+'" aria-label="'+esc(name)+", "+(unread?unread+" unread messages":"open conversation")+'">'+avatar(c.user)+'<span class="rz-conversation-copy"><strong>'+esc(name)+'</strong><span class="rz-mini">@'+esc(handle)+'</span><span class="rz-conversation-preview">'+esc(c.lastText||"Start a conversation")+'</span></span><span class="rz-conversation-meta"><time>'+esc(chatTime(c.lastAt,true))+'</time>'+(unread?'<b class="rz-conversation-unread">'+(unread>99?"99+":unread)+'</b>':"")+'</span></button>';}).join("");
-  var body='<section class="rz-messages-workspace" id="rzMessagesWorkspace"><header class="rz-messages-heading"><div><span class="rz-messages-kicker">RIZORA / COMMUNITY</span><h2>Messages</h2><p>Stay close to the people creating alongside you.</p></div><span class="rz-messages-total">'+unreadTotal+' unread</span></header><div class="rz-messages-layout"><aside class="rz-messages-inbox" aria-label="Your conversations"><div class="rz-messages-inbox-head"><strong>Your conversations</strong><span>'+conversations.length+'</span></div><div class="rz-chat-start"><label class="rz-messages-start-field"><span>Start a conversation</span><input id="messageUser" class="rz-input" autocomplete="off" placeholder="Search by creator username" aria-label="Creator username"></label><button id="openMessage" class="rz-btn primary" type="button">Start chat</button></div><label class="rz-conversation-search"><span class="rz-sr-only">Filter conversations</span><input id="rzConversationSearch" type="search" class="rz-input" placeholder="Filter conversations" autocomplete="off"></label><div id="rzConversationList" class="rz-feed rz-conversation-list" aria-label="Your conversations">'+(rows||'<div class="rz-empty rz-conversation-empty">No conversations yet. Find a creator above to say hello.</div>')+'</div><p id="rzConversationNoResults" class="rz-conversation-no-results" hidden>No conversations match that search.</p></aside><section id="chatBox" class="rz-chat-panel" aria-label="Selected conversation"><div class="rz-chat-placeholder"><span class="rz-chat-placeholder-mark" aria-hidden="true">↗</span><strong>Your conversations, in one place.</strong><span>Select a chat to read messages or start a new conversation.</span></div></section></div></section>';
+  var rows=conversations.map(function(c){
+    var unread=Number(c.unread||0),group=c.isGroup===true||c.type==="group",name=String(group&&c.group&&c.group.name||c.user&&c.user.displayName||c.user&&c.user.username||"Creator"),handle=group?((c.membersCount||c.group&&c.group.members&&c.group.members.length||0)+" members"):("@"+String(c.user&&(c.user.publicUsername||c.user.username)||"creator"));
+    var picture=group?'<span class="rz-conversation-group-avatar" aria-hidden="true">✳</span>':avatar(c.user);
+    return '<button type="button" class="rz-conversation-row" data-chat="'+esc(c.otherUserId)+'" data-chat-kind="'+(group?"group":"direct")+'" data-chat-search="'+esc([name,handle,c.lastText||""].join(" ").toLowerCase())+'" aria-label="'+esc(name)+", "+(unread?unread+" unread messages":"open conversation")+'">'+picture+'<span class="rz-conversation-copy"><strong>'+esc(name)+'</strong><span class="rz-mini">'+esc(handle)+'</span><span class="rz-conversation-preview">'+esc(c.lastText||"Start a conversation")+'</span></span><span class="rz-conversation-meta"><time>'+esc(chatTime(c.lastAt,true))+'</time>'+(unread?'<b class="rz-conversation-unread">'+(unread>99?"99+":unread)+'</b>':"")+'</span></button>';
+  }).join("");
+  var body='<section class="rz-messages-workspace" id="rzMessagesWorkspace"><header class="rz-messages-heading"><div><span class="rz-messages-kicker">RIZORA / COMMUNITY</span><h2>Messages</h2><p>Stay close to the people creating alongside you.</p></div><span class="rz-messages-total">'+unreadTotal+' unread</span></header><nav class="rz-messages-tabs" aria-label="Message sections"><button type="button" class="is-active" data-message-filter="direct" aria-pressed="true">Chats</button><button type="button" data-message-filter="group" aria-pressed="false">Groups</button><button type="button" data-message-filter="communities" aria-pressed="false">Communities</button></nav><div class="rz-messages-layout"><aside class="rz-messages-inbox" aria-label="Your conversations"><div class="rz-messages-inbox-head"><strong>Your conversations</strong><span>'+conversations.length+'</span></div><div class="rz-chat-start"><label class="rz-messages-start-field"><span>Start a conversation</span><input id="messageUser" class="rz-input" autocomplete="off" placeholder="Search by creator username" aria-label="Creator username"></label><button id="openMessage" class="rz-btn primary" type="button">Start chat</button><button id="rzNewMessageGroup" class="rz-btn" type="button">New group</button></div><label class="rz-conversation-search"><span class="rz-sr-only">Filter conversations</span><input id="rzConversationSearch" type="search" class="rz-input" placeholder="Filter conversations" autocomplete="off"></label><div id="rzConversationList" class="rz-feed rz-conversation-list" aria-label="Your conversations">'+(rows||'<div class="rz-empty rz-conversation-empty">No conversations yet. Find a creator above to say hello.</div>')+'</div><p id="rzConversationNoResults" class="rz-conversation-no-results" hidden>No conversations match that search.</p></aside><section id="chatBox" class="rz-chat-panel" aria-label="Selected conversation"><div class="rz-chat-placeholder"><span class="rz-chat-placeholder-mark" aria-hidden="true">↗</span><strong>Your conversations, in one place.</strong><span>Select a chat to read messages or start a new conversation.</span></div></section></div></section>';
   return card("MESSAGES",body);
 }
 function chatTime(value,dateOnly){var date=new Date(value);if(!value||!Number.isFinite(date.getTime()))return "";var today=new Date();var sameDay=date.getFullYear()===today.getFullYear()&&date.getMonth()===today.getMonth()&&date.getDate()===today.getDate();try{return sameDay&&!dateOnly?new Intl.DateTimeFormat([],{hour:"numeric",minute:"2-digit"}).format(date):sameDay?"Today":new Intl.DateTimeFormat([],{month:"short",day:"numeric"}).format(date);}catch(_){return date.toLocaleDateString();}}
@@ -1456,11 +1460,47 @@ function wireCommunities(){
   if(mount)mount.innerHTML='<div class="rz-empty">Community HQ is loading. Refresh if this message remains.</div>';
 }
 function wireMessages(){
-  var startButton=$("openMessage"),usernameInput=$("messageUser"),search=$("rzConversationSearch"),rows=Array.prototype.slice.call(document.querySelectorAll("#rzConversationList [data-chat]"));
+  var startButton=$("openMessage"),usernameInput=$("messageUser"),search=$("rzConversationSearch"),rows=Array.prototype.slice.call(document.querySelectorAll("#rzConversationList [data-chat]")),tabs=Array.prototype.slice.call(document.querySelectorAll("[data-message-filter]")),activeFilter="direct";
+  function applyFilters(){
+    var query=String(search&&search.value||"").trim().toLowerCase(),visible=0;
+    rows.forEach(function(row){
+      var kind=row.getAttribute("data-chat-kind")||"direct",haystack=String(row.getAttribute("data-chat-search")||row.textContent||"").toLowerCase();
+      var match=(activeFilter==="all"||kind===activeFilter)&&(!query||haystack.indexOf(query)!==-1);
+      row.hidden=!match;if(match)visible++;
+    });
+    var empty=$("rzConversationNoResults");if(empty){empty.hidden=visible!==0;empty.textContent=query?"No conversations match that search.":activeFilter==="group"?"No groups yet. Create a group to start talking together.":"No conversations yet. Find a creator above to say hello.";}
+  }
   if(startButton)startButton.onclick=function(){var target=String(usernameInput&&usernameInput.value||"").trim();if(target)openChat(target);};
   if(usernameInput)usernameInput.onkeydown=function(event){if(event.key==="Enter"){event.preventDefault();if(startButton)startButton.click();}};
-  if(search)search.oninput=function(){var query=String(search.value||"").trim().toLowerCase(),visible=0;rows.forEach(function(row){var haystack=String(row.getAttribute("data-chat-search")||row.textContent||"").toLowerCase(),match=!query||haystack.indexOf(query)!==-1;row.hidden=!match;if(match)visible++;});var empty=$("rzConversationNoResults");if(empty)empty.hidden=visible!==0;};
+  if(search)search.oninput=applyFilters;
+  tabs.forEach(function(tab){tab.onclick=function(){
+    var next=tab.getAttribute("data-message-filter");
+    if(next==="communities"){navigateView("communities");return;}
+    activeFilter=next==="group"?"group":"direct";
+    tabs.forEach(function(item){var active=item===tab;item.classList.toggle("is-active",active);item.setAttribute("aria-pressed",active?"true":"false");});
+    applyFilters();
+  };});
   rows.forEach(function(button){button.onclick=function(){openChat(button.getAttribute("data-chat"));};});
+  var newGroupButton=$("rzNewMessageGroup");if(newGroupButton)newGroupButton.onclick=openNewMessageGroup;
+  applyFilters();
+}
+function openNewMessageGroup(){
+  var overlay=document.createElement("div");overlay.className="rz-message-group-overlay";
+  overlay.innerHTML='<section class="rz-message-group-dialog" role="dialog" aria-modal="true" aria-labelledby="rzNewGroupTitle"><button type="button" class="rz-message-group-close" aria-label="Close">×</button><span class="rz-messages-kicker">RIZORA MESSAGES</span><h3 id="rzNewGroupTitle">Create a group</h3><p>Bring creators into one conversation.</p><form id="rzNewGroupForm"><label>Group name<input class="rz-input" name="name" maxlength="80" required placeholder="e.g. Abuja Creators"></label><label>Members<input class="rz-input" name="members" required placeholder="Enter usernames, separated by commas"><small>Use each creator’s RIZORA username. You will be added automatically.</small></label><p class="rz-message-group-error" role="alert"></p><div class="rz-message-group-actions"><button type="button" class="rz-btn" data-group-cancel>Cancel</button><button type="submit" class="rz-btn primary">Create group</button></div></form></section>';
+  document.body.appendChild(overlay);
+  var form=overlay.querySelector("#rzNewGroupForm"),close=function(){overlay.remove();};
+  overlay.querySelector(".rz-message-group-close").onclick=close;
+  overlay.querySelector("[data-group-cancel]").onclick=close;
+  overlay.addEventListener("click",function(event){if(event.target===overlay)close();});
+  form.onsubmit=async function(event){
+    event.preventDefault();var submit=form.querySelector('[type="submit"]'),error=form.querySelector(".rz-message-group-error");
+    var name=String(form.elements.name.value||"").trim(),members=String(form.elements.members.value||"").split(",").map(function(item){return item.trim().replace(/^@/,"");}).filter(Boolean);
+    if(!name||!members.length){error.textContent="Add a group name and at least one username.";return;}
+    submit.disabled=true;submit.textContent="Creating…";error.textContent="";
+    try{await api("/api/v2/messages/groups",{method:"POST",body:JSON.stringify({name:name,members:members})});close();toast("Group created.");navigateView("messages");}
+    catch(err){error.textContent=err.message||"The group could not be created.";submit.disabled=false;submit.textContent="Create group";}
+  };
+  form.elements.name.focus();
 }
 function chatMessageMediaMarkup(message){
   var url=normalizeMediaUrl(message&&message.mediaUrl||"");
