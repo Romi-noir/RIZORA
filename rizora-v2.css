@@ -24,26 +24,7 @@
   justify-content:center;
 }
 
-.rz-live-badge{
-  position:absolute;
-  bottom:-6px;
-  left:50%;
-  transform:translateX(-50%);
-  background:#ff1744;
-  color:#fff;
-  font-size:9px;
-  font-weight:900;
-  letter-spacing:.5px;
-  padding:2px 6px;
-  border-radius:8px;
-  border:2px solid #08060f;
-  line-height:1.2;
-}
-
-.rz-avatar-wrap:has(.rz-live-badge) .rz-avatar{
-  outline:3px solid #ff1744;
-  box-shadow:0 0 12px rgba(255,23,68,.7);
-}
+/* Live status is shown inside Live Spaces, never as an avatar halo. */
 
 /* Shared dark control language */
 select,.rz-input[type="select"]{color-scheme:dark;background:var(--panel,#141414)!important;color:var(--text,#f7f7f5)!important;border:1px solid rgba(199,166,90,.24);accent-color:#c7a65a;}
