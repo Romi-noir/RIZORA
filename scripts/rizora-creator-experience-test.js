@@ -51,10 +51,10 @@ assert.ok(liveCss.includes(".rz-live-banner-copy")&&!liveCss.includes(".rz-live-
 assert.ok(experience.includes("html.dark body select")&&experience.includes("backdrop-filter:blur(20px) saturate(145%)"),"Dark-mode selectors must use transparent glass instead of white blocks.");
 assert.ok(experience.includes("::selection")&&experience.includes("rgba(166,132,222,.34)"),"Text selection in dark mode must use a translucent glass tint.");
 
-assert.ok(index.includes("rizora-v2-creator-experience.css?v=20261228-account-menu-brand-v2"),"The new experience stylesheet must load after the shared theme.");
+assert.ok(index.includes("rizora-v2-creator-experience.css?v=20261228-noir-theme-studio-v1"),"The new experience stylesheet must load after the shared theme.");
 assert.ok(index.indexOf("rizora-v2-creator-experience.css")>index.indexOf("rizora-theme.css"),"The creator experience stylesheet must override legacy theme controls.");
-assert.ok(index.includes("rizora-v2.js?v=20261228-account-menu-brand-v2")&&index.includes("rizora-v2-community-fixes.js?v=20261228-account-menu-brand-v2"),"Updated Creator and media scripts must be cache-busted.");
-assert.ok(worker.includes("rizora-v2-shell-v124-current-brand")&&worker.includes("rizora-v2-creator-experience.css?v=20261228-account-menu-brand-v2"),"The PWA shell must precache the refreshed Creator Experience styles.");
+assert.ok(index.includes("rizora-v2.js?v=20261228-noir-image-preview-v1")&&index.includes("rizora-v2-community-fixes.js?v=20261228-account-menu-brand-v2"),"Updated Creator and media scripts must be cache-busted.");
+assert.ok(worker.includes("rizora-v2-shell-v125-noir-theme-studio")&&worker.includes("rizora-v2-creator-experience.css?v=20261228-noir-theme-studio-v1"),"The PWA shell must precache the refreshed Creator Experience styles.");
 assert.ok(server.includes('"rizora-v2-creator-experience.css"'),"The server static allowlist must include the new stylesheet.");
 assert.ok(packageJson.scripts.test.includes("rizora-creator-experience-test.js"),"The new regression suite must run as part of npm test.");
 

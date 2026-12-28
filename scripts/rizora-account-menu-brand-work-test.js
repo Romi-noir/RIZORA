@@ -46,10 +46,10 @@ assert.ok(work.includes('href="mailto:official@rizora.com.ng?subject=Work%20with
 assert.ok(server.includes('"work-with-rizora.html"')&&server.includes('requestedPath === "/work-with-rizora"'),"The static server must expose the collaboration route.");
 assert.ok(vercel.rewrites.some(rule=>rule.source==="/work-with-rizora"&&rule.destination==="/work-with-rizora.html"),"Vercel must rewrite the clean collaboration route.");
 assert.ok(sitemap.includes("https://rizora.com.ng/work-with-rizora"),"The collaboration page must be included in the sitemap.");
-assert.ok(worker.includes("v124-current-brand")&&worker.includes('"/work-with-rizora.html"'),"The new page must be available to the PWA shell.");
+assert.ok(worker.includes("v125-noir-theme-studio")&&worker.includes('"/work-with-rizora.html"'),"The new page must be available to the PWA shell.");
 assert.ok(worker.includes("/assets/rizora-r-emblem.svg?v=20261228-brand-v3")&&!worker.includes("/rizora-mark.webp")&&!worker.includes("/rizora-icon-32.png")&&!worker.includes("/assets/logo-neon.png"),"The PWA must precache the current emblem, not the retired logo.");
 assert.ok(experience.includes(".rz-account-menu-card")&&experience.includes(".rz-account-menu-confirm-actions"),"The account dropdown and sign-out confirmation must be styled.");
-assert.ok(index.includes("rizora-v2.js?v=20261228-account-menu-brand-v2")&&index.includes("rizora-v2-creator-experience.css?v=20261228-account-menu-brand-v2")&&index.includes("manifest.json?v=20261228-brand-v3")&&index.includes("rizora-snap-notifications.js?v=20261228-current-brand"),"The main app must load the cache-busted account and brand fixes.");
+assert.ok(index.includes("rizora-v2.js?v=20261228-noir-image-preview-v1")&&index.includes("rizora-v2-creator-experience.css?v=20261228-noir-theme-studio-v1")&&index.includes("manifest.json?v=20261228-brand-v3")&&index.includes("rizora-snap-notifications.js?v=20261228-current-brand"),"The main app must load the cache-busted account and brand fixes.");
 assert.ok(packageJson.scripts.test.includes("rizora-account-menu-brand-work-test.js"),"This regression test must be part of npm test.");
 
 
