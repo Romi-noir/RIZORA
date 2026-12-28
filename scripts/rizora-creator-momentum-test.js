@@ -90,6 +90,7 @@ function makeRouteContext(route, method, body, currentUser, database) {
   };
   const ctx = {
     db: database,
+    now: now,
     req: req,
     res: res,
     getCurrentUser() { return currentUser || null; },
