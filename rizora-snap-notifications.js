@@ -9,6 +9,7 @@
     try{
       var parsed=new URL(raw,location.origin);
       if((parsed.protocol!=="https:"&&parsed.protocol!=="http:")||parsed.username||parsed.password)return DEFAULT_AVATAR;
+      if(/\/(?:rizora-icon-(?:32|128)\.png|rizora-mark\.webp|rizora-cover\.png|logo-neon\.png)$/i.test(parsed.pathname))return DEFAULT_AVATAR;
       if(parsed.origin!==location.origin&&parsed.protocol!=="https:")return DEFAULT_AVATAR;
       return parsed.href;
     }catch(_){return DEFAULT_AVATAR;}
