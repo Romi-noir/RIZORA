@@ -29,6 +29,8 @@ assert.equal(saved,'white','Legacy light preference must migrate to White');
 
 // Confirm that the theme stylesheet defines every token used by the updated surfaces.
 const themeCss=fs.readFileSync(path.join(__dirname,'../rizora-theme.css'),'utf8');
+assert.ok(themeCss.includes('-webkit-tap-highlight-color:transparent') && themeCss.includes(':focus:not(:focus-visible)') && themeCss.includes('color-scheme:dark'), 'Dark-mode taps must not leave a white highlight, while keyboard focus and native dark selects stay usable.');
+
 for(const token of ['--rzt-bg-rgb','--rzt-fg-rgb','--rzt-muted','--rzt-border','--rzt-card']){
   assert.ok(themeCss.includes(token),'theme token '+token+' must be defined');
 }
