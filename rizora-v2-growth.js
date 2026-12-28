@@ -414,6 +414,285 @@ function buildCreatorMomentum(db, user, nowValue, timeZoneValue) {
   };
 }
 
+
+function ensureMessageCollections(db) {
+  db.rzV2 = db.rzV2 || {};
+  db.rzV2.messages = Array.isArray(db.rzV2.messages) ? db.rzV2.messages : [];
+  db.rzV2.conversations = Array.isArray(db.rzV2.conversations) ? db.rzV2.conversations : [];
+  db.rzV2.groups = Array.isArray(db.rzV2.groups) ? db.rzV2.groups : [];
+  db.rzV2.blocks = Array.isArray(db.rzV2.blocks) ? db.rzV2.blocks : [];
+}
+
+function inboxMessageFrom(message) {
+  return String(message && (message.fromUserId || message.from) || "");
+}
+function inboxMessageTo(message) {
+  return String(message && (message.toUserId || message.to) || "");
+}
+function inboxMessageType(message) {
+  var type = String(message && (message.messageType || message.type) || "").toLowerCase();
+  if (type) return type;
+  var mime = String(message && message.mimeType || "").toLowerCase();
+  if (mime.indexOf("image/") === 0) return "image";
+  if (mime.indexOf("video/") === 0) return "video";
+  if (mime.indexOf("audio/") === 0) return "voice";
+  return message && message.mediaUrl ? "file" : "text";
+}
+function inboxBlocked(db, a, b) {
+  return (db.rzV2.blocks || []).some(function(row) {
+    return (row.userId === a && row.targetUserId === b) ||
+      (row.userId === b && row.targetUserId === a);
+  });
+}
+function inboxMemberProfiles(db, ids) {
+  return ids.map(function(id) {
+    return publicUser(db, (db.users || []).find(function(candidate) { return candidate.id === id; }));
+  }).filter(Boolean);
+}
+function inboxMessageView(db, message, viewerId, counterpartId, isGroup) {
+  var fromId = inboxMessageFrom(message);
+  var toId = inboxMessageTo(message);
+  var readBy = Array.isArray(message.readBy) ? message.readBy.slice() : [];
+  var sender = (db.users || []).find(function(candidate) { return candidate.id === fromId; });
+  var read = message.read === true || (counterpartId && fromId === viewerId && readBy.indexOf(counterpartId) >= 0);
+  return {
+    id: String(message.id || ""),
+    fromUserId: fromId,
+    toUserId: toId,
+    sender: isGroup ? publicUser(db, sender) : undefined,
+    text: String(message.text || ""),
+    mediaUrl: String(message.mediaUrl || ""),
+    mimeType: String(message.mimeType || ""),
+    messageType: inboxMessageType(message),
+    replyTo: message.replyTo || null,
+    createdAt: message.createdAt || new Date(0).toISOString(),
+    read: read,
+    deliveredAt: message.deliveredAt || null,
+    readBy: readBy,
+    sharedPostId: message.sharedPostId || null
+  };
+}
+
+async function handleInboxMessageRoutes(ctx, user, path, method) {
+  var db = ctx.db, res = ctx.res;
+  if (!path.startsWith("/api/v2/messages")) return false;
+  ensureMessageCollections(db);
+  if (!user) { ctx.sendError(res, 401, "Authentication required."); return true; }
+  if (!activeUser(user)) { ctx.sendError(res, 403, "Your account cannot use messages right now."); return true; }
+
+  if (path === "/api/v2/messages" && method === "GET") {
+    var conversations = [];
+    var directIds = new Set();
+    (db.rzV2.conversations || []).forEach(function(conversation) {
+      var members = Array.isArray(conversation.members) ? conversation.members : [];
+      if (conversation.groupId || (db.rzV2.groups || []).some(function(group) { return group.id === conversation.id; })) return;
+      if (members.length === 2 && members.indexOf(user.id) >= 0) {
+        var otherId = members.find(function(id) { return id !== user.id; });
+        if (otherId && !inboxBlocked(db, user.id, otherId)) directIds.add(otherId);
+      }
+    });
+    db.rzV2.messages.forEach(function(message) {
+      if (message.groupId) return;
+      var fromId = inboxMessageFrom(message), toId = inboxMessageTo(message);
+      if (fromId === user.id && toId) directIds.add(toId);
+      if (toId === user.id && fromId) directIds.add(fromId);
+    });
+    directIds.forEach(function(otherId) {
+      var other = (db.users || []).find(function(candidate) {
+        return candidate.id === otherId && candidate.status === "active";
+      });
+      if (!other || inboxBlocked(db, user.id, otherId)) return;
+      var pairMessages = db.rzV2.messages.filter(function(message) {
+        if (message.groupId) return false;
+        var fromId = inboxMessageFrom(message), toId = inboxMessageTo(message);
+        return (fromId === user.id && toId === otherId) || (fromId === otherId && toId === user.id);
+      }).sort(function(a, b) { return Date.parse(a.createdAt || 0) - Date.parse(b.createdAt || 0); });
+      var latest = pairMessages[pairMessages.length - 1] || null;
+      var unread = pairMessages.filter(function(message) {
+        return inboxMessageTo(message) === user.id &&
+          message.read !== true &&
+          (!Array.isArray(message.readBy) || message.readBy.indexOf(user.id) < 0);
+      }).length;
+      var profile = publicUser(db, other);
+      conversations.push({
+        id: "direct:" + otherId, otherUserId: otherId, type: "direct", isGroup: false,
+        user: profile, lastText: latest ? (String(latest.text || "").trim() || ({image:"Photo",video:"Video",voice:"Voice message",audio:"Audio",file:"Attachment"}[inboxMessageType(latest)] || "Message")) : "",
+        lastAt: latest && latest.createdAt || "", unread: unread
+      });
+    });
+
+    (db.rzV2.groups || []).forEach(function(group) {
+      var members = Array.isArray(group.members) ? group.members : [];
+      if (members.indexOf(user.id) < 0) return;
+      var groupMessages = db.rzV2.messages.filter(function(message) { return message.groupId === group.id; })
+        .sort(function(a, b) { return Date.parse(a.createdAt || 0) - Date.parse(b.createdAt || 0); });
+      var latest = groupMessages[groupMessages.length - 1] || null;
+      var unread = groupMessages.filter(function(message) {
+        return inboxMessageFrom(message) !== user.id &&
+          (!Array.isArray(message.readBy) || message.readBy.indexOf(user.id) < 0);
+      }).length;
+      var profiles = inboxMemberProfiles(db, members);
+      conversations.push({
+        id: group.id, otherUserId: group.id, type: "group", isGroup: true,
+        group: {id: group.id, name: String(group.name || "Group"), owner: group.owner || "", members: members.slice(), memberProfiles: profiles},
+        user: {id: group.id, username: "", publicUsername: "", displayName: String(group.name || "Group"), avatarUrl: group.avatarUrl || ""},
+        lastText: latest ? (String(latest.text || "").trim() || ({image:"Photo",video:"Video",voice:"Voice message",audio:"Audio",file:"Attachment"}[inboxMessageType(latest)] || "Message")) : "New group · start the conversation",
+        lastAt: latest && latest.createdAt || group.createdAt || "", unread: unread,
+        membersCount: members.length
+      });
+    });
+
+    conversations.sort(function(a, b) {
+      var aTime = Date.parse(a.lastAt || 0) || Date.parse(a.createdAt || 0) || 0;
+      var bTime = Date.parse(b.lastAt || 0) || Date.parse(b.createdAt || 0) || 0;
+      return bTime - aTime;
+    });
+    ctx.sendJSON(res, 200, {success: true, conversations: conversations});
+    return true;
+  }
+
+  if (path === "/api/v2/messages/groups" && method === "POST") {
+    var groupBody;
+    try { groupBody = await readBody(req); }
+    catch (error) { ctx.sendError(res, 400, error.message); return true; }
+    var groupName = clean(ctx, groupBody.name, 80);
+    var requested = Array.isArray(groupBody.members) ? groupBody.members : [];
+    var memberIds = [user.id];
+    for (var index = 0; index < requested.length && memberIds.length < 100; index += 1) {
+      var candidate = findUser(db, requested[index]);
+      if (!candidate || candidate.status !== "active") {
+        ctx.sendError(res, 404, "One or more invited creators could not be found."); return true;
+      }
+      if (inboxBlocked(db, user.id, candidate.id)) {
+        ctx.sendError(res, 403, "A group member is unavailable because of a block setting."); return true;
+      }
+      if (memberIds.indexOf(candidate.id) < 0) memberIds.push(candidate.id);
+    }
+    if (!groupName) { ctx.sendError(res, 400, "Add a name for this group."); return true; }
+    if (memberIds.length < 2) { ctx.sendError(res, 400, "Add at least one other creator."); return true; }
+    var createdAt = new Date().toISOString();
+    var group = {id:ctx.uid("group_"),owner:user.id,name:groupName,members:memberIds,createdAt:createdAt};
+    db.rzV2.groups.push(group);
+    db.rzV2.conversations.push({id:group.id,groupId:group.id,members:memberIds.slice(),createdAt:createdAt});
+    db.notifications = db.notifications || [];
+    memberIds.filter(function(id) { return id !== user.id; }).forEach(function(id) {
+      db.notifications.push({id:ctx.uid("notif_"),userId:id,title:"Added to a RIZORA group",message:"@"+String(user.username || "creator")+" added you to "+groupName+".",type:"message",read:false,createdAt:createdAt});
+    });
+    ctx.saveDB(db);
+    ctx.sendJSON(res, 201, {success:true,group:group});
+    return true;
+  }
+
+  if (path === "/api/v2/messages/share") return false;
+
+  var targetMatch = path.match(/^\/api\/v2\/messages\/([^/]+)(?:\/typing)?\/?$/);
+  if (!targetMatch) return false;
+  var target = "";
+  try { target = decodeURIComponent(targetMatch[1]); } catch (_) { ctx.sendError(res,400,"That conversation link is invalid."); return true; }
+  if (!target || target.length > 180) { ctx.sendError(res,400,"That conversation is invalid."); return true; }
+
+  var group = (db.rzV2.groups || []).find(function(item) { return item.id === target && Array.isArray(item.members) && item.members.indexOf(user.id) >= 0; });
+  if (method === "POST" && /\/typing\/?$/.test(path)) {
+    db.rzV2.chatTyping = db.rzV2.chatTyping || {};
+    db.rzV2.chatTyping[user.id] = {conversationId:target,active:ctx.req.body && ctx.req.body.active === true,updatedAt:new Date().toISOString()};
+    ctx.saveDB(db);
+    var typingMembers = group ? group.members : [target];
+    var typing = typingMembers.filter(function(id) { return id !== user.id; }).map(function(id) {
+      var record = db.rzV2.chatTyping[id];
+      return {userId:id,active:!!(record && record.conversationId === target && record.active && Date.now() - Date.parse(record.updatedAt || 0) < 8000)};
+    });
+    ctx.sendJSON(res,200,{success:true,typing:typing});
+    return true;
+  }
+
+  if (method === "GET") {
+    var memberIds, isGroup = !!group, other = null;
+    if (isGroup) {
+      memberIds = group.members.slice();
+    } else {
+      other = findUser(db, target);
+      if (!other || other.status !== "active" || other.id === user.id || inboxBlocked(db,user.id,other.id)) {
+        ctx.sendError(res,404,"Conversation not found."); return true;
+      }
+      memberIds = [user.id,other.id];
+    }
+    var conversation = db.rzV2.conversations.find(function(item) {
+      var members = Array.isArray(item.members) ? item.members : [];
+      return isGroup ? (item.groupId === group.id || item.id === group.id) :
+        (!item.groupId && members.length === 2 && members.indexOf(user.id) >= 0 && members.indexOf(other.id) >= 0);
+    });
+    if (!conversation && !isGroup) {
+      conversation = {id:ctx.uid("conversation_"),members:memberIds.slice(),createdAt:new Date().toISOString()};
+      db.rzV2.conversations.push(conversation);
+      ctx.saveDB(db);
+    }
+    var thread = db.rzV2.messages.filter(function(message) {
+      if (isGroup) return message.groupId === group.id;
+      if (message.groupId) return false;
+      var fromId = inboxMessageFrom(message),toId = inboxMessageTo(message);
+      return (fromId === user.id && toId === other.id) || (fromId === other.id && toId === user.id);
+    }).slice(-200);
+    var changed = false;
+    thread.forEach(function(message) {
+      if (inboxMessageFrom(message) !== user.id) {
+        message.readBy = Array.isArray(message.readBy) ? message.readBy : [];
+        if (message.readBy.indexOf(user.id) < 0) { message.readBy.push(user.id); changed = true; }
+      }
+    });
+    if (changed) ctx.saveDB(db);
+    var views = thread.map(function(message) { return inboxMessageView(db,message,user.id,isGroup?null:other.id,isGroup); });
+    if (isGroup) {
+      ctx.sendJSON(res,200,{success:true,isGroup:true,group:{id:group.id,name:group.name||"Group",owner:group.owner||"",members:group.members.slice(),memberProfiles:inboxMemberProfiles(db,group.members)},user:null,messages:views,streak:null});
+    } else {
+      ctx.sendJSON(res,200,{success:true,isGroup:false,user:publicUser(db,other),messages:views,streak:null,otherUserIsTyping:false});
+    }
+    return true;
+  }
+
+  if (method === "POST") {
+    var messageBody;
+    try { messageBody = await readBody(ctx.req); }
+    catch (error) { ctx.sendError(res,400,error.message); return true; }
+    var text = clean(ctx,messageBody.text,2000);
+    if (!text) { ctx.sendError(res,400,"Write a message before sending."); return true; }
+    if (blocked(text)) { ctx.sendError(res,422,"That message is not allowed."); return true; }
+    var recipient = group ? null : findUser(db,target);
+    if (!group && (!recipient || recipient.status !== "active" || recipient.id === user.id || inboxBlocked(db,user.id,recipient.id))) {
+      ctx.sendError(res,404,"Conversation not found."); return true;
+    }
+    if (group && group.members.indexOf(user.id) < 0) { ctx.sendError(res,403,"You are not a member of this group."); return true; }
+    var parent = messageBody.replyTo ? db.rzV2.messages.find(function(item) {
+      return item.id === String(messageBody.replyTo) && (group ? item.groupId === group.id : !item.groupId && ((inboxMessageFrom(item) === user.id && inboxMessageTo(item) === recipient.id) || (inboxMessageFrom(item) === recipient.id && inboxMessageTo(item) === user.id)));
+    }) : null;
+    if (messageBody.replyTo && !parent) { ctx.sendError(res,404,"The message you are replying to is no longer available."); return true; }
+    var now = new Date().toISOString();
+    var message = {
+      id:ctx.uid("msg_"),fromUserId:user.id,toUserId:recipient ? recipient.id : null,
+      from:user.id,to:recipient ? recipient.id : null,groupId:group ? group.id : null,
+      text:text,mediaId:null,mediaUrl:"",mimeType:"",messageType:"text",type:"text",
+      replyTo:parent ? parent.id : null,read:false,readBy:[user.id],reactions:{},createdAt:now
+    };
+    db.rzV2.messages.push(message);
+    if (!group) {
+      var directConversation = db.rzV2.conversations.find(function(item) {
+        var members = Array.isArray(item.members) ? item.members : [];
+        return !item.groupId && members.length === 2 && members.indexOf(user.id) >= 0 && members.indexOf(recipient.id) >= 0;
+      });
+      if (!directConversation) db.rzV2.conversations.push({id:ctx.uid("conversation_"),members:[user.id,recipient.id],createdAt:now});
+    }
+    db.notifications = db.notifications || [];
+    (group ? group.members.filter(function(id) { return id !== user.id; }) : [recipient.id]).forEach(function(id) {
+      db.notifications.push({id:ctx.uid("notif_"),userId:id,title:group ? group.name : "New message",message:"@"+String(user.username || "creator")+" sent you a message.",type:"message",read:false,createdAt:now});
+    });
+    ctx.saveDB(db);
+    ctx.sendJSON(res,201,{success:true,message:inboxMessageView(db,message,user.id,recipient&&recipient.id,!!group)});
+    return true;
+  }
+
+  ctx.sendError(res,405,"This message action is not supported.");
+  return true;
+}
+
 async function handleRizoraGrowth(ctx) {
   var db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req);
   var url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();
