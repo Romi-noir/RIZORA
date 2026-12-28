@@ -93,7 +93,7 @@ assert.ok(communityFixes.includes('data-rz-profile-theme="system"')&&communityFi
 assert.ok(settingsUi.includes('data-rz-settings-theme="system"')&&settingsUi.includes('data-rz-settings-theme="white"')&&settingsUi.includes('data-rz-settings-theme="black"'),"Settings appearance controls must offer System, White and Black.");
 assert.ok(!settingsUi.includes('data-rz-settings-theme="light"')&&!communityFixes.includes('data-rz-profile-theme="light"'),"Appearance controls use the White label rather than a legacy light label.");
 assert.ok(glassSelectCss.includes('html[data-rizora-theme="dark"] body select')&&glassSelectCss.includes('backdrop-filter: blur(18px)')&&glassSelectCss.includes('background-color: #211d29'),"Dark theme dropdowns and their option lists must use the frosted-glass palette.");
-assert.ok(indexHtml.includes('rizora-theme.js?v=20261228-system-theme')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261218-system-white-theme')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261223-noir-private-media-copy-v2')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-system-white-glass-select'),"Theme and selector asset cache versions must be refreshed.");
+assert.ok(indexHtml.includes('rizora-theme.js?v=20261228-system-theme')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261218-system-white-theme')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261228-creator-experience-v1')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-system-white-glass-select')&&indexHtml.includes('rizora-v2-creator-experience.css?v=20261228-creator-experience-v1'),"Theme and selector asset cache versions must be refreshed.");
 assert.match(serviceWorker,/const RIZORA_CACHE="rizora-v2-shell-v122-creator-experience";/,"Offline shell cache must be refreshed for the public experience.");
 assert.ok(serviceWorker.includes("/rizora-info-refresh.css?v=20261228-info-refresh")&&serviceWorker.includes("/rizora-v2.js?v=20261228-creator-experience-v1"),"Offline cache must include refreshed public assets.");
 
@@ -103,7 +103,8 @@ assert.ok(favHtml.includes('rizora-theme.js?v=20261228-system-theme')&&favHtml.i
 assert.ok(favCss.includes('html[data-rizora-theme="light"]')&&favCss.includes("var(--rzt-bg")&&favCss.includes("var(--rzt-card"),"Your Studio must replace legacy dark panels in White mode.");
 
 const styleOrder=[...indexHtml.matchAll(/<link rel="stylesheet" href="([^"]+\.css(?:\?[^"]*)?)">/g)].map(match=>match[1]);
-assert.equal(styleOrder[styleOrder.length-1],"/rizora-theme.css?v=20261228-theme-polish","The shared theme must load after every root stylesheet.");
+assert.equal(styleOrder[styleOrder.length-2],"/rizora-theme.css?v=20261228-theme-polish","The shared theme must load after legacy stylesheets.");
+assert.equal(styleOrder[styleOrder.length-1],"/rizora-v2-creator-experience.css?v=20261228-creator-experience-v1","Creator Experience glass overrides must load after the shared theme.");
 const infoHtml=fs.readFileSync(path.join(__dirname,"../info.html"),"utf8");
 const infoRefresh=fs.readFileSync(path.join(__dirname,"../rizora-info-refresh.css"),"utf8");
 assert.ok(infoHtml.includes('id="rzInfoHub"')&&infoHtml.includes('data-info-tab="tech"')&&infoHtml.includes("Creator Experience"),"Info Hub navigation must use the public creator experience label.");
