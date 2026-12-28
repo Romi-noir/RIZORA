@@ -811,3 +811,65 @@ html[data-rizora-theme] body #rzPublicLanding .rz-public-feature{
     transition-duration:.01ms!important;
   }
 }
+
+/* Dark controls: suppress the browser white tap flash; keep keyboard focus visible. */
+html.dark[data-rizora-theme] body :is(button,a,[role="button"],[role="tab"],[role="menuitem"],input,textarea,select){
+  -webkit-tap-highlight-color:transparent;
+}
+html.dark[data-rizora-theme] body :is(button,a,[role="button"],[role="tab"],[role="menuitem"],select):focus:not(:focus-visible){
+  outline:0!important;
+  box-shadow:none!important;
+}
+html.dark[data-rizora-theme] body :is(button,a,[role="button"],[role="tab"],[role="menuitem"]):active{
+  -webkit-tap-highlight-color:transparent;
+}
+html.dark[data-rizora-theme] body :is(select,.rz-input,.rz-textarea){
+  color-scheme:dark;
+  background-color:var(--rzt-card)!important;
+  color:var(--rzt-text)!important;
+  border-color:var(--rzt-border)!important;
+}
+html.dark[data-rizora-theme] body select option,
+html.dark[data-rizora-theme] body select optgroup{
+  background-color:var(--rzt-card-2);
+  color:var(--rzt-text);
+}
+html.dark[data-rizora-theme] body ::selection{
+  background:rgb(var(--rzt-fg-rgb)/.22);
+  color:var(--rzt-text);
+}
+
+/* Messages: real server conversations, calm dividers and no permanently open search box. */
+.rz-chatroom-shell{display:grid;gap:16px;min-width:0}
+.rz-chatroom-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px 0 12px}
+.rz-chatroom-header h2{margin:5px 0;font-size:clamp(25px,4vw,32px);letter-spacing:-.04em}
+.rz-chatroom-header p{margin:0;font-size:13px}
+.rz-chat-start{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center;padding:12px;border:1px solid var(--rzt-border);border-radius:15px;background:var(--rzt-card)}
+.rz-chat-start[hidden]{display:none!important}
+.rz-conversation-list{display:grid;gap:0;min-width:0;overflow:hidden;border:1px solid var(--rzt-border);border-radius:18px;background:transparent}
+.rz-conversation-row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-width:0;min-height:82px;padding:13px 16px;border:0;border-bottom:1px solid var(--rzt-border);border-radius:0;background:transparent;color:var(--rzt-text);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .18s ease}
+.rz-conversation-row:last-child{border-bottom:0}
+.rz-conversation-row>.rz-avatar-wrap{width:50px;height:50px}
+.rz-conversation-row .rz-avatar{display:block;width:50px;height:50px;object-fit:cover;border-radius:50%}
+.rz-conversation-copy{display:grid;gap:5px;min-width:0}
+.rz-conversation-copy>strong{overflow:hidden;color:var(--rzt-text);font-size:15px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+.rz-conversation-preview{overflow:hidden;color:var(--rzt-muted);font-size:13px;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+.rz-conversation-meta{display:grid;justify-items:end;align-content:center;gap:7px;min-width:48px}
+.rz-conversation-meta time{color:var(--rzt-muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rz-conversation-unread{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:var(--rzt-accent,#8b5cf6);color:#fff;font-size:10px;font-weight:800}
+@media(hover:hover){.rz-conversation-row:hover{background:rgb(var(--rzt-fg-rgb)/.045)}}
+.rz-conversation-row:active{background:rgb(var(--rzt-fg-rgb)/.07)}
+.rz-ai-attachment-preview{display:block;width:72px;height:72px;flex:0 0 72px;object-fit:cover;border:1px solid var(--rzt-border);border-radius:12px}
+.rz-ai-image-attachment{display:grid;gap:6px;width:fit-content;max-width:min(100%,390px);margin:10px 0 2px}
+.rz-ai-image-attachment img{display:block;width:100%;max-height:360px;object-fit:contain;border:1px solid var(--rzt-border);border-radius:14px;background:var(--rzt-card)}
+.rz-ai-image-attachment figcaption{color:var(--rzt-muted);font-size:11px;overflow-wrap:anywhere}
+.rz-ai-attachment-status{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+@media(max-width:560px){
+  .rz-chatroom-header{align-items:flex-start}
+  .rz-chatroom-header>.rz-btn{min-height:40px;padding:8px 10px;font-size:12px}
+  .rz-chat-start{grid-template-columns:minmax(0,1fr)}
+  .rz-conversation-row{grid-template-columns:48px minmax(0,1fr) auto;min-height:76px;gap:11px;padding:11px 12px}
+  .rz-conversation-row>.rz-avatar-wrap,.rz-conversation-row .rz-avatar{width:46px;height:46px}
+  .rz-conversation-copy>strong{font-size:14px}
+  .rz-conversation-preview{font-size:12px}
+}
