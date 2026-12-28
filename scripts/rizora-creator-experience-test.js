@@ -50,6 +50,8 @@ assert.ok(core.includes("imagePreviewDataUrl") && core.includes("delete copy.ima
 
 assert.ok(growth.includes("async function handleInboxMessageRoutes") && growth.includes('path === "/api/v2/messages"') && growth.includes('path === "/api/v2/messages/groups"'), "Authenticated direct inbox and group creation endpoints must exist.");
 assert.ok(server.includes('const { handleRizoraGrowth, publishDueSchedules } = require("./rizora-v2-growth");') && server.includes("if (await handleRizoraGrowth({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;"), "The main backend dispatcher must invoke authenticated inbox and growth routes.");
+const inboxDispatchOrder=server.indexOf("if (await handleRizoraGrowth("), genericV2DispatchOrder=server.indexOf("if (await handleRizoraV2(");
+assert.ok(inboxDispatchOrder>=0 && genericV2DispatchOrder>inboxDispatchOrder, "Inbox routes must be dispatched before the generic V2 router.");
 assert.ok(growth.includes("inboxBlocked") && growth.includes("replyTo") && growth.includes("readBy"), "Inbox threads must enforce privacy and track replies/read state.");
 assert.ok(chatExtensions.includes("handleRizoraChatExtensions") && chatExtensions.includes("/api/v2/groups") && chatExtensions.includes("/api/v2/calls"), "Group and call backend handlers must be present.");
 
