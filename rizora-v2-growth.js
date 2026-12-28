@@ -421,6 +421,25 @@ function ensureMessageCollections(db) {
   db.rzV2.conversations = Array.isArray(db.rzV2.conversations) ? db.rzV2.conversations : [];
   db.rzV2.groups = Array.isArray(db.rzV2.groups) ? db.rzV2.groups : [];
   db.rzV2.blocks = Array.isArray(db.rzV2.blocks) ? db.rzV2.blocks : [];
+  db.rzV2.chatStreaks = db.rzV2.chatStreaks && typeof db.rzV2.chatStreaks === "object" ? db.rzV2.chatStreaks : {};
+}
+
+function updateInboxStreak(db, a, b) {
+  db.rzV2.chatStreaks = db.rzV2.chatStreaks || {};
+  var key = [a, b].sort().join(":");
+  var today = new Date().toISOString().slice(0, 10);
+  var state = db.rzV2.chatStreaks[key] || {count:0};
+  if (state.activeDate !== today) { state.activeDate = today; state.activeSenders = []; }
+  state.activeSenders = Array.isArray(state.activeSenders) ? state.activeSenders : [];
+  if (state.activeSenders.indexOf(a) < 0) state.activeSenders.push(a);
+  if (state.activeSenders.indexOf(a) >= 0 && state.activeSenders.indexOf(b) >= 0 && state.lastCompletedDate !== today) {
+    var yesterday = new Date(Date.parse(today + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
+    state.count = state.lastCompletedDate === yesterday ? Number(state.count || 0) + 1 : 1;
+    state.lastCompletedDate = today;
+  }
+  state.last = Date.now();
+  db.rzV2.chatStreaks[key] = state;
+  return state;
 }
 
 function inboxMessageFrom(message) {
@@ -653,7 +672,8 @@ async function handleInboxMessageRoutes(ctx, user, path, method) {
     if (isGroup) {
       ctx.sendJSON(res,200,{success:true,isGroup:true,group:{id:group.id,name:group.name||"Group",owner:group.owner||"",members:group.members.slice(),memberProfiles:inboxMemberProfiles(db,group.members)},user:null,messages:views,streak:null});
     } else {
-      ctx.sendJSON(res,200,{success:true,isGroup:false,user:publicUser(db,other),messages:views,streak:null,otherUserIsTyping:false});
+      var directStreakKey = [user.id,other.id].sort().join(":");
+      ctx.sendJSON(res,200,{success:true,isGroup:false,user:publicUser(db,other),messages:views,streak:db.rzV2.chatStreaks[directStreakKey]||{count:0},otherUserIsTyping:false});
     }
     return true;
   }
@@ -682,7 +702,9 @@ async function handleInboxMessageRoutes(ctx, user, path, method) {
       replyTo:parent ? parent.id : null,read:false,readBy:[user.id],reactions:{},createdAt:now
     };
     db.rzV2.messages.push(message);
+    var updatedStreak = null;
     if (!group) {
+      updatedStreak = updateInboxStreak(db,user.id,recipient.id);
       var directConversation = db.rzV2.conversations.find(function(item) {
         var members = Array.isArray(item.members) ? item.members : [];
         return !item.groupId && members.length === 2 && members.indexOf(user.id) >= 0 && members.indexOf(recipient.id) >= 0;
@@ -694,7 +716,7 @@ async function handleInboxMessageRoutes(ctx, user, path, method) {
       db.notifications.push({id:ctx.uid("notif_"),userId:id,title:group ? group.name : "New message",message:"@"+String(user.username || "creator")+" sent you a message.",type:"message",read:false,createdAt:now});
     });
     ctx.saveDB(db);
-    ctx.sendJSON(res,201,{success:true,message:inboxMessageView(db,message,user.id,recipient&&recipient.id,!!group)});
+    ctx.sendJSON(res,201,{success:true,message:inboxMessageView(db,message,user.id,recipient&&recipient.id,!!group),streak:updatedStreak||null});
     return true;
   }
 
