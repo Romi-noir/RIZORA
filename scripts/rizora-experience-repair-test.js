@@ -108,7 +108,7 @@ const visionStart = server.indexOf('if (method === "POST" && pathname === "/api/
 const visionEnd = server.indexOf('pathname === "/api/ai/chat"', visionStart);
 const visionRoute = server.slice(visionStart, visionEnd);
 assert.ok(visionRoute.includes("GROQ_API_KEY") && visionRoute.includes("qwen/qwen3.8-27b"), "NOIR image analysis must use the configured vision-capable primary service.");
-assert.ok(visionRoute.includes("gemini-3.7-flash") && visionRoute.includes("GEMINI_API_KEY"), "NOIR image analysis must keep its optional secondary fallback.");
+assert.ok(visionRoute.includes("gemini-3.8-flash") && visionRoute.includes("GEMINI_API_KEY"), "NOIR image analysis must keep its optional secondary fallback.");
 assert.ok(visionRoute.includes("image_url") && visionRoute.includes("inlineData"), "Both vision request paths must pass the image bytes to the model.");
 assert.ok(visionRoute.includes("{ success: true, reply: reply }") && !visionRoute.includes("provider:") && !visionRoute.includes("model:"), "The image-analysis response must not expose provider or model details.");
 assert.ok(core.includes("rz-ai-attachment-preview") && core.includes("imagePreview:imagePreviewData"), "NOIR must show the selected image and retain it in the visible conversation bubble.");
