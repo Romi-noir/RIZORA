@@ -7948,7 +7948,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
             ] }
           ],
           temperature: 0.25,
-          max_tokens: 1200
+          max_completion_tokens: 1200
         }),
         signal: AbortSignal.timeout(22000)
       });
@@ -7968,7 +7968,7 @@ if (method === "POST" && pathname === "/api/ai/vision") {
 
     async function geminiVision() {
       if (!geminiApiKey) return "";
-      const model = String(process.env.GEMINI_VISION_MODEL || "gemini-3.7-flash").trim();
+      const model = String(process.env.GEMINI_VISION_MODEL || "gemini-3.8-flash").trim();
       const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": geminiApiKey },
