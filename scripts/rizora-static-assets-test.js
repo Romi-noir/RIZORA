@@ -26,16 +26,17 @@ const manifest=JSON.parse(read('manifest.json'));
 const communityFixes=read('rizora-v2-community-fixes.js');
 assert.equal(manifest.theme_color.toLowerCase(),'#ffffff','PWA theme colour must match the white System default.');
 assert.equal(manifest.background_color.toLowerCase(),'#ffffff','PWA launch surface must match the white System default.');
-assert.ok(manifest.icons.some(icon=>icon.src.includes('/rizora-mark.webp')&&icon.sizes==='512x512'&&icon.type==='image/webp'),'PWA must use the current 512px RIZORA WebP brand mark.');
-assert.ok(manifest.icons.every(icon=>icon.src.includes('/rizora-mark.webp')&&icon.type==='image/webp'),'PWA manifest icons must use the same current RIZORA mark.');
+assert.ok(manifest.icons.some(icon=>icon.src.includes('/assets/rizora-r-emblem.svg?v=20261228-brand-v3')&&icon.type==='image/svg+xml'),'PWA must use the current RIZORA emblem.');
+assert.ok(manifest.icons.every(icon=>icon.src.includes('/assets/rizora-r-emblem.svg')&&icon.type==='image/svg+xml'),'PWA manifest icons must consistently use the current emblem.');
 assert.ok(index.includes('apple-touch-icon')&&index.includes('/assets/rizora-r-emblem.svg?v=20261228-brand-v2'),'Apple touch icon must use the current RIZORA mark.');
-assert.ok(index.includes('/rizora-mark.webp?v=20261223-rizora-mark-v4'),'Chrome tab favicon must use the current RIZORA brand mark.');
+assert.ok(index.includes('rel="icon" type="image/svg+xml" sizes="any" href="/assets/rizora-r-emblem.svg?v=20261228-brand-v2"'),'Chrome tab favicon must use the current RIZORA emblem.');
 assert.ok(!index.includes('/rizora-icon-32.png')&&!index.includes('/rizora-icon-128.png')&&!index.includes('/assets/logo-neon.png'),'Browser and touch icons must not reference the retired RIZORA logo files.');
 assert.ok(core.includes('/assets/rizora-default-avatar.svg')&&!core.includes('/assets/rizora-default-avatar.jpg'),'Core profile avatars must use the branded default.');
 assert.ok(communityFixes.includes('/assets/rizora-default-avatar.svg')&&!communityFixes.includes('/assets/rizora-default-avatar.jpg'),'Broken remote profile images must fall back to the branded avatar.');
-for(const asset of ['/assets/rizora-default-avatar.svg','/rizora-icon-32.png','/rizora-icon-128.png','/assets/rizora-r-emblem.svg','/assets/rizora-r-emblem.svg?v=20261228-brand-v2','/work-with-rizora.html']){
+for(const asset of ['/assets/rizora-default-avatar.svg','/assets/rizora-r-emblem.svg','/assets/rizora-r-emblem.svg?v=20261228-brand-v3','/work-with-rizora.html']){
  assert.ok(worker.includes(asset),'PWA must precache '+asset);
 }
+assert.ok(!worker.includes('/rizora-icon-32.png')&&!worker.includes('/rizora-icon-128.png')&&!worker.includes('/rizora-mark.webp'),'PWA must not precache retired logo assets.');
 
 assert.ok(!worker.includes('/assets/logo-neon.png'),'PWA must not precache the retired logo image.');
 assert.ok(server.includes('requestedPath === "/work-with-rizora"')&&server.includes('"work-with-rizora.html"'),'Work with RIZORA route must resolve to its static destination.');
