@@ -64,4 +64,17 @@ assert.ok(noirAudioUi.includes('RIZORA_UPLOAD_FILE(uploadFile,status,{purpose:"p
 assert.ok(core.includes('title="Attach file from device"') && core.includes("ATTACH FILE FROM DEVICE") && core.includes('data-ai-attach="video"'), "The composer + menu must clearly attach files from the device.");
 assert.ok(core.includes("function armRizoraHistory") && core.includes("history.replaceState") && core.includes("state.user)armRizoraHistory()"), "Browser Back must remain anchored inside the signed-in RIZORA app.");
 assert.ok(mediaUi.includes('providerName=isVideo?"NOIR video generation":"NOIR image generation"') && mediaUi.includes("RIZORA could not connect to media generation") && !mediaUi.includes("AIAPI-Pro") && !mediaUi.includes("Pollinations"), "Image/video progress and network errors must be provider-neutral.");
+
+assert.ok(server.includes('https://api.groq.com/openai/v1/chat/completions') && server.includes('qwen/qwen3.8-27b') && server.includes('image_url') && server.includes('data:" + mimeType + ";base64,"'), "NOIR image analysis must use the configured multimodal fallback with the image bytes.");
+assert.ok(server.includes('NOIR alternate image analysis unavailable') && server.includes('NOIR image analysis is temporarily unavailable') && !server.includes('provider: "gemini"'), "NOIR must return provider-neutral errors without exposing provider or model identifiers.");
+assert.ok(core.includes('imagePreviewUrl') && core.includes('rz-ai-image-preview') && core.includes('state.aiImagePreviewUrl=await new Promise'), "NOIR must show the actual image in the composer and inline in the conversation.");
+assert.ok(!core.includes('Image attached: "+imageName'), "NOIR must not replace the inline image with attachment text.");
+assert.ok(studioPage.includes('observe(pageRoot,{childList:true})') && !studioPage.includes('observe(pageRoot,{childList:true,subtree:true})'), "Music Studio must not monitor every nested DOM mutation and re-run the organizer.");
+assert.ok(!read("rizora-v2.css").includes(".rz-live-badge") && !read("rizora-v2.css").includes("outline:3px solid #ff1744"), "The old red LIVE avatar ring must be removed.");
+const creatorExperience = read("rizora-v2-creator-experience.css");
+assert.ok(creatorExperience.includes('html[data-rizora-theme="dark"] body select option') && creatorExperience.includes("background-color:#211d29"), "Native select options must follow the dark appearance.");
+assert.ok(read("render.yaml").includes("key: GEMINI_API_KEY") && read("render.yaml").includes("key: FAL_KEY") && read("render.yaml").includes("key: LIVEKIT_API_SECRET"), "Render's backend template must declare the configured service credentials without embedding values.");
+assert.ok(read(".env.example").includes("GROQ_VISION_MODEL=qwen/qwen3.8-27b") && read(".env.example").includes("GEMINI_API_KEY="), "The local environment template must declare the image-analysis fallback settings.");
+assert.ok(read("index.html").includes("rizora-v2.js?v=20261228-noir-image-preview-v1") && read("service-worker.js").includes("rizora-v2-shell-v125-noir-theme-studio"), "Changed front-end assets must refresh through the browser and offline shell caches.");
+
 console.log("RIZORA NOIR songs, manual production and cover fallback tests: PASS");

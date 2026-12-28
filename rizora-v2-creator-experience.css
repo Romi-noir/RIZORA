@@ -766,3 +766,31 @@ html[data-rizora-theme="light"] .rz-account-menu-card>[role="menuitem"]:hover,ht
 html[data-rizora-theme="light"] .rz-account-menu-confirm h3{color:#21182e}
 html[data-rizora-theme="light"] .rz-account-menu-confirm-actions button{border-color:rgba(62,43,83,.18);background:rgba(60,40,82,.05);color:#2c1d3f}
 @media(max-width:600px){.rz-account-menu-card{max-height:calc(100dvh - 24px)}}
+
+
+/* RIZORA control popups — follow the selected appearance instead of flashing white. */
+html[data-rizora-theme="dark"] body :is(select,.rz-input[type="select"]){
+  color-scheme:dark!important;color:var(--rzt-text,#f7f4ff)!important;
+  background-color:rgb(255 255 255 / .055)!important;border-color:rgb(255 255 255 / .17)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(145%)!important;backdrop-filter:blur(18px) saturate(145%)!important;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .05)!important;
+}
+html[data-rizora-theme="dark"] body select option,
+html[data-rizora-theme="dark"] body select optgroup{color:#f7f4ff!important;background-color:#211d29!important}
+html[data-rizora-theme="dark"] body :is(select,.rz-input[type="select"]):focus{outline:none!important;border-color:rgb(221 214 254 / .5)!important;box-shadow:0 0 0 2px rgb(221 214 254 / .13)!important}
+html[data-rizora-theme="light"] body :is(select,.rz-input[type="select"]){color-scheme:light!important;background-color:rgb(255 255 255 / .72)!important;color:var(--rzt-text,#241d2d)!important;-webkit-backdrop-filter:blur(16px) saturate(140%)!important;backdrop-filter:blur(16px) saturate(140%)!important}
+html[data-rizora-theme="light"] body select option,
+html[data-rizora-theme="light"] body select optgroup{color:#241d2d!important;background-color:#fff!important}
+
+/* NOIR shows the actual photo, not an "image attached" text placeholder. */
+.rz-ai-composer-image{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;width:100%;padding:6px 0}
+.rz-ai-composer-image img{display:block;width:auto;height:auto;max-width:min(220px,65vw);max-height:180px;object-fit:contain;border:1px solid var(--rzt-border,rgba(255,255,255,.14));border-radius:12px;background:var(--rzt-card,#171421)}
+.rz-ai-composer-image .rz-ai-attachment-remove{min-height:34px;padding:6px 10px;border:1px solid var(--rzt-border);border-radius:999px;text-decoration:none;color:var(--rzt-text)}
+.rz-ai-image-preview{margin:9px 0 0;max-width:min(100%,360px)}
+.rz-ai-image-preview img{display:block;width:auto;height:auto;max-width:100%;max-height:300px;object-fit:contain;border:1px solid var(--rzt-border,rgba(255,255,255,.14));border-radius:14px;background:var(--rzt-card,#171421)}
+body.rz-app-open .rz-conversation-row{grid-template-columns:52px minmax(0,1fr) auto;min-height:78px;padding:11px 9px}
+body.rz-app-open .rz-conversation-row>:first-child{width:52px;height:52px;min-width:52px}
+body.rz-app-open .rz-conversation-copy strong{font-size:14px}
+body.rz-app-open .rz-conversation-preview{font-size:12px}
+body.rz-app-open .rz-conversation-meta{font-size:11px}
+@media(max-width:760px){.rz-ai-composer-image img{max-width:min(200px,70vw);max-height:160px}.rz-ai-image-preview img{max-height:260px}}

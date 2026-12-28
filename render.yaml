@@ -13,6 +13,20 @@ services:
         value: production
       - key: GROQ_API_KEY
         sync: false
+      - key: GROQ_VISION_MODEL
+        value: qwen/qwen3.8-27b
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FAL_KEY
+        sync: false
+      - key: REPLICATE_API_TOKEN
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
       - key: RIZORA_PUBLIC_URL
         value: https://rizora.com.ng
       # External Neon PostgreSQL URL; set it in Render's Dashboard, never in source.
