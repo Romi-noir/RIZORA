@@ -1527,7 +1527,7 @@ async function openChat(target){
       var own=m.fromUserId===state.user.id,when=chatTime(m.createdAt,false),receipt=!isGroup&&own?(window.RizoraPresence?window.RizoraPresence.renderTicks(m,true):'<span class="rz-ticks '+(m.read?'read':m.deliveredAt?'delivered':'sent')+'">'+(m.read||m.deliveredAt?'✓✓':'✓')+'</span>'):'';
       var quoted=m.replyTo?messagesById[String(m.replyTo)]:null;
       var quotedText=quoted?(String(quoted.text||"").trim()||({image:"Photo",video:"Video",voice:"Voice message",audio:"Audio",file:"Attachment"}[quoted.messageType]||"Message")):"";
-      var quotedSender=quoted&&quoted.sender&&quoted.sender.displayName||quoted&&quoted.fromUserId===state.user.id?"You":(d.user&&d.user.displayName||"Creator");
+      var quotedSender=quoted&&quoted.fromUserId===state.user.id?"You":(quoted&&quoted.sender&&quoted.sender.displayName||d.user&&d.user.displayName||"Creator");
       var quoteMarkup=quoted?'<div class="rz-chat-reply-quote"><strong>'+esc(isGroup&&quoted.sender?quoted.sender.displayName:quotedSender)+'</strong><span>'+esc(quotedText.slice(0,140))+'</span></div>':"";
       var senderMarkup=isGroup&&!own&&m.sender?'<div class="rz-chat-sender-name">'+esc(m.sender.displayName||m.sender.username||"Creator")+'</div>':"";
       var replyButton='<button type="button" class="rz-chat-reply-btn" data-rz-chat-reply="'+esc(m.id)+'" aria-label="Reply to this message">Reply</button>';
