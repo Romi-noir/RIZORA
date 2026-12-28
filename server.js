@@ -1247,7 +1247,7 @@ function ensureOfficialPlatformAccount(db) {
       accountType: "platform",
       createdAt: new Date().toISOString(),
       lastLoginAt: null,
-      avatarUrl: "/rizora-mark.webp"
+      avatarUrl: "/assets/rizora-r-emblem.svg"
     };
 
     db.users.push(account);
@@ -1262,7 +1262,7 @@ function ensureOfficialPlatformAccount(db) {
     account.verificationType = "official_platform";
     account.official = true;
     account.accountType = "platform";
-    account.avatarUrl = account.avatarUrl || "/rizora-mark.webp";
+    account.avatarUrl = "/assets/rizora-r-emblem.svg";
 
     if (configuredPassword) {
       account.passwordHash = hashPasswordSync(configuredPassword);
@@ -2741,7 +2741,7 @@ const MIME_TYPES = {
 const PUBLIC_ROOT_FILES = new Set([
   "rizora-loader.css", "rizora-loader.js", "rizora-ui-reactants.css",
   "rizora-landing-splash.css", "rizora-chatroom.css", "rizora-snap-notifications.css", "rizora-presentation-stability.css",
-  "index.html", "verification.html", "terms.html", "privacy.html", "delete-account.html", "copyright.html", "info.html", "rizora-info-refresh.css", "romi-noir.html", "favour-studio.html", "favour-studio.css", "favour-studio.js", "favour-studio.webmanifest", "rizora-community-hq-ui.js", "rizora-community-hq.css", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
+  "index.html", "work-with-rizora.html", "verification.html", "terms.html", "privacy.html", "delete-account.html", "copyright.html", "info.html", "rizora-info-refresh.css", "romi-noir.html", "favour-studio.html", "favour-studio.css", "favour-studio.js", "favour-studio.webmanifest", "rizora-community-hq-ui.js", "rizora-community-hq.css", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
   "rizora-theme.js",
   "rizora-v2-studio.css",
   "rizora-v2-studio-page.css",
@@ -2791,6 +2791,7 @@ function serveStatic(
 
   if (requestedPath === "/favour-studio" || requestedPath === "/favour-studio/" || requestedPath === "/favour-command-centre" || requestedPath === "/favour-command-centre/") requestedPath = "/favour-studio.html";
   if (requestedPath === "/login" || requestedPath === "/signup" || requestedPath === "/join") requestedPath = "/index.html";
+  if (requestedPath === "/work-with-rizora" || requestedPath === "/work-with-rizora/") requestedPath = "/work-with-rizora.html";
   if (requestedPath === "/verification" || requestedPath === "/verification/") requestedPath = "/verification.html";
   if (requestedPath === "/terms" || requestedPath === "/terms/") requestedPath = "/terms.html";
   if (requestedPath === "/privacy" || requestedPath === "/privacy/") requestedPath = "/privacy.html";
@@ -13319,7 +13320,7 @@ function seedRizoraOfficialIdentities(db) {
 
   db.officialProfiles ||= [];
   const legacyRizoraLogo = "/rizora-" + "cover.png";
-  (db.users || []).forEach(function(account){if(account && account.avatarUrl === legacyRizoraLogo) account.avatarUrl = "/rizora-mark.webp";});
+  (db.users || []).forEach(function(account){if(account && account.avatarUrl === legacyRizoraLogo && (normalizeUsername(account.username) === "rizora" || account.accountType === "platform")) account.avatarUrl = "/assets/rizora-r-emblem.svg";});
 
   let romiUser =
     db.users.find(
