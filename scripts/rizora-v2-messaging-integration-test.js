@@ -104,7 +104,7 @@ async function call(db, userId, method, url, payload) {
   assert.equal(typing.data.success,true);
 
   const created = await call(db,"user-a","POST","/api/v2/messages/groups",{name:"Abuja Creators",members:["bravo","charlie"]});
-  assert.equal(created.status,201);
+  assert.equal(created.status,201,JSON.stringify(created));
   assert.equal(created.data.group.members.length,3);
   assert.equal(db.rzV2.groups.length,2);
 
