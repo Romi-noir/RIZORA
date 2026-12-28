@@ -1,7 +1,7 @@
 /* RIZORA floating Snap-style notification engine. User-supplied text is always inserted as text. */
 (function(){
   "use strict";
-  var audioContext=null,host=null,DEFAULT_AVATAR="/rizora-icon-32.png";
+  var audioContext=null,host=null,DEFAULT_AVATAR="/assets/rizora-r-emblem.svg?v=20261228-brand-v3";
   function safeText(value,fallback,max){var text=String(value==null?"":value).trim();return (text||fallback||"").slice(0,max||180);}
   function safeImage(value){
     var raw=String(value||"").trim();
@@ -77,7 +77,7 @@
     if(!("Notification" in window)||Notification.permission!=="granted")return;
     var title=safeText(payload&&payload.title,"RIZORA",80),body=safeText(payload&&payload.body,"You have a new notification.",220),icon=safeImage(payload&&payload.icon),tag=safeText(payload&&payload.tag,"rizora-notification",100);
     try{
-      if("serviceWorker" in navigator){navigator.serviceWorker.ready.then(function(reg){reg.showNotification(title,{body:body,icon:icon,badge:"/rizora-icon-32.png",tag:tag,renotify:true,data:{url:"/?open=messages"}});}).catch(function(){});}
+      if("serviceWorker" in navigator){navigator.serviceWorker.ready.then(function(reg){reg.showNotification(title,{body:body,icon:icon,badge:"/assets/rizora-r-emblem.svg?v=20261228-brand-v3",tag:tag,renotify:true,data:{url:"/?open=messages"}});}).catch(function(){});}
       else new Notification(title,{body:body,icon:icon,tag:tag});
     }catch(_){}
   }
