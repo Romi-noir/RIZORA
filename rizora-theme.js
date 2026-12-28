@@ -1,21 +1,28 @@
-/* RIZORA appearance preference: every page follows System, White or Black consistently. */
+/* RIZORA appearance preference: Black is the default; White and System remain explicit choices. */
 (function () {
   var root = document.documentElement;
   var systemMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  var migrationKey = "rizora_theme_default_contract_v2";
   function normalizePreference(value) {
     value = String(value || "").toLowerCase();
     if (value === "black" || value === "dark") return "black";
     if (value === "white" || value === "light") return "white";
-    return "system";
+    if (value === "system") return "system";
+    return "black";
   }
   function readPreference() {
     try {
       var saved = localStorage.getItem("rizora_app_theme") || localStorage.getItem("rizora_profile_theme");
+      if (localStorage.getItem(migrationKey) !== "1") {
+        var legacy = String(saved || "").toLowerCase();
+        if (!legacy || legacy === "system") saved = "black";
+        localStorage.setItem(migrationKey, "1");
+      }
       var preference = normalizePreference(saved);
-      if (!saved || saved !== preference) localStorage.setItem("rizora_app_theme", preference);
+      localStorage.setItem("rizora_app_theme", preference);
       localStorage.setItem("rizora_profile_theme", preference);
       return preference;
-    } catch (_) { return "system"; }
+    } catch (_) { return "black"; }
   }
   function sync() {
     var preference = readPreference();
@@ -28,7 +35,7 @@
     if (document.body && document.body.getAttribute("data-rizora-theme") !== effective) document.body.setAttribute("data-rizora-theme", effective);
     root.style.colorScheme = effective;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", effective === "dark" ? "#0f0f0f" : "#ffffff");
+    if (meta) meta.setAttribute("content", effective === "dark" ? "#100d17" : "#f7f5f8");
   }
   window.RIZORA_SYNC_THEME = sync;
   sync();

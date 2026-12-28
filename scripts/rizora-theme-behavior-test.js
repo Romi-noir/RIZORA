@@ -4,16 +4,18 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../rizora-theme.js'),'utf8').split('/* Scroll-in')[0];
-let landing=true,saved='system';const systemMedia={matches:false};
+let landing=true,saved='system',migrationMarker='';const systemMedia={matches:false};
 const attributes={};const classes=new Set();
 const root={getAttribute:k=>attributes[k],setAttribute:(k,v)=>attributes[k]=v,classList:{toggle:(k,on)=>on?classes.add(k):classes.delete(k)},style:{}};
 const body={getAttribute:k=>attributes['body:'+k],setAttribute:(k,v)=>attributes['body:'+k]=v};
-const context={document:{documentElement:root,body,querySelector:s=>s==='.rz-public-shell'&&landing?{}:null,addEventListener:()=>{}},localStorage:{getItem:k=>k==='rizora_app_theme'?saved:null,setItem:(k,v)=>{if(k==='rizora_app_theme')saved=v;},removeItem:()=>{}},window:{matchMedia:()=>systemMedia},MutationObserver:class{observe(){}},setTimeout:()=>0,clearTimeout:()=>{}};
+const context={document:{documentElement:root,body,querySelector:s=>s==='.rz-public-shell'&&landing?{}:null,addEventListener:()=>{}},localStorage:{getItem:k=>k==='rizora_app_theme'?saved:k==='rizora_theme_default_contract_v2'?migrationMarker:null,setItem:(k,v)=>{if(k==='rizora_app_theme')saved=v;if(k==='rizora_theme_default_contract_v2')migrationMarker=v;},removeItem:()=>{}},window:{matchMedia:()=>systemMedia},MutationObserver:class{observe(){}},setTimeout:()=>0,clearTimeout:()=>{}};
 vm.runInNewContext(source,context);
-assert.equal(attributes['data-rizora-theme'],'light','System must apply to the public landing on a light device');
-assert.equal(saved,'system','landing must not overwrite the saved app preference');
+assert.equal(attributes['data-rizora-theme'],'dark','A previous System default must migrate to the new Black default');
+assert.equal(saved,'black','the first run must migrate the old System preference to Black');
+saved='system';context.window.RIZORA_SYNC_THEME();
+assert.equal(attributes['data-rizora-theme'],'light','An explicitly selected System preference must follow the light device');
 systemMedia.matches=true;context.window.RIZORA_SYNC_THEME();
-assert.equal(attributes['data-rizora-theme'],'dark','System must follow a dark device preference on the public landing');
+assert.equal(attributes['data-rizora-theme'],'dark','An explicitly selected System preference must follow a dark device');
 saved='white';context.window.RIZORA_SYNC_THEME();
 assert.equal(attributes['data-rizora-theme'],'light','White must override a dark device preference on the public landing');
 saved='black';systemMedia.matches=false;context.window.RIZORA_SYNC_THEME();
@@ -29,6 +31,8 @@ assert.equal(saved,'white','Legacy light preference must migrate to White');
 
 // Confirm that the theme stylesheet defines every token used by the updated surfaces.
 const themeCss=fs.readFileSync(path.join(__dirname,'../rizora-theme.css'),'utf8');
+assert.ok(themeCss.includes('-webkit-tap-highlight-color:transparent') && themeCss.includes(':focus:not(:focus-visible)') && themeCss.includes('color-scheme:dark'), 'Dark-mode taps must not leave a white highlight, while keyboard focus and native dark selects stay usable.');
+
 for(const token of ['--rzt-bg-rgb','--rzt-fg-rgb','--rzt-muted','--rzt-border','--rzt-card']){
   assert.ok(themeCss.includes(token),'theme token '+token+' must be defined');
 }
@@ -66,18 +70,21 @@ for(const token of ['--rz-theme-accent: var(--rzt-accent)','--rz-action-bg: #6d2
   assert.ok(themeCss.includes(token),'shared theme alias '+token+' must be restored');
 }
 
-/* A first-time app visit defaults to System; the public landing respects the device. */
+/* A first-time app visit defaults to Black; System remains an explicit choice. */
 const defaultAttributes={};const defaultClasses=new Set();
 const defaultRoot={getAttribute:k=>defaultAttributes[k],setAttribute:(k,v)=>defaultAttributes[k]=v,classList:{toggle:(k,on)=>on?defaultClasses.add(k):defaultClasses.delete(k)},style:{}};
 const defaultBody={getAttribute:k=>defaultAttributes['body:'+k],setAttribute:(k,v)=>defaultAttributes['body:'+k]=v};
 const defaultStorage={};const defaultMedia={matches:false};const defaultContext={document:{documentElement:defaultRoot,body:defaultBody,querySelector:()=>null,addEventListener:()=>{}},localStorage:{getItem:k=>defaultStorage[k]||null,setItem:(k,v)=>{defaultStorage[k]=v;},removeItem:k=>{delete defaultStorage[k];}},window:{matchMedia:()=>defaultMedia},MutationObserver:class{observe(){}},setTimeout:()=>0,clearTimeout:()=>{}};
 vm.runInNewContext(source,defaultContext);
-assert.equal(defaultAttributes['data-rizora-theme'],'light','a first-time app visit must default to System light appearance');
-assert.equal(defaultClasses.has('dark'),false,'a first-time app visit must not activate Black mode');
-assert.equal(defaultStorage.rizora_app_theme,'system','a first-time app visit must store System as the default preference');
-assert.equal(defaultStorage.rizora_profile_theme,'system','the profile and Settings appearance preferences must stay aligned');
-defaultMedia.matches=true;defaultContext.window.RIZORA_SYNC_THEME();assert.equal(defaultAttributes['data-rizora-theme'],'dark','System must follow a dark device preference');
-defaultMedia.matches=false;defaultContext.window.RIZORA_SYNC_THEME();assert.equal(defaultAttributes['data-rizora-theme'],'light','System must follow a light device preference');
+assert.equal(defaultAttributes['data-rizora-theme'],'dark','a first-time app visit must default to Black dark appearance');
+assert.equal(defaultClasses.has('dark'),true,'a first-time app visit must activate Black mode');
+assert.equal(defaultStorage.rizora_app_theme,'black','a first-time app visit must store Black as the default preference');
+assert.equal(defaultStorage.rizora_profile_theme,'black','the profile and Settings appearance preferences must stay aligned');
+assert.equal(defaultStorage.rizora_theme_default_contract_v2,'1','the default migration must run only once');
+defaultMedia.matches=true;defaultContext.window.RIZORA_SYNC_THEME();assert.equal(defaultAttributes['data-rizora-theme'],'dark','Black must remain dark on a dark device');
+defaultMedia.matches=false;defaultContext.window.RIZORA_SYNC_THEME();assert.equal(defaultAttributes['data-rizora-theme'],'dark','Black must remain dark on a light device');
+defaultStorage.rizora_app_theme='system';defaultContext.window.RIZORA_SYNC_THEME();assert.equal(defaultAttributes['data-rizora-theme'],'light','An explicitly selected System preference follows a light device');
+defaultMedia.matches=true;defaultContext.window.RIZORA_SYNC_THEME();assert.equal(defaultAttributes['data-rizora-theme'],'dark','An explicitly selected System preference follows a dark device');
 const indexHtml=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 assert.ok(indexHtml.includes('rizora-presentation-stability.css'),'presentation stability styles must be loaded');
 assert.ok(indexHtml.includes('rizora-focus-logo.js'),'focus logo behavior must be loaded');
@@ -93,17 +100,17 @@ assert.ok(communityFixes.includes('data-rz-profile-theme="system"')&&communityFi
 assert.ok(settingsUi.includes('data-rz-settings-theme="system"')&&settingsUi.includes('data-rz-settings-theme="white"')&&settingsUi.includes('data-rz-settings-theme="black"'),"Settings appearance controls must offer System, White and Black.");
 assert.ok(!settingsUi.includes('data-rz-settings-theme="light"')&&!communityFixes.includes('data-rz-profile-theme="light"'),"Appearance controls use the White label rather than a legacy light label.");
 assert.ok(glassSelectCss.includes('html[data-rizora-theme="dark"] body select')&&glassSelectCss.includes('backdrop-filter: blur(18px)')&&glassSelectCss.includes('background-color: #211d29'),"Dark theme dropdowns and their option lists must use the frosted-glass palette.");
-assert.ok(indexHtml.includes('rizora-theme.js?v=20261228-system-theme')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261218-system-white-theme')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261223-noir-private-media-copy-v2')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-system-white-glass-select'),"Theme and selector asset cache versions must be refreshed.");
-assert.match(serviceWorker,/const RIZORA_CACHE="rizora-v2-shell-v121-public-experience";/,"Offline shell cache must be refreshed for the public experience.");
-assert.ok(serviceWorker.includes("/rizora-info-refresh.css?v=20261228-info-refresh")&&serviceWorker.includes("/rizora-v2.js?v=20261228-public-experience-v1"),"Offline cache must include refreshed public assets.");
+assert.ok(indexHtml.includes('rizora-theme.js?v=20261228-black-default-v1')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261228-graphite-violet-settings')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261228-dark-default-theme')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-system-white-glass-select'),"Theme and selector asset cache versions must be refreshed.");
+assert.match(serviceWorker,/const RIZORA_CACHE="rizora-v2-shell-v123-graphite-violet-chat";/,"Offline shell cache must be refreshed for the public experience.");
+assert.ok(serviceWorker.includes("/rizora-info-refresh.css?v=20261228-info-refresh")&&serviceWorker.includes("/rizora-v2.js?v=20261228-graphite-violet-chat"),"Offline cache must include refreshed public assets.");
 
 const favHtml=fs.readFileSync(path.join(__dirname,'../favour-studio.html'),'utf8');
 const favCss=fs.readFileSync(path.join(__dirname,'../favour-studio.css'),'utf8');
-assert.ok(favHtml.includes('rizora-theme.js?v=20261228-system-theme')&&favHtml.includes('rizora-theme.css?v=20261228-theme-polish'),"Favour's standalone workspace must load the shared appearance preference and theme tokens.");
+assert.ok(favHtml.includes('rizora-theme.js?v=20261228-black-default-v1')&&favHtml.includes('rizora-theme.css?v=20261228-graphite-violet-global'),"Favour's standalone workspace must load the shared appearance preference and theme tokens.");
 assert.ok(favCss.includes('html[data-rizora-theme="light"]')&&favCss.includes("var(--rzt-bg")&&favCss.includes("var(--rzt-card"),"Your Studio must replace legacy dark panels in White mode.");
 
 const styleOrder=[...indexHtml.matchAll(/<link rel="stylesheet" href="([^"]+\.css(?:\?[^"]*)?)">/g)].map(match=>match[1]);
-assert.equal(styleOrder[styleOrder.length-1],"/rizora-theme.css?v=20261228-theme-polish","The shared theme must load after every root stylesheet.");
+assert.equal(styleOrder[styleOrder.length-1],"/rizora-theme.css?v=20261228-graphite-violet-global","The shared theme must load after every root stylesheet.");
 const infoHtml=fs.readFileSync(path.join(__dirname,"../info.html"),"utf8");
 const infoRefresh=fs.readFileSync(path.join(__dirname,"../rizora-info-refresh.css"),"utf8");
 assert.ok(infoHtml.includes('id="rzInfoHub"')&&infoHtml.includes('data-info-tab="tech"')&&infoHtml.includes("Creator Experience"),"Info Hub navigation must use the public creator experience label.");
@@ -117,4 +124,11 @@ const landingMarkup=app.slice(landingStart,landingEnd);
 assert.ok(landingMarkup.includes('id="landingAdvertise" class="rz-btn" href="mailto:official@rizora.com.ng?subject=Work%20with%20RIZORA"'),"Work with RIZORA must be a working email link.");
 assert.ok(!landingMarkup.includes("RIZORA · @rizora")&&!landingMarkup.includes("RoMi · @romi.noir"),"Public trust cards must not expose account usernames.");
 assert.ok(landingMarkup.includes("RIZORA</strong><span>Official verified platform account")&&landingMarkup.includes("RoMi Noir</strong>"),"Public trust cards must use clear brand and creator names.");
+
+const chatApp=fs.readFileSync(path.join(__dirname,'../rizora-v2.js'),'utf8');
+assert.ok(chatApp.includes('src="/rizora-mark.webp" alt="RIZORA logo"')&&chatApp.includes('data-chat-nav="camera"'),"Chat must use the official RIZORA logo and provide its camera route.");
+assert.ok(chatApp.includes('function wireChatCamera()')&&chatApp.includes('rzChatCaptureStory')&&chatApp.includes('rzChatCapturePost'),"The camera handoff must use the existing Story and Post publishing flows.");
+assert.ok(chatApp.includes('Prepare for NOIR')&&chatApp.includes('state.aiPrefill')&&chatApp.includes('Review it before sending'),"NOIR handoff must be opt-in and reviewable before sending.");
+assert.ok(chatApp.includes('discoverySpacesMarkup')&&chatApp.includes('data-discover-route="communities"'),"Discover must retain its current content and add creator/community destinations.");
+
 console.log('RIZORA theme behavior: PASS');

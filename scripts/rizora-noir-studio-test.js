@@ -64,4 +64,11 @@ assert.ok(noirAudioUi.includes('RIZORA_UPLOAD_FILE(uploadFile,status,{purpose:"p
 assert.ok(core.includes('title="Attach file from device"') && core.includes("ATTACH FILE FROM DEVICE") && core.includes('data-ai-attach="video"'), "The composer + menu must clearly attach files from the device.");
 assert.ok(core.includes("function armRizoraHistory") && core.includes("history.replaceState") && core.includes("state.user)armRizoraHistory()"), "Browser Back must remain anchored inside the signed-in RIZORA app.");
 assert.ok(mediaUi.includes('providerName=isVideo?"NOIR video generation":"NOIR image generation"') && mediaUi.includes("RIZORA could not connect to media generation") && !mediaUi.includes("AIAPI-Pro") && !mediaUi.includes("Pollinations"), "Image/video progress and network errors must be provider-neutral.");
+const visionStart=server.indexOf('pathname === "/api/ai/vision"');
+const visionEnd=server.indexOf('pathname === "/api/ai/chat"',visionStart);
+const visionRoute=visionStart>=0&&visionEnd>visionStart?server.slice(visionStart,visionEnd):"";
+assert.ok(visionRoute.includes("GROQ_API_KEY") && visionRoute.includes("qwen/qwen3.8-27b") && visionRoute.includes("image_url"), "NOIR image analysis must fall back to the configured vision-capable service when the primary provider fails.");
+assert.ok(visionRoute.includes("sendJSON(res, 200, { success: true, reply: reply })") && !visionRoute.includes("{ success: true, provider:") && !visionRoute.includes("{ success: true, model:"), "Image analysis responses must stay provider-neutral.");
+assert.ok(core.includes("rz-ai-image-attachment") && core.includes("imagePreviewDataUrl") && core.includes("state.aiImagePreviewUrl=dataUrl") && core.includes("delete copy.imagePreviewDataUrl"), "NOIR image previews must appear in the message thread without persisting encoded image data in recent-chat storage.");
+assert.ok(core.includes("rz-ai-attachment-preview") && core.includes("Selected image preview for NOIR"), "NOIR must preview the selected image before it is sent.");
 console.log("RIZORA NOIR songs, manual production and cover fallback tests: PASS");
