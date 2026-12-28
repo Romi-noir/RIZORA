@@ -75,6 +75,6 @@ const creatorExperience = read("rizora-v2-creator-experience.css");
 assert.ok(creatorExperience.includes('html[data-rizora-theme="dark"] body select option') && creatorExperience.includes("background-color:#211d29"), "Native select options must follow the dark appearance.");
 assert.ok(read("render.yaml").includes("key: GEMINI_API_KEY") && read("render.yaml").includes("key: FAL_KEY") && read("render.yaml").includes("key: LIVEKIT_API_SECRET"), "Render's backend template must declare the configured service credentials without embedding values.");
 assert.ok(read(".env.example").includes("GROQ_VISION_MODEL=qwen/qwen3.8-27b") && read(".env.example").includes("GEMINI_API_KEY="), "The local environment template must declare the image-analysis fallback settings.");
-assert.ok(read("index.html").includes("rizora-v2.js?v=20261228-noir-image-preview-v1") && read("service-worker.js").includes("rizora-v2-shell-v125-noir-theme-studio"), "Changed front-end assets must refresh through the browser and offline shell caches.");
+assert.ok(read("index.html").includes("rizora-v2.js?v=20261228-messages-groups-v2") && read("service-worker.js").includes("rizora-v2-shell-v126-messages-groups-studio"), "Changed front-end assets must refresh through the browser and offline shell caches.");
 
 console.log("RIZORA NOIR songs, manual production and cover fallback tests: PASS");
