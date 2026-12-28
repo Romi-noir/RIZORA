@@ -17,10 +17,9 @@ const packageJson=JSON.parse(read("package.json"));
 
 const effects=["none","blur","glow","vhs","grain","slow-zoom","shake","mirror","fisheye","sparkle"];
 const editor=core.slice(core.indexOf("function postMediaEditor("),core.indexOf("function wirePostMediaEditor("));
-for(const effect of effects){
-  assert.ok(editor.includes('data-media-effect="'+effect+'"'),"Create is missing the effect control: "+effect);
-}
-for(const label of ['blur:"Blur"','glow:"Glow"','vhs:"VHS"','grain:"Film Grain"','shake:"Camera Shake"','mirror:"Mirror"','fisheye:"Fisheye"','sparkle:"Sparkle"']){
+assert.ok(editor.includes('effects=["none","blur","glow","vhs","grain","slow-zoom","shake","mirror","fisheye","sparkle"]'),"Create must expose all ten effect choices.");
+assert.ok(editor.includes('data-media-effect="')&&editor.includes('aria-pressed='),"Create effect choices must be real accessible toggle controls.");
+for(const label of ['none:"None"','blur:"Blur"','glow:"Glow"','vhs:"VHS"','grain:"Film Grain"','"slow-zoom":"Slow Zoom"','shake:"Camera Shake"','mirror:"Mirror"','fisheye:"Fisheye"','sparkle:"Sparkle"']){
   assert.ok(editor.includes(label),"Create is missing its visible effect name: "+label);
 }
 for(const selector of [".rz-media-effect-glow",".rz-media-effect-vhs",".rz-media-effect-grain",".rz-media-effect-slow-zoom",".rz-media-effect-shake",".rz-media-effect-sparkle"]){
