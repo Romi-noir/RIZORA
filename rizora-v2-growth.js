@@ -417,6 +417,8 @@ function buildCreatorMomentum(db, user, nowValue, timeZoneValue) {
 async function handleRizoraGrowth(ctx) {
   var db=ctx.db,req=ctx.req,res=ctx.res,user=ctx.getCurrentUser(db,req);
   var url=new URL(req.url,"http://rizora.local"),path=url.pathname,method=String(req.method||"GET").toUpperCase();
+  var momentumNow = ctx.now == null ? Date.now() : Number(ctx.now);
+  if (!Number.isFinite(momentumNow)) momentumNow = Date.now();
   ensureGrowth(db);publishDueSchedules(db,ctx);
 
 
@@ -424,7 +426,7 @@ async function handleRizoraGrowth(ctx) {
     if (!user) { ctx.sendError(res, 401, "Authentication required."); return true; }
     var momentumTimeZoneQuery = url.searchParams.get("timezone") || "UTC";
     ctx.sendJSON(res, 200, Object.assign({ success: true },
-      buildCreatorMomentum(db, user, Date.now(), momentumTimeZoneQuery)));
+      buildCreatorMomentum(db, user, momentumNow, momentumTimeZoneQuery)));
     return true;
   }
 
@@ -445,7 +447,7 @@ async function handleRizoraGrowth(ctx) {
     momentumRecord.updatedAt = new Date().toISOString();
     ctx.saveDB(db);
     ctx.sendJSON(res, 200, Object.assign({ success: true },
-      buildCreatorMomentum(db, user, Date.now(), momentumBody.timezone || "UTC")));
+      buildCreatorMomentum(db, user, momentumNow, momentumBody.timezone || "UTC")));
     return true;
   }
 
