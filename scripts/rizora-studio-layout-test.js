@@ -46,7 +46,7 @@ assert.ok(index.includes("rizora-v2-studio-page.css?v=20261223-creator-workspace
 assert.ok(index.includes("rizora-v2-studio-page.js?v=20261224-studio-scroll-owner-v1"), "The Studio song generation module must be cache-busted.");
 assert.ok(index.includes('rizora-v2-layout-repair.css?v=20261224-studio-scroll-owner-v1'), "The final layout polish layer must load after the app styles.");
 assert.ok(layoutRepair.includes("grid-template-columns: 200px minmax(0, 1fr) !important;") && layoutRepair.includes("max-width: 1380px"), "Laptop widths must reclaim the right rail for the main Studio workspace.");
-assert.ok(layoutRepair.includes("body.rz-app-open .rzs-page") && layoutRepair.includes("height: auto !important;") && layoutRepair.includes("body.rz-app-open .rzda-studio"), "Studio pages and the DAW must use the main page scroller instead of nested fixed-height frames.");
+assert.ok(layoutRepair.includes("RIZORA Music Studio: feature tabs switch isolated rooms") && layoutRepair.includes("height:clamp(500px,calc(100dvh - 150px),980px)!important;") && layoutRepair.includes("body.rz-app-open .rzda-studio"), "Studio must use a contained frame with feature-local scroll.");
 assert.ok(pageJs.includes("function ensureStudioScrollHost") && pageJs.includes("function focusStudioFeature") && pageJs.includes("focusStudioFeature(root,pageRoot,feature)"), "Switching Studio tabs must focus the selected feature in the app scroll host.");
 assert.ok(layoutRepair.includes("#content.rz-studio-scroll-host") && layoutRepair.includes("overflow-y: auto !important;") && layoutRepair.includes("overscroll-behavior-y: contain !important;"), "Music Studio must have one explicit vertical scroll host on desktop and mobile.");
 assert.ok(layoutRepair.includes(".rz-profile-theme-buttons") && layoutRepair.includes("grid-template-columns: repeat(3, minmax(0, 1fr))"), "System, White and Black must render as a single three-way theme selector.");
@@ -71,6 +71,7 @@ assert.ok(server.includes('Permissions-Policy", "geolocation=(), camera=(self), 
 assert.ok(vercelConfig.headers.some(entry=>entry.headers.some(header=>header.key==="Permissions-Policy"&&header.value==="geolocation=(), camera=(self), microphone=(self)")), "Vercel must allow same-origin camera/microphone while keeping geolocation disabled.");
 // Favor's media import/workspace modules remain part of the cache shell and are guarded by their own suite.
 assert.ok(worker.includes('"/favour-studio.html"') && worker.includes('"/favour-studio.js"'), "Favor workspace assets must remain available.");
+assert.ok(!read("rizora-v2.css").includes(".rz-avatar-wrap:has(.rz-live-badge)") && !read("rizora-v2-monochrome.css").includes(".rz-avatar-wrap.rz-avatar-live"), "Avatar live rings and halos must be removed from the UI.");
 console.log("RIZORA Studio layout, navigation and Live Space tests: PASS");
 
 assert.ok(!read("rizora-v2-player.js").includes("Orekelewa") && !read("rizora-v2-player.js").includes("rizora-ad-3-orekelewa"), "Orekelewa must not be included in the RIZORA player ad rotation.");
@@ -88,11 +89,10 @@ assert.ok(liveClient.includes("roomReactionAllowlist") && liveClient.includes("e
 console.log("RIZORA video review: Studio tabs, artwork, independent player scroll and ad removal: PASS");
 
 
-// Regression: #content owns vertical scrolling; Studio panels grow naturally.
-assert.ok(layoutRepair.includes("body.rz-app-open:has(.rzs-page) > .rz-social-main > #content.rz-studio-scroll-host"), "Studio must use #content as its single scroll owner.");
-assert.ok(layoutRepair.includes("overflow-y:auto!important;") && layoutRepair.includes("touch-action:pan-y!important;"), "The Studio scroll owner must accept native touch and wheel scrolling.");
-assert.ok(layoutRepair.includes("#content.rz-studio-scroll-host > .rzs-page") && layoutRepair.includes("height:auto!important;") && layoutRepair.includes("overflow:visible!important;"), "Studio page and feature panels must grow naturally instead of clipping.");
-assert.ok(pageJs.includes("host.scrollTo({top:Math.max(0,target),left:0,behavior:'smooth'})") && !pageJs.includes("window.scrollTo({top:Math.max(0,target),left:0,behavior:'smooth'})"), "Feature tab changes must scroll the actual app content host.");
+// Regression: feature tabs must switch in place, and only the selected room scrolls.
+assert.ok(layoutRepair.includes("RIZORA Music Studio: feature tabs switch isolated rooms") && layoutRepair.includes("overflow-y:auto!important;") && layoutRepair.includes("overscroll-behavior:contain!important;"), "The active Studio room must own its scroll and contain overscroll.");
+assert.ok(layoutRepair.includes("grid-template-rows:auto auto auto minmax(0,1fr)!important;") && layoutRepair.includes("overflow:hidden!important;"), "The Studio shell must contain one visible feature panel.");
+assert.ok(pageJs.includes("panel.scrollTop=0") && !pageJs.includes("host.scrollTo({top:Math.max(0,target)"), "Feature tab changes must not scroll the whole app.");
 assert.ok(core.includes("var restoredScrollTop=currentContent?currentContent.scrollTop:0") && core.includes("if(nextContent)nextContent.scrollTop=restoredScrollTop"), "Background workspace refreshes must preserve the user's scroll position.");
 assert.ok(index.includes("20261224-studio-scroll-owner-v1") && worker.includes("20261224-studio-scroll-owner-v1"), "The Studio scroll fix must be cache-busted in HTML and the service worker.");
 console.log("RIZORA Studio single-owner scrolling regression: PASS");
