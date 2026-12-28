@@ -1,4 +1,4 @@
-/* RIZORA appearance preference: System follows the device; White and Black are explicit choices. */
+/* RIZORA appearance preference: every page follows System, White or Black consistently. */
 (function () {
   var root = document.documentElement;
   var systemMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -20,7 +20,7 @@
   function sync() {
     var preference = readPreference();
     var landing = !!document.querySelector(".rz-public-shell");
-    var effective = landing ? "dark" : preference === "black" ? "dark" : preference === "white" ? "light" : (systemMedia && systemMedia.matches ? "dark" : "light");
+    var effective = preference === "black" ? "dark" : preference === "white" ? "light" : (systemMedia && systemMedia.matches ? "dark" : "light");
     root.setAttribute("data-rizora-preference", preference);
     root.classList.toggle("rz-landing", landing);
     root.classList.toggle("dark", effective === "dark");

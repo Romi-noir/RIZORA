@@ -2741,7 +2741,7 @@ const MIME_TYPES = {
 const PUBLIC_ROOT_FILES = new Set([
   "rizora-loader.css", "rizora-loader.js", "rizora-ui-reactants.css",
   "rizora-landing-splash.css", "rizora-chatroom.css", "rizora-snap-notifications.css", "rizora-presentation-stability.css",
-  "index.html", "verification.html", "terms.html", "privacy.html", "delete-account.html", "copyright.html", "info.html", "romi-noir.html", "favour-studio.html", "favour-studio.css", "favour-studio.js", "favour-studio.webmanifest", "rizora-community-hq-ui.js", "rizora-community-hq.css", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
+  "index.html", "verification.html", "terms.html", "privacy.html", "delete-account.html", "copyright.html", "info.html", "rizora-info-refresh.css", "romi-noir.html", "favour-studio.html", "favour-studio.css", "favour-studio.js", "favour-studio.webmanifest", "rizora-community-hq-ui.js", "rizora-community-hq.css", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
   "rizora-theme.js",
   "rizora-v2-studio.css",
   "rizora-v2-studio-page.css",
