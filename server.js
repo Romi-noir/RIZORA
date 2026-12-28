@@ -1247,7 +1247,7 @@ function ensureOfficialPlatformAccount(db) {
       accountType: "platform",
       createdAt: new Date().toISOString(),
       lastLoginAt: null,
-      avatarUrl: "/rizora-mark.webp"
+      avatarUrl: "/assets/rizora-r-emblem.svg"
     };
 
     db.users.push(account);
@@ -1262,7 +1262,7 @@ function ensureOfficialPlatformAccount(db) {
     account.verificationType = "official_platform";
     account.official = true;
     account.accountType = "platform";
-    account.avatarUrl = account.avatarUrl || "/rizora-mark.webp";
+    account.avatarUrl = "/assets/rizora-r-emblem.svg";
 
     if (configuredPassword) {
       account.passwordHash = hashPasswordSync(configuredPassword);
@@ -1373,7 +1373,7 @@ function ensureConfiguredSuperAdminAccounts(db) {
             : "super_admin",
         createdAt: new Date().toISOString(),
         lastLoginAt: null,
-        avatarUrl: "/rizora-mark.webp"
+        avatarUrl: "/assets/rizora-r-emblem.svg"
       };
       db.users.push(user);
       changed = true;
@@ -2741,7 +2741,7 @@ const MIME_TYPES = {
 const PUBLIC_ROOT_FILES = new Set([
   "rizora-loader.css", "rizora-loader.js", "rizora-ui-reactants.css",
   "rizora-landing-splash.css", "rizora-chatroom.css", "rizora-snap-notifications.css", "rizora-presentation-stability.css",
-  "index.html", "verification.html", "terms.html", "privacy.html", "delete-account.html", "copyright.html", "info.html", "rizora-info-refresh.css", "romi-noir.html", "favour-studio.html", "favour-studio.css", "favour-studio.js", "favour-studio.webmanifest", "rizora-community-hq-ui.js", "rizora-community-hq.css", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
+  "index.html", "work-with-rizora.html", "verification.html", "terms.html", "privacy.html", "delete-account.html", "copyright.html", "info.html", "rizora-info-refresh.css", "romi-noir.html", "favour-studio.html", "favour-studio.css", "favour-studio.js", "favour-studio.webmanifest", "rizora-community-hq-ui.js", "rizora-community-hq.css", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
   "rizora-theme.js",
   "rizora-v2-studio.css",
   "rizora-v2-studio-page.css",
@@ -2749,7 +2749,7 @@ const PUBLIC_ROOT_FILES = new Set([
   "rizora-v2-studio-daw.css",
   "rizora-v2-community-fixes.css",
   "rizora-v2-product-refresh.css",
-  "rizora-v2-layout-repair.css",
+  "rizora-v2-layout-repair.css", "rizora-v2-creator-experience.css",
   "rizora-public-nav-fixed.css",
   "rizora-icon-32.png",
   "rizora-icon-128.png",
@@ -2791,6 +2791,7 @@ function serveStatic(
 
   if (requestedPath === "/favour-studio" || requestedPath === "/favour-studio/" || requestedPath === "/favour-command-centre" || requestedPath === "/favour-command-centre/") requestedPath = "/favour-studio.html";
   if (requestedPath === "/login" || requestedPath === "/signup" || requestedPath === "/join") requestedPath = "/index.html";
+  if (requestedPath === "/work-with-rizora" || requestedPath === "/work-with-rizora/") requestedPath = "/work-with-rizora.html";
   if (requestedPath === "/verification" || requestedPath === "/verification/") requestedPath = "/verification.html";
   if (requestedPath === "/terms" || requestedPath === "/terms/") requestedPath = "/terms.html";
   if (requestedPath === "/privacy" || requestedPath === "/privacy/") requestedPath = "/privacy.html";
@@ -7897,9 +7898,6 @@ if (method === "POST" && pathname === "/api/ai/vision") {
       return sendError(res, 429, "NOIR image analysis is taking a short break. Try again in a few minutes.");
     }
 
-    const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
-    if (!apiKey) return sendError(res, 503, "NOIR image analysis is not configured on RIZORA.");
-
     let body;
     try { body = await readBody(req); }
     catch (error) { return sendError(res, 400, error.message || "Invalid image request."); }
@@ -7932,40 +7930,107 @@ if (method === "POST" && pathname === "/api/ai/vision") {
     const systemPrompt = "You are NOIR, the multimodal creator assistant inside RIZORA. Carefully inspect the user's attached image and answer the specific question. Describe only visible details; do not guess identities, sensitive traits, hidden context, or facts that cannot be established from the image. If text is visible, transcribe only what is legible and mark uncertainty. Be concise, useful, and honest about uncertainty. Never claim to have changed, uploaded, or published anything.";
     const fullPrompt = systemPrompt + (history ? "\nRecent context:\n" + history : "") + "\nUser request: " + prompt;
 
-    try {
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          contents: [{
-            role: "user",
-            parts: [
-              { text: fullPrompt },
-              { inlineData: { mimeType: mimeType, data: imageData } }
-            ]
-          }],
-          generationConfig: { temperature: 0.25, maxOutputTokens: 1200 }
-        }),
-        signal: AbortSignal.timeout(35000)
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        console.error("RIZORA GEMINI VISION ERROR", { status: response.status, model: "gemini-3.8-flash" });
-        if (response.status === 429) return sendError(res, 429, "NOIR image analysis is temporarily rate-limited. Try again shortly.");
-        if (response.status === 401 || response.status === 403) return sendError(res, 502, "RIZORA could not authenticate with the image-analysis provider. Check its server configuration.");
-        return sendError(res, 502, "NOIR could not analyse this image right now. Try again.");
+    async function askAlternateVision() {
+      const groqKey = String(process.env.GROQ_API_KEY || "").trim();
+      if (!groqKey) return "";
+      const groqModel = String(process.env.GROQ_VISION_MODEL || "qwen/qwen3.8-27b").trim();
+      try {
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + groqKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: groqModel,
+            messages: [{
+              role: "user",
+              content: [
+                { type: "text", text: fullPrompt },
+                { type: "image_url", image_url: { url: "data:" + mimeType + ";base64," + imageData } }
+              ]
+            }],
+            temperature: 0.7,
+            reasoning_effort: "none",
+            max_completion_tokens: 1200,
+            stream: false
+          }),
+          signal: AbortSignal.timeout(26000)
+        });
+        const result = await response.json().catch(function () { return {}; });
+        if (!response.ok) {
+          console.warn("NOIR alternate image analysis unavailable", {
+            status: response.status,
+            reason: String(result && result.error && result.error.message || "request_failed").slice(0, 160)
+          });
+          return "";
+        }
+        const choice = result && Array.isArray(result.choices) && result.choices[0];
+        const content = choice && choice.message && choice.message.content;
+        const reply = Array.isArray(content)
+          ? content.map(function (part) { return String(part && (part.text || part.content) || ""); }).filter(Boolean).join("\n")
+          : String(content || "");
+        return reply.trim().slice(0, 10000);
+      } catch (error) {
+        console.warn("NOIR alternate image analysis request failed", {
+          name: error && error.name || "Error"
+        });
+        return "";
       }
-      const parts = result && result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts;
-      const reply = Array.isArray(parts) ? parts.map(function (part) { return String(part && part.text || ""); }).filter(Boolean).join("\n").trim() : "";
-      if (!reply) return sendError(res, 502, "NOIR did not return an image analysis. Try a clearer image or a different question.");
-      return sendJSON(res, 200, { success: true, provider: "gemini", model: "gemini-3.8-flash", reply: reply });
-    } catch (error) {
-      console.error("RIZORA GEMINI VISION NETWORK ERROR", { name: error && error.name || "Error" });
-      return sendError(res, error && error.name === "TimeoutError" ? 504 : 502, error && error.name === "TimeoutError" ? "NOIR image analysis took too long. Try again." : "NOIR could not reach the image-analysis service.");
     }
+
+    let primaryStatus = 0;
+    const geminiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    if (geminiKey) {
+      try {
+        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": geminiKey
+          },
+          body: JSON.stringify({
+            contents: [{
+              role: "user",
+              parts: [
+                { text: fullPrompt },
+                { inlineData: { mimeType: mimeType, data: imageData } }
+              ]
+            }],
+            generationConfig: { temperature: 0.25, maxOutputTokens: 1200 }
+          }),
+          signal: AbortSignal.timeout(26000)
+        });
+        const result = await response.json().catch(function () { return {}; });
+        if (response.ok) {
+          const parts = result && result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts;
+          const reply = Array.isArray(parts) ? parts.map(function (part) { return String(part && part.text || ""); }).filter(Boolean).join("\n").trim() : "";
+          if (reply) return sendJSON(res, 200, { success: true, reply: reply });
+          primaryStatus = 502;
+          console.warn("NOIR primary image analysis returned no text.");
+        } else {
+          primaryStatus = response.status;
+          console.warn("NOIR primary image analysis unavailable", {
+            status: response.status,
+            reason: String(result && result.error && result.error.message || "request_failed").slice(0, 160)
+          });
+        }
+      } catch (error) {
+        primaryStatus = error && error.name === "TimeoutError" ? 504 : 502;
+        console.warn("NOIR primary image analysis request failed", {
+          name: error && error.name || "Error"
+        });
+      }
+    }
+
+    const alternateReply = await askAlternateVision();
+    if (alternateReply) return sendJSON(res, 200, { success: true, reply: alternateReply });
+    if (primaryStatus === 429) return sendError(res, 429, "NOIR image analysis is temporarily rate-limited. Try again shortly.");
+    if (primaryStatus === 401 || primaryStatus === 403) {
+      return sendError(res, 503, "NOIR image analysis is temporarily unavailable. Try again shortly.");
+    }
+    if (primaryStatus === 504) return sendError(res, 504, "NOIR image analysis took too long. Try again.");
+    return sendError(res, 503, "NOIR image analysis is temporarily unavailable. Try again shortly.");
   }
 
   if (
@@ -13319,7 +13384,7 @@ function seedRizoraOfficialIdentities(db) {
 
   db.officialProfiles ||= [];
   const legacyRizoraLogo = "/rizora-" + "cover.png";
-  (db.users || []).forEach(function(account){if(account && account.avatarUrl === legacyRizoraLogo) account.avatarUrl = "/rizora-mark.webp";});
+  (db.users || []).forEach(function(account){if(account && (account.avatarUrl === legacyRizoraLogo || account.avatarUrl === "/assets/rizora-r-emblem.svg")) account.avatarUrl = "/assets/rizora-r-emblem.svg";});
 
   let romiUser =
     db.users.find(
@@ -13351,7 +13416,7 @@ function seedRizoraOfficialIdentities(db) {
       accountType: "creator",
       createdAt: new Date().toISOString(),
       lastLoginAt: null,
-      avatarUrl: "/rizora-mark.webp"
+      avatarUrl: "/assets/rizora-r-emblem.svg"
     };
     db.users.push(romiUser);
   }
@@ -13383,7 +13448,7 @@ function seedRizoraOfficialIdentities(db) {
 
     romiUser.avatarUrl =
       romiUser.avatarUrl ||
-      "/rizora-mark.webp";
+      "/assets/rizora-r-emblem.svg";
   }
 
   const profiles = [
@@ -13394,7 +13459,7 @@ function seedRizoraOfficialIdentities(db) {
       publicUsername: "rizora",
       bio:
         "Creator growth. Content. Community. AI. Built for creators.",
-      avatarUrl: "/rizora-mark.webp",
+      avatarUrl: "/assets/rizora-r-emblem.svg",
       verified: true,
       verificationStatus: "verified",
       verificationType: "official_platform",
@@ -13418,7 +13483,7 @@ function seedRizoraOfficialIdentities(db) {
       publicUsername: "romi.noir",
       bio:
         "Artist. Digital Creator. Creator of RIZORA.",
-      avatarUrl: "/rizora-mark.webp",
+      avatarUrl: "/assets/rizora-r-emblem.svg",
       verified: true,
       verificationStatus: "verified",
       verificationType: "official_creator",

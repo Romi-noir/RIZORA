@@ -13,7 +13,7 @@ assert.ok(vercel.rewrites.some(x=>x.source==="/romi-noir"&&x.destination==="/rom
 assert.ok(!core.includes('id:"distribution"')&&!core.includes('id:"new-features"'),"unavailable placeholder navigation is not shown as an app feature");
 assert.ok(core.includes('class="rz-btn rz-brand rz-top-brand" id="brand"')&&core.includes('class="rz-auth-back" href="/"')&&core.includes('class="rz-auth-info" href="/info"'),"Login Back and INFO controls remain separate.");
 assert.ok(!core.includes("New features are coming")&&!info.includes("New features are coming")&&!seo.includes("New features are coming"));
-assert.ok(core.includes('src="/rizora-mark.webp"'));
+assert.ok(core.includes('/assets/rizora-r-emblem.svg')&&!core.includes('/rizora-mark.webp'),"App message identity must use the current RIZORA emblem.");
 assert.ok(css.includes(".rz-xnav-item.rz-xnav-item-locked"));
 assert.ok(loader.includes("reduceMotion ? 350 : 1600")&&loader.includes("1050")&&loader.includes("8000"));
 assert.ok(loaderCss.includes("html > .rz-boot.is-dismissed")&&loaderCss.includes("scale(.84)")&&loaderCss.includes("scale(.72)")&&loaderCss.includes("prefers-reduced-motion:reduce"));
@@ -22,7 +22,7 @@ assert.ok(server.includes("sendRizoraLocalEmailOtp")&&server.includes("verifyRiz
 assert.ok(server.includes("captchaToken: supabaseAuthCaptchaEnabled ? body.turnstileToken : undefined"));
 assert.ok(info.includes('rel="canonical" href="https://rizora.com.ng/info"')&&info.includes("rizorainfo"));
 assert.ok(founder.includes('rel="canonical" href="https://rizora.com.ng/romi-noir"')&&founder.includes("rominoir")&&founder.includes("Ajiboye Hallelujah Oluwaromi"));
-assert.ok(manifest.icons.some(x=>x.src.includes("/rizora-mark.webp")&&x.sizes==="512x512"&&x.type==="image/webp"),"PWA install icon must use the current branded 512px WebP mark.");
-assert.ok(sw.includes("v121-public-experience")&&sw.includes('"/info.html"')&&sw.includes('"/romi-noir.html"')&&sw.includes('"/rizora-mark.webp"'));
-assert.ok(index.includes("rizora-mark.webp")&&index.includes("RIZORA information"));
+assert.ok(manifest.icons.some(x=>x.src.includes("/assets/rizora-r-emblem.svg?v=20261228-brand-v3")&&x.type==="image/svg+xml"),"PWA install icon must use the current RIZORA emblem.");
+assert.ok(sw.includes("v126-messages-groups-studio")&&sw.includes('"/info.html"')&&sw.includes('"/romi-noir.html"')&&sw.includes('"/assets/rizora-r-emblem.svg?v=20261228-brand-v3"')&&!sw.includes('"/rizora-mark.webp"'));
+assert.ok(index.includes("/assets/rizora-r-emblem.svg")&&index.includes("RIZORA information")&&!index.includes("rizora-mark.webp"));
 console.log("RIZORA pitch, email OTP, local password, locked navigation, loader and SEO checks: PASS");

@@ -8,7 +8,7 @@
   <title>RIZORA — Verification</title>
   <link rel="canonical" href="https://rizora.com.ng/verification">
   <link rel="manifest" href="/manifest.json">
-  <link rel="icon" href="/rizora-cover.png" type="image/png">
+  <link rel="icon" href="/assets/rizora-r-emblem.svg?v=20261228-brand-v2" type="image/svg+xml">
   <style>
     :root{color-scheme:dark;--bg:#090909;--panel:#141414;--panel2:#1c1b18;--line:#393833;--text:#f7f7f5;--muted:#aaa9a4;--accent:#c7a65a;--accent2:#e2c982;--good:#53dfae;--warn:#ffcf70;--bad:#ff7c9c}
     *{box-sizing:border-box}
@@ -18,7 +18,7 @@
     .shell{width:min(760px,100%);margin:0 auto}
     .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
     .brand{display:flex;align-items:center;gap:12px;text-decoration:none}
-    .brand img{width:42px;height:42px;border-radius:13px;border:1px solid #4c2f7e;box-shadow:0 12px 28px #0008}
+    .brand img{width:42px;height:42px;object-fit:contain;border:0;border-radius:0;background:transparent;box-shadow:none}
     .brand strong{letter-spacing:.12em;font-size:.92rem}
     .home{font-size:.88rem;color:var(--muted);text-decoration:none}
     .home:hover{color:var(--text)}
@@ -54,7 +54,7 @@
   <main class="shell">
     <header class="top">
       <a class="brand" href="/">
-        <img src="/rizora-cover.png" alt="RIZORA">
+        <img src="/assets/rizora-r-emblem.svg?v=20261228-brand-v2" alt="RIZORA">
         <strong>RIZORA</strong>
       </a>
       <a class="home" href="/">Back to RIZORA</a>
@@ -110,12 +110,23 @@
     }
 
     function showRequest(request){
+      requestCard.replaceChildren();
       if(!request){ requestCard.classList.add("hidden"); return; }
-      const created = request.createdAt ? new Date(request.createdAt).toLocaleString() : "—";
-      requestCard.innerHTML =
-        "<b>Request status:</b> " + (request.status || "pending") +
-        "<br><span>Submitted " + created + "</span>";
+      const heading=document.createElement("b");
+      heading.textContent="Request status: "+String(request.status||"pending");
+      const line=document.createElement("br");
+      const submitted=document.createElement("span");
+      const timestamp=request.createdAt?new Date(request.createdAt):null;
+      submitted.textContent="Submitted "+(timestamp&&Number.isFinite(timestamp.getTime())?timestamp.toLocaleString():"—");
+      requestCard.append(heading,line,submitted);
       requestCard.classList.remove("hidden");
+    }
+    async function getVerificationCsrfToken(){
+      const response=await fetch(API+"/api/auth/csrf",{method:"GET",credentials:"include",cache:"no-store",headers:{"Accept":"application/json","Cache-Control":"no-cache"}});
+      let payload={};try{payload=await response.json();}catch(_){}
+      const token=String(payload.csrfToken||response.headers.get("X-RIZORA-CSRF-Token")||"").trim();
+      if(!response.ok||!/^[a-f0-9]{64}$/i.test(token))throw new Error("RIZORA could not prepare a secure verification request. Refresh the page and try again.");
+      return token;
     }
 
     async function getStatus(){
@@ -169,12 +180,27 @@
       submitBtn.textContent = "Submitting…";
 
       try{
-        const res = await fetch(API + "/api/verification/apply", {
+        let csrfToken=await getVerificationCsrfToken();
+        let res = await fetch(API + "/api/verification/apply", {
           method:"POST",
           credentials:"include",
-          headers:{"Content-Type":"application/json"},
+          cache:"no-store",
+          headers:{"Content-Type":"application/json","Accept":"application/json","X-CSRF-Token":csrfToken},
           body:JSON.stringify({reason, proofUrl})
         });
+        if(res.status===403){
+          const refreshed=String(res.headers.get("X-RIZORA-CSRF-Token")||"").trim();
+          if(/^[a-f0-9]{64}$/i.test(refreshed)){
+            csrfToken=refreshed;
+            res=await fetch(API + "/api/verification/apply", {
+              method:"POST",
+              credentials:"include",
+              cache:"no-store",
+              headers:{"Content-Type":"application/json","Accept":"application/json","X-CSRF-Token":csrfToken},
+              body:JSON.stringify({reason, proofUrl})
+            });
+          }
+        }
         let data = {};
         try { data = await res.json(); } catch {}
         if(!res.ok){
