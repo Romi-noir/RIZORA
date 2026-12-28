@@ -794,3 +794,38 @@ body.rz-app-open .rz-conversation-copy strong{font-size:14px}
 body.rz-app-open .rz-conversation-preview{font-size:12px}
 body.rz-app-open .rz-conversation-meta{font-size:11px}
 @media(max-width:760px){.rz-ai-composer-image img{max-width:min(200px,70vw);max-height:160px}.rz-ai-image-preview img{max-height:260px}}
+
+
+/* Message groups: responsive tabs, sender labels and a theme-owned group composer. */
+.rz-messages-tabs{display:flex;align-items:center;gap:7px;margin:0 0 14px;padding:5px;border:1px solid var(--rzt-border,rgba(255,255,255,.1));border-radius:14px;background:var(--rzt-glass,rgba(255,255,255,.035));}
+.rz-messages-tabs button{min-height:38px;padding:8px 15px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--rzt-muted,#aaa);font:inherit;font-size:12px;font-weight:800;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease;}
+.rz-messages-tabs button:hover,.rz-messages-tabs button:focus-visible{border-color:var(--rzt-border,rgba(255,255,255,.16));background:rgb(var(--rzt-fg-rgb,255 255 255)/.06);}
+.rz-messages-tabs button.is-active{background:var(--rzt-glass-strong,rgba(255,255,255,.1));border-color:var(--rzt-border,rgba(255,255,255,.18));color:var(--rzt-text,#fff);}
+.rz-chat-start #rzNewMessageGroup{white-space:nowrap;}
+.rz-conversation-group-avatar{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid var(--rzt-border,rgba(255,255,255,.16));border-radius:15px;background:var(--rzt-glass-strong,rgba(255,255,255,.08));color:var(--rzt-accent,#c6a9ff);font-size:20px;font-weight:800;}
+.rz-chat-group-avatar{width:38px;height:38px;flex-basis:38px;}
+.rz-message-sender-name{margin:0 0 5px;color:var(--rzt-accent,#c6a9ff);font-size:11px;font-weight:850;letter-spacing:.01em;}
+.rz-message-group .rz-message-meta{gap:9px;}
+.rz-message-group-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(5,5,8,.58);backdrop-filter:blur(12px) saturate(125%);-webkit-backdrop-filter:blur(12px) saturate(125%);}
+.rz-message-group-dialog{position:relative;width:min(480px,100%);max-height:min(88dvh,680px);overflow:auto;padding:clamp(20px,4vw,28px);border:1px solid var(--rzt-border,rgba(255,255,255,.15));border-radius:22px;background:var(--rzt-panel,rgba(24,22,30,.92));color:var(--rzt-text,#f5f2fa);box-shadow:0 24px 70px rgba(0,0,0,.35);}
+.rz-message-group-dialog h3{margin:8px 0;font-size:23px;letter-spacing:-.03em;}
+.rz-message-group-dialog>p{margin:0 0 18px;color:var(--rzt-muted,#aaa);}
+.rz-message-group-dialog form{display:grid;gap:14px;}
+.rz-message-group-dialog label{display:grid;gap:7px;color:var(--rzt-text,#f5f2fa);font-size:12px;font-weight:800;}
+.rz-message-group-dialog .rz-input{min-width:0;background:var(--rzt-glass,rgba(255,255,255,.055));color:var(--rzt-text,#fff);}
+.rz-message-group-dialog small{color:var(--rzt-muted,#aaa);font-size:11px;font-weight:500;line-height:1.5;}
+.rz-message-group-close{position:absolute;top:13px;right:13px;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--rzt-border,rgba(255,255,255,.12));border-radius:50%;background:var(--rzt-glass,rgba(255,255,255,.05));color:inherit;font-size:21px;cursor:pointer;}
+.rz-message-group-error{min-height:18px;margin:0;color:#f19bac;font-size:12px;}
+.rz-message-group-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+@media(max-width:700px){.rz-messages-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px}.rz-messages-tabs button{padding:8px 4px;font-size:11px}.rz-chat-start{grid-template-columns:minmax(0,1fr) auto}.rz-chat-start #rzNewMessageGroup{grid-column:1/-1;width:100%}.rz-message-group-overlay{align-items:end;padding:10px}.rz-message-group-dialog{width:100%;max-height:88dvh;border-radius:20px;}}
+
+/* Native pickers follow the selected appearance; custom menus use translucent surfaces. */
+html[data-rizora-theme="dark"],html.dark{color-scheme:dark!important;}
+html[data-rizora-theme="dark"] body :is(select,.rz-pill-select,[role="combobox"]){color-scheme:dark!important;background-color:rgba(255,255,255,.045)!important;color:#f7f4fc!important;border-color:rgba(213,193,244,.2)!important;}
+html[data-rizora-theme="dark"] body :is(select option,select optgroup){color:#f7f4fc!important;background:#211d29!important;}
+html[data-rizora-theme="dark"] body :is([role="listbox"],[role="menu"],[data-dropdown-menu],[data-select-menu],.rz-dropdown-menu,.rz-select-menu,.rz-popover-menu){color-scheme:dark;background:rgba(24,22,30,.78)!important;color:var(--rzt-text,#f7f4fc)!important;border:1px solid rgba(213,193,244,.18)!important;backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:0 16px 44px rgba(0,0,0,.25)!important;}
+html[data-rizora-theme="dark"] body :is([role="listbox"],[role="menu"]) :is(button,[role="option"],[role="menuitem"]){background:transparent;color:inherit;}
+html[data-rizora-theme="dark"] body :is([role="listbox"],[role="menu"]) :is(button,[role="option"],[role="menuitem"]):hover,html[data-rizora-theme="dark"] body :is([role="listbox"],[role="menu"]) :is(button,[role="option"],[role="menuitem"])[aria-selected="true"]{background:rgba(255,255,255,.09);}
+
+/* Suppress decorative live-status rings on profile and message avatars. */
+.rz-avatar-wrap:has([aria-label*="LIVE" i])::before,.rz-avatar-wrap:has([data-live-ring])::before,.rz-live-ring,.rz-live-avatar-ring{display:none!important;content:none!important;animation:none!important;box-shadow:none!important;}
