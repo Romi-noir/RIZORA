@@ -16,6 +16,8 @@ const work=read("work-with-rizora.html");
 const vercel=JSON.parse(read("vercel.json"));
 const sitemap=read("sitemap.xml");
 const packageJson=JSON.parse(read("package.json"));
+const notifications=read("rizora-snap-notifications.js");
+const manifest=JSON.parse(read("manifest.json"));
 
 assert.ok(core.includes('function openRizoraAccountMenu(anchor)'),"The signed-in avatar must open a real account menu.");
 assert.ok(core.includes('aria-haspopup="menu"')&&core.includes('data-rz-account-action="settings"'),"The account dropdown must expose accessible menu actions.");
@@ -27,7 +29,7 @@ assert.ok(core.includes('$("rzTopProfile").onclick=function(){openRizoraAccountM
 assert.ok(!core.includes("/rizora-mark.webp"),"Core app and NOIR messages must not display the retired WebP logo.");
 const aiMarkup=core.slice(core.indexOf("function aiMessageMarkup("),core.indexOf("function noirRecentKey("));
 assert.ok(aiMarkup.includes("/assets/rizora-r-emblem.svg?v=20261228-brand-v2")&&!aiMarkup.includes("rizora-mark.webp"),"NOIR message identity must use the current RIZORA emblem.");
-assert.ok(core.includes('href="/work-with-rizora">Work with RIZORA</a>')&&!core.includes('mailto:official@rizora.com.ng?subject=Work%20with%20RIZORA">Work with RIZORA'),"Work with RIZORA must open the new destination, not stop at a mailto link.");
+assert.ok(core.includes('href="/work-with-rizora.html">Work with RIZORA</a>')&&!core.includes('mailto:official@rizora.com.ng?subject=Work%20with%20RIZORA">Work with RIZORA'),"Work with RIZORA must open the new destination, not stop at a mailto link.");
 
 for(const [name,html] of [["Info Hub",info],["Verification page",verification],["Verification mirror",verificationMirror]]){
   assert.ok(html.includes("/assets/rizora-r-emblem.svg?v=20261228-brand-v2"),name+" must show the current RIZORA emblem.");
@@ -44,10 +46,18 @@ assert.ok(work.includes('href="mailto:official@rizora.com.ng?subject=Work%20with
 assert.ok(server.includes('"work-with-rizora.html"')&&server.includes('requestedPath === "/work-with-rizora"'),"The static server must expose the collaboration route.");
 assert.ok(vercel.rewrites.some(rule=>rule.source==="/work-with-rizora"&&rule.destination==="/work-with-rizora.html"),"Vercel must rewrite the clean collaboration route.");
 assert.ok(sitemap.includes("https://rizora.com.ng/work-with-rizora"),"The collaboration page must be included in the sitemap.");
-assert.ok(worker.includes("v123-account-menu-brand-work")&&worker.includes('"/work-with-rizora"')&&worker.includes('"/work-with-rizora.html"'),"The new page must be available to the PWA shell.");
-assert.ok(worker.includes("/assets/rizora-r-emblem.svg?v=20261228-brand-v2")&&!worker.includes("/assets/logo-neon.png"),"The PWA must precache the current emblem, not the retired logo.");
+assert.ok(worker.includes("v124-current-brand")&&worker.includes('"/work-with-rizora.html"'),"The new page must be available to the PWA shell.");
+assert.ok(worker.includes("/assets/rizora-r-emblem.svg?v=20261228-brand-v3")&&!worker.includes("/rizora-mark.webp")&&!worker.includes("/rizora-icon-32.png")&&!worker.includes("/assets/logo-neon.png"),"The PWA must precache the current emblem, not the retired logo.");
 assert.ok(experience.includes(".rz-account-menu-card")&&experience.includes(".rz-account-menu-confirm-actions"),"The account dropdown and sign-out confirmation must be styled.");
-assert.ok(index.includes("rizora-v2.js?v=20261228-account-menu-brand-v2")&&index.includes("rizora-v2-creator-experience.css?v=20261228-account-menu-brand-v2"),"The main app must load the cache-busted account and brand fixes.");
+assert.ok(index.includes("rizora-v2.js?v=20261228-account-menu-brand-v2")&&index.includes("rizora-v2-creator-experience.css?v=20261228-account-menu-brand-v2")&&index.includes("manifest.json?v=20261228-brand-v3")&&index.includes("rizora-snap-notifications.js?v=20261228-current-brand"),"The main app must load the cache-busted account and brand fixes.");
 assert.ok(packageJson.scripts.test.includes("rizora-account-menu-brand-work-test.js"),"This regression test must be part of npm test.");
+
+
+assert.equal(manifest.icons[0].src,"/assets/rizora-r-emblem.svg?v=20261228-brand-v3","Installed RIZORA apps must use the current emblem.");
+assert.equal(manifest.icons[0].type,"image/svg+xml","Installed app icon type must match the current SVG emblem.");
+assert.ok(notifications.includes('DEFAULT_AVATAR="/assets/rizora-r-emblem.svg?v=20261228-brand-v3"'),"Message notifications must never fall back to the retired icon.");
+assert.ok(notifications.includes('badge:"/assets/rizora-r-emblem.svg?v=20261228-brand-v3"'),"System notification badges must use the current emblem.");
+assert.ok(!notifications.includes("/rizora-icon-32.png"),"Message notifications must not reference the retired icon.");
+assert.ok(info.includes('href="/work-with-rizora.html"'),"Info Hub collaboration navigation must resolve directly to the page file.");
 
 console.log("RIZORA account menu/logout, message branding, Verification CSRF and Work with RIZORA: PASS");
