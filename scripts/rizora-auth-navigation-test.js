@@ -55,7 +55,7 @@ for(const symbol of ["✦","⚙","🌐","👑","⚡","⚖","📸","🎵","✖","
 assert.ok(!/software engineer/i.test(founder)&&/Digital Creator/.test(founder),"founder profile uses Digital Creator");
 assert.ok(!/software developer|software engineer/i.test(creator),"creator SEO page uses Digital Creator");
 for(const legacy of ["rizora-icon-32.png","rizora-icon-128.png","rizora-cover.png"])assert.ok(!(core+info+founder+creator).includes(legacy),"creator UI does not use legacy icon asset "+legacy);
-assert.ok(worker.includes("v125-noir-theme-studio")&&worker.includes('"/assets/rizora-r-emblem.svg?v=20261228-brand-v2"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"PWA cache includes the refreshed session, history, INFO and scroll shell");
+assert.ok(worker.includes("v126-messages-groups-studio")&&worker.includes('"/assets/rizora-r-emblem.svg?v=20261228-brand-v2"')&&worker.includes('"/rizora-v2-landing-mobile.css"'),"PWA cache includes the refreshed session, history, INFO and scroll shell");
 for(const icon of ["/rizora-icon-32.png","/rizora-icon-128.png","/rizora-mark.webp"])assert.ok(!worker.includes(icon),"service worker must not precache retired logo asset "+icon);
 assert.ok(manifest.icons.some(icon=>icon.src.includes("/assets/rizora-r-emblem.svg?v=20261228-brand-v3")&&icon.type==="image/svg+xml"),"PWA uses the current RIZORA 512px WebP app mark.");
 assert.ok(index.includes('rel="icon" type="image/svg+xml" sizes="any" href="/assets/rizora-r-emblem.svg?v=20261228-brand-v2"')&&index.includes('rel="apple-touch-icon" sizes="512x512" href="/assets/rizora-r-emblem.svg?v=20261228-brand-v2"'),"Chrome, Apple touch and shortcut icons must point to the current RIZORA mark.");
