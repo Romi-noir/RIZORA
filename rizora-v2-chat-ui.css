@@ -36,3 +36,6 @@
 @media(max-width:640px){.rz-group-create-fields{grid-template-columns:1fr}.rz-chat-call-actions .rz-btn{min-width:34px;padding:7px 9px}.rz-call-overlay,.rz-call-incoming-overlay{padding:8px}.rz-call-window,.rz-call-incoming-card{padding:14px;border-radius:20px}.rz-call-stage{min-height:190px;grid-template-columns:1fr}.rz-call-tile,.rz-call-video{min-height:190px}}
 :root[data-rizora-theme="light"] .rz-call-window,:root[data-rizora-theme="light"] .rz-call-incoming-card{background:var(--rz-surface,#fff);color:var(--rz-text,#251a34)}
 :root[data-rizora-theme="light"] .rz-call-stage{background:rgba(100,60,140,.06)}
+
+.rz-group-logo{width:30px;height:30px;display:block;object-fit:contain;border-radius:8px}
+.rz-call-incoming-logo{width:52px;height:52px;display:block;object-fit:contain}

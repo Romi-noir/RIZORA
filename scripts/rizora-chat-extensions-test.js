@@ -193,6 +193,7 @@ async function main() {
   assert.ok(client.includes("/api/v2/calls"));
   assert.ok(client.includes("setMicrophoneEnabled"));
   assert.ok(client.includes("setCameraEnabled"));
+  assert.ok(client.includes("/rizora-mark.webp") && !client.includes('<div class="rz-call-incoming-avatar">R</div>') && !client.includes("<span>R</span>"), "Chat and call avatars must use the official RIZORA mark.");
   assert.ok(shell.includes("v122-group-calls"));
 
   console.log("RIZORA group messaging and private audio/video call tests: PASS");

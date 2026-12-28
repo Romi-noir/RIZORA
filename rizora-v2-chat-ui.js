@@ -95,7 +95,7 @@
     const last = group.lastMessage;
     const preview = last ? (last.text || ({ voice: "Voice message", image: "Photo", video: "Video", file: "Attachment" }[last.messageType] || "Message")) : "Start the group conversation";
     button.innerHTML =
-      '<span class="rz-group-avatar" aria-hidden="true"><span>R</span><span>+</span></span>' +
+      '<span class="rz-group-avatar" aria-hidden="true"><img class="rz-group-logo" src="/rizora-mark.webp" alt=""></span>' +
       '<span class="rz-conversation-copy"><strong>' + escapeHtml(group.name) + '</strong>' +
       '<span class="rz-mini">' + escapeHtml(group.memberCount || members.length) + ' members' + (names ? " · " + escapeHtml(names) : "") + '</span>' +
       '<span class="rz-conversation-preview">' + escapeHtml(preview) + '</span></span>' +
@@ -182,7 +182,7 @@
       const messages = Array.isArray(result.messages) ? result.messages : [];
       box.innerHTML =
         '<section class="rz-card rz-chat-thread rz-group-chat-thread" data-rz-group-chat="' + escapeHtml(groupChatId) + '">' +
-          '<header class="rz-chat-title"><span class="rz-group-avatar rz-group-avatar-large" aria-hidden="true"><span>R</span><span>+</span></span>' +
+          '<header class="rz-chat-title"><span class="rz-group-avatar rz-group-avatar-large" aria-hidden="true"><img class="rz-group-logo" src="/rizora-mark.webp" alt=""></span>' +
             '<div class="rz-chat-person"><h3>' + escapeHtml(group.name || "Group") + '</h3><div class="rz-mini">' + escapeHtml(group.memberCount || (group.members || []).length) + ' members</div></div>' +
             '<button type="button" class="rz-btn" data-rz-group-leave>Leave</button></header>' +
           '<div class="rz-chat-history" role="log" aria-live="polite" aria-relevant="additions text">' +
@@ -277,7 +277,7 @@
       const caller = call.caller || {};
       overlay.innerHTML =
         '<section class="rz-call-incoming-card"><span class="rz-mini">INCOMING ' + escapeHtml(String(call.callType || "audio").toUpperCase()) + ' CALL</span>' +
-          '<div class="rz-call-incoming-avatar">R</div><h2>' + escapeHtml(displayName(caller)) + '</h2>' +
+          '<div class="rz-call-incoming-avatar"><img class="rz-call-incoming-logo" src="/rizora-mark.webp" alt="RIZORA"></div><h2>' + escapeHtml(displayName(caller)) + '</h2>' +
           '<p>' + escapeHtml(caller.publicUsername || caller.username || "") + ' is calling you.</p>' +
           '<div class="rz-call-incoming-actions"><button type="button" class="rz-btn primary" data-rz-call-accept>Answer</button>' +
           '<button type="button" class="rz-btn" data-rz-call-reject>Decline</button></div>' +
