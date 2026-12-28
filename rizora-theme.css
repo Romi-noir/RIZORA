@@ -905,3 +905,52 @@ html[data-rizora-theme="dark"] body :is(select,input,textarea){color-scheme:dark
 html[data-rizora-theme="dark"] body select option{background:var(--rzt-card)!important;color:var(--rzt-text)!important}
 html[data-rizora-theme="dark"] body input[type="checkbox"],
 html[data-rizora-theme="dark"] body input[type="radio"]{accent-color:var(--rzt-accent)}
+
+
+/* Exact RIZORA dark chat palette requested for the Chatroom screen. */
+html[data-rizora-theme="dark"] body .rz-chat-list-screen{
+  --rzt-bg:#0B141A;
+  --rzt-card:#111B21;
+  --rzt-card-2:#111B21;
+  --rzt-text:#FFFFFF;
+  --rzt-muted:#8696A0;
+  --rzt-border:rgba(134,150,160,.17);
+  --rzt-shadow:0 16px 40px rgba(0,0,0,.24);
+  background:#0B141A;
+  color:#FFFFFF;
+  border-color:rgba(134,150,160,.15);
+}
+html[data-rizora-theme="dark"] body .rz-chat-list-header,
+html[data-rizora-theme="dark"] body .rz-chat-list-tabs{
+  background:#111B21;
+}
+html[data-rizora-theme="dark"] body .rz-chat-list-row{
+  background:#0B141A;
+  border-bottom-color:rgba(134,150,160,.16);
+}
+html[data-rizora-theme="dark"] body .rz-chat-list-row:hover{
+  background:#14212A;
+}
+html[data-rizora-theme="dark"] body .rz-chat-list-search,
+html[data-rizora-theme="dark"] body .rz-chat-new-start{
+  background:#0B141A;
+}
+html[data-rizora-theme="dark"] body .rz-chat-list-search input,
+html[data-rizora-theme="dark"] body .rz-chat-new-start input{
+  background:#111B21;
+  color:#FFFFFF;
+  border-color:rgba(134,150,160,.24);
+}
+html[data-rizora-theme="dark"] body .rz-chat-list-actions>button,
+html[data-rizora-theme="dark"] body .rz-chat-list-menu-wrap>button{
+  color:#FFFFFF;
+}
+html[data-rizora-theme="dark"] body .rz-chat-list-tabs button.active{
+  color:#FFFFFF;
+  border-bottom-color:#25D366;
+}
+html[data-rizora-theme="dark"] body .rz-chat-list-menu{
+  background:#111B21;
+  border-color:rgba(134,150,160,.22);
+  box-shadow:0 16px 38px rgba(0,0,0,.35);
+}
