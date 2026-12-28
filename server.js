@@ -1373,7 +1373,7 @@ function ensureConfiguredSuperAdminAccounts(db) {
             : "super_admin",
         createdAt: new Date().toISOString(),
         lastLoginAt: null,
-        avatarUrl: "/rizora-mark.webp"
+        avatarUrl: "/assets/rizora-r-emblem.svg"
       };
       db.users.push(user);
       changed = true;
@@ -13320,7 +13320,7 @@ function seedRizoraOfficialIdentities(db) {
 
   db.officialProfiles ||= [];
   const legacyRizoraLogo = "/rizora-" + "cover.png";
-  (db.users || []).forEach(function(account){if(account && account.avatarUrl === legacyRizoraLogo && (normalizeUsername(account.username) === "rizora" || account.accountType === "platform")) account.avatarUrl = "/assets/rizora-r-emblem.svg";});
+  (db.users || []).forEach(function(account){if(account && (account.avatarUrl === legacyRizoraLogo || account.avatarUrl === "/assets/rizora-r-emblem.svg")) account.avatarUrl = "/assets/rizora-r-emblem.svg";});
 
   let romiUser =
     db.users.find(
@@ -13352,7 +13352,7 @@ function seedRizoraOfficialIdentities(db) {
       accountType: "creator",
       createdAt: new Date().toISOString(),
       lastLoginAt: null,
-      avatarUrl: "/rizora-mark.webp"
+      avatarUrl: "/assets/rizora-r-emblem.svg"
     };
     db.users.push(romiUser);
   }
@@ -13384,7 +13384,7 @@ function seedRizoraOfficialIdentities(db) {
 
     romiUser.avatarUrl =
       romiUser.avatarUrl ||
-      "/rizora-mark.webp";
+      "/assets/rizora-r-emblem.svg";
   }
 
   const profiles = [
@@ -13395,7 +13395,7 @@ function seedRizoraOfficialIdentities(db) {
       publicUsername: "rizora",
       bio:
         "Creator growth. Content. Community. AI. Built for creators.",
-      avatarUrl: "/rizora-mark.webp",
+      avatarUrl: "/assets/rizora-r-emblem.svg",
       verified: true,
       verificationStatus: "verified",
       verificationType: "official_platform",
@@ -13419,7 +13419,7 @@ function seedRizoraOfficialIdentities(db) {
       publicUsername: "romi.noir",
       bio:
         "Artist. Digital Creator. Creator of RIZORA.",
-      avatarUrl: "/rizora-mark.webp",
+      avatarUrl: "/assets/rizora-r-emblem.svg",
       verified: true,
       verificationStatus: "verified",
       verificationType: "official_creator",
