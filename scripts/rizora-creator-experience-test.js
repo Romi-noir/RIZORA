@@ -35,7 +35,7 @@ assert.ok(media.includes("X-RIZORA-CSRF-Token") && media.includes("retryHeaders"
 assert.ok(media.includes("async function generateImage") && media.includes("async function generateAiVideo") && media.includes("function generateVideo"), "AI image, AI video and local visualizer actions must be wired.");
 assert.ok(media.includes("canvas.captureStream(30)") && media.includes("recorder.ondataavailable") && media.includes("recorder.onstop"), "The visualizer must record its canvas stream.");
 assert.ok(media.includes("drawArtwork(prompt,frame,canvas)") && !media.includes("var next=drawArtwork(prompt,frame)"), "The visualizer must reuse a single canvas per frame.");
-assert.ok(media.includes("function videoFilename(blob)") && media.includes("videoFilename(mediaState.videoBlob)"), "Downloaded video extensions must match their actual media container.");
+assert.ok(media.includes("function videoFilename(blob,base)") && media.includes('videoFilename(mediaState.videoBlob,"rizora-ai-video")') && media.includes('videoFilename(mediaState.videoBlob,"rizora-visualizer")'), "Downloaded video extensions and filenames must match their actual media container.");
 
 assert.ok(core.includes("function chatMessageMediaMarkup(message)"), "Messages must have a type-aware attachment renderer.");
 for (const marker of ['type==="image"','type==="video"','type==="voice"','type==="audio"']) assert.ok(core.includes(marker), "Missing message media type: " + marker);
