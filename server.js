@@ -2749,7 +2749,7 @@ const PUBLIC_ROOT_FILES = new Set([
   "rizora-v2-studio-daw.css",
   "rizora-v2-community-fixes.css",
   "rizora-v2-product-refresh.css",
-  "rizora-v2-layout-repair.css",
+  "rizora-v2-layout-repair.css", "rizora-v2-creator-experience.css",
   "rizora-public-nav-fixed.css",
   "rizora-icon-32.png",
   "rizora-icon-128.png",
