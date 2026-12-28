@@ -734,3 +734,35 @@ body.rz-app-open .rzda-timeline-track small {
 @media(prefers-reduced-motion:reduce) {
   body.rz-app-open .rzda-tool-buttons .rzda-action { transition:none!important; }
 }
+
+
+/* Account menu: familiar profile dropdown with an explicit, confirmed sign-out flow. */
+.rz-account-menu-layer{position:fixed;inset:0;z-index:10001;background:transparent}
+.rz-account-menu-card{position:absolute;width:min(288px,calc(100vw - 24px));max-height:min(80dvh,480px);overflow:auto;padding:9px;border:1px solid rgba(190,164,243,.22);border-radius:17px;background:rgba(20,17,28,.94);color:#f7f3ff;box-shadow:0 22px 70px rgba(0,0,0,.42);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%)}
+.rz-account-menu-identity{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 9px 13px}
+.rz-account-menu-identity>.rz-avatar-wrap{flex:0 0 38px}
+.rz-account-menu-identity .rz-avatar{width:38px;height:38px}
+.rz-account-menu-identity>span:last-child{display:grid;gap:3px;min-width:0}
+.rz-account-menu-identity strong{overflow:hidden;color:#fff;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.rz-account-menu-identity small{color:#bcb2cf;font-size:11px}
+.rz-account-menu-card>[role="menuitem"]{display:flex;align-items:center;width:100%;min-height:43px;padding:10px 11px;border:0;border-radius:10px;background:transparent;color:#f1edf7;text-align:left;font:inherit;font-size:13px;cursor:pointer}
+.rz-account-menu-card>[role="menuitem"]:hover,.rz-account-menu-card>[role="menuitem"]:focus-visible{outline:0;background:rgba(255,255,255,.085)}
+.rz-account-menu-card .rz-account-menu-logout{color:#ffb5c2}
+.rz-account-menu-divider{height:1px;margin:6px 4px;background:rgba(255,255,255,.1)}
+.rz-account-menu-confirm{padding:12px 10px 9px}
+.rz-account-menu-kicker{color:#c9b4ef;font-size:9px;font-weight:850;letter-spacing:.16em}
+.rz-account-menu-confirm h3{margin:8px 0;color:#fff;font-size:17px;letter-spacing:-.02em}
+.rz-account-menu-confirm p{margin:0;color:#c7bed3;font-size:12px;line-height:1.55}
+.rz-account-menu-confirm .rz-account-menu-status{min-height:18px;margin-top:8px;color:#ffb5c2;font-size:11px}
+.rz-account-menu-confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.rz-account-menu-confirm-actions button{min-height:38px;padding:8px 13px;border:1px solid rgba(255,255,255,.15);border-radius:10px;background:rgba(255,255,255,.055);color:#f7f3ff;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.rz-account-menu-confirm-actions button.danger{border-color:rgba(255,105,135,.34);background:rgba(198,47,79,.18);color:#ffd8df}
+.rz-account-menu-confirm-actions button:disabled{opacity:.55;cursor:wait}
+html[data-rizora-theme="light"] .rz-account-menu-card{border-color:rgba(70,47,100,.18);background:rgba(255,255,255,.9);color:#21182e;box-shadow:0 22px 70px rgba(38,24,61,.18)}
+html[data-rizora-theme="light"] .rz-account-menu-identity strong,html[data-rizora-theme="light"] .rz-account-menu-card>[role="menuitem"]{color:#21182e}
+html[data-rizora-theme="light"] .rz-account-menu-identity small,html[data-rizora-theme="light"] .rz-account-menu-confirm p{color:#665a74}
+html[data-rizora-theme="light"] .rz-account-menu-divider{background:rgba(44,30,62,.12)}
+html[data-rizora-theme="light"] .rz-account-menu-card>[role="menuitem"]:hover,html[data-rizora-theme="light"] .rz-account-menu-card>[role="menuitem"]:focus-visible{background:rgba(90,57,126,.08)}
+html[data-rizora-theme="light"] .rz-account-menu-confirm h3{color:#21182e}
+html[data-rizora-theme="light"] .rz-account-menu-confirm-actions button{border-color:rgba(62,43,83,.18);background:rgba(60,40,82,.05);color:#2c1d3f}
+@media(max-width:600px){.rz-account-menu-card{max-height:calc(100dvh - 24px)}}
