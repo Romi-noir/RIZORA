@@ -60,10 +60,10 @@ assert.match(live, /async function readLiveBody\(req\)/);
 // Image analysis uses a server-side Gemini key and validates uploaded image data.
 const visionRoute = server.slice(server.indexOf('pathname === "/api/ai/vision"'), server.indexOf('pathname === "/api/ai/chat"'));
 assert.match(visionRoute, /process\.env\.GEMINI_API_KEY/);
-assert.match(visionRoute, /GEMINI_VISION_MODEL \\|\\| "gemini-3\\.8-flash"/);
-assert.match(visionRoute, /:generateContent/);
-assert.match(visionRoute, /GROQ_API_KEY/);
-assert.match(visionRoute, /qwen\\/qwen3\\.8-27b/);
+assert.ok(visionRoute.includes('process.env.GEMINI_VISION_MODEL || "gemini-3.8-flash"'));
+assert.ok(visionRoute.includes(":generateContent"));
+assert.ok(visionRoute.includes("GROQ_API_KEY"));
+assert.ok(visionRoute.includes('"qwen/qwen3.8-27b"'));
 assert.match(visionRoute, /480 \* 1024/);
 assert.match(visionRoute, /validImageSignature/);
 assert.match(visionRoute, /inlineData: \{ mimeType: mimeType, data: imageData \}/);
