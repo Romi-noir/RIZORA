@@ -553,7 +553,7 @@ async function handleInboxMessageRoutes(ctx, user, path, method) {
 
   if (path === "/api/v2/messages/groups" && method === "POST") {
     var groupBody;
-    try { groupBody = await readBody(req); }
+    try { groupBody = await readBody(ctx.req); }
     catch (error) { ctx.sendError(res, 400, error.message); return true; }
     var groupName = clean(ctx, groupBody.name, 80);
     var requested = Array.isArray(groupBody.members) ? groupBody.members : [];
