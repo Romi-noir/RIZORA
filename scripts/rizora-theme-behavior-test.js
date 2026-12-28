@@ -106,7 +106,7 @@ assert.ok(serviceWorker.includes("/rizora-info-refresh.css?v=20261228-info-refre
 
 const favHtml=fs.readFileSync(path.join(__dirname,'../favour-studio.html'),'utf8');
 const favCss=fs.readFileSync(path.join(__dirname,'../favour-studio.css'),'utf8');
-assert.ok(favHtml.includes('rizora-theme.js?v=20261228-system-theme')&&favHtml.includes('rizora-theme.css?v=20261228-graphite-violet-global'),"Favour's standalone workspace must load the shared appearance preference and theme tokens.");
+assert.ok(favHtml.includes('rizora-theme.js?v=20261228-black-default-v1')&&favHtml.includes('rizora-theme.css?v=20261228-graphite-violet-global'),"Favour's standalone workspace must load the shared appearance preference and theme tokens.");
 assert.ok(favCss.includes('html[data-rizora-theme="light"]')&&favCss.includes("var(--rzt-bg")&&favCss.includes("var(--rzt-card"),"Your Studio must replace legacy dark panels in White mode.");
 
 const styleOrder=[...indexHtml.matchAll(/<link rel="stylesheet" href="([^"]+\.css(?:\?[^"]*)?)">/g)].map(match=>match[1]);
