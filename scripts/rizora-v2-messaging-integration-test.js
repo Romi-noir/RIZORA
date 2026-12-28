@@ -26,7 +26,10 @@ function fixture() {
       groups: [
         {id:"group-1",name:"Creators Hub",owner:"user-a",members:["user-a","user-b","user-c"],createdAt:"2026-12-28T09:00:00.000Z"}
       ],
-      blocks: []
+      blocks: [],
+      media: [
+        {id:"voice-a",ownerId:"user-a",url:"/api/v2/media/voice-a",mimeType:"audio/webm",bytes:2048,provider:"supabase"}
+      ]
     }
   };
 }
@@ -103,6 +106,15 @@ async function call(db, userId, method, url, payload) {
   assert.equal(mutualDirect.data.streak.count,1);
   const streakThread = await call(db,"user-a","GET","/api/v2/messages/user-b");
   assert.equal(streakThread.data.streak.count,1);
+
+  const voiceSent = await call(db,"user-a","POST","/api/v2/messages/bravo",{mediaId:"voice-a",messageType:"voice"});
+  assert.equal(voiceSent.status,201);
+  assert.equal(voiceSent.data.message.messageType,"voice");
+  assert.equal(voiceSent.data.message.mediaUrl,"/api/v2/media/voice-a");
+  const voiceThread = await call(db,"user-b","GET","/api/v2/messages/alpha");
+  assert.ok(voiceThread.data.messages.some(message => message.messageType==="voice" && message.mediaUrl==="/api/v2/media/voice-a"));
+  const stolenVoice = await call(db,"user-b","POST","/api/v2/messages/alpha",{mediaId:"voice-a",messageType:"voice"});
+  assert.equal(stolenVoice.status,404);
 
   const sentGroup = await call(db,"user-b","POST","/api/v2/messages/group-1",{text:"Group reply"});
   assert.equal(sentGroup.status,201);
