@@ -115,7 +115,7 @@ const app=fs.readFileSync(path.join(__dirname,"../rizora-v2.js"),"utf8");
 const landingStart=app.indexOf("function landing(){");
 const landingEnd=app.indexOf("function auth(){",landingStart);
 const landingMarkup=app.slice(landingStart,landingEnd);
-assert.ok(landingMarkup.includes('id="landingAdvertise" class="rz-btn" href="mailto:official@rizora.com.ng?subject=Work%20with%20RIZORA"'),"Work with RIZORA must be a working email link.");
+assert.ok(landingMarkup.includes('id="landingAdvertise" class="rz-btn" href="/work-with-rizora.html"'),"Work with RIZORA must navigate to its collaboration page.");
 assert.ok(!landingMarkup.includes("RIZORA · @rizora")&&!landingMarkup.includes("RoMi · @romi.noir"),"Public trust cards must not expose account usernames.");
 assert.ok(landingMarkup.includes("RIZORA</strong><span>Official verified platform account")&&landingMarkup.includes("RoMi Noir</strong>"),"Public trust cards must use clear brand and creator names.");
 console.log('RIZORA theme behavior: PASS');
