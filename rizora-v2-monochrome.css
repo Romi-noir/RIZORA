@@ -407,8 +407,7 @@ html[data-rizora-theme] body :is(.rz-ai-workspace, .rz-ai-header, .rz-ai-empty,
   color: var(--text) !important;
   box-shadow: none !important;
 }
-.rz-avatar-wrap.rz-avatar-live { background: var(--text) !important; animation: none !important; box-shadow: none !important; }
-.rz-avatar-wrap.rz-avatar-live:after { background: var(--panel-soft) !important; color: var(--text) !important; box-shadow: none !important; }
+/* Do not draw a status ring or halo around creator avatars. */
 .rz-notification-count { border: 1px solid var(--line); background: var(--panel-soft) !important; color: var(--text) !important; }
 
 .rz-profile-themes { display: grid; gap: 16px; }

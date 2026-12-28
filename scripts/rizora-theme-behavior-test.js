@@ -93,17 +93,18 @@ assert.ok(communityFixes.includes('data-rz-profile-theme="system"')&&communityFi
 assert.ok(settingsUi.includes('data-rz-settings-theme="system"')&&settingsUi.includes('data-rz-settings-theme="white"')&&settingsUi.includes('data-rz-settings-theme="black"'),"Settings appearance controls must offer System, White and Black.");
 assert.ok(!settingsUi.includes('data-rz-settings-theme="light"')&&!communityFixes.includes('data-rz-profile-theme="light"'),"Appearance controls use the White label rather than a legacy light label.");
 assert.ok(glassSelectCss.includes('html[data-rizora-theme="dark"] body select')&&glassSelectCss.includes('backdrop-filter: blur(18px)')&&glassSelectCss.includes('background-color: #211d29'),"Dark theme dropdowns and their option lists must use the frosted-glass palette.");
-assert.ok(indexHtml.includes('rizora-theme.js?v=20261228-system-theme')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261218-system-white-theme')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261223-noir-private-media-copy-v2')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-system-white-glass-select'),"Theme and selector asset cache versions must be refreshed.");
-assert.match(serviceWorker,/const RIZORA_CACHE="rizora-v2-shell-v122-group-calls";/,"Offline shell cache must be refreshed for the public experience.");
-assert.ok(serviceWorker.includes("/rizora-info-refresh.css?v=20261228-info-refresh")&&serviceWorker.includes("/rizora-v2.js?v=20261228-public-experience-v1"),"Offline cache must include refreshed public assets.");
+assert.ok(indexHtml.includes('rizora-theme.js?v=20261228-system-theme-v2')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261228-graphite-violet-settings')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261228-noir-private-media-copy-v3')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-system-white-glass-select'),"Theme and selector asset cache versions must be refreshed.");
+assert.match(serviceWorker,/const RIZORA_CACHE="rizora-v2-shell-v123-graphite-violet-chat";/,"Offline shell cache must be refreshed for the public experience.");
+assert.ok(serviceWorker.includes("/rizora-info-refresh.css?v=20261228-info-refresh")&&serviceWorker.includes("/rizora-v2.js?v=20261228-graphite-violet-chat"),"Offline cache must include refreshed public assets.");
 
 const favHtml=fs.readFileSync(path.join(__dirname,'../favour-studio.html'),'utf8');
 const favCss=fs.readFileSync(path.join(__dirname,'../favour-studio.css'),'utf8');
-assert.ok(favHtml.includes('rizora-theme.js?v=20261228-system-theme')&&favHtml.includes('rizora-theme.css?v=20261228-theme-polish'),"Favour's standalone workspace must load the shared appearance preference and theme tokens.");
+assert.ok(favHtml.includes('rizora-theme.js?v=20261228-system-theme-v2')&&favHtml.includes('rizora-theme.css?v=20261228-graphite-violet-global'),"Favour's standalone workspace must load the shared appearance preference and theme tokens.");
 assert.ok(favCss.includes('html[data-rizora-theme="light"]')&&favCss.includes("var(--rzt-bg")&&favCss.includes("var(--rzt-card"),"Your Studio must replace legacy dark panels in White mode.");
 
 const styleOrder=[...indexHtml.matchAll(/<link rel="stylesheet" href="([^"]+\.css(?:\?[^"]*)?)">/g)].map(match=>match[1]);
-assert.equal(styleOrder[styleOrder.length-1],"/rizora-theme.css?v=20261228-theme-polish","The shared theme must load after every root stylesheet.");
+assert.equal(styleOrder[styleOrder.length-2],"/rizora-theme.css?v=20261228-graphite-violet-global","The shared theme must load after every legacy root stylesheet.");
+assert.equal(styleOrder[styleOrder.length-1],"/rizora-v2-creator-experience.css?v=20261228-create-messages-studio","The Creator Experience layer must be the final stylesheet.");
 const infoHtml=fs.readFileSync(path.join(__dirname,"../info.html"),"utf8");
 const infoRefresh=fs.readFileSync(path.join(__dirname,"../rizora-info-refresh.css"),"utf8");
 assert.ok(infoHtml.includes('id="rzInfoHub"')&&infoHtml.includes('data-info-tab="tech"')&&infoHtml.includes("Creator Experience"),"Info Hub navigation must use the public creator experience label.");
@@ -114,7 +115,13 @@ const app=fs.readFileSync(path.join(__dirname,"../rizora-v2.js"),"utf8");
 const landingStart=app.indexOf("function landing(){");
 const landingEnd=app.indexOf("function auth(){",landingStart);
 const landingMarkup=app.slice(landingStart,landingEnd);
-assert.ok(landingMarkup.includes('id="landingAdvertise" class="rz-btn" href="mailto:official@rizora.com.ng?subject=Work%20with%20RIZORA"'),"Work with RIZORA must be a working email link.");
+assert.ok(landingMarkup.includes('id="landingAdvertise" class="rz-btn" href="/work-with-rizora.html"'),"Work with RIZORA must be a working email link.");
 assert.ok(!landingMarkup.includes("RIZORA · @rizora")&&!landingMarkup.includes("RoMi · @romi.noir"),"Public trust cards must not expose account usernames.");
 assert.ok(landingMarkup.includes("RIZORA</strong><span>Official verified platform account")&&landingMarkup.includes("RoMi Noir</strong>"),"Public trust cards must use clear brand and creator names.");
+const chatApp=fs.readFileSync(path.join(__dirname,'../rizora-v2.js'),'utf8');
+assert.ok(themeCss.includes('-webkit-tap-highlight-color:transparent') && themeCss.includes(':focus:not(:focus-visible)') && themeCss.includes('color-scheme:dark'), 'Dark-mode taps must stay transparent and native selectors must use dark appearance.');
+assert.ok(chatApp.includes('function wireChatCamera()') && chatApp.includes('rzChatCaptureStory') && chatApp.includes('rzChatCapturePost'), 'Chat camera must hand off media to Story and Post drafts.');
+assert.ok(chatApp.includes('Prepare for NOIR') && chatApp.includes('state.aiPrefill'), 'NOIR handoff must be opt-in and reviewable.');
+assert.ok(chatApp.includes('data-discover-route="communities"') && chatApp.includes('data-discover-route="channels"'), 'Discover must add relevant destinations without replacing its feed.');
+
 console.log('RIZORA theme behavior: PASS');

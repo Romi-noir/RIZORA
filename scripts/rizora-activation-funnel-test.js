@@ -56,5 +56,5 @@ assert.ok(backend.includes('path === "/api/v2/activation"') && backend.includes(
 assert.ok(backend.includes('path==="/api/v2/drafts"&&method==="POST"'), "Draft create/update route must remain available.");
 assert.ok(backend.includes('if(requestedDraftId&&!draft)requestedDraftId="";'), "A deleted server draft must be recreatable from the local recovery copy.");
 assert.ok(backend.includes("draft.pollQuestion=pollQuestion;draft.pollOptions=pollOptions;"), "The full composer draft options must be persisted for resume.");
-assert.ok(worker.includes("rizora-v2-shell-v122-group-calls"), "The updated shell must have a fresh offline cache.");
+assert.ok(worker.includes("rizora-v2-shell-v123-graphite-violet-chat"), "The updated shell must have a fresh offline cache.");
 console.log("RIZORA creator activation and draft recovery tests: PASS");

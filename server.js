@@ -17,7 +17,7 @@ const { OAuth2Client } =
 const { configured: rizoraEmailConfigured, sendRizoraWelcomeEmail, sendRizoraEmail } = require("./rizora-email");
 const { handleRizoraV2 } = require("./rizora-v2-backend");
 const { handleRizoraCommunityHQ } = require("./rizora-community-hq");
-const { publishDueSchedules } = require("./rizora-v2-growth");
+const { handleRizoraGrowth, publishDueSchedules } = require("./rizora-v2-growth");
 const { handleRizoraGlobal } = require("./rizora-v2-global");
 const { handleRizoraSeries } = require("./rizora-v2-series");
 const { handleRizoraEvents } = require("./rizora-v2-events");
@@ -2742,7 +2742,7 @@ const MIME_TYPES = {
 const PUBLIC_ROOT_FILES = new Set([
   "rizora-loader.css", "rizora-loader.js", "rizora-ui-reactants.css",
   "rizora-landing-splash.css", "rizora-chatroom.css", "rizora-snap-notifications.css", "rizora-presentation-stability.css",
-  "index.html", "verification.html", "terms.html", "privacy.html", "delete-account.html", "copyright.html", "info.html", "rizora-info-refresh.css", "romi-noir.html", "favour-studio.html", "favour-studio.css", "favour-studio.js", "favour-studio.webmanifest", "rizora-community-hq-ui.js", "rizora-community-hq.css", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
+  "index.html", "work-with-rizora.html", "verification.html", "terms.html", "privacy.html", "delete-account.html", "copyright.html", "info.html", "rizora-info-refresh.css", "romi-noir.html", "favour-studio.html", "favour-studio.css", "favour-studio.js", "favour-studio.webmanifest", "rizora-community-hq-ui.js", "rizora-community-hq.css", "manifest.json", "robots.txt", "sitemap.xml", "service-worker.js", "sw.js", "rizora-cover.png", "rizora-mark.webp", "rizora-space.png",
   "rizora-theme.js",
   "rizora-v2-studio.css",
   "rizora-v2-studio-page.css",
@@ -2750,7 +2750,7 @@ const PUBLIC_ROOT_FILES = new Set([
   "rizora-v2-studio-daw.css",
   "rizora-v2-community-fixes.css",
   "rizora-v2-product-refresh.css",
-  "rizora-v2-layout-repair.css",
+  "rizora-v2-layout-repair.css", "rizora-v2-creator-experience.css",
   "rizora-public-nav-fixed.css",
   "rizora-icon-32.png",
   "rizora-icon-128.png",
@@ -2792,6 +2792,7 @@ function serveStatic(
 
   if (requestedPath === "/favour-studio" || requestedPath === "/favour-studio/" || requestedPath === "/favour-command-centre" || requestedPath === "/favour-command-centre/") requestedPath = "/favour-studio.html";
   if (requestedPath === "/login" || requestedPath === "/signup" || requestedPath === "/join") requestedPath = "/index.html";
+  if (requestedPath === "/work-with-rizora" || requestedPath === "/work-with-rizora/") requestedPath = "/work-with-rizora.html";
   if (requestedPath === "/verification" || requestedPath === "/verification/") requestedPath = "/verification.html";
   if (requestedPath === "/terms" || requestedPath === "/terms/") requestedPath = "/terms.html";
   if (requestedPath === "/privacy" || requestedPath === "/privacy/") requestedPath = "/privacy.html";
@@ -4243,6 +4244,7 @@ if (method === "POST" && pathname === "/api/paystack/webhook") {
 
 if (await handleRizoraAccountDeletion({ req, res, db, getCurrentUser, saveDB, sendJSON, sendError, readBody, uid, sendRizoraEmail, deleteSupabaseUserById, deletePrivateObject, deleteCloudinaryObject, flushDBPersistence, clearSessionCookie, clearCSRFCookie })) return;
   if (await handleRizoraChatExtensions({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError })) return;
+  if (await handleRizoraGrowth({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;
   if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;
     if (await handleRizoraGlobal({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;
     if (await handleRizoraEnterprise({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;
@@ -7893,31 +7895,18 @@ if (
 if (method === "POST" && pathname === "/api/ai/vision") {
     const user = getCurrentUser(db, req);
     if (!user) return sendError(res, 401, "Authentication required.");
-
     const rateKey = user.id + ":vision";
-    if (!checkRateLimit(aiRateLimits, rateKey, 10 * 60 * 1000, 10)) {
-      return sendError(res, 429, "NOIR image analysis is taking a short break. Try again in a few minutes.");
-    }
-
-    const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
-    if (!apiKey) return sendError(res, 503, "NOIR image analysis is not configured on RIZORA.");
-
+    if (!checkRateLimit(aiRateLimits, rateKey, 10 * 60 * 1000, 10)) return sendError(res, 429, "NOIR image analysis is taking a short break. Try again in a few minutes.");
     let body;
-    try { body = await readBody(req); }
-    catch (error) { return sendError(res, 400, error.message || "Invalid image request."); }
-
+    try { body = await readBody(req); } catch (error) { return sendError(res, 400, error.message || "Invalid image request."); }
     const image = body && body.image && typeof body.image === "object" ? body.image : {};
     const mimeType = String(image.mimeType || "").toLowerCase();
     const imageData = String(image.data || "").trim();
     const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
     if (!allowedImageTypes.has(mimeType)) return sendError(res, 415, "Use a JPEG, PNG or WebP image.");
-    if (!imageData || imageData.length > 660000 || !/^[a-z0-9+/]+={0,2}$/i.test(imageData) || imageData.length % 4 !== 0) {
-      return sendError(res, 413, "The compressed image is too large or is not valid image data. Try a smaller image.");
-    }
+    if (!imageData || imageData.length > 660000 || !/^[a-z0-9+/]+={0,2}$/i.test(imageData) || imageData.length % 4 !== 0) return sendError(res, 413, "The compressed image is too large or is not valid image data. Try a smaller image.");
     const imageBytes = Buffer.from(imageData, "base64");
-    if (!imageBytes.length || imageBytes.length > 480 * 1024) {
-      return sendError(res, 413, "Keep compressed images under 480 KB for NOIR analysis.");
-    }
+    if (!imageBytes.length || imageBytes.length > 480 * 1024) return sendError(res, 413, "Keep compressed images under 480 KB for NOIR analysis.");
     const validImageSignature = mimeType === "image/jpeg"
       ? imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff
       : mimeType === "image/png"
@@ -7926,48 +7915,55 @@ if (method === "POST" && pathname === "/api/ai/vision") {
           ? imageBytes.length >= 12 && imageBytes.toString("ascii", 0, 4) === "RIFF" && imageBytes.toString("ascii", 8, 12) === "WEBP"
           : false;
     if (!validImageSignature) return sendError(res, 415, "The uploaded data does not match its image format.");
-
     const prompt = String(body.message || "Describe this image and identify its most important details.").trim().slice(0, 2200);
-    const history = Array.isArray(body.history) ? body.history.slice(-6).map(function (item) {
-      return String(item && item.text || "").slice(0, 500);
-    }).filter(Boolean).join("\n") : "";
-    const systemPrompt = "You are NOIR, the multimodal creator assistant inside RIZORA. Carefully inspect the user's attached image and answer the specific question. Describe only visible details; do not guess identities, sensitive traits, hidden context, or facts that cannot be established from the image. If text is visible, transcribe only what is legible and mark uncertainty. Be concise, useful, and honest about uncertainty. Never claim to have changed, uploaded, or published anything.";
+    const history = Array.isArray(body.history) ? body.history.slice(-6).map(function (item) { return String(item && item.text || "").slice(0, 500); }).filter(Boolean).join("\n") : "";
+    const systemPrompt = "You are NOIR, the multimodal creator assistant inside RIZORA. Carefully inspect the user\u0027s attached image and answer the specific question. Describe only visible details; do not guess identities, sensitive traits, hidden context, or facts that cannot be established from the image. If text is visible, transcribe only what is legible and mark uncertainty. Be concise, useful, and honest about uncertainty. Never claim to have changed, uploaded, or published anything.";
     const fullPrompt = systemPrompt + (history ? "\nRecent context:\n" + history : "") + "\nUser request: " + prompt;
-
-    try {
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          contents: [{
-            role: "user",
-            parts: [
-              { text: fullPrompt },
-              { inlineData: { mimeType: mimeType, data: imageData } }
-            ]
-          }],
-          generationConfig: { temperature: 0.25, maxOutputTokens: 1200 }
-        }),
-        signal: AbortSignal.timeout(35000)
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        console.error("RIZORA GEMINI VISION ERROR", { status: response.status, model: "gemini-3.8-flash" });
-        if (response.status === 429) return sendError(res, 429, "NOIR image analysis is temporarily rate-limited. Try again shortly.");
-        if (response.status === 401 || response.status === 403) return sendError(res, 502, "RIZORA could not authenticate with the image-analysis provider. Check its server configuration.");
-        return sendError(res, 502, "NOIR could not analyse this image right now. Try again.");
+    const geminiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    const groqKey = String(process.env.GROQ_API_KEY || "").trim();
+    let geminiStatus = 0, geminiTimedOut = false;
+    if (geminiKey) {
+      try {
+        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+          method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: fullPrompt }, { inlineData: { mimeType: mimeType, data: imageData } }] }], generationConfig: { temperature: 0.25, maxOutputTokens: 1200 } }),
+          signal: AbortSignal.timeout(35000)
+        });
+        geminiStatus = response.status;
+        const result = await response.json().catch(() => ({}));
+        if (response.ok) {
+          const parts = result && result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts;
+          const reply = Array.isArray(parts) ? parts.map(function (part) { return String(part && part.text || ""); }).filter(Boolean).join("\n").trim() : "";
+          if (reply) return sendJSON(res, 200, { success: true, reply: reply });
+          console.error("RIZORA PRIMARY VISION EMPTY RESPONSE", { status: response.status });
+        } else console.error("RIZORA PRIMARY VISION ERROR", { status: response.status });
+      } catch (error) {
+        geminiTimedOut = !!(error && (error.name === "TimeoutError" || error.name === "AbortError"));
+        console.error("RIZORA PRIMARY VISION NETWORK ERROR", { name: error && error.name || "Error" });
       }
-      const parts = result && result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts;
-      const reply = Array.isArray(parts) ? parts.map(function (part) { return String(part && part.text || ""); }).filter(Boolean).join("\n").trim() : "";
-      if (!reply) return sendError(res, 502, "NOIR did not return an image analysis. Try a clearer image or a different question.");
-      return sendJSON(res, 200, { success: true, provider: "gemini", model: "gemini-3.8-flash", reply: reply });
-    } catch (error) {
-      console.error("RIZORA GEMINI VISION NETWORK ERROR", { name: error && error.name || "Error" });
-      return sendError(res, error && error.name === "TimeoutError" ? 504 : 502, error && error.name === "TimeoutError" ? "NOIR image analysis took too long. Try again." : "NOIR could not reach the image-analysis service.");
     }
+    // A transient failure in the primary image service falls back to the configured multimodal chat service.
+    if (groqKey) {
+      try {
+        const fallbackModel = String(process.env.GROQ_VISION_MODEL || "qwen/qwen3.8-27b").trim();
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + groqKey },
+          body: JSON.stringify({ model: fallbackModel, messages: [{ role: "user", content: [{ type: "text", text: fullPrompt }, { type: "image_url", image_url: { url: "data:" + mimeType + ";base64," + imageData } }] }], temperature: 0.25, max_completion_tokens: 1200 }),
+          signal: AbortSignal.timeout(30000)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (response.ok) {
+          const content = result && result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content;
+          const reply = (typeof content === "string" ? content : Array.isArray(content) ? content.map(function (part) { return String(part && (part.text || part.content) || ""); }).join("\n") : "").trim();
+          if (reply) return sendJSON(res, 200, { success: true, reply: reply });
+          console.error("RIZORA FALLBACK VISION EMPTY RESPONSE", { status: response.status });
+        } else console.error("RIZORA FALLBACK VISION ERROR", { status: response.status });
+      } catch (error) { console.error("RIZORA FALLBACK VISION NETWORK ERROR", { name: error && error.name || "Error" }); }
+    }
+    if (!geminiKey && !groqKey) return sendError(res, 503, "NOIR image analysis is not available right now.");
+    if (geminiStatus === 429 && !groqKey) return sendError(res, 429, "NOIR image analysis is temporarily rate-limited. Try again shortly.");
+    if (geminiTimedOut && !groqKey) return sendError(res, 504, "NOIR image analysis took too long. Try again.");
+    return sendError(res, 502, "NOIR could not analyse this image right now. Try again.");
   }
 
   if (

@@ -23,7 +23,7 @@ assert.ok(landingJs.includes("RIZORA_LANDING_SPLASH_READY") && landingJs.include
 assert.ok(js.includes("window.RizoraLoader") && html.includes('id="rizoraBoot"'), "The original app loader must remain intact.");
 assert.ok(html.includes('href="/rizora-loader.css?v=20261214-zoom-dismiss"'));
 assert.ok(html.includes('href="/rizora-ui-reactants.css?v=20261209-creator-os"'));
-assert.ok(html.includes('src="/assets/rizora-r-emblem.svg"'));
+assert.ok(html.includes('src="/rizora-mark.webp"') && !html.includes('src="/assets/rizora-r-emblem.svg"'));
 assert.ok(html.includes('<div class="rz-boot-sub">CREATOR OS</div>'));
 assert.ok(html.includes('<script src="/rizora-loader.js?v=20261214-zoom-dismiss" defer></script>'));
 assert.ok(!html.includes("CREATE. GROW ONLY"));
@@ -42,7 +42,7 @@ assert.ok(js.includes("MutationObserver"));
 assert.ok(js.includes(".rz-public-shell, .rz-auth, .rz-top"));
 assert.ok(js.includes("8000"));
 assert.ok(js.includes('var LOGO = "/assets/rizora-r-emblem.svg"'));
-assert.ok(sw.includes("rizora-v2-shell-v122-group-calls"),"Offline app shell must include the latest RIZORA workspace cache.");
+assert.ok(sw.includes("rizora-v2-shell-v123-graphite-violet-chat"),"Offline app shell must include the latest RIZORA workspace cache.");
 for (const asset of ["/rizora-loader.css","/rizora-ui-reactants.css","/rizora-loader.js","/assets/rizora-r-emblem.svg"]) {
   assert.ok(sw.includes(asset), "Missing service-worker asset: " + asset);
 }
@@ -50,6 +50,6 @@ for (const asset of ['"rizora-loader.css"','"rizora-loader.js"','"rizora-ui-reac
   assert.ok(server.includes(asset), "Missing backend static allowlist asset: " + asset);
 }
 assert.ok(server.includes('normalized.startsWith("assets/")'));
-assert.ok(audit.includes("rizora-v2-shell-v122-group-calls") && audit.includes("favour-studio.html"));
+assert.ok(audit.includes("rizora-v2-shell-v123-graphite-violet-chat") && audit.includes("favour-studio.html"));
 assert.ok(audit.includes("CREATE\\.\\s*GROW\\s*ONLY"));
 console.log("RIZORA loader behavior: PASS");

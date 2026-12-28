@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#090909">
+  <meta name="theme-color" content="#100d17"><meta name="color-scheme" content="dark light">
   <meta name="robots" content="noindex,nofollow">
-  <title>RIZORA — Verification</title>
+  <script src="/rizora-theme.js?v=20261228-system-theme-v2"></script><link rel="stylesheet" href="/rizora-theme.css?v=20261228-graphite-violet-global"><title>RIZORA — Verification</title>
   <link rel="canonical" href="https://rizora.com.ng/verification">
   <link rel="manifest" href="/manifest.json">
-  <link rel="icon" href="/rizora-cover.png" type="image/png">
+  <link rel="icon" href="/rizora-mark.webp" type="image/webp">
   <style>
-    :root{color-scheme:dark;--bg:#090909;--panel:#141414;--panel2:#1c1b18;--line:#393833;--text:#f7f7f5;--muted:#aaa9a4;--accent:#c7a65a;--accent2:#e2c982;--good:#53dfae;--warn:#ffcf70;--bad:#ff7c9c}
+    :root{color-scheme:light dark;--bg:var(--rzt-bg);--panel:var(--rzt-card);--panel2:var(--rzt-card-2);--line:var(--rzt-border);--text:var(--rzt-text);--muted:var(--rzt-muted);--accent:var(--rzt-accent);--accent2:var(--rzt-accent-soft);--good:#31c997;--warn:#e6ad44;--bad:#e8668c}
     *{box-sizing:border-box}
-    html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% -10%,#141414 0,#090909 50%);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text)}
+    html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% -10%,color-mix(in srgb,var(--rzt-accent) 15%,var(--rzt-bg)) 0,var(--rzt-bg) 50%);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text)}
     body{padding:24px}
     a{color:inherit}
     .shell{width:min(760px,100%);margin:0 auto}
@@ -23,29 +23,29 @@
     .home{font-size:.88rem;color:var(--muted);text-decoration:none}
     .home:hover{color:var(--text)}
     .hero{margin-bottom:18px}
-    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #4b3175;background:#130d22;border-radius:999px;color:var(--accent2);font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--rzt-glass-line);background:var(--rzt-glass);border-radius:999px;color:var(--accent2);font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
     h1{margin:14px 0 8px;font-size:clamp(2rem,7vw,3.5rem);line-height:1.02}
     .sub{margin:0;color:var(--muted);font-size:1rem;line-height:1.7;max-width:640px}
-    .card{background:linear-gradient(180deg,#140d23ee,#0e0a17f2);border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 24px 60px #0008}
-    .status{padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:#0c0914;margin-bottom:20px;line-height:1.5}
+    .card{background:var(--rzt-card);border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 24px 60px #0008}
+    .status{padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--rzt-card-2);margin-bottom:20px;line-height:1.5}
     .status.good{border-color:#225f4f;background:#0b1814;color:#a8f4d7}
     .status.warn{border-color:#6b5424;background:#19150a;color:#ffe2a2}
     .status.bad{border-color:#73314a;background:#1d0d15;color:#ffb9ca}
     .status.muted{color:var(--muted)}
     label{display:block;font-weight:700;font-size:.92rem;margin:18px 0 8px}
-    textarea,input{width:100%;font:inherit;color:var(--text);background:#0b0812;border:1px solid #3b2862;border-radius:16px;padding:14px 15px;outline:none;transition:.18s}
+    textarea,input{width:100%;font:inherit;color:var(--text);background:var(--rzt-card-2);border:1px solid var(--rzt-border);border-radius:16px;padding:14px 15px;outline:none;transition:.18s}
     textarea{min-height:150px;resize:vertical}
-    textarea:focus,input:focus{border-color:#8d61e6;box-shadow:0 0 0 4px #c7a65a1a}
+    textarea:focus,input:focus{border-color:#8d61e6;box-shadow:0 0 0 4px var(--rzt-glass-strong)}
     .hint{margin:7px 0 0;color:var(--muted);font-size:.82rem;line-height:1.5}
     .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
     button,.button{border:0;border-radius:14px;padding:13px 17px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer}
-    .primary{background:linear-gradient(135deg,#a56fff,#7f47e8);color:white;box-shadow:0 12px 28px #7c4ad43d}
-    .secondary{background:#181125;color:var(--text);border:1px solid #3b2862}
+    .primary{background:var(--rzt-action);color:white;box-shadow:0 12px 28px #7c4ad43d}
+    .secondary{background:var(--rzt-card-2);color:var(--text);border:1px solid var(--rzt-border)}
     button:disabled{opacity:.6;cursor:not-allowed}
     .mini{margin-top:18px;padding-top:17px;border-top:1px solid #25183f;color:var(--muted);font-size:.82rem;line-height:1.6}
     .hidden{display:none}
     .message{margin-top:16px;font-size:.9rem;line-height:1.6}
-    .request{margin-top:16px;padding:15px;border:1px solid #2b1c47;border-radius:16px;background:#0c0914}
+    .request{margin-top:16px;padding:15px;border:1px solid var(--rzt-border);border-radius:16px;background:var(--rzt-card-2)}
     .request b{color:var(--text)}
     @media (max-width:600px){body{padding:16px}.card{padding:18px;border-radius:20px}.top{margin-bottom:18px}}
   </style>
@@ -110,12 +110,23 @@
     }
 
     function showRequest(request){
+      requestCard.replaceChildren();
       if(!request){ requestCard.classList.add("hidden"); return; }
-      const created = request.createdAt ? new Date(request.createdAt).toLocaleString() : "—";
-      requestCard.innerHTML =
-        "<b>Request status:</b> " + (request.status || "pending") +
-        "<br><span>Submitted " + created + "</span>";
+      const heading=document.createElement("b");
+      heading.textContent="Request status: "+String(request.status||"pending");
+      const line=document.createElement("br");
+      const submitted=document.createElement("span");
+      const timestamp=request.createdAt?new Date(request.createdAt):null;
+      submitted.textContent="Submitted "+(timestamp&&Number.isFinite(timestamp.getTime())?timestamp.toLocaleString():"—");
+      requestCard.append(heading,line,submitted);
       requestCard.classList.remove("hidden");
+    }
+    async function getVerificationCsrfToken(){
+      const response=await fetch(API+"/api/auth/csrf",{method:"GET",credentials:"include",cache:"no-store",headers:{"Accept":"application/json","Cache-Control":"no-cache"}});
+      let payload={};try{payload=await response.json();}catch(_){}
+      const token=String(payload.csrfToken||response.headers.get("X-RIZORA-CSRF-Token")||"").trim();
+      if(!response.ok||!/^[a-f0-9]{64}$/i.test(token))throw new Error("RIZORA could not prepare a secure verification request. Refresh the page and try again.");
+      return token;
     }
 
     async function getStatus(){
@@ -169,12 +180,27 @@
       submitBtn.textContent = "Submitting…";
 
       try{
-        const res = await fetch(API + "/api/verification/apply", {
+        let csrfToken=await getVerificationCsrfToken();
+        let res = await fetch(API + "/api/verification/apply", {
           method:"POST",
           credentials:"include",
-          headers:{"Content-Type":"application/json"},
+          cache:"no-store",
+          headers:{"Content-Type":"application/json","Accept":"application/json","X-CSRF-Token":csrfToken},
           body:JSON.stringify({reason, proofUrl})
         });
+        if(res.status===403){
+          const refreshed=String(res.headers.get("X-RIZORA-CSRF-Token")||"").trim();
+          if(/^[a-f0-9]{64}$/i.test(refreshed)){
+            csrfToken=refreshed;
+            res=await fetch(API + "/api/verification/apply", {
+              method:"POST",
+              credentials:"include",
+              cache:"no-store",
+              headers:{"Content-Type":"application/json","Accept":"application/json","X-CSRF-Token":csrfToken},
+              body:JSON.stringify({reason, proofUrl})
+            });
+          }
+        }
         let data = {};
         try { data = await res.json(); } catch {}
         if(!res.ok){

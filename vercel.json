@@ -104,6 +104,14 @@
     {
       "source": "/studio/:feature",
       "destination": "/"
+    },
+    {
+      "source": "/work-with-rizora",
+      "destination": "/work-with-rizora.html"
+    },
+    {
+      "source": "/work-with-rizora/",
+      "destination": "/work-with-rizora.html"
     }
   ],
   "headers": [
