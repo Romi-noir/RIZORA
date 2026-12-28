@@ -28,7 +28,7 @@ assert.equal(manifest.theme_color.toLowerCase(),'#ffffff','PWA theme colour must
 assert.equal(manifest.background_color.toLowerCase(),'#ffffff','PWA launch surface must match the white System default.');
 assert.ok(manifest.icons.some(icon=>icon.src.includes('/rizora-mark.webp')&&icon.sizes==='512x512'&&icon.type==='image/webp'),'PWA must use the current 512px RIZORA WebP brand mark.');
 assert.ok(manifest.icons.every(icon=>icon.src.includes('/rizora-mark.webp')&&icon.type==='image/webp'),'PWA manifest icons must use the same current RIZORA mark.');
-assert.ok(index.includes('apple-touch-icon')&&index.includes('/rizora-mark.webp?v=20261223-rizora-mark-v4'),'Apple touch icon must use the current RIZORA mark.');
+assert.ok(index.includes('apple-touch-icon')&&index.includes('/assets/rizora-r-emblem.svg?v=20261228-brand-v2'),'Apple touch icon must use the current RIZORA mark.');
 assert.ok(index.includes('/rizora-mark.webp?v=20261223-rizora-mark-v4'),'Chrome tab favicon must use the current RIZORA brand mark.');
 assert.ok(!index.includes('/rizora-icon-32.png')&&!index.includes('/rizora-icon-128.png')&&!index.includes('/assets/logo-neon.png'),'Browser and touch icons must not reference the retired RIZORA logo files.');
 assert.ok(core.includes('/assets/rizora-default-avatar.svg')&&!core.includes('/assets/rizora-default-avatar.jpg'),'Core profile avatars must use the branded default.');
