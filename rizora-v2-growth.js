@@ -592,9 +592,18 @@ async function handleInboxMessageRoutes(ctx, user, path, method) {
   if (!target || target.length > 180) { ctx.sendError(res,400,"That conversation is invalid."); return true; }
 
   var group = (db.rzV2.groups || []).find(function(item) { return item.id === target && Array.isArray(item.members) && item.members.indexOf(user.id) >= 0; });
-  if (method === "POST" && /\/typing\/?$/.test(path)) {
+  if (method === "POST" && /\\/typing\\/?$/.test(path)) {
+    var typingBody;
+    try { typingBody = await readBody(ctx.req); }
+    catch (error) { ctx.sendError(res,400,error.message); return true; }
+    if (!group) {
+      var typingRecipient = findUser(db,target);
+      if (!typingRecipient || typingRecipient.status !== "active" || typingRecipient.id === user.id || inboxBlocked(db,user.id,typingRecipient.id)) {
+        ctx.sendError(res,404,"Conversation not found."); return true;
+      }
+    }
     db.rzV2.chatTyping = db.rzV2.chatTyping || {};
-    db.rzV2.chatTyping[user.id] = {conversationId:target,active:ctx.req.body && ctx.req.body.active === true,updatedAt:new Date().toISOString()};
+    db.rzV2.chatTyping[user.id] = {conversationId:target,active:typingBody.active === true,updatedAt:new Date().toISOString()};
     ctx.saveDB(db);
     var typingMembers = group ? group.members : [target];
     var typing = typingMembers.filter(function(id) { return id !== user.id; }).map(function(id) {
@@ -699,6 +708,7 @@ async function handleRizoraGrowth(ctx) {
   var momentumNow = ctx.now == null ? Date.now() : Number(ctx.now);
   if (!Number.isFinite(momentumNow)) momentumNow = Date.now();
   ensureGrowth(db);publishDueSchedules(db,ctx);
+  if (await handleInboxMessageRoutes(ctx,user,path,method)) return true;
 
 
   if (path === "/api/v2/growth/momentum" && method === "GET") {
