@@ -1376,9 +1376,9 @@ function messagesView(){
   }).join("");
   return '<section class="rz-chat-list-screen" aria-label="RIZORA chatroom">'+
     '<header class="rz-chat-list-header"><div class="rz-chat-list-brand"><span>Rizora</span><small>Messages</small></div><div class="rz-chat-list-actions">'+
-      '<button type="button" id="rzChatCamera" aria-label="Open camera and stories" title="Camera">▣</button>'+
-      '<button type="button" id="rzChatSearchToggle" aria-label="Search chats" title="Search">⌕</button>'+
-      '<div class="rz-chat-list-menu-wrap"><button type="button" id="rzChatMenuToggle" aria-label="More chat options" aria-expanded="false" title="More options">⋮</button><div class="rz-chat-list-menu" id="rzChatMenu" hidden><button type="button" data-chat-menu="new">New chat</button><button type="button" data-chat-menu="communities">Communities</button></div></div>'+
+      '<button type="button" id="rzChatCamera" aria-label="Open camera and stories" title="Camera"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h-4L8 7H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.2"/></svg></button>'+
+      '<button type="button" id="rzChatSearchToggle" aria-label="Search chats" title="Search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></button>'+
+      '<div class="rz-chat-list-menu-wrap"><button type="button" id="rzChatMenuToggle" aria-label="More chat options" aria-expanded="false" title="More options"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button><div class="rz-chat-list-menu" id="rzChatMenu" hidden><button type="button" data-chat-menu="new">New chat</button><button type="button" data-chat-menu="communities">Communities</button></div></div>'+
     '</div></header>'+
     '<nav class="rz-chat-list-tabs" aria-label="Chat categories">'+
       '<button type="button" data-chat-list-tab="chats" class="active" aria-pressed="true">Chats</button>'+
