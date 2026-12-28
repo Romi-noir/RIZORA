@@ -27,4 +27,10 @@ assert.ok(theme.includes(".rz-public-feature > b"), "Landing feature actions mus
 assert.ok(theme.includes("background-color: transparent !important"), "Landing feature panels must not retain a fill.");
 assert.ok(index.includes("rizora-theme.css?v=20261228-theme-polish"), "Landing theme stylesheet must be cache-busted.");
 
+const core = fs.readFileSync("rizora-v2.js", "utf8");
+const base = fs.readFileSync("rizora-v2.css", "utf8");
+assert.ok(theme.includes(".rz-chatroom-shell") && theme.includes(".rz-conversation-row") && theme.includes(".rz-conversation-unread"), "Messages must render as a clean, theme-aware conversation list.");
+assert.ok(core.includes("rzToggleNewChat") && core.includes("data-chat") && core.includes("rzChatStartForm"), "The chat list must open real conversations and an explicitly requested new-chat flow.");
+assert.ok(theme.includes(".rz-ai-image-attachment") && theme.includes(".rz-ai-attachment-preview"), "NOIR image attachments must show a preview before and after sending.");
+assert.ok(!base.includes(".rz-avatar-wrap:has(.rz-live-badge)"), "Creator avatars must not receive the old red LIVE halo.");
 console.log("RIZORA transparent chat surfaces: PASS");
