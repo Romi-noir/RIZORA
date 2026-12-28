@@ -94,6 +94,15 @@ async function call(db, userId, method, url, payload) {
   assert.equal(sentDirect.status,201);
   assert.equal(sentDirect.data.message.fromUserId,"user-a");
   assert.equal(sentDirect.data.message.replyTo,"dm-b-a");
+  assert.equal(sentDirect.data.streak.count,0);
+  const repeatedDirect = await call(db,"user-a","POST","/api/v2/messages/bravo",{text:"Still one-sided"});
+  assert.equal(repeatedDirect.status,201);
+  assert.equal(repeatedDirect.data.streak.count,0);
+  const mutualDirect = await call(db,"user-b","POST","/api/v2/messages/alpha",{text:"Now I have replied"});
+  assert.equal(mutualDirect.status,201);
+  assert.equal(mutualDirect.data.streak.count,1);
+  const streakThread = await call(db,"user-a","GET","/api/v2/messages/user-b");
+  assert.equal(streakThread.data.streak.count,1);
 
   const sentGroup = await call(db,"user-b","POST","/api/v2/messages/group-1",{text:"Group reply"});
   assert.equal(sentGroup.status,201);
