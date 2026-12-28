@@ -580,6 +580,13 @@
   }
 
   function scan() {
+    const groupThread = document.querySelector("[data-rz-group-chat]");
+    const directThreadForm = document.querySelector("#messageForm[data-chat-target]");
+    if (!groupThread && (directThreadForm || !document.getElementById("chatBox")) && groupChatId) {
+      if (groupPollTimer) window.clearInterval(groupPollTimer);
+      groupPollTimer = null;
+      groupChatId = "";
+    }
     const list = document.querySelector(".rz-conversation-list");
     if (list && currentUserId()) {
       groupToolbar(list);
