@@ -11,7 +11,7 @@ try{
 var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,"");
 function normalizeMediaUrl(value){var raw=String(value||"").trim();try{var parsed=new URL(raw,API);if(parsed.hostname==="rizora-guse.onrender.com"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)&&/^\/api\/v2\/media\//i.test(parsed.pathname))return location.origin+parsed.pathname+parsed.search;}catch(_){}return raw;}
 window.RIZORA_CURRENT_USER=null;
-var state={user:null,profile:null,activation:null,firstPublish:null,composerDraftId:"",composerDraftTimer:null,composerDraftSync:Promise.resolve(),view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",aiVoiceNoteName:"",aiVoiceNoteUrl:"",aiVoiceNoteId:"",aiVoiceTranscript:"",aiVideoAttachmentName:"",aiVideoAttachmentUrl:"",aiVideoAttachmentId:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
+var state={user:null,profile:null,activation:null,firstPublish:null,composerDraftId:"",composerDraftTimer:null,composerDraftSync:Promise.resolve(),view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImagePreviewData:"",aiImageMime:"",aiImageName:"",aiVoiceNoteName:"",aiVoiceNoteUrl:"",aiVoiceNoteId:"",aiVoiceTranscript:"",aiVideoAttachmentName:"",aiVideoAttachmentUrl:"",aiVideoAttachmentId:"",stories:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null};
 state.updates=[];state.referralLink="";
 window.state=state;
 
@@ -1356,9 +1356,40 @@ function communitiesView(){
   return card("COMMUNITY HQ",'<div id="rzCommunityHQMount"><div class="rz-empty">Connecting your RIZORA community workspace…</div></div>');
 }
 function messagesView(){
-  var body="<h2>Messages</h2><p class='rz-muted'>Private conversations with creators. Unread messages stay marked until you open the chat.</p><div class='rz-chat-start'><input id='messageUser' class='rz-input' autocomplete='off' placeholder='Find a creator by username' aria-label='Creator username'><button id='openMessage' class='rz-btn primary'>Start chat</button></div><div class='rz-feed rz-conversation-list' aria-label='Your conversations'>";
-  body+=(state.conversations||[]).map(function(c){var unread=Number(c.unread||0);return '<button class="rz-conversation-row" data-chat="'+esc(c.otherUserId)+'" aria-label="'+esc(c.user.displayName)+', '+(unread?unread+' unread messages':'open conversation')+'">'+avatar(c.user)+'<span class="rz-conversation-copy"><strong>'+esc(c.user.displayName)+'</strong><span class="rz-mini">@'+esc(c.user.publicUsername||c.user.username)+'</span><span class="rz-conversation-preview">'+esc(c.lastText||"Start a conversation")+'</span></span><span class="rz-conversation-meta"><time>'+esc(chatTime(c.lastAt,true))+'</time>'+(unread?'<b class="rz-conversation-unread">'+(unread>99?'99+':unread)+'</b>':'')+'</span></button>';}).join("")||"<div class='rz-empty'>No messages yet. Start a chat with a creator by username.</div>";
-  return card("MESSAGES",body+"</div><div id='chatBox'></div>");
+  var conversations=Array.isArray(state.conversations)?state.conversations:[];
+  var rows=conversations.map(function(c){
+    var user=c&&c.user&&typeof c.user==="object"?c.user:{};
+    var unread=Math.max(0,Number(c&&c.unread||0));
+    var isGroup=!!(c&&(c.isGroup===true||c.groupId||c.type==="group"));
+    var name=String(user.displayName||user.username||"Creator");
+    var preview=String(c&&c.lastText||"Start a conversation");
+    var searchText=(name+" "+String(user.publicUsername||user.username||"")+" "+preview).toLowerCase();
+    return '<button type="button" class="rz-chat-list-row" data-chat="'+esc(c&&c.otherUserId||"")+'" data-chat-type="'+(isGroup?"group":"direct")+'" data-chat-search="'+esc(searchText)+'" aria-label="'+esc(name)+", "+(unread?unread+" unread messages":"open conversation")+'">'+
+      avatar(user)+
+      '<span class="rz-chat-list-copy"><strong>'+esc(name)+'</strong><span class="rz-chat-list-preview">'+esc(preview)+'</span></span>'+
+      '<span class="rz-chat-list-meta"><time class="'+(unread?"unread":"")+'">'+esc(chatTime(c&&c.lastAt,false))+'</time>'+(unread?'<b class="rz-chat-list-unread">'+(unread>99?"99+":unread)+'</b>':"")+'</span>'+
+    '</button>';
+  }).join("");
+  return '<section class="rz-chat-list-screen" aria-label="RIZORA chatroom">'+
+    '<header class="rz-chat-list-header"><div class="rz-chat-list-brand"><span>Rizora</span><small>Messages</small></div><div class="rz-chat-list-actions">'+
+      '<button type="button" id="rzChatCamera" aria-label="Open camera and stories" title="Camera">▣</button>'+
+      '<button type="button" id="rzChatSearchToggle" aria-label="Search chats" title="Search">⌕</button>'+
+      '<div class="rz-chat-list-menu-wrap"><button type="button" id="rzChatMenuToggle" aria-label="More chat options" aria-expanded="false" title="More options">⋮</button><div class="rz-chat-list-menu" id="rzChatMenu" hidden><button type="button" data-chat-menu="new">New chat</button><button type="button" data-chat-menu="communities">Communities</button></div></div>'+
+    '</div></header>'+
+    '<nav class="rz-chat-list-tabs" aria-label="Chat categories">'+
+      '<button type="button" data-chat-list-tab="chats" class="active" aria-pressed="true">Chats</button>'+
+      '<button type="button" data-chat-list-tab="groups" aria-pressed="false">Groups</button>'+
+      '<button type="button" data-chat-list-tab="communities" aria-pressed="false">Communities</button>'+
+    '</nav>'+
+    '<div class="rz-chat-list-search" id="rzChatSearchArea" hidden><input id="rzChatSearchInput" type="search" autocomplete="off" placeholder="Search chats" aria-label="Search chats"></div>'+
+    '<div class="rz-chat-start rz-chat-new-start" id="rzChatNewStart" hidden><label class="rz-sr-only" for="messageUser">Creator username</label><input id="messageUser" class="rz-input" autocomplete="off" placeholder="Find a creator by username" aria-label="Creator username"><button id="openMessage" class="rz-btn primary" type="button">Start chat</button></div>'+
+    '<div class="rz-chat-list-content" id="rzChatListContent">'+
+      '<div class="rz-chat-list-empty" id="rzChatListEmpty" '+(rows?"hidden":"")+'><strong>No conversations yet</strong><span>Start a private conversation with a creator.</span><button type="button" data-chat-menu="new">Start a chat</button></div>'+
+      '<div class="rz-chat-list-rows" id="rzConversationList" aria-label="Your conversations">'+(rows||"")+'</div>'+
+      '<div class="rz-chat-list-groups-empty" id="rzChatGroupsEmpty" hidden><strong>No group chats yet</strong><span>Groups and shared spaces you join will appear here.</span><button type="button" data-chat-menu="communities">Open Communities</button></div>'+
+    '</div>'+
+    '<div id="chatBox" class="rz-chat-detail-mount"></div>'+
+  '</section>';
 }
 function chatTime(value,dateOnly){var date=new Date(value);if(!value||!Number.isFinite(date.getTime()))return "";var today=new Date();var sameDay=date.getFullYear()===today.getFullYear()&&date.getMonth()===today.getMonth()&&date.getDate()===today.getDate();try{return sameDay&&!dateOnly?new Intl.DateTimeFormat([],{hour:"numeric",minute:"2-digit"}).format(date):sameDay?"Today":new Intl.DateTimeFormat([],{month:"short",day:"numeric"}).format(date);}catch(_){return date.toLocaleDateString();}}
 function opportunitiesView(){
@@ -1391,8 +1422,36 @@ function wireCommunities(){
   if(mount)mount.innerHTML='<div class="rz-empty">Community HQ is loading. Refresh if this message remains.</div>';
 }
 function wireMessages(){
-  $("openMessage").onclick=function(){var target=$("messageUser").value.trim();if(target)openChat(target);};
-  document.querySelectorAll("[data-chat]").forEach(function(b){b.onclick=function(){openChat(b.getAttribute("data-chat"));};});
+  var startButton=$("openMessage"),usernameInput=$("messageUser"),newStart=$("rzChatNewStart");
+  if(startButton)startButton.onclick=function(){var target=String(usernameInput&&usernameInput.value||"").trim();if(target)openChat(target);};
+  var searchToggle=$("rzChatSearchToggle"),searchArea=$("rzChatSearchArea"),searchInput=$("rzChatSearchInput");
+  if(searchToggle&&searchArea)searchToggle.onclick=function(){searchArea.hidden=!searchArea.hidden;if(!searchArea.hidden&&searchInput)searchInput.focus();};
+  if(searchInput)searchInput.oninput=function(){
+    var query=String(searchInput.value||"").trim().toLowerCase();
+    document.querySelectorAll("#rzConversationList .rz-chat-list-row").forEach(function(row){row.hidden=!!query&&!String(row.getAttribute("data-chat-search")||"").includes(query);});
+  };
+  var menuToggle=$("rzChatMenuToggle"),menu=$("rzChatMenu");
+  if(menuToggle&&menu)menuToggle.onclick=function(){menu.hidden=!menu.hidden;menuToggle.setAttribute("aria-expanded",menu.hidden?"false":"true");};
+  document.querySelectorAll("[data-chat-menu]").forEach(function(button){button.onclick=function(){
+    var action=button.getAttribute("data-chat-menu");
+    if(menu)menu.hidden=true;if(menuToggle)menuToggle.setAttribute("aria-expanded","false");
+    if(action==="new"){if(newStart){newStart.hidden=false;if(usernameInput)usernameInput.focus();}}
+    if(action==="communities")navigateView("communities");
+  };});
+  var camera=$("rzChatCamera");if(camera)camera.onclick=function(){navigateView("stories");};
+  document.querySelectorAll("[data-chat-list-tab]").forEach(function(button){button.onclick=function(){
+    var tab=button.getAttribute("data-chat-list-tab");
+    if(tab==="communities"){navigateView("communities");return;}
+    document.querySelectorAll("[data-chat-list-tab]").forEach(function(item){var active=item===button;item.classList.toggle("active",active);item.setAttribute("aria-pressed",active?"true":"false");});
+    var groups=tab==="groups",visible=0;
+    document.querySelectorAll("#rzConversationList .rz-chat-list-row").forEach(function(row){var show=(row.getAttribute("data-chat-type")==="group")===groups;row.hidden=!show;if(show)visible++;});
+    var chatEmpty=$("rzChatListEmpty"),groupEmpty=$("rzChatGroupsEmpty");
+    if(chatEmpty)chatEmpty.hidden=groups||visible>0;
+    if(groupEmpty)groupEmpty.hidden=!groups||visible>0;
+    if(searchArea)searchArea.hidden=true;
+    if(searchInput)searchInput.value="";
+  };});
+  document.querySelectorAll("[data-chat]").forEach(function(button){button.onclick=function(){var target=button.getAttribute("data-chat");if(target)openChat(target);};});
 }
 async function openChat(target){
   try{
