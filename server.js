@@ -7950,8 +7950,10 @@ if (method === "POST" && pathname === "/api/ai/vision") {
                 { type: "image_url", image_url: { url: "data:" + mimeType + ";base64," + imageData } }
               ]
             }],
-            temperature: 0.25,
-            max_completion_tokens: 1200
+            temperature: 0.7,
+            reasoning_effort: "none",
+            max_completion_tokens: 1200,
+            stream: false
           }),
           signal: AbortSignal.timeout(26000)
         });
