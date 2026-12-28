@@ -19,7 +19,7 @@
         localStorage.setItem(migrationKey, "1");
       }
       var preference = normalizePreference(saved);
-      if (!saved || String(saved).toLowerCase() !== preference) localStorage.setItem("rizora_app_theme", preference);
+      localStorage.setItem("rizora_app_theme", preference);
       localStorage.setItem("rizora_profile_theme", preference);
       return preference;
     } catch (_) { return "black"; }
