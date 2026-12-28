@@ -1370,7 +1370,7 @@ function messagesView(){
       '<header class="rz-chatroom-header"><div><div class="rz-kicker">YOUR CONVERSATIONS</div><h2>Chats</h2><p class="rz-muted">Private conversations with your RIZORA community.</p></div>'+
       '<button type="button" id="rzToggleNewChat" class="rz-btn primary" aria-expanded="false">＋ New chat</button></header>'+
       '<form id="rzChatStartForm" class="rz-chat-start" hidden><label class="rz-sr-only" for="messageUser">Creator username</label><input id="messageUser" class="rz-input" autocomplete="off" placeholder="Enter a creator username" aria-label="Creator username"><button id="openMessage" type="submit" class="rz-btn primary">Open chat</button></form>'+
-      '<div class="rz-feed rz-conversation-list" aria-label="Your conversations">'+(rows||"<div class=\'rz-empty\'>No conversations yet. Start a new chat with a creator.</div>")+'</div>'++
+      '<div class="rz-feed rz-conversation-list" aria-label="Your conversations">'+(rows||"<div class=\'rz-empty\'>No conversations yet. Start a new chat with a creator.</div>")+'</div>'+
     '</section><div id="chatBox"></div>');
 }function chatTime(value,dateOnly){var date=new Date(value);if(!value||!Number.isFinite(date.getTime()))return "";var today=new Date();var sameDay=date.getFullYear()===today.getFullYear()&&date.getMonth()===today.getMonth()&&date.getDate()===today.getDate();try{return sameDay&&!dateOnly?new Intl.DateTimeFormat([],{hour:"numeric",minute:"2-digit"}).format(date):sameDay?"Today":new Intl.DateTimeFormat([],{month:"short",day:"numeric"}).format(date);}catch(_){return date.toLocaleDateString();}}
 function opportunitiesView(){
