@@ -58,6 +58,7 @@ assert.equal(manifest.icons[0].type,"image/svg+xml","Installed app icon type mus
 assert.ok(notifications.includes('DEFAULT_AVATAR="/assets/rizora-r-emblem.svg?v=20261228-brand-v3"'),"Message notifications must never fall back to the retired icon.");
 assert.ok(notifications.includes('badge:"/assets/rizora-r-emblem.svg?v=20261228-brand-v3"'),"System notification badges must use the current emblem.");
 assert.ok(!notifications.includes("/rizora-icon-32.png"),"Message notifications must not reference the retired icon.");
+assert.ok(notifications.includes("rizora-mark\\.webp")&&notifications.includes("return DEFAULT_AVATAR"),"Notification avatars must reject legacy RIZORA logo URLs even when passed by callers.");
 assert.ok(info.includes('href="/work-with-rizora.html"'),"Info Hub collaboration navigation must resolve directly to the page file.");
 
 console.log("RIZORA account menu/logout, message branding, Verification CSRF and Work with RIZORA: PASS");
