@@ -1463,9 +1463,12 @@ async function openChat(target){
     var messagesById=Object.create(null);
     d.messages.forEach(function(message){messagesById[String(message.id)]=message;});
     var messageHtml=d.messages.map(function(m){
-      var audio="";
-      if(m.mediaUrl&&!m.isViewOnce){
-        audio='<audio controls preload="metadata" style="width:100%;margin-top:8px" data-rz-media-src="'+esc(m.mediaUrl)+'"></audio>';
+      var mediaMarkup="",mediaType=String(m.messageType||m.type||m.mimeType||"").toLowerCase(),mediaUrl=normalizeMediaUrl(m.mediaUrl||"");
+      if(m.mediaUrl&&!m.isViewOnce&&(/^https?:\\/\\//i.test(mediaUrl)||mediaUrl.charAt(0)==="/")){
+        if(mediaType==="image"||mediaType.indexOf("image/")===0){mediaMarkup='<img class="rz-chat-attachment-image" src="'+esc(mediaUrl)+'" alt="Photo attachment" loading="lazy">';}
+        else if(mediaType==="video"||mediaType.indexOf("video/")===0){mediaMarkup='<video class="rz-chat-attachment-video" controls playsinline preload="metadata" src="'+esc(mediaUrl)+'"></video>';}
+        else if(mediaType==="voice"||mediaType.indexOf("audio/")===0){mediaMarkup='<audio controls preload="metadata" class="rz-chat-attachment-audio" data-rz-media-src="'+esc(mediaUrl)+'"></audio>';}
+        else{mediaMarkup='<a class="rz-chat-attachment-file" href="'+esc(mediaUrl)+'" target="_blank" rel="noopener noreferrer">Open attachment ↗</a>';}
       }
       var own=m.fromUserId===state.user.id,when=chatTime(m.createdAt,false),receipt=own?(window.RizoraPresence?window.RizoraPresence.renderTicks(m,true):'<span class="rz-ticks '+(m.read?'read':m.deliveredAt?'delivered':'sent')+'">'+(m.read||m.deliveredAt?'✓✓':'✓')+'</span>'):'';
       var quoted=m.replyTo?messagesById[String(m.replyTo)]:null;
@@ -1484,7 +1487,7 @@ async function openChat(target){
           viewOnceMarkup='<div class="rz-view-once-card rz-view-once-ended"><strong>Snap unavailable</strong></div>';
         }
       }
-      return '<article class="rz-message-bubble '+(own?'rz-message-own':'rz-message-theirs')+'" data-msg-id="'+esc(m.id)+'" aria-label="'+(own?'You':esc(d.user&&d.user.displayName||d.user&&d.user.username||"Creator"))+' at '+esc(when)+'">'+quoteMarkup+viewOnceMarkup+(m.messageType==="voice"?'<span class="rz-message-kind">Voice message</span>':"")+(m.text?'<div class="rz-message-text">'+esc(m.text)+'</div>':"")+audio+'<div class="rz-message-meta"><time>'+esc(when)+'</time>'+replyButton+receipt+'</div></article>';
+      return '<article class="rz-message-bubble '+(own?'rz-message-own':'rz-message-theirs')+'" data-msg-id="'+esc(m.id)+'" aria-label="'+(own?'You':esc(d.user&&d.user.displayName||d.user&&d.user.username||"Creator"))+' at '+esc(when)+'">'+quoteMarkup+viewOnceMarkup+(m.messageType==="voice"?'<span class="rz-message-kind">Voice message</span>':"")+(m.text?'<div class="rz-message-text">'+esc(m.text)+'</div>':"") +mediaMarkup+'<div class="rz-message-meta"><time>'+esc(when)+'</time>'+replyButton+receipt+'</div></article>';
     }).join("");
     var streakCount=Number(d.streak&&d.streak.count||0),streakMarkup=streakCount?'<span class="rz-chat-streak" title="Both of you exchanged messages on '+streakCount+' consecutive days">🔥 '+streakCount+' day'+(streakCount===1?'':'s')+'</span>':'';
     var presence=window.RizoraPresence?window.RizoraPresence.formatPresence(d.user.lastActiveAt,d.otherUserIsTyping===true):{text:"Offline",className:"",isOnline:false,isTyping:false};
