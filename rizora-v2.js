@@ -1358,11 +1358,21 @@ function communitiesView(){
   return card("COMMUNITY HQ",'<div id="rzCommunityHQMount"><div class="rz-empty">Connecting your RIZORA community workspace…</div></div>');
 }
 function messagesView(){
-  var body="<h2>Messages</h2><p class='rz-muted'>Private conversations with creators. Unread messages stay marked until you open the chat.</p><div class='rz-chat-start'><input id='messageUser' class='rz-input' autocomplete='off' placeholder='Find a creator by username' aria-label='Creator username'><button id='openMessage' class='rz-btn primary'>Start chat</button></div><div class='rz-feed rz-conversation-list' aria-label='Your conversations'>";
-  body+=(state.conversations||[]).map(function(c){var unread=Number(c.unread||0);return '<button class="rz-conversation-row" data-chat="'+esc(c.otherUserId)+'" aria-label="'+esc(c.user.displayName)+', '+(unread?unread+' unread messages':'open conversation')+'">'+avatar(c.user)+'<span class="rz-conversation-copy"><strong>'+esc(c.user.displayName)+'</strong><span class="rz-mini">@'+esc(c.user.publicUsername||c.user.username)+'</span><span class="rz-conversation-preview">'+esc(c.lastText||"Start a conversation")+'</span></span><span class="rz-conversation-meta"><time>'+esc(chatTime(c.lastAt,true))+'</time>'+(unread?'<b class="rz-conversation-unread">'+(unread>99?'99+':unread)+'</b>':'')+'</span></button>';}).join("")||"<div class='rz-empty'>No messages yet. Start a chat with a creator by username.</div>";
-  return card("MESSAGES",body+"</div><div id='chatBox'></div>");
-}
-function chatTime(value,dateOnly){var date=new Date(value);if(!value||!Number.isFinite(date.getTime()))return "";var today=new Date();var sameDay=date.getFullYear()===today.getFullYear()&&date.getMonth()===today.getMonth()&&date.getDate()===today.getDate();try{return sameDay&&!dateOnly?new Intl.DateTimeFormat([],{hour:"numeric",minute:"2-digit"}).format(date):sameDay?"Today":new Intl.DateTimeFormat([],{month:"short",day:"numeric"}).format(date);}catch(_){return date.toLocaleDateString();}}
+  var rows=(state.conversations||[]).map(function(c){
+    var unread=Number(c.unread||0),name=String(c.user&&c.user.displayName||c.user&&c.user.username||"Creator");
+    return '<button type="button" class="rz-conversation-row" data-chat="'+esc(c.otherUserId)+'" aria-label="'+esc(name)+', '+(unread?unread+' unread messages':'open conversation')+'">'+
+      avatar(c.user)+
+      '<span class="rz-conversation-copy"><strong>'+esc(name)+'</strong><span class="rz-conversation-preview">'+esc(c.lastText||"Start a conversation")+'</span></span>'+
+      '<span class="rz-conversation-meta"><time>'+esc(chatTime(c.lastAt,true))+'</time>'+(unread?'<b class="rz-conversation-unread">'+(unread>99?'99+':unread)+'</b>':'')+'</span></button>';
+  }).join("");
+  return card("MESSAGES",
+    '<section class="rz-chatroom-shell" aria-label="RIZORA conversations">'+
+      '<header class="rz-chatroom-header"><div><div class="rz-kicker">YOUR CONVERSATIONS</div><h2>Chats</h2><p class="rz-muted">Private conversations with your RIZORA community.</p></div>'+
+      '<button type="button" id="rzToggleNewChat" class="rz-btn primary" aria-expanded="false">＋ New chat</button></header>'+
+      '<form id="rzChatStartForm" class="rz-chat-start" hidden><label class="rz-sr-only" for="messageUser">Creator username</label><input id="messageUser" class="rz-input" autocomplete="off" placeholder="Enter a creator username" aria-label="Creator username"><button id="openMessage" type="submit" class="rz-btn primary">Open chat</button></form>'+
+      '<div class="rz-feed rz-conversation-list" aria-label="Your conversations">'+(rows||"<div class=\'rz-empty\'>No conversations yet. Start a new chat with a creator.</div>")+</div>'+
+    '</section><div id="chatBox"></div>');
+}function chatTime(value,dateOnly){var date=new Date(value);if(!value||!Number.isFinite(date.getTime()))return "";var today=new Date();var sameDay=date.getFullYear()===today.getFullYear()&&date.getMonth()===today.getMonth()&&date.getDate()===today.getDate();try{return sameDay&&!dateOnly?new Intl.DateTimeFormat([],{hour:"numeric",minute:"2-digit"}).format(date):sameDay?"Today":new Intl.DateTimeFormat([],{month:"short",day:"numeric"}).format(date);}catch(_){return date.toLocaleDateString();}}
 function opportunitiesView(){
   var body="<h2>Creator opportunities</h2><p class='rz-muted'>Platform, growth and community opportunities.</p><div class='rz-feed'>";
   body+=(state.opportunities||[]).map(function(o){return '<div class="rz-card"><div class="rz-kicker">'+esc(o.type)+'</div><h3>'+esc(o.title)+'</h3><p class="rz-muted">'+esc(o.description)+'</p><button class="rz-btn" '+(o.applied?"disabled":"")+' data-opportunity="'+esc(o.id)+'">'+(o.applied?"Applied":"Apply")+"</button></div>";}).join("")||"<div class='rz-empty'>No opportunities yet.</div>";
@@ -1393,7 +1403,9 @@ function wireCommunities(){
   if(mount)mount.innerHTML='<div class="rz-empty">Community HQ is loading. Refresh if this message remains.</div>';
 }
 function wireMessages(){
-  $("openMessage").onclick=function(){var target=$("messageUser").value.trim();if(target)openChat(target);};
+  var form=$("rzChatStartForm"),toggle=$("rzToggleNewChat"),username=$("messageUser");
+  if(toggle&&form)toggle.onclick=function(){form.hidden=!form.hidden;toggle.setAttribute("aria-expanded",form.hidden?"false":"true");if(!form.hidden&&username)username.focus();};
+  if(form)form.onsubmit=function(event){event.preventDefault();var target=String(username&&username.value||"").trim().replace(/^@/,"");if(target)openChat(target);};
   document.querySelectorAll("[data-chat]").forEach(function(b){b.onclick=function(){openChat(b.getAttribute("data-chat"));};});
 }
 async function openChat(target){
