@@ -58,4 +58,12 @@ assert.ok(worker.includes("rizora-v2-shell-v122-creator-experience")&&worker.inc
 assert.ok(server.includes('"rizora-v2-creator-experience.css"'),"The server static allowlist must include the new stylesheet.");
 assert.ok(packageJson.scripts.test.includes("rizora-creator-experience-test.js"),"The new regression suite must run as part of npm test.");
 
+
+assert.ok(experience.includes("Typography guardrails: preserve complete glyph shapes"),"Typography regression guardrails must be present.");
+assert.ok(experience.includes("line-height:1.12!important")&&experience.includes("letter-spacing:-.035em!important"),"Music Studio hero heading must not compress glyphs into clipped shapes.");
+assert.ok(experience.includes("line-height:1.14!important")&&experience.includes("letter-spacing:-.028em!important"),"Public landing heading must keep complete letterforms.");
+assert.ok(experience.includes("line-height:1.2!important")&&experience.includes("letter-spacing:-.025em!important"),"Command Centre heading must retain readable spacing.");
+assert.ok(experience.includes("body.rz-app-open .rzda-tool-buttons .rzda-action")&&experience.includes("font-size:10.5px!important"),"Manual Production actions must keep readable, uncut labels on mobile.");
+assert.ok(experience.includes(".rzda-timeline-track b")&&experience.includes("font-size:10px!important"),"Manual Production timeline labels must stay legible.");
+
 console.log("RIZORA Creator Experience: Create effects, AI media CSRF, Messages, Studio isolation and glass UI: PASS");
