@@ -24,6 +24,7 @@ const { handleRizoraEvents } = require("./rizora-v2-events");
 const { handleRizoraLabs } = require("./rizora-v2-labs");
 const { handleRizoraEnterprise } = require("./rizora-v2-enterprise");
 const { handleRizoraLive } = require("./rizora-v2-live");
+const { handleRizoraChatExtensions } = require("./rizora-v2-chat-extensions");
 const { handleRizoraMusic } = require("./rizora-v2-music");
 const { handleRizoraMedia, storeGeneratedAudio } = require("./rizora-v2-media-backend");
 const { handleRizoraMessaging } = require("./rizora-v2-messaging");
@@ -2774,7 +2775,7 @@ const PUBLIC_ROOT_FILES = new Set([
   "rizora-v2-media.css", "rizora-v2-media.js", "rizora-v2-modern.css", "rizora-v2-modern-ui.js",
   "rizora-v2-music-ui.js", "rizora-v2-next.css", "rizora-v2-next.js", "rizora-v2-series.css",
   "rizora-v2-series-ui.js", "rizora-v2-suite.css", "rizora-v2-suite.js", "rizora-v2-upgrades.css",
-  "rizora-v2-upgrades-ui.js", "rizora-v2-live-client.js", "rizora-v2-live-media.css", "rizora-v2-voice.js"
+  "rizora-v2-upgrades-ui.js", "rizora-v2-live-client.js", "rizora-v2-live-media.css", "rizora-v2-voice.js", "rizora-v2-chat-ui.js", "rizora-v2-chat-ui.css"
 ]);
 
 function isAllowedStaticPath(relativePath) {
@@ -4241,6 +4242,7 @@ if (method === "POST" && pathname === "/api/paystack/webhook") {
 }
 
 if (await handleRizoraAccountDeletion({ req, res, db, getCurrentUser, saveDB, sendJSON, sendError, readBody, uid, sendRizoraEmail, deleteSupabaseUserById, deletePrivateObject, deleteCloudinaryObject, flushDBPersistence, clearSessionCookie, clearCSRFCookie })) return;
+  if (await handleRizoraChatExtensions({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError })) return;
   if (await handleRizoraV2({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;
     if (await handleRizoraGlobal({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;
     if (await handleRizoraEnterprise({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;

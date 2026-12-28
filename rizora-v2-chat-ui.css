@@ -1,0 +1,38 @@
+/* RIZORA group messaging and private call surfaces */
+.rz-group-create-toolbar{display:grid;gap:10px;margin:0 0 14px;padding:14px;border:1px solid var(--rz-border,rgba(160,120,220,.2));border-radius:18px;background:var(--rz-card,rgba(120,75,180,.07))}
+.rz-group-create-heading{display:grid;gap:3px}
+.rz-group-create-heading strong{font-size:14px;font-weight:750}
+.rz-group-create-fields{display:grid;grid-template-columns:minmax(130px,.8fr) minmax(180px,1.6fr) auto;gap:8px;align-items:center}
+.rz-group-create-fields .rz-input{min-width:0;width:100%;box-sizing:border-box}
+.rz-group-create-status{min-height:16px;margin:0;color:var(--rz-muted,inherit);font-size:12px}
+.rz-group-conversation-row{border-top:1px solid var(--rz-border,rgba(160,120,220,.12))}
+.rz-group-avatar{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;position:relative;border-radius:15px;background:linear-gradient(145deg,rgba(136,78,220,.26),rgba(73,44,119,.12));border:1px solid rgba(174,122,240,.28);color:var(--rz-text,inherit);font-weight:850}
+.rz-group-avatar span:last-child{position:absolute;right:5px;bottom:3px;font-size:11px;opacity:.7}
+.rz-group-avatar-large{width:48px;height:48px;flex-basis:48px}
+.rz-group-chat-thread .rz-chat-title{gap:12px}
+.rz-group-message-sender{display:block;margin-bottom:4px;font-size:11px;font-weight:750;color:var(--rz-accent,#ad7bff)}
+.rz-group-message-media{display:block;max-width:min(100%,420px);max-height:300px;object-fit:contain;border-radius:12px;margin-top:8px}
+.rz-group-chat-composer textarea{min-width:0;resize:vertical}
+.rz-chat-call-actions{display:flex;gap:6px;margin-left:auto;align-items:center}
+.rz-chat-call-actions .rz-btn{min-width:38px;padding:8px 10px;border-radius:12px;font-size:16px;line-height:1}
+.rz-call-overlay,.rz-call-incoming-overlay{position:fixed;inset:0;z-index:99990;display:grid;place-items:center;padding:16px;background:rgba(8,5,15,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.rz-call-window,.rz-call-incoming-card{width:min(720px,100%);max-height:min(92dvh,900px);overflow:auto;border:1px solid var(--rz-border,rgba(170,130,230,.25));border-radius:24px;padding:18px;background:var(--rz-surface, #171020);color:var(--rz-text,#fff);box-shadow:0 24px 80px rgba(0,0,0,.4)}
+.rz-call-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.rz-call-header h2,.rz-call-incoming-card h2{margin:5px 0;font-size:21px}
+.rz-call-status{font-size:12px;color:var(--rz-muted,#c1b5d0)}
+.rz-call-status.is-error{color:#fca5a5}
+.rz-call-stage{min-height:240px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-content:center;align-items:center;padding:10px;border-radius:18px;background:rgba(4,3,8,.28)}
+.rz-call-tile{position:relative;min-height:220px;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:rgba(120,76,176,.12);border:1px solid rgba(160,120,220,.18)}
+.rz-call-tile-name{position:absolute;z-index:2;left:10px;bottom:9px;padding:4px 8px;border-radius:20px;background:rgba(8,5,15,.68);font-size:11px;color:white}
+.rz-call-video{width:100%;height:100%;min-height:220px;object-fit:cover}
+.rz-call-audio{display:none!important}
+.rz-call-placeholder{grid-column:1/-1;min-height:180px;display:grid;place-items:center;text-align:center;color:var(--rz-muted,#c1b5d0);font-size:14px}
+.rz-call-controls,.rz-call-incoming-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-top:16px}
+.rz-call-controls .danger{background:#8f1d36!important;color:#fff!important;border-color:#a6334e!important}
+.rz-call-incoming-card{text-align:center;width:min(390px,100%)}
+.rz-call-incoming-avatar{width:76px;height:76px;display:grid;place-items:center;margin:18px auto 12px;border-radius:26px;background:linear-gradient(145deg,#8c55cb,#3f2b62);font-size:30px;font-weight:900}
+.rz-call-incoming-card p{color:var(--rz-muted,#c1b5d0)}
+.rz-call-incoming-actions>*{min-width:120px}
+@media(max-width:640px){.rz-group-create-fields{grid-template-columns:1fr}.rz-chat-call-actions .rz-btn{min-width:34px;padding:7px 9px}.rz-call-overlay,.rz-call-incoming-overlay{padding:8px}.rz-call-window,.rz-call-incoming-card{padding:14px;border-radius:20px}.rz-call-stage{min-height:190px;grid-template-columns:1fr}.rz-call-tile,.rz-call-video{min-height:190px}}
+:root[data-rizora-theme="light"] .rz-call-window,:root[data-rizora-theme="light"] .rz-call-incoming-card{background:var(--rz-surface,#fff);color:var(--rz-text,#251a34)}
+:root[data-rizora-theme="light"] .rz-call-stage{background:rgba(100,60,140,.06)}
