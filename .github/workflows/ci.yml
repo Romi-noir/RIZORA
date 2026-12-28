@@ -1,7 +1,7 @@
 name: RIZORA CI
 on:
   push:
-    branches: [main]
+    branches: [main, fix/noir-chat-studio-theme-20261228]
   pull_request:
     branches: [main]
 permissions:
