@@ -31,7 +31,6 @@ assert.ok(!bootSource.includes("await load()"), "Initial session restoration mus
 
 const theme = read("rizora-theme.css");
 const chatCss = read("rizora-chatroom.css");
-const chatCss = read("rizora-chatroom.css");
 const layout = read("rizora-v2-layout-repair.css");
 const favour = read("favour-studio.css");
 const index = read("index.html");
@@ -119,22 +118,5 @@ assert.ok(theme.includes("-webkit-tap-highlight-color:transparent") && theme.inc
 assert.ok(chatCss.includes(".rz-presence-dot,.rz-presence-dot.online{display:none!important"), "The animated live/presence ring must be removed.");
 assert.ok(studio.includes("panel.inert=hidden") && studio.includes("focusMountedStudio"), "Studio must isolate hidden rooms and wait for its workspace before switching.");
 assert.ok(layout.includes("Final Music Studio contract") && layout.includes("overflow-y:auto!important"), "Music Studio must retain a single working vertical scroll host.");
-
-// Chat list, image previews, vision fallback and theme interaction stay connected.
-const visionStart = server.indexOf('if (method === "POST" && pathname === "/api/ai/vision")');
-const visionEnd = server.indexOf('pathname === "/api/ai/chat"', visionStart);
-const visionRoute = server.slice(visionStart, visionEnd);
-assert.ok(visionRoute.includes("GROQ_API_KEY") && visionRoute.includes("qwen/qwen3.8-27b"), "NOIR image analysis must use the configured vision primary.");
-assert.ok(visionRoute.includes("GEMINI_API_KEY") && visionRoute.includes("gemini-3.7-flash"), "NOIR image analysis must retain its optional fallback.");
-assert.ok(visionRoute.includes("image_url") && visionRoute.includes("inlineData"), "Both vision request paths must submit the image itself.");
-assert.ok(visionRoute.includes("{ success: true, reply: reply }") && !visionRoute.includes("provider:") && !visionRoute.includes("model:"), "The NOIR response must not expose model/provider labels.");
-assert.ok(core.includes("rz-ai-attachment-preview") && core.includes("imagePreview:imagePreviewData"), "NOIR attachments must render a real preview in the composer and conversation.");
-assert.ok(core.includes("delete copy.imagePreview"), "Large inline images must not be written into persistent recent-chat records.");
-assert.ok(core.includes("rz-chat-list-screen") && core.includes("data-chat-list-tab") && core.includes("rz-chat-list-unread"), "The chat list must use the live-backed chatroom layout and category tabs.");
-assert.ok(core.includes("rz-chat-attachment-image") && core.includes("mediaMarkup"), "Real conversation media must render in chat bubbles.");
-assert.ok(theme.includes("-webkit-tap-highlight-color:transparent") && theme.includes("background-color:transparent!important"), "Dark-theme controls must not flash white on tap.");
-assert.ok(chatCss.includes(".rz-presence-dot,.rz-presence-dot.online{display:none!important"), "The animated live/presence ring must be hidden.");
-assert.ok(studio.includes("panel.inert=hidden") && studio.includes("focusMountedStudio"), "Studio must isolate inactive panels and wait for the rendered workspace.");
-assert.ok(layout.includes("Final Music Studio contract") && layout.includes("overflow-y:auto!important"), "Music Studio must keep a dedicated vertical scroll owner.");
 
 console.log("RIZORA experience repair regression tests: PASS");
