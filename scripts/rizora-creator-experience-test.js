@@ -7,6 +7,8 @@ const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 
 const core=read("rizora-v2.js");
 const studio=read("rizora-v2-studio-page.js");
+const studioTools=read("rizora-v2-studio-tools.js");
+const growth=read("rizora-v2-growth.js");
 const media=read("rizora-v2-community-fixes.js");
 const liveCss=read("rizora-v2-community-fixes.css");
 const experience=read("rizora-v2-creator-experience.css");
@@ -65,5 +67,17 @@ assert.ok(experience.includes("line-height:1.14!important")&&experience.includes
 assert.ok(experience.includes("line-height:1.2!important")&&experience.includes("letter-spacing:-.025em!important"),"Command Centre heading must retain readable spacing.");
 assert.ok(experience.includes("body.rz-app-open .rzda-tool-buttons .rzda-action")&&experience.includes("font-size:10.5px!important"),"Manual Production actions must keep readable, uncut labels on mobile.");
 assert.ok(experience.includes(".rzda-timeline-track b")&&experience.includes("font-size:10px!important"),"Manual Production timeline labels must stay legible.");
+
+
+assert.ok(growth.includes("async function handleInboxMessageRoutes")&&growth.includes('path === "/api/v2/messages"')&&growth.includes('path === "/api/v2/messages/groups"'),"The main inbox must have authenticated list and group-creation endpoints.");
+assert.ok(growth.includes("inboxBlocked")&&growth.includes("Conversation not found."),"Message threads must enforce membership and block privacy.");
+assert.ok(core.includes('data-message-filter="group"')&&core.includes("openNewMessageGroup")&&core.includes("isGroup=d.isGroup===true"),"The Messages UI must expose working Groups and group threads without sample chats.");
+assert.ok(studioTools.includes("observer.observe(content,{childList:true})")&&!studioTools.includes("observer.observe(content,{childList:true,subtree:true})"),"Studio setup must not observe every nested control mutation.");
+assert.ok(studioTools.includes("pageRoot.__rzsToolsAugmented"),"Studio tools must be augmented once per mounted Studio page.");
+assert.ok(server.includes('reasoning_effort: "none"')&&server.includes("temperature: 0.7"),"NOIR vision fallback must use the efficient instruct-mode request settings.");
+assert.ok(experience.includes(".rz-live-avatar-ring")&&experience.includes("color-scheme:dark!important")&&experience.includes("backdrop-filter:blur(22px)"),"Live avatar rings are suppressed and dark selection menus follow the active glass theme.");
+assert.ok(index.includes("rizora-v2.js?v=20261228-messages-groups-v2")&&index.includes("rizora-v2-studio-tools.js?v=20261228-studio-observer-v2"),"Updated inbox and Studio scripts must use fresh asset versions.");
+assert.ok(worker.includes("rizora-v2-shell-v126-messages-groups-studio")&&worker.includes("rizora-v2.js?v=20261228-messages-groups-v2"),"The PWA cache must refresh the inbox and Studio repair.");
+assert.ok(packageJson.scripts.test.includes("rizora-v2-messaging-integration-test.js"),"The group messaging integration regression test must run with npm test.");
 
 console.log("RIZORA Creator Experience: Create effects, AI media CSRF, Messages, Studio isolation and glass UI: PASS");
