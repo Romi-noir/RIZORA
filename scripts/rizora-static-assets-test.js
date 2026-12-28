@@ -15,7 +15,7 @@ const refs=[...index.matchAll(/(?:src|href)=["']\/([^"'?#]+)(?:\?[^"']*)?["']/g)
  .concat([...favour.matchAll(/(?:src|href)=["']\/([^"'?#]+)(?:\?[^"']*)?["']/g)].map(m=>m[1]));
 const rootAssets=[...new Set(refs.filter(x=>!x.startsWith('assets/')&&!x.startsWith('creator/')&&!routes.has(x)))];
 for(const file of rootAssets){assert.ok(fs.existsSync(path.join(root,file)),'Referenced asset must exist: '+file);assert.ok(allowlist.has(file),'Render static allowlist must include: '+file);}
-for(const file of ['info.html','romi-noir.html','favour-studio.html','favour-studio.css','favour-studio.js','favour-studio.webmanifest','rizora-mark.webp','rizora-theme.css','rizora-theme.js','rizora-v2-landing-mobile.css']){
+for(const file of ['info.html','romi-noir.html','favour-studio.html','favour-studio.css','favour-studio.js','favour-studio.webmanifest','rizora-mark.webp','rizora-theme.css','rizora-theme.js','rizora-info-refresh.css','rizora-v2-landing-mobile.css']){
  assert.ok(allowlist.has(file),'Render must serve '+file);
 }
 assert.ok(server.includes('pathname === "/api/favour/studio"'),'Favour studio API route is registered');
@@ -54,7 +54,7 @@ assert.ok(landingHtml.includes('>Log in to RIZORA</a>'),'Static homepage login C
 assert.ok(landingHtml.includes('>RIZORA Info Hub</a>'),'Static homepage Info Hub CTA must be labelled.');
 assert.ok(!landingHtml.includes('Open JavaScript to use the full RIZORA Creator OS.'),'Obsolete black no-JavaScript placeholder must be removed.');
 assert.ok(landingHtml.includes('#rzLandingSplash,#rizoraBoot{display:none!important}'),'No-JavaScript users must see the useful static homepage instead of a stuck splash.');
-assert.ok(landingHtml.includes('20261227-creator-os-home-copy-v1'),'Homepage script URL must refresh browsers after the copy update.');
+assert.ok(landingHtml.includes('20261228-public-experience-v1'),'Homepage script URL must refresh browsers after the copy update.');
 assert.ok(landingCore.includes('id="landingSignup" class="rz-btn primary">Create your account</button><button id="landingLogin" class="rz-btn">Log in</button><a class="rz-public-info-link" href="/info">RIZORA Info Hub</a>'),'Rendered homepage CTA order must be create account, login, then Info Hub.');
 assert.ok(!landingCore.includes('id="landingSignupHero" class="rz-btn primary"'),'Rendered homepage must not duplicate the primary create-account button in the hero.');
 
