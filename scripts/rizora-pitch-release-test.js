@@ -23,6 +23,6 @@ assert.ok(server.includes("captchaToken: supabaseAuthCaptchaEnabled ? body.turns
 assert.ok(info.includes('rel="canonical" href="https://rizora.com.ng/info"')&&info.includes("rizorainfo"));
 assert.ok(founder.includes('rel="canonical" href="https://rizora.com.ng/romi-noir"')&&founder.includes("rominoir")&&founder.includes("Ajiboye Hallelujah Oluwaromi"));
 assert.ok(manifest.icons.some(x=>x.src.includes("/assets/rizora-r-emblem.svg?v=20261228-brand-v3")&&x.type==="image/svg+xml"),"PWA install icon must use the current RIZORA emblem.");
-assert.ok(sw.includes("v124-current-brand")&&sw.includes('"/info.html"')&&sw.includes('"/romi-noir.html"')&&sw.includes('"/assets/rizora-r-emblem.svg?v=20261228-brand-v3"')&&!sw.includes('"/rizora-mark.webp"'));
+assert.ok(sw.includes("v125-noir-theme-studio")&&sw.includes('"/info.html"')&&sw.includes('"/romi-noir.html"')&&sw.includes('"/assets/rizora-r-emblem.svg?v=20261228-brand-v3"')&&!sw.includes('"/rizora-mark.webp"'));
 assert.ok(index.includes("/assets/rizora-r-emblem.svg")&&index.includes("RIZORA information")&&!index.includes("rizora-mark.webp"));
 console.log("RIZORA pitch, email OTP, local password, locked navigation, loader and SEO checks: PASS");
