@@ -592,7 +592,7 @@ async function handleInboxMessageRoutes(ctx, user, path, method) {
   if (!target || target.length > 180) { ctx.sendError(res,400,"That conversation is invalid."); return true; }
 
   var group = (db.rzV2.groups || []).find(function(item) { return item.id === target && Array.isArray(item.members) && item.members.indexOf(user.id) >= 0; });
-  if (method === "POST" && /\\/typing\\/?$/.test(path)) {
+  if (method === "POST" && /\/typing\/?$/.test(path)) {
     var typingBody;
     try { typingBody = await readBody(ctx.req); }
     catch (error) { ctx.sendError(res,400,error.message); return true; }
