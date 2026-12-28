@@ -75,6 +75,9 @@ assert.ok(index.includes("rizora-v2-studio-tools.js?v=20261228-studio-observer-v
 assert.ok(worker.includes("rizora-v2-shell-v123-graphite-violet-chat") && worker.includes("rizora-v2-creator-experience.css?v=20261228-create-messages-studio"), "Offline shell must cache the new Creator Experience stylesheet.");
 assert.ok(server.includes('"rizora-v2-creator-experience.css"'), "The server static allowlist must serve the new stylesheet.");
 assert.ok(theme.includes('return "system"') && themeCss.includes("#100d17"), "System appearance must remain the default while Black remains an option.");
+const communityTheme = read("rizora-v2-community-fixes.js");
+const settingsTheme = read("rizora-v2-modern-ui.js");
+assert.ok(communityTheme.includes('||"system"') && communityTheme.includes('data-rz-profile-theme="system"') && !communityTheme.includes("Black is the default") && settingsTheme.includes('||"system"') && settingsTheme.includes('indexOf(currentTheme)<0)currentTheme="system"') && !settingsTheme.includes("Black is the default"), "Profile and Settings must preserve System as the first-launch appearance.");
 
 
 const workPage = read("work-with-rizora.html");
