@@ -30,6 +30,7 @@ assert.ok(bootSource.includes("shell();") && bootSource.includes("load().then(fu
 assert.ok(!bootSource.includes("await load()"), "Initial session restoration must not block first workspace paint.");
 
 const theme = read("rizora-theme.css");
+const chatCss = read("rizora-chatroom.css");
 const layout = read("rizora-v2-layout-repair.css");
 const favour = read("favour-studio.css");
 const index = read("index.html");
@@ -100,5 +101,22 @@ for (const key of [
   "theme-aware-production-v4",
   "project-import-word-wrap-v2"
 ]) assert.ok(worker.includes(key), "Service worker is missing refreshed asset: " + key);
+
+// Chat list, attached-image previews, vision fallback and interaction states must stay connected.
+const visionStart = server.indexOf('if (method === "POST" && pathname === "/api/ai/vision")');
+const visionEnd = server.indexOf('pathname === "/api/ai/chat"', visionStart);
+const visionRoute = server.slice(visionStart, visionEnd);
+assert.ok(visionRoute.includes("GROQ_API_KEY") && visionRoute.includes("qwen/qwen3.8-27b"), "NOIR image analysis must use the configured vision-capable primary service.");
+assert.ok(visionRoute.includes("gemini-3.7-flash") && visionRoute.includes("GEMINI_API_KEY"), "NOIR image analysis must keep its optional secondary fallback.");
+assert.ok(visionRoute.includes("image_url") && visionRoute.includes("inlineData"), "Both vision request paths must pass the image bytes to the model.");
+assert.ok(visionRoute.includes("{ success: true, reply: reply }") && !visionRoute.includes("provider:") && !visionRoute.includes("model:"), "The image-analysis response must not expose provider or model details.");
+assert.ok(core.includes("rz-ai-attachment-preview") && core.includes("imagePreview:imagePreviewData"), "NOIR must show the selected image and retain it in the visible conversation bubble.");
+assert.ok(core.includes("delete copy.imagePreview"), "Inline image bytes must not be copied into persistent recent-chat storage.");
+assert.ok(core.includes("rz-chat-list-screen") && core.includes("data-chat-list-tab") && core.includes("rz-chat-list-unread"), "The chat list must use the live-backed chatroom design and category tabs.");
+assert.ok(core.includes("rz-chat-attachment-image") && core.includes("mediaMarkup"), "Real chat images and other media must render in the conversation thread.");
+assert.ok(theme.includes("-webkit-tap-highlight-color:transparent") && theme.includes("background-color:transparent!important"), "Dark-theme controls must not flash opaque white on tap.");
+assert.ok(chatCss.includes(".rz-presence-dot,.rz-presence-dot.online{display:none!important"), "The animated live/presence ring must be removed.");
+assert.ok(studio.includes("panel.inert=hidden") && studio.includes("focusMountedStudio"), "Studio must isolate hidden rooms and wait for its workspace before switching.");
+assert.ok(layout.includes("Final Music Studio contract") && layout.includes("overflow-y:auto!important"), "Music Studio must retain a single working vertical scroll host.");
 
 console.log("RIZORA experience repair regression tests: PASS");
