@@ -9,13 +9,13 @@ const favour=read('favour-studio.html'),worker=read('service-worker.js');
 const start=server.indexOf('const PUBLIC_ROOT_FILES = new Set(['),end=server.indexOf(']);',start);
 assert.ok(start>=0&&end>start,'Render static allowlist must be present');
 const allowlist=new Set([...server.slice(start,end).matchAll(/"([^"]+)"/g)].map(m=>m[1]));
-const routes=new Set(['login','signup','join','verification','terms','privacy','copyright','info','romi-noir','favour-studio']);
+const routes=new Set(['login','signup','join','verification','terms','privacy','copyright','info','romi-noir','favour-studio','work-with-rizora']);
 const refs=[...index.matchAll(/(?:src|href)=["']\/([^"'?#]+)(?:\?[^"']*)?["']/g)].map(m=>m[1])
  .concat([...core.matchAll(/(?:src|href)\s*=\s*["']\/([^"'?#]+)(?:\?[^"']*)?["']/g)].map(m=>m[1]))
  .concat([...favour.matchAll(/(?:src|href)=["']\/([^"'?#]+)(?:\?[^"']*)?["']/g)].map(m=>m[1]));
 const rootAssets=[...new Set(refs.filter(x=>!x.startsWith('assets/')&&!x.startsWith('creator/')&&!routes.has(x)))];
 for(const file of rootAssets){assert.ok(fs.existsSync(path.join(root,file)),'Referenced asset must exist: '+file);assert.ok(allowlist.has(file),'Render static allowlist must include: '+file);}
-for(const file of ['info.html','romi-noir.html','favour-studio.html','favour-studio.css','favour-studio.js','favour-studio.webmanifest','rizora-mark.webp','rizora-theme.css','rizora-theme.js','rizora-info-refresh.css','rizora-v2-landing-mobile.css']){
+for(const file of ['info.html','romi-noir.html','favour-studio.html','favour-studio.css','favour-studio.js','favour-studio.webmanifest','work-with-rizora.html','rizora-mark.webp','rizora-theme.css','rizora-theme.js','rizora-info-refresh.css','rizora-v2-landing-mobile.css']){
  assert.ok(allowlist.has(file),'Render must serve '+file);
 }
 assert.ok(server.includes('pathname === "/api/favour/studio"'),'Favour studio API route is registered');
@@ -33,10 +33,12 @@ assert.ok(index.includes('/rizora-mark.webp?v=20261223-rizora-mark-v4'),'Chrome 
 assert.ok(!index.includes('/rizora-icon-32.png')&&!index.includes('/rizora-icon-128.png')&&!index.includes('/assets/logo-neon.png'),'Browser and touch icons must not reference the retired RIZORA logo files.');
 assert.ok(core.includes('/assets/rizora-default-avatar.svg')&&!core.includes('/assets/rizora-default-avatar.jpg'),'Core profile avatars must use the branded default.');
 assert.ok(communityFixes.includes('/assets/rizora-default-avatar.svg')&&!communityFixes.includes('/assets/rizora-default-avatar.jpg'),'Broken remote profile images must fall back to the branded avatar.');
-for(const asset of ['/assets/rizora-default-avatar.svg','/rizora-icon-32.png','/rizora-icon-128.png','/assets/logo-neon.png']){
+for(const asset of ['/assets/rizora-default-avatar.svg','/rizora-icon-32.png','/rizora-icon-128.png','/assets/rizora-r-emblem.svg','/assets/rizora-r-emblem.svg?v=20261228-brand-v2','/work-with-rizora.html']){
  assert.ok(worker.includes(asset),'PWA must precache '+asset);
 }
 
+assert.ok(!worker.includes('/assets/logo-neon.png'),'PWA must not precache the retired logo image.');
+assert.ok(server.includes('requestedPath === "/work-with-rizora"')&&server.includes('"work-with-rizora.html"'),'Work with RIZORA route must resolve to its static destination.');
 console.log('RIZORA Render static asset allowlist: PASS');
 
 
@@ -54,7 +56,7 @@ assert.ok(landingHtml.includes('>Log in to RIZORA</a>'),'Static homepage login C
 assert.ok(landingHtml.includes('>RIZORA Info Hub</a>'),'Static homepage Info Hub CTA must be labelled.');
 assert.ok(!landingHtml.includes('Open JavaScript to use the full RIZORA Creator OS.'),'Obsolete black no-JavaScript placeholder must be removed.');
 assert.ok(landingHtml.includes('#rzLandingSplash,#rizoraBoot{display:none!important}'),'No-JavaScript users must see the useful static homepage instead of a stuck splash.');
-assert.ok(landingHtml.includes('20261228-creator-experience-v1'),'Homepage script URL must refresh browsers after the copy update.');
+assert.ok(landingHtml.includes('20261228-account-menu-brand-v2'),'Homepage script URL must refresh browsers after the copy update.');
 assert.ok(landingCore.includes('id="landingSignup" class="rz-btn primary">Create your account</button><button id="landingLogin" class="rz-btn">Log in</button><a class="rz-public-info-link" href="/info">RIZORA Info Hub</a>'),'Rendered homepage CTA order must be create account, login, then Info Hub.');
 assert.ok(!landingCore.includes('id="landingSignupHero" class="rz-btn primary"'),'Rendered homepage must not duplicate the primary create-account button in the hero.');
 
