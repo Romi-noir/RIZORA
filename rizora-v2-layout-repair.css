@@ -1863,3 +1863,60 @@ html[data-rizora-theme] body .rz-command-card .rz-command-icon *{
     border-radius:11px!important;font-size:17px!important;
   }
 }
+
+
+/* Final Music Studio contract: #content owns vertical scrolling; feature rooms stay separate. */
+body.rz-app-open #content.rz-studio-scroll-host{
+  height:calc(100dvh - var(--rz-app-top,70px))!important;
+  min-height:0!important;
+  max-height:calc(100dvh - var(--rz-app-top,70px))!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  scrollbar-gutter:stable;
+}
+body.rz-app-open #content.rz-studio-scroll-host>.rzs-page{
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  grid-template-rows:auto auto auto auto!important;
+  overflow:visible!important;
+}
+body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-pages,
+body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-page{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  overscroll-behavior:auto!important;
+}
+body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-page[hidden]{
+  display:none!important;
+  pointer-events:none!important;
+}
+body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-page:not([hidden]){
+  display:grid!important;
+  pointer-events:auto!important;
+}
+body.rz-app-open #content.rz-studio-scroll-host .rzs-feature-nav{
+  position:sticky!important;
+  top:0!important;
+  z-index:80!important;
+  max-width:100%!important;
+  touch-action:pan-x pan-y!important;
+}
+@media(max-width:900px){
+  body.rz-app-open:has(.rzs-page) #content.rz-studio-scroll-host{
+    width:100%!important;
+    height:calc(100dvh - var(--rz-app-top,58px))!important;
+    max-height:calc(100dvh - var(--rz-app-top,58px))!important;
+    min-height:0!important;
+    padding-bottom:calc(112px + env(safe-area-inset-bottom))!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    touch-action:pan-y!important;
+  }
+}
