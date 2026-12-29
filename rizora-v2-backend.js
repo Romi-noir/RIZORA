@@ -13,6 +13,7 @@ function ensure(db){
   db.rzV2=db.rzV2||{};
   db.rzV2.posts=db.rzV2.posts||[];
   db.rzV2.stories=Array.isArray(db.rzV2.stories)?db.rzV2.stories:[];
+  db.rzV2.feedPreferences=db.rzV2.feedPreferences&&typeof db.rzV2.feedPreferences==="object"?db.rzV2.feedPreferences:{};
   db.rzV2.updates=db.rzV2.updates||[];
   db.rzV2.ads=Array.isArray(db.rzV2.ads)?db.rzV2.ads:[];
   db.rzV2.comments=db.rzV2.comments||[];
@@ -391,6 +392,23 @@ async function handleRizoraV2(ctx){
       p.bio=ctx.cleanString(b.bio,600);p.category=ctx.cleanString(b.category,80);p.location=ctx.cleanString(b.location,80);p.avatarUrl=ctx.cleanString(b.avatarUrl,1200);if(Object.prototype.hasOwnProperty.call(b,"bannerUrl"))p.bannerUrl=ctx.cleanString(b.bannerUrl,1200);if(Array.isArray(b.links))p.links=safeProfileLinks(b.links);user.avatarUrl=p.avatarUrl;user.bannerUrl=p.bannerUrl||"";user.bio=p.bio;notify(db,user.id,"Profile updated","Your profile changes are saved.","activity");ctx.saveDB(db);ctx.sendJSON(res,200,{success:true,profile:publicProfile(db,user)});return true;
   }
 
+  var allowedFeedTopics=["music","comedy","education","business","fashion","gaming","sports","faith","technology","design","lifestyle","food","travel","beauty","dance"];
+  if(method==="GET"&&path==="/api/v2/feed/preferences"){
+    if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
+    var savedTopics=db.rzV2.feedPreferences[user.id];
+    ctx.sendJSON(res,200,{success:true,topics:Array.isArray(savedTopics)?savedTopics.filter(function(topic){return allowedFeedTopics.indexOf(topic)>=0;}):[],availableTopics:allowedFeedTopics});
+    return true;
+  }
+  if(method==="PATCH"&&path==="/api/v2/feed/preferences"){
+    if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
+    if(!active(user)){ctx.sendError(res,403,"Your account cannot update feed preferences.");return true;}
+    var preferenceBody=await body(req),requestedTopics=Array.isArray(preferenceBody.topics)?preferenceBody.topics:[];
+    var normalizedTopics=Array.from(new Set(requestedTopics.map(function(topic){return String(topic||"").trim().toLowerCase();}).filter(function(topic){return allowedFeedTopics.indexOf(topic)>=0;}))).slice(0,allowedFeedTopics.length);
+    db.rzV2.feedPreferences[user.id]=normalizedTopics;
+    ctx.saveDB(db);ctx.sendJSON(res,200,{success:true,topics:normalizedTopics,availableTopics:allowedFeedTopics});
+    return true;
+  }
+
   if(method==="GET"&&path==="/api/v2/feed"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
     var tab=String(url.searchParams.get("tab")||"for-you"),category=String(url.searchParams.get("category")||"all").toLowerCase();
@@ -408,6 +426,33 @@ async function handleRizoraV2(ctx){
       return true;
     });
     if(tab==="following"){posts=posts.filter(function(post){return post.userId===user.id||followedIds.has(post.userId);});}
+    if(tab==="for-you"){
+      var preferredTopics=Array.isArray(db.rzV2.feedPreferences[user.id])?db.rzV2.feedPreferences[user.id]:[];
+      if(preferredTopics.length){
+        var topicTerms={
+          music:["music","song","beat","instrumental","vocal","album","producer"],
+          comedy:["comedy","funny","joke","skit","humour","humor","laugh"],
+          education:["learn","lesson","tutorial","explainer","study","education","how to"],
+          business:["business","startup","entrepreneur","marketing","sales","brand","client"],
+          fashion:["fashion","outfit","style","clothing","streetwear","beauty look"],
+          gaming:["gaming","gameplay","gamer","console","esports","playstation","xbox"],
+          sports:["football","soccer","basketball","tennis","sports","match","athlete"],
+          faith:["faith","prayer","worship","gospel","scripture","devotional"],
+          technology:["technology","tech","software","developer","coding","app","device"],
+          design:["design","artwork","graphic","illustration","ui","ux","photography"],
+          lifestyle:["lifestyle","daily life","routine","wellness","home","personal"],
+          food:["food","recipe","cooking","meal","restaurant","chef"],
+          travel:["travel","trip","destination","tourism","flight","hotel"],
+          beauty:["beauty","makeup","skincare","haircare","nails","cosmetics"],
+          dance:["dance","dancer","choreography","dance challenge","moves"]
+        };
+        posts=posts.filter(function(post){
+          var text=String(post.text||"")+" "+(Array.isArray(post.hashtags)?post.hashtags.join(" "):"");
+          text=text.toLowerCase();
+          return preferredTopics.some(function(topic){return (topicTerms[topic]||[]).some(function(term){return text.indexOf(term)>=0;});});
+        });
+      }
+    }
     else if(tab==="saved"){var saves=new Set(db.rzV2.saves.filter(function(x){return x.userId===user.id;}).map(function(x){return x.postId;}));posts=posts.filter(function(p){return saves.has(p.id);});}
     else if(tab==="trending"){posts.sort(function(a,b){var A=decorate(db,a).metrics,B=decorate(db,b).metrics;return B.likes+B.comments*2+B.reposts*3+B.saves*2-(A.likes+A.comments*2+A.reposts*3+A.saves*2);});}
     else posts.sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt);});
