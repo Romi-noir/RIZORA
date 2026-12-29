@@ -140,7 +140,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon bundleRelease -PRIZORA_VERSION_CODE="$RIZORA_ANDROID_VERSION_CODE" -PRIZORA_VERSION_NAME="$RIZORA_ANDROID_VERSION_NAME"
+          ./gradlew --no-daemon bundleRizoraRelease bundleNoirRelease -PRIZORA_VERSION_CODE="$RIZORA_ANDROID_VERSION_CODE" -PRIZORA_VERSION_NAME="$RIZORA_ANDROID_VERSION_NAME"
       - name: Verify signed Android App Bundle
         shell: bash
         run: |
@@ -152,7 +152,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rizora-noir-android-release-signed
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          path: android/app/build/outputs/bundle/**/*.aab
           if-no-files-found: error
           retention-days: 14
       - name: Remove temporary signing material
