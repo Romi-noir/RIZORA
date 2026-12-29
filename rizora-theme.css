@@ -1529,3 +1529,21 @@ html.dark:root[data-rizora-theme] body .rz-auth-main .rz-auth-card {
   background: transparent !important;
   box-shadow: none !important;
 }
+
+
+/* Social publishing controls: Trial Posts, reuse permissions and creator profile order. */
+.rz-post-permission-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px}
+.rz-post-permission-meta .rz-badge{font-size:9px;letter-spacing:.04em}
+.rz-profile-grid-order-item{display:grid;gap:7px;min-width:0}
+.rz-profile-grid-order-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:0 2px 10px}
+.rz-profile-grid-order-controls .rz-mini{margin-right:auto}
+.rz-profile-grid-order-controls .rz-btn{min-height:36px;padding:7px 11px;font-size:11px}
+.rz-profile-grid-post{min-width:0}
+.rz-profile-tabs [data-profile-tab="trials"]{position:relative}
+.rz-compose-option .rz-ai-toggle{display:flex;align-items:center;gap:9px;margin:7px 0;color:var(--rzt-text);font-size:12px}
+.rz-compose-option .rz-ai-toggle input{width:18px;height:18px;flex:0 0 18px;accent-color:var(--rzt-accent)}
+@media(max-width:640px){
+  .rz-profile-grid-order-controls{gap:6px}
+  .rz-profile-grid-order-controls .rz-mini{flex:1 1 100%}
+  .rz-profile-grid-order-controls .rz-btn{flex:1 1 0}
+}
