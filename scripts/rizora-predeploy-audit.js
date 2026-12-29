@@ -165,7 +165,7 @@ assert(server.includes("AbortSignal.timeout(12000)") && server.includes("AbortSi
 assert(core.includes("timeoutMs:50000") && core.includes("timeoutMs:60000"),"AI idea and main chat client timeouts are missing.");
 assert(voice.includes("timeoutMs:60000"),"AI voice transcription client timeout is missing.");
 assert(musicUi.includes("timeoutMs:50000"),"Music AI client timeout is missing.");
-assert(studioPage.includes("timeoutMs:45000") && studioPage.includes("generate-audio-status?jobId=") && studioPage.includes("attempt<180"),"NOIR queued song generation timeout and status polling are missing.");
+assert(studioPage.includes("timeoutMs:45000") && studioPage.includes('window.RIZORA_API_CALL("/api/audio/jobs"') && studioPage.includes('"/api/audio/jobs/"+encodeURIComponent(jobId)') && studioPage.includes("attempt<180"),"NOIR self-hosted audio job submission and status polling are missing.");
 assert(communityFixes.includes("waitLimit=isVideo?8*60*1000:3*60*1000") && communityFixes.includes("queued.jobId"),"AIAPI-Pro async video polling is missing.");
 assert(communityFixes.includes("providerName=isVideo?") && communityFixes.includes("delayMs=isVideo?15000:2200") && !communityFixes.includes("AIAPI-Pro") && !communityFixes.includes("Pollinations"),"Media UI must poll jobs using NOIR-branded, provider-neutral progress text.");
 assert(studioPage.includes("var timeoutMs=130000"),"Studio cover-art generation deadline is missing.");
