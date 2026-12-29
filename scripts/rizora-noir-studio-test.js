@@ -19,7 +19,7 @@ assert.ok(studioPage.includes("Manual Production"), "Manual Production should be
 assert.ok(studioPage.includes("data-rzs-open-manual-production"), "Song creation screen should open the Manual Production desk.");
 assert.ok(studioPage.includes("noir-song-pro") && studioPage.includes("noir-lyrics") && studioPage.includes("noir-fast"), "The song creator should expose all supported NOIR engines.");
 assert.ok(studioPage.includes("Generate full song"), "Full song generation should be the default creator action.");
-assert.ok(studioPage.includes("generate-audio-status?jobId="), "NOIR UI must poll queue jobs before reporting generated audio.");
+assert.ok(studioPage.includes('window.RIZORA_API_CALL("/api/audio/jobs"') && studioPage.includes('"/api/audio/jobs/"+encodeURIComponent(jobId)') && studioPage.includes('"/api/audio/tracks/"+encodeURIComponent(completed.trackId)'), "NOIR UI must create, poll and load audio jobs from the self-hosted RIZORA library.");
 assert.ok(studioPage.includes("rzsLyricsInput"), "Creators should be able to provide their own lyrics.");
 assert.ok(!studioPage.includes("AI beat unavailable"), "The queue-start response must not be treated as an unavailable AI beat.");
 assert.doesNotMatch(studioPage, /RIZORA ORGANIC|Organic beat|Organic alignment|Organic still works/i, "The Studio page should not label manual creation as Organic.");
