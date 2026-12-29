@@ -150,6 +150,12 @@ function shapeTrack(row){
     metadata:row.metadata||{},likeCount:Number(row.like_count||0),liked:row.liked===true
   };
 }
+
+const BRAND_KIT_FONTS=new Set(["Inter","DM Sans","Manrope","Space Grotesk","Plus Jakarta Sans","Montserrat","Lora"]);
+const BRAND_KIT_CAPTIONS=new Set(["clean","bold","editorial","outline","boxed"]);
+function validBrandColor(value){const color=String(value||"").trim();return /^#[0-9a-f]{6}$/i.test(color)?color.toUpperCase():null;}
+function shapeBrandKit(row){return {id:row.id,name:row.name,primaryColor:row.primary_color,secondaryColor:row.secondary_color,accentColor:row.accent_color,fontFamily:row.font_family,captionStyle:row.caption_style,createdAt:row.created_at,updatedAt:row.updated_at};}
+
 async function findReadableTrack(id,userId){
   const result=await pool.query("SELECT * FROM rizora_audio_tracks WHERE id=$1",[id]);
   const row=result.rows[0];
@@ -399,6 +405,51 @@ async function handleRizoraAudio(context){
   if(!user){responseError(res,sendError,401,"Sign in to use the RIZORA audio library.");return true;}
   try{
     await ensureAudioSchema();
+
+    if(pathname==="/api/audio/brand-kits"&&req.method==="GET"){
+      const result=await pool.query("SELECT * FROM rizora_audio_brand_kits WHERE user_id=$1 ORDER BY updated_at DESC,created_at DESC",[String(user.id)]);
+      responseJson(res,sendJSON,200,{kits:result.rows.map(shapeBrandKit)});
+      return true;
+    }
+    if(pathname==="/api/audio/brand-kits"&&req.method==="POST"){
+      const body=await readJson(req),name=String(body.name||"").trim().slice(0,64);
+      if(!name){responseError(res,sendError,400,"Give your Brand Kit a name.");return true;}
+      const primary=validBrandColor(body.primaryColor),secondary=validBrandColor(body.secondaryColor),accent=validBrandColor(body.accentColor);
+      if(!primary||!secondary||!accent){responseError(res,sendError,400,"Choose valid colours for all three Brand Kit colour fields.");return true;}
+      const font=String(body.fontFamily||"Inter"),caption=String(body.captionStyle||"clean");
+      if(!BRAND_KIT_FONTS.has(font)||!BRAND_KIT_CAPTIONS.has(caption)){responseError(res,sendError,400,"Choose a supported font and caption style.");return true;}
+      const result=await pool.query(
+        "INSERT INTO rizora_audio_brand_kits(id,user_id,name,primary_color,secondary_color,accent_color,font_family,caption_style) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",
+        [uid(),String(user.id),name,primary,secondary,accent,font,caption]
+      );
+      responseJson(res,sendJSON,201,{kit:shapeBrandKit(result.rows[0])});
+      return true;
+    }
+    const brandKitMatch=pathname.match(/^\/api\/audio\/brand-kits\/([0-9a-f-]{36})$/i);
+    if(brandKitMatch&&req.method==="PATCH"){
+      const body=await readJson(req),name=body.name===undefined?null:String(body.name||"").trim().slice(0,64);
+      if(name!==null&&!name){responseError(res,sendError,400,"A Brand Kit name cannot be empty.");return true;}
+      const primary=body.primaryColor===undefined?null:validBrandColor(body.primaryColor);
+      const secondary=body.secondaryColor===undefined?null:validBrandColor(body.secondaryColor);
+      const accent=body.accentColor===undefined?null:validBrandColor(body.accentColor);
+      if((body.primaryColor!==undefined&&!primary)||(body.secondaryColor!==undefined&&!secondary)||(body.accentColor!==undefined&&!accent)){responseError(res,sendError,400,"Choose valid hexadecimal colours for your Brand Kit.");return true;}
+      const font=body.fontFamily===undefined?null:String(body.fontFamily),caption=body.captionStyle===undefined?null:String(body.captionStyle);
+      if((font!==null&&!BRAND_KIT_FONTS.has(font))||(caption!==null&&!BRAND_KIT_CAPTIONS.has(caption))){responseError(res,sendError,400,"Choose a supported font and caption style.");return true;}
+      const result=await pool.query(
+        "UPDATE rizora_audio_brand_kits SET name=COALESCE($3,name),primary_color=COALESCE($4,primary_color),secondary_color=COALESCE($5,secondary_color),accent_color=COALESCE($6,accent_color),font_family=COALESCE($7,font_family),caption_style=COALESCE($8,caption_style),updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING *",
+        [brandKitMatch[1],String(user.id),name,primary,secondary,accent,font,caption]
+      );
+      if(!result.rows[0]){responseError(res,sendError,404,"Brand Kit not found.");return true;}
+      responseJson(res,sendJSON,200,{kit:shapeBrandKit(result.rows[0])});
+      return true;
+    }
+    if(brandKitMatch&&req.method==="DELETE"){
+      const result=await pool.query("DELETE FROM rizora_audio_brand_kits WHERE id=$1 AND user_id=$2 RETURNING id",[brandKitMatch[1],String(user.id)]);
+      if(!result.rows[0]){responseError(res,sendError,404,"Brand Kit not found.");return true;}
+      responseJson(res,sendJSON,200,{deleted:true,id:result.rows[0].id});
+      return true;
+    }
+
     if(pathname==="/api/audio/storage/ready"&&req.method==="GET"){
       await ensureStorageBuckets();
       responseJson(res,sendJSON,200,{ok:true,buckets:Object.values(BUCKETS)});

@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 var API=String(window.RIZORA_API_BASE||window.location.origin).replace(/\/+$/,"");
-var state={tracks:[],jobs:[],queue:[],playlists:[],query:"",kind:"",pattern:{kick:[1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0],snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],hat:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],bass:[1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0],melody:[1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,0]},current:null,playing:false,recording:false,recorder:null,recorded:[],stemPlayers:[],stemMute:{},stemSolo:"",nowPlaying:false,jobTimer:null,contentObserver:null,renderTimer:null};
+var state={tracks:[],jobs:[],queue:[],playlists:[],query:"",kind:"",pattern:{kick:[1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0],snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],hat:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],bass:[1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0],melody:[1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,0]},current:null,playing:false,recording:false,recorder:null,recorded:[],stemPlayers:[],stemMute:{},stemSolo:"",nowPlaying:false,jobTimer:null,contentObserver:null,renderTimer:null,brandKits:[],activeKitId:"",teleprompterFrame:0,teleprompterLastFrame:0,teleprompterRunning:false,teleprompterReturnFocus:null};
 var TRACKS=["kick","snare","hat","bass","melody"];
 var LABELS={kick:"Kick",snare:"Snare",hat:"Hi-hat",bass:"Bass",melody:"Melody"};
 var audio=new Audio();audio.preload="auto";audio.volume=0.9;
@@ -23,6 +23,11 @@ function currentRoot(){return document.querySelector('[data-rizora-view="audio-s
 function patternsMarkup(){
  return '<div class="rza-sequencer" role="group" aria-label="Sixteen-step beat sequencer"><div class="rza-sequencer-label"><span>TRACK</span>'+Array.from({length:16},(_,i)=>'<span>'+String(i+1).padStart(2,"0")+'</span>').join("")+'</div>'+TRACKS.map(function(track){return '<div class="rza-sequencer-row"><strong>'+LABELS[track]+'</strong>'+state.pattern[track].map(function(on,step){return '<button type="button" class="rza-step '+(on?"active":"")+'" data-step-track="'+track+'" data-step-index="'+step+'" aria-pressed="'+(on?"true":"false")+'" aria-label="'+LABELS[track]+' step '+(step+1)+'"></button>';}).join("")+'</div>';}).join("")+'</div>';
 }
+
+function teleprompterMarkup(){
+ return '<div id="rzaTeleprompter" class="rza-teleprompter" hidden><section class="rza-teleprompter-sheet" role="dialog" aria-modal="true" aria-labelledby="rzaTeleprompterTitle"><header class="rza-teleprompter-header"><div><div class="rza-kicker">VOICEOVER WORKSPACE</div><h2 id="rzaTeleprompterTitle">Teleprompter</h2></div><button type="button" id="rzaTeleprompterClose" class="rza-close" aria-label="Close teleprompter">×</button></header><div id="rzaTeleprompterText" class="rza-teleprompter-text" tabindex="0" aria-live="off">Write a voiceover script to begin.</div><div class="rza-teleprompter-controls"><label>Scroll speed <output id="rzaTeleprompterSpeedValue">42 px/s</output><input type="range" id="rzaTeleprompterSpeed" min="10" max="120" value="42"></label><label>Text size <output id="rzaTeleprompterSizeValue">32 px</output><input type="range" id="rzaTeleprompterSize" min="22" max="54" value="32"></label></div><div class="rza-teleprompter-actions"><button type="button" id="rzaTeleprompterReset" class="rza-btn">Reset</button><button type="button" id="rzaTeleprompterPlay" class="rza-btn rza-primary">Start scrolling</button><button type="button" id="rzaTeleprompterRecord" class="rza-btn">Start recording + scroll</button></div><p class="rza-teleprompter-hint">Press Esc to close. You can pause, reset or change the reading speed at any time.</p></section></div>';
+}
+
 function html(){
  return '<section class="rzaudio" aria-label="RIZORA self-hosted audio studio">'+
  '<header class="rza-header"><div><div class="rza-kicker">RIZORA AUDIO ENGINE</div><h2>Audio Studio</h2><p>Create beats, shape instrumentals, record voiceovers and mix your sound into the RIZORA library.</p></div><div class="rza-header-actions"><span class="rza-engine-state"><i></i> RIZORA audio worker</span><button type="button" class="rza-btn" id="rzaRefresh">Refresh library</button></div></header>'+
@@ -32,12 +37,14 @@ function html(){
  patternsMarkup()+
  '<div class="rza-actions"><label class="rza-check"><input type="checkbox" id="rzaIncludeStems" checked> Export separate stems</label><button type="button" class="rza-btn" id="rzaResetPattern">Reset pattern</button><button type="button" class="rza-btn rza-primary" id="rzaGenerateBeat">Generate beat</button><button type="button" class="rza-btn" id="rzaGenerateMusic">Create instrumental</button></div><div id="rzaBeatStatus" class="rza-inline-status" aria-live="polite"></div></section>'+
  '<section class="rza-card" aria-labelledby="rzaVoiceHeading"><div class="rza-section-head"><div><div class="rza-kicker">VOICEOVER</div><h3 id="rzaVoiceHeading">Record or write your voice</h3><p>Record with your microphone or generate speech using RIZORA’s local voice engine.</p></div></div>'+
- '<label class="rza-field">Voiceover script<textarea id="rzaVoiceText" rows="4" maxlength="5000" placeholder="Write your intro, narration or spoken message…"></textarea></label><div class="rza-controls rza-voice-controls"><label>Voice<select id="rzaVoice"><option value="male">English · Male</option><option value="female">English · Female</option></select></label><label>Speaking speed<input id="rzaVoiceSpeed" type="range" min="105" max="225" value="155"></label><div class="rza-record-actions"><button type="button" class="rza-btn" id="rzaRecord">● Record voiceover</button><button type="button" class="rza-btn" id="rzaStopRecord" disabled>Stop recording</button><button type="button" class="rza-btn rza-primary" id="rzaGenerateVoice">Generate voiceover</button></div></div><div id="rzaVoiceStatus" class="rza-inline-status" aria-live="polite"></div><audio id="rzaRecordedPreview" controls hidden></audio></section>'+
+ '<label class="rza-field">Voiceover script<textarea id="rzaVoiceText" rows="4" maxlength="5000" placeholder="Write your intro, narration or spoken message…"></textarea></label><div class="rza-controls rza-voice-controls"><label>Voice<select id="rzaVoice"><option value="male">English · Male</option><option value="female">English · Female</option></select></label><label>Speaking speed<input id="rzaVoiceSpeed" type="range" min="105" max="225" value="155"></label><div class="rza-record-actions"><button type="button" class="rza-btn" id="rzaOpenTeleprompter">Open teleprompter</button><button type="button" class="rza-btn" id="rzaRecord">● Record voiceover</button><button type="button" class="rza-btn" id="rzaStopRecord" disabled>Stop recording</button><button type="button" class="rza-btn rza-primary" id="rzaGenerateVoice">Generate voiceover</button></div></div><div id="rzaVoiceStatus" class="rza-inline-status" aria-live="polite"></div><audio id="rzaRecordedPreview" controls hidden></audio></section>'+
  '<section class="rza-card" aria-labelledby="rzaMixHeading"><div class="rza-section-head"><div><div class="rza-kicker">VOCAL OVER BEAT</div><h3 id="rzaMixHeading">Mixdown</h3><p>Combine a saved beat and voiceover with level, pan, EQ and compression controls.</p></div></div>'+
  '<div class="rza-controls rza-mix-selects"><label>Beat<select id="rzaMixBeat"><option value="">Choose a beat</option></select></label><label>Voiceover<select id="rzaMixVoice"><option value="">Choose a voiceover</option></select></label></div>'+
  '<div class="rza-controls rza-mix-faders"><label>Beat gain <output id="rzaBeatGainValue">82%</output><input type="range" id="rzaBeatGain" min="0" max="150" value="82"></label><label>Vocal gain <output id="rzaVocalGainValue">100%</output><input type="range" id="rzaVocalGain" min="0" max="200" value="100"></label><label>Pan <output id="rzaPanValue">Center</output><input type="range" id="rzaPan" min="-100" max="100" value="0"></label></div>'+
  '<div class="rza-controls rza-mix-faders"><label>Low EQ <output id="rzaLowValue">0 dB</output><input type="range" id="rzaLow" min="-12" max="12" value="0"></label><label>Mid EQ <output id="rzaMidValue">0 dB</output><input type="range" id="rzaMid" min="-12" max="12" value="0"></label><label>High EQ <output id="rzaHighValue">0 dB</output><input type="range" id="rzaHigh" min="-12" max="12" value="0"></label><label>Compression <output id="rzaCompressionValue">2:1</output><input type="range" id="rzaCompression" min="1" max="12" value="2"></label></div>'+
  '<div class="rza-actions"><button type="button" class="rza-btn rza-primary" id="rzaMixdown">Render mixdown</button></div><div id="rzaMixStatus" class="rza-inline-status" aria-live="polite"></div></section>'+
+
+ '<section class="rza-card" aria-labelledby="rzaBrandKitHeading"><div class="rza-section-head"><div><div class="rza-kicker">CREATOR BRAND KIT</div><h3 id="rzaBrandKitHeading">Your visual identity</h3><p>Save your colours, typeface and caption treatment, then reuse the kit in your creative workflow.</p></div><span class="rza-status">Saved to your account</span></div><form id="rzaBrandKitForm" class="rza-kit-form"><label>Kit name<input id="rzaBrandKitName" maxlength="64" value="My creator kit" required></label><label>Primary colour<input id="rzaBrandKitPrimary" type="color" value="#251D30"></label><label>Secondary colour<input id="rzaBrandKitSecondary" type="color" value="#756487"></label><label>Accent colour<input id="rzaBrandKitAccent" type="color" value="#C6B4DE"></label><label>Font family<select id="rzaBrandKitFont"><option>Inter</option><option>DM Sans</option><option>Manrope</option><option>Space Grotesk</option><option>Plus Jakarta Sans</option><option>Montserrat</option><option>Lora</option></select></label><label>Caption style<select id="rzaBrandKitCaption"><option value="clean">Clean</option><option value="bold">Bold</option><option value="editorial">Editorial</option><option value="outline">Outlined</option><option value="boxed">Boxed</option></select></label><button type="submit" class="rza-btn rza-primary">Save Brand Kit</button></form><div id="rzaBrandKitPreview" class="rza-kit-preview" aria-live="polite"><span class="rza-kit-preview-label">CAPTION PREVIEW</span><strong>Your story, in your style.</strong><small>Inter · Clean</small></div><div id="rzaBrandKitsList" class="rza-brand-kits-list"><div class="rza-empty">Loading your saved Brand Kits…</div></div><div id="rzaBrandKitStatus" class="rza-inline-status" aria-live="polite"></div></section>'+
  '<section class="rza-card" aria-labelledby="rzaLibraryHeading"><div class="rza-section-head"><div><div class="rza-kicker">YOUR SOUND LIBRARY</div><h3 id="rzaLibraryHeading">Tracks and uploads</h3><p>Songs, beats, voiceovers, stems and mixes saved to your RIZORA account.</p></div><span id="rzaTrackCount" class="rza-status">Loading library…</span></div>'+
  '<div class="rza-library-tools"><label class="rza-search"><span class="rza-sr">Search audio library</span><input type="search" id="rzaSearch" placeholder="Search titles, tags, BPM, key…"></label><select id="rzaKind"><option value="">All audio</option><option value="song">Songs</option><option value="beat">Beats</option><option value="voiceover">Voiceovers</option><option value="mixdown">Mixdowns</option><option value="recording">Recordings</option></select></div>'+
  '<label class="rza-upload" id="rzaUploadDrop"><span class="rza-upload-icon">↑</span><strong>Drop audio files here or browse</strong><small>MP3, WAV, FLAC, AAC, OGG · up to 120 MB · files stay private until you publish them.</small><input type="file" id="rzaAudioFile" accept="audio/mpeg,audio/wav,audio/x-wav,audio/flac,audio/ogg,audio/aac,audio/mp4,audio/webm" multiple></label>'+
@@ -48,7 +55,7 @@ function html(){
  '<section class="rza-card"><div class="rza-kicker">UP NEXT</div><h3>Queue</h3><div id="rzaQueueList" class="rza-queue-list"><div class="rza-empty">Your queue is empty.</div></div><button type="button" class="rza-btn" id="rzaClearQueue">Clear queue</button></section>'+
  '<section class="rza-card"><div class="rza-kicker">PLAYLISTS</div><h3>Your playlists</h3><form id="rzaPlaylistForm" class="rza-playlist-form"><input id="rzaPlaylistName" maxlength="80" placeholder="New playlist name" aria-label="New playlist name"><button class="rza-btn" type="submit">Create</button></form><div id="rzaPlaylistList" class="rza-queue-list"><div class="rza-empty">No playlists yet.</div></div></section>'+
  '<section class="rza-card rza-offline-card"><div class="rza-kicker">LISTEN ANYWHERE</div><h3>Offline audio</h3><p>Save a track to this device’s installed RIZORA app cache for playback without a connection.</p><small>Offline files stay on this device and do not change your library.</small></section></aside></div>'+
- '<div id="rzaStemPanel" class="rza-card rza-stem-panel" hidden></div><div id="rzaStudioError" class="rza-error" role="alert" hidden></div></section>';
+ '<div id="rzaStemPanel" class="rza-card rza-stem-panel" hidden></div><div id="rzaStudioError" class="rza-error" role="alert" hidden></div>'+teleprompterMarkup()+'</section>';
 }
 function miniPlayerMarkup(){
  return '<aside id="rzAudioMiniPlayer" class="rza-mini-player" hidden aria-label="RIZORA audio mini player"><div class="rza-mini-track"><span class="rza-mini-art">♫</span><span><strong id="rzaMiniTitle">Not playing</strong><small id="rzaMiniArtist">RIZORA Audio</small></span></div><div class="rza-mini-controls"><button type="button" id="rzaMiniPrevious" aria-label="Previous track">|◀</button><button type="button" id="rzaMiniPlay" aria-label="Play or pause">▶</button><button type="button" id="rzaMiniNext" aria-label="Next track">▶|</button></div><button type="button" id="rzaMiniExpand" class="rza-link-button">Now playing</button></aside><div id="rzaNowPlayingOverlay" class="rza-now-playing-overlay" hidden><section class="rza-now-playing-sheet" role="dialog" aria-modal="true" aria-label="Now playing"><button type="button" id="rzaNowClose" class="rza-close" aria-label="Close now playing">×</button><div class="rza-now-art">♫</div><div class="rza-kicker">RIZORA AUDIO</div><h2 id="rzaNowTitle">Not playing</h2><p id="rzaNowArtist">RIZORA Creator</p><div class="rza-now-transport"><button type="button" id="rzaNowPrevious">|◀</button><button type="button" id="rzaNowPlay">▶</button><button type="button" id="rzaNowNext">▶|</button></div><input type="range" id="rzaNowSeek" min="0" max="1000" value="0" aria-label="Seek through audio"><div class="rza-seek-labels"><span id="rzaNowElapsed">0:00</span><span id="rzaNowDuration">0:00</span></div><div id="rzaNowStems" class="rza-now-stems"></div></section></div>';
@@ -88,9 +95,48 @@ async function loadLibrary(){
   var params=new URLSearchParams({limit:"80"});if(query)params.set("q",query);if(kind)params.set("kind",kind);
   var results=await api("/api/audio/library?"+params.toString());state.tracks=results.tracks||[];renderLibrary();
   var [queue,playlists,jobs]=await Promise.all([api("/api/audio/queue"),api("/api/audio/playlists"),api("/api/audio/jobs")]);
-  state.queue=queue.queue||[];state.playlists=playlists.playlists||[];state.jobs=jobs.jobs||[];renderQueue();renderPlaylists();renderJobs();
+  state.queue=queue.queue||[];state.playlists=playlists.playlists||[];state.jobs=jobs.jobs||[];renderQueue();renderPlaylists();renderJobs();await loadBrandKits();
  }catch(error){if(root)root.innerHTML='<div class="rza-error" role="alert">'+esc(error.message)+'</div>';showError(error.message);}
 }
+
+function renderBrandKits(){
+ var root=document.getElementById("rzaBrandKitsList");if(!root)return;
+ if(!state.brandKits.length){root.innerHTML='<div class="rza-empty">No Brand Kits saved yet. Create one above to keep your visual style close.</div>';return;}
+ root.innerHTML=state.brandKits.map(function(kit){
+  return '<article class="rza-brand-kit" style="--kit-primary:'+esc(kit.primaryColor)+';--kit-secondary:'+esc(kit.secondaryColor)+';--kit-accent:'+esc(kit.accentColor)+'"><div class="rza-brand-kit-swatches"><i></i><i></i><i></i></div><div class="rza-brand-kit-copy"><strong>'+esc(kit.name)+'</strong><small>'+esc(kit.fontFamily)+' · '+esc(kit.captionStyle)+'</small></div><div class="rza-brand-kit-actions"><button type="button" class="rza-btn" data-kit-use="'+esc(kit.id)+'">Use kit</button><button type="button" class="rza-btn" data-kit-delete="'+esc(kit.id)+'" aria-label="Delete '+esc(kit.name)+'">Delete</button></div></article>';
+ }).join("");
+ root.querySelectorAll("[data-kit-use]").forEach(function(button){button.onclick=function(){applyBrandKit(button.dataset.kitUse);};});
+ root.querySelectorAll("[data-kit-delete]").forEach(function(button){button.onclick=async function(){
+  if(!window.confirm("Delete this Brand Kit?"))return;
+  try{await api("/api/audio/brand-kits/"+encodeURIComponent(button.dataset.kitDelete),{method:"DELETE"});state.brandKits=state.brandKits.filter(function(kit){return kit.id!==button.dataset.kitDelete;});if(state.activeKitId===button.dataset.kitDelete){state.activeKitId="";window.RIZORA_ACTIVE_BRAND_KIT=null;}renderBrandKits();var status=document.getElementById("rzaBrandKitStatus");if(status)status.textContent="Brand Kit deleted.";}catch(error){showError(error.message);}
+ };});
+}
+async function loadBrandKits(){
+ try{var result=await api("/api/audio/brand-kits");state.brandKits=result.kits||[];renderBrandKits();if(state.activeKitId&&state.brandKits.some(function(kit){return kit.id===state.activeKitId;}))applyBrandKit(state.activeKitId);}
+ catch(error){var root=document.getElementById("rzaBrandKitsList");if(root)root.innerHTML='<div class="rza-error" role="alert">'+esc(error.message)+'</div>';}
+}
+function applyBrandKit(id){
+ var kit=state.brandKits.find(function(item){return String(item.id)===String(id);});if(!kit)return;
+ state.activeKitId=kit.id;window.RIZORA_ACTIVE_BRAND_KIT=Object.assign({},kit);window.RIZORA_BRAND_KITS=state.brandKits.slice();
+ var preview=document.getElementById("rzaBrandKitPreview");
+ if(preview){preview.style.setProperty("--kit-primary",kit.primaryColor);preview.style.setProperty("--kit-secondary",kit.secondaryColor);preview.style.setProperty("--kit-accent",kit.accentColor);preview.style.fontFamily='"'+kit.fontFamily+'",sans-serif';preview.dataset.captionStyle=kit.captionStyle;var sample=preview.querySelector("strong"),meta=preview.querySelector("small");if(sample){sample.textContent="Your story, in your style.";sample.style.fontFamily=preview.style.fontFamily;}if(meta)meta.textContent=kit.fontFamily+" · "+kit.captionStyle;}
+ var status=document.getElementById("rzaBrandKitStatus");if(status)status.textContent=kit.name+" is now the active Brand Kit for your creator tools.";
+ renderBrandKits();
+}
+function bindBrandKitControls(){
+ var form=document.getElementById("rzaBrandKitForm");if(!form||form.dataset.bound==="true")return;form.dataset.bound="true";
+ form.onsubmit=async function(event){
+  event.preventDefault();
+  var status=document.getElementById("rzaBrandKitStatus"),button=form.querySelector('button[type="submit"]');
+  var payload={name:document.getElementById("rzaBrandKitName").value.trim(),primaryColor:document.getElementById("rzaBrandKitPrimary").value,secondaryColor:document.getElementById("rzaBrandKitSecondary").value,accentColor:document.getElementById("rzaBrandKitAccent").value,fontFamily:document.getElementById("rzaBrandKitFont").value,captionStyle:document.getElementById("rzaBrandKitCaption").value};
+  if(!payload.name){status.textContent="Give your Brand Kit a name.";return;}
+  buttonState(button,true,"Saving…");
+  try{var result=await api("/api/audio/brand-kits",{method:"POST",body:JSON.stringify(payload)});state.brandKits.unshift(result.kit);renderBrandKits();applyBrandKit(result.kit.id);status.textContent="Brand Kit saved to your RIZORA account.";}
+  catch(error){status.textContent=error.message;}
+  finally{buttonState(button,false,"Save Brand Kit");}
+ };
+}
+
 function showError(message){var box=document.getElementById("rzaStudioError");if(box){box.textContent=message;box.hidden=false;}}
 function hideError(){var box=document.getElementById("rzaStudioError");if(box){box.hidden=true;box.textContent="";}}
 async function makeJob(kind,payload,statusId){
@@ -251,6 +297,72 @@ function resetPattern(){
 function bindSteps(){
  document.querySelectorAll("[data-step-track]").forEach(function(button){button.onclick=function(){var track=button.dataset.stepTrack,index=Number(button.dataset.stepIndex);state.pattern[track][index]=state.pattern[track][index]?0:1;button.classList.toggle("active",!!state.pattern[track][index]);button.setAttribute("aria-pressed",state.pattern[track][index]?"true":"false");};});
 }
+
+function syncTeleprompterText(){
+ var source=document.getElementById("rzaVoiceText"),target=document.getElementById("rzaTeleprompterText");if(!target)return;
+ var text=String(source&&source.value||"").trim();
+ target.textContent=text||"Write a voiceover script to begin.";
+}
+function stopTeleprompter(){
+ state.teleprompterRunning=false;
+ if(state.teleprompterFrame)cancelAnimationFrame(state.teleprompterFrame);
+ state.teleprompterFrame=0;state.teleprompterLastFrame=0;
+ var button=document.getElementById("rzaTeleprompterPlay");if(button)button.textContent="Start scrolling";
+}
+function teleprompterTick(now){
+ if(!state.teleprompterRunning)return;
+ var target=document.getElementById("rzaTeleprompterText");if(!target){stopTeleprompter();return;}
+ var delta=state.teleprompterLastFrame?Math.min(80,now-state.teleprompterLastFrame):0;
+ state.teleprompterLastFrame=now;
+ var speed=Number(document.getElementById("rzaTeleprompterSpeed")?.value||42);
+ target.scrollTop+=delta*speed/1000;
+ if(target.scrollTop+target.clientHeight>=target.scrollHeight-2){stopTeleprompter();return;}
+ state.teleprompterFrame=requestAnimationFrame(teleprompterTick);
+}
+function startTeleprompter(){
+ syncTeleprompterText();
+ var target=document.getElementById("rzaTeleprompterText");if(!target)return;
+ if(target.scrollHeight<=target.clientHeight+2){target.scrollTop=0;}
+ state.teleprompterRunning=true;state.teleprompterLastFrame=0;
+ var button=document.getElementById("rzaTeleprompterPlay");if(button)button.textContent="Pause scrolling";
+ state.teleprompterFrame=requestAnimationFrame(teleprompterTick);
+}
+function openTeleprompter(){
+ var overlay=document.getElementById("rzaTeleprompter");if(!overlay)return;
+ state.teleprompterReturnFocus=document.activeElement;syncTeleprompterText();
+ var target=document.getElementById("rzaTeleprompterText");if(target)target.scrollTop=0;
+ overlay.hidden=false;document.body.classList.add("rza-teleprompter-open");
+ var close=document.getElementById("rzaTeleprompterClose");if(close)close.focus();
+}
+function closeTeleprompter(){
+ var overlay=document.getElementById("rzaTeleprompter");stopTeleprompter();
+ if(overlay)overlay.hidden=true;
+ document.body.classList.remove("rza-teleprompter-open");
+ var prior=state.teleprompterReturnFocus;state.teleprompterReturnFocus=null;
+ if(prior&&typeof prior.focus==="function")prior.focus();
+}
+function bindTeleprompter(){
+ var byId=id=>document.getElementById(id);
+ if(!byId("rzaTeleprompter"))return;
+ byId("rzaOpenTeleprompter").onclick=openTeleprompter;
+ byId("rzaTeleprompterClose").onclick=closeTeleprompter;
+ byId("rzaTeleprompterPlay").onclick=function(){if(state.teleprompterRunning)stopTeleprompter();else startTeleprompter();};
+ byId("rzaTeleprompterReset").onclick=function(){stopTeleprompter();var target=byId("rzaTeleprompterText");if(target)target.scrollTop=0;};
+ byId("rzaTeleprompterRecord").onclick=async function(){
+  try{if(!state.recording)await startRecording();startTeleprompter();}
+  catch(error){showError(error.message);}
+ };
+ byId("rzaVoiceText").addEventListener("input",syncTeleprompterText);
+ byId("rzaTeleprompterSpeed").addEventListener("input",function(){byId("rzaTeleprompterSpeedValue").textContent=this.value+" px/s";});
+ byId("rzaTeleprompterSize").addEventListener("input",function(){byId("rzaTeleprompterSizeValue").textContent=this.value+" px";byId("rzaTeleprompterText").style.fontSize=this.value+"px";});
+ byId("rzaTeleprompter").addEventListener("click",function(event){if(event.target===this)closeTeleprompter();});
+ byId("rzaTeleprompter").addEventListener("keydown",function(event){
+  if(event.key==="Escape"){event.preventDefault();closeTeleprompter();return;}
+  if(event.key==="Tab"){var focusable=Array.from(this.querySelectorAll('button:not(:disabled),input:not(:disabled),[tabindex="0"]')).filter(function(node){return node.offsetParent!==null;});if(!focusable.length)return;var first=focusable[0],last=focusable[focusable.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
+ });
+ syncTeleprompterText();
+}
+
 function bindControls(){
  bindSteps();
  updateSliderOutput("rzaSwing","rzaSwingValue",x=>x+"%");
@@ -262,6 +374,7 @@ function bindControls(){
  updateSliderOutput("rzaHigh","rzaHighValue",x=>x+" dB");
  updateSliderOutput("rzaCompression","rzaCompressionValue",x=>x+":1");
  var byId=id=>document.getElementById(id);
+ bindBrandKitControls();bindTeleprompter();
  byId("rzaResetPattern").onclick=resetPattern;
  byId("rzaGenerateBeat").onclick=()=>makeJob("beat",sequencerPayload(),"rzaBeatStatus");
  byId("rzaGenerateMusic").onclick=()=>makeJob("music",sequencerPayload(),"rzaBeatStatus");
@@ -310,7 +423,7 @@ function bindGlobalPlayer(){
  audio.addEventListener("loadedmetadata",updatePlayer);audio.addEventListener("ended",nextTrack);
  document.addEventListener("keydown",function(event){
   var target=event.target,typing=target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-  if(typing||!state.current)return;
+  if(typing||!state.current||!document.getElementById("rzaTeleprompter")?.hidden)return;
   if(event.code==="Space"){event.preventDefault();playPause();}
   if(event.key==="ArrowRight"){audio.currentTime=Math.min(audio.duration||audio.currentTime+5,audio.currentTime+5);syncStemPlayers();}
   if(event.key==="ArrowLeft"){audio.currentTime=Math.max(0,audio.currentTime-5);syncStemPlayers();}
@@ -362,6 +475,7 @@ function observeApp(){
  var content=document.getElementById("content");
  if(content&&window.MutationObserver){
   state.contentObserver=new MutationObserver(function(){
+   if(!document.getElementById("rzaTeleprompter")){stopTeleprompter();document.body.classList.remove("rza-teleprompter-open");}
    var dock=document.getElementById("rzNoirAudioTools");if(dock)mountNoirTools();
    var root=currentRoot();if(root&&root.dataset.rzaMounted!=="true"&&root.querySelector(".rzaudio"))mount();
   });
