@@ -53,10 +53,9 @@ function storageReady(){
 }
 async function storageRequest(endpoint,options){
   storageReady();
-  const response=await fetch(SUPABASE_URL+endpoint,Object.assign({
-    headers:{apikey:SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+SUPABASE_SERVICE_ROLE_KEY}
-  },options||{}));
-  return response;
+  const settings=Object.assign({},options||{});
+  settings.headers=Object.assign({apikey:SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+SUPABASE_SERVICE_ROLE_KEY},options&&options.headers||{});
+  return fetch(SUPABASE_URL+endpoint,settings);
 }
 async function ensureStorageBuckets(){
   if(storagePromise)return storagePromise;
@@ -474,7 +473,7 @@ async function handleRizoraAudio(context){
     if(artMatch&&req.method==="GET"){
       const row=await findReadableTrack(artMatch[1],user.id);
       if(!row||!row.cover_path){responseError(res,sendError,404,"Cover art not found.");return true;}
-      await routeStream(req,res,row.cover_bucket,row.cover_path,"image/jpeg","cover-art");
+      await routeStream(req,res,row.cover_bucket,row.cover_path,row.cover_path.toLowerCase().endsWith(".png")?"image/png":row.cover_path.toLowerCase().endsWith(".webp")?"image/webp":"image/jpeg","cover-art");
       return true;
     }
     const stemMatch=pathname.match(/^\/api\/audio\/stems\/([0-9a-f-]{36})\/stream$/i);
