@@ -78,12 +78,12 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon bundleRelease
+          ./gradlew --no-daemon bundleRizoraRelease bundleNoirRelease
       - name: Upload unsigned Android App Bundle for inspection
         uses: actions/upload-artifact@v4
         with:
-          name: rizora-android-release-unsigned
-          path: android/app/build/outputs/bundle/release/*.aab
+          name: rizora-noir-android-release-unsigned
+          path: android/app/build/outputs/bundle/**/*.aab
           if-no-files-found: error
           retention-days: 7
 
@@ -145,14 +145,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bundle="android/app/build/outputs/bundle/release/app-release.aab"
-          test -s "$bundle"
-          jarsigner -verify "$bundle" >/dev/null
-          echo "Signed Android App Bundle verification: PASS"
+          find android/app/build/outputs/bundle -name "*.aab" -type f -print -exec sh -c 'jarsigner -verify "$1" >/dev/null' _ {} \;
+          test "$(find android/app/build/outputs/bundle -name "*.aab" -type f | wc -l)" -eq 2
+          echo "Signed RIZORA and NOIR Android App Bundles verification: PASS"
       - name: Upload signed Android App Bundle
         uses: actions/upload-artifact@v4
         with:
-          name: rizora-android-release-signed
+          name: rizora-noir-android-release-signed
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14

@@ -26,6 +26,7 @@ const { handleRizoraEnterprise } = require("./rizora-v2-enterprise");
 const { handleRizoraLive } = require("./rizora-v2-live");
 const { handleRizoraChatExtensions } = require("./rizora-v2-chat-extensions");
 const { handleRizoraMusic } = require("./rizora-v2-music");
+const { handleRizoraAudio, startAudioWorker, stopAudioWorker } = require("./rizora-audio-engine");
 const { handleRizoraMedia, storeGeneratedAudio } = require("./rizora-v2-media-backend");
 const { handleRizoraMessaging } = require("./rizora-v2-messaging");
 const { handleRizoraAccountDeletion } = require("./rizora-account-deletion");
@@ -2760,6 +2761,10 @@ const PUBLIC_ROOT_FILES = new Set([
   "rizora-v2-player-responsive.css",
   "rizora-v2-landing-mobile.css",
   "rizora-v2-studio-page.js",
+  "rizora-audio-studio.js",
+  "rizora-audio-studio.css",
+  "rizora-links.js",
+  "rizora-studio-scroll-fix.css",
   "rizora-v2-player.js",
   "rizora-v2-studio-tools.js",
   "rizora-v2-studio-daw.js",
@@ -4249,7 +4254,10 @@ if (await handleRizoraAccountDeletion({ req, res, db, getCurrentUser, saveDB, se
     if (await handleRizoraGlobal({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;
     if (await handleRizoraEnterprise({ req, res, db, saveDB, getCurrentUser, isSuperAdmin, isProductOperator, sendJSON, sendError, cleanString, uid, audit })) return;
     if (await handleRizoraLive({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, hasPremium })) return;
-    if (await handleRizoraMusic({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, storeGeneratedAudio, musicAudioRequirements: function() {
+    if (await handleRizoraAudio({ req, res, db, getCurrentUser, sendJSON, sendError })) return;
+    if (await handleRizoraMusic({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, storeGeneratedAudio, selfHostedAudioConfigured: function() {
+      return Boolean(DATABASE_URL && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+    }, musicAudioRequirements: function() {
       const missing = [];
       if (!String(process.env.ELEVENLABS_API_KEY || "").trim()) missing.push("ELEVENLABS_API_KEY");
       const storage = integrationStatus();
@@ -14080,6 +14088,13 @@ server.on(
 async function startRizoraServer() {
   await initializePersistentDatabase();
 
+  if (DATABASE_URL && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    startAudioWorker();
+    console.log("RIZORA audio worker: ONLINE");
+  } else {
+    console.warn("RIZORA audio worker is waiting for PostgreSQL and private media storage configuration.");
+  }
+
   RIZORA_SCHEDULE_PUBLISHER = setInterval(() => {
     try {
       const scheduledDb = loadDB();
@@ -14142,6 +14157,7 @@ function shutdown(signal) {
   if (RIZORA_SCHEDULE_PUBLISHER) {
     clearInterval(RIZORA_SCHEDULE_PUBLISHER);
   }
+  stopAudioWorker();
 
   Promise.resolve()
     .then(flushDBPersistence)

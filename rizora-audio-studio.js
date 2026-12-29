@@ -197,8 +197,15 @@ async function publishTrack(id,button){
 async function saveOffline(id,button){
  button.disabled=true;button.textContent="Saving…";
  try{
-  await fetch(API+"/api/audio/tracks/"+id+"/stream?offline=1",{credentials:"include",cache:"no-store"});
-  if(!("serviceWorker" in navigator))throw new Error("Install RIZORA as an app to save tracks offline.");
+  if(!("serviceWorker" in navigator))throw new Error("Install RIZORA as an app to save audio offline.");
+  var registration=await navigator.serviceWorker.ready,worker=navigator.serviceWorker.controller||registration.active;
+  if(!worker)throw new Error("RIZORA's offline player is still starting. Reload the app and try again.");
+  var url="/api/audio/tracks/"+encodeURIComponent(id)+"/stream",channel=new MessageChannel();
+  await new Promise(function(resolve,reject){
+   var timeout=setTimeout(function(){channel.port1.close();reject(new Error("The offline save did not finish. Check your connection and try again."));},45000);
+   channel.port1.onmessage=function(event){clearTimeout(timeout);channel.port1.close();var result=event.data||{};if(result.ok)resolve(result);else reject(new Error(result.error||"This track could not be saved offline."));};
+   worker.postMessage({type:"RIZORA_CACHE_AUDIO",url:url},[channel.port2]);
+  });
   toast("Audio saved for offline playback on this device.");button.textContent="Saved";
  }catch(error){button.textContent="↓";showError(error.message);}
  finally{button.disabled=false;}
@@ -337,7 +344,7 @@ function mountNoirTools(){
   }catch(error){status.textContent=error.message;}
   finally{buttonState(this,false,"Generate audio");}
  };
- document.getElementById("rzaNoirOpenStudio").onclick=function(){if(window.RIZORA_GOTO)window.RIZORA_GOTO("audio-studio");};
+ document.getElementById("rzaNoirOpenStudio").onclick=function(){if(window.RIZORA_STUDIO_PAGE&&window.RIZORA_STUDIO_PAGE.open)window.RIZORA_STUDIO_PAGE.open("audio");else if(window.RIZORA_GOTO)window.RIZORA_GOTO("studio");};
 }
 function buttonState(button,disabled,label){button.disabled=disabled;button.textContent=label;}
 async function pollNoirJob(id,status){

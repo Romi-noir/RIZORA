@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NOIR</string>
+    <string name="title_activity_main">NOIR</string>
+    <string name="package_name">com.rizora.noir</string>
+    <string name="custom_url_scheme">com.rizora.noir</string>
+</resources>

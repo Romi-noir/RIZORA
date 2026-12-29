@@ -64,7 +64,8 @@ async function ensureStorageBuckets(){
       const response=await storageRequest("/storage/v1/bucket/"+encodeURIComponent(bucket));
       if(response.ok){await response.body?.cancel();continue;}
       await response.body?.cancel();
-      const created=await storageRequest("/storage/v1/bucket",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:bucket,public:false,file_size_limit:MAX_UPLOAD_BYTES,allowed_mime_types:bucket===BUCKETS.artwork?Array.from(IMAGE_TYPES):Array.from(AUDIO_TYPES)})});
+      const allowedMimeTypes=bucket===BUCKETS.artwork?Array.from(IMAGE_TYPES):bucket===BUCKETS.waveforms?["application/json"]:Array.from(AUDIO_TYPES);
+      const created=await storageRequest("/storage/v1/bucket",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:bucket,public:false,file_size_limit:MAX_UPLOAD_BYTES,allowed_mime_types:allowedMimeTypes})});
       if(!created.ok&&created.status!==409){
         const message=await created.text().catch(()=>"");
         if(!/already exists|duplicate/i.test(message))throw new Error("RIZORA could not prepare its private audio storage.");
@@ -281,7 +282,7 @@ async function processJob(job){
         title:job.payload.title||(kind==="beat"?"Untitled beat":"Untitled track"),kind,extension:"wav",mimeType:"audio/wav",
         durationSeconds:rendered.durationSeconds,bpm:rendered.bpm,musicalKey:rendered.musicalKey,swing:rendered.swing,
         waveform:rendered.waveform,tags:job.payload.tags||[kind,"self-hosted"],license:job.payload.license,stems:stemFiles,
-        metadata:{engine:"RIZORA built-in sequencer",pattern:Synth.normalizePattern(job.payload.pattern)}
+        metadata:{engine:"RIZORA built-in sequencer",pattern:Synth.normalizePattern(job.payload.pattern),prompt:String(job.payload.prompt||"").slice(0,1200),lyrics:String(job.payload.lyrics||"").slice(0,3500),requestedEngine:String(job.payload.modelId||"self-hosted").slice(0,48)}
       });
     }
     if(job.kind==="voiceover"){
@@ -315,7 +316,7 @@ async function claimNextJob(){
   const client=await pool.connect();
   try{
     await client.query("BEGIN");
-    const found=await client.query("SELECT * FROM rizora_audio_jobs WHERE status='queued' AND available_at<=NOW() ORDER BY created_at ASC FOR UPDATE SKIP LOCKED LIMIT 1");
+    const found=await client.query("SELECT * FROM rizora_audio_jobs WHERE status='queued' AND available_at<=NOW() ORDER BY created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED");
     const job=found.rows[0];
     if(!job){await client.query("COMMIT");return null;}
     const updated=await client.query("UPDATE rizora_audio_jobs SET status='processing',progress=3,attempts=attempts+1,started_at=COALESCE(started_at,NOW()),updated_at=NOW(),status_message='Worker claimed this job' WHERE id=$1 RETURNING *",[job.id]);
@@ -339,7 +340,7 @@ async function runWorkerCycle(){
 }
 async function workerLoop(){
   if(workerStopping)return;
-  try{await ensureAudioSchema();await runWorkerCycle();workerError="";}
+  try{await ensureAudioSchema();await ensureStorageBuckets();await runWorkerCycle();workerError="";}
   catch(error){workerError=String(error&&error.message||error);console.error("RIZORA audio worker:",workerError);}
   if(!workerStopping)workerTimer=setTimeout(workerLoop,workerActiveJob?1000:1400);
 }

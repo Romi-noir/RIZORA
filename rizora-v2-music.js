@@ -482,6 +482,7 @@ const {
  generateVoiceAudio,
  listMusicVoices,
  musicAudioConfigured,
+ selfHostedAudioConfigured,
  musicAudioRequirements,
  storeGeneratedAudio
 }=ctx;
@@ -555,6 +556,7 @@ ensureMusic(db);
 
 if(method==="GET" && path==="/api/music/audio-status"){
  const missingSettings=typeof musicAudioRequirements==="function"?musicAudioRequirements():[];
+ const selfHostedReady=typeof selfHostedAudioConfigured==="function"&&selfHostedAudioConfigured();
  const aceStorageReady=musicGenerationStorageReady();
  const aceStepReady=isAceStepConfigured()&&aceStorageReady;
  const legacyReady=typeof musicAudioConfigured==="function"&&musicAudioConfigured()&&missingSettings.length===0;
@@ -564,9 +566,9 @@ if(method==="GET" && path==="/api/music/audio-status"){
  return writeJSON({
   success:true,
   provider:"RIZORA Music",
-  configured:aceStepReady||legacyReady,
-  generator:aceStepReady?"ace-step":(legacyReady?"legacy":"unavailable"),
-  missingSettings:aceStepReady||legacyReady?[]:(aceMissing.length?aceMissing:missingSettings),
+  configured:selfHostedReady||aceStepReady||legacyReady,
+  generator:selfHostedReady?"self-hosted":(aceStepReady?"ace-step":(legacyReady?"legacy":"unavailable")),
+  missingSettings:selfHostedReady||aceStepReady||legacyReady?[]:(aceMissing.length?aceMissing:missingSettings),
   durationOptionsSeconds:[15,30,60,90,120],
   availableEngines:["noir-fast","noir-lyrics","noir-song-pro"]
  });

@@ -6,6 +6,10 @@
   },
   "rewrites": [
     {
+      "source": "/.well-known/assetlinks.json",
+      "destination": "/api/assetlinks"
+    },
+    {
       "source": "/delete-account/",
       "destination": "/delete-account.html"
     },
