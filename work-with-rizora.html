@@ -72,11 +72,11 @@
         <div>
           <strong id="contactTitle">Start a conversation</strong>
           <small>Share who you are, what you are proposing, the people it serves and the best way to reach you.</small>
-          <div class="email"><a href="mailto:rizora.hq@gmail.com?subject=Work%20with%20RIZORA">official@rizora.com.ng</a></div>
+          <div class="email"><a href="mailto:rizora.hq@gmail.com?subject=Work%20with%20RIZORA">rizora.hq@gmail.com</a></div>
           <div id="copyStatus" class="status" role="status" aria-live="polite"></div>
         </div>
         <div class="actions">
-          <a class="btn primary" href="mailto:official@rizora.com.ng?subject=Work%20with%20RIZORA&body=Hello%20RIZORA%2C%0A%0AI%20would%20like%20to%20discuss%3A%0A%0AAbout%20me%2Fmy%20organisation%3A%0A%0AProposal%3A%0A%0AAudience%20or%20community%3A%0A%0ATimeline%3A%0A%0AContact%20details%3A%0A">Send an enquiry</a>
+          <a class="btn primary" href="mailto:rizora.hq@gmail.com?subject=Work%20with%20RIZORA&body=Hello%20RIZORA%2C%0A%0AI%20would%20like%20to%20discuss%3A%0A%0AAbout%20me%2Fmy%20organisation%3A%0A%0AProposal%3A%0A%0AAudience%20or%20community%3A%0A%0ATimeline%3A%0A%0AContact%20details%3A%0A">Send an enquiry</a>
           <button class="btn" id="copyEmail" type="button">Copy email</button>
         </div>
       </section>
@@ -90,7 +90,7 @@
   </div>
   <script>
     (function(){
-      var button=document.getElementById("copyEmail"),status=document.getElementById("copyStatus"),email="official@rizora.com.ng";
+      var button=document.getElementById("copyEmail"),status=document.getElementById("copyStatus"),email="rizora.hq@gmail.com";
       function fallbackCopy(){
         var field=document.createElement("textarea");field.value=email;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();
         var copied=false;try{copied=document.execCommand("copy");}catch(_){}field.remove();return copied;
