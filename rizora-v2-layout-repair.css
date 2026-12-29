@@ -1863,3 +1863,59 @@ html[data-rizora-theme] body .rz-command-card .rz-command-icon *{
     border-radius:11px!important;font-size:17px!important;
   }
 }
+
+
+/* RIZORA Music Studio: feature tabs switch isolated rooms; only the active room scrolls. */
+body.rz-app-open #content.rz-studio-scroll-host{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;overscroll-behavior:auto!important;touch-action:auto!important;
+}
+body.rz-app-open:has(.rzs-page) > .rz-social-main > #content.rz-studio-scroll-host{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;padding-bottom:0!important;
+}
+body.rz-app-open #content.rz-studio-scroll-host > .rzs-page,
+body.rz-app-open .rzs-page{
+  display:grid!important;
+  grid-template-rows:auto auto auto minmax(0,1fr)!important;
+  width:100%!important;
+  height:clamp(500px,calc(100dvh - 150px),980px)!important;
+  min-height:500px!important;max-height:980px!important;
+  overflow:hidden!important;
+}
+body.rz-app-open .rzs-feature-pages{
+  height:100%!important;min-height:0!important;max-height:100%!important;
+  overflow:hidden!important;
+}
+body.rz-app-open .rzs-feature-page{
+  display:grid!important;
+  height:100%!important;min-height:0!important;max-height:100%!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y!important;
+  padding:2px 6px 22px 0!important;
+  scrollbar-width:thin;
+}
+body.rz-app-open .rzs-feature-page[hidden]{display:none!important}
+body.rz-app-open .rzs-feature-page:not([hidden]){display:grid!important}
+body.rz-app-open .rzs-feature-nav{
+  position:relative!important;top:auto!important;z-index:10!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  overscroll-behavior-x:contain!important;touch-action:pan-x!important;
+}
+body.rz-app-open .rzs-feature-page::-webkit-scrollbar{width:6px}
+body.rz-app-open .rzs-feature-page::-webkit-scrollbar-thumb{background:var(--rzt-border,#444);border-radius:99px}
+@media(max-width:780px){
+  body.rz-app-open #content.rz-studio-scroll-host > .rzs-page,
+  body.rz-app-open .rzs-page{
+    height:clamp(460px,calc(100dvh - 190px),900px)!important;
+    min-height:460px!important;max-height:900px!important;
+    grid-template-rows:auto auto auto minmax(0,1fr)!important;
+  }
+  body.rz-app-open .rzs-feature-nav{position:relative!important;top:auto!important}
+  body.rz-app-open .rzs-feature-page{padding-bottom:18px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body.rz-app-open .rzs-feature-page{scroll-behavior:auto!important}
+}

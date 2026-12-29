@@ -6,6 +6,10 @@
   },
   "rewrites": [
     {
+      "source": "/.well-known/assetlinks.json",
+      "destination": "/api/assetlinks"
+    },
+    {
       "source": "/delete-account/",
       "destination": "/delete-account.html"
     },
@@ -104,6 +108,14 @@
     {
       "source": "/studio/:feature",
       "destination": "/"
+    },
+    {
+      "source": "/work-with-rizora",
+      "destination": "/work-with-rizora.html"
+    },
+    {
+      "source": "/work-with-rizora/",
+      "destination": "/work-with-rizora.html"
     }
   ],
   "headers": [

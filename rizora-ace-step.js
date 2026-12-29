@@ -88,7 +88,7 @@ async function fetchFalJson(url, options, settings) {
     if (response.status === 422) throw aceStepError(422, falErrorMessage(payload) || "This music request could not be accepted. Adjust it and try again.");
     if (response.status === 429) throw aceStepError(429, "Music generation is busy. Try again shortly.");
     if (response.status === 402) throw aceStepError(503, "The selected music engine has no available generation balance.");
-    if (response.status === 401 || response.status === 403) throw aceStepError(503, "RIZORA's music generation credentials were rejected. Check the server configuration.");
+    if (response.status === 401 || response.status === 403) throw aceStepError(503, "The optional external music engine is unavailable. RIZORA's self-hosted Audio Engine remains available for music drafts.");
     throw aceStepError(503, "The music generation service could not complete the request.");
   }
   return payload;

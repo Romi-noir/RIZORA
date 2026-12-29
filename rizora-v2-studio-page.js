@@ -2,7 +2,7 @@
   "use strict";
   var API=String(location.origin||"").replace(/\/+$/,"");
   var page={};
-  var features=[['beats','Create Music','✦'],['player','Music Player','♫'],['production','Manual Production','▤'],['voice','Voice Tools','◉'],['releases','Releases','↗'],['collaboration','Collaboration','⇄'],['library','Library','▣']];
+  var features=[['beats','Create Music','✦'],['player','Music Player','♫'],['production','Manual Production','▤'],['voice','Voice Tools','◉'],['releases','Releases','↗'],['collaboration','Collaboration','⇄'],['library','Library','▣'],['audio','Audio Engine','♫']];
   var defaults={Amapiano:110,Afrobeats:115,Drill:140,Trap:130,Funk:110,Gospel:90,Country:96,"R&B":88};
   var tracks={organic:{kind:"organic",audioUrl:"",coverUrl:"",coverSource:"",meta:null,ready:false},ai:{kind:"ai",audioUrl:"",coverUrl:"",coverSource:"",meta:null,ready:false}};
   var tonePromise=null,toneLoop=null,toneNodes=[],activeRoot=null,localPlayerUrl="";
@@ -38,7 +38,8 @@
     voice:[['VOICE TOOLS','Capture and refine your audio.','Open recording, processing and voice controls in a dedicated workspace.'],['RECORD A TAKE','Start with the sound you have.','Record or import audio, then use the available voice tools to shape it.'],['PREPARE YOUR VOCALS','Keep voice work together.','Recording, processing and stem actions live inside this feature room.']],
     releases:[['RELEASES','Get your music ready to share.','Prepare release details and artwork, then open the RIZORA release catalog.'],['KEEP RELEASE DETAILS CLOSE','Shape the presentation.','Review your release draft and preview settings in one dedicated room.'],['TAKE THE NEXT STEP','Move toward your audience.','External streaming delivery requires an authorized distributor connection.']],
     collaboration:[['COLLABORATION','Make the next track together.','Open the Deal Room or Creator Hub to find collaboration workflows.'],['FIND A CREATIVE PARTNER','Bring the right people into the process.','Keep briefs, offers and creator connections close to your studio work.'],['BUILD AS A TEAM','Move from idea to shared work.','Your Studio production sessions remain separate while you coordinate with creators.']],
-    library:[['STUDIO LIBRARY','Keep your saved work together.','Return to local drafts, saved beats and studio material from one room.'],['PICK UP WHERE YOU LEFT OFF','Your ideas stay close.','Browse your saved Studio work and continue shaping a track.'],['A HOME FOR YOUR DRAFTS','Make space for work in progress.','Keep the pieces you create in Music Studio easy to find.']]
+    library:[['STUDIO LIBRARY','Keep your saved work together.','Return to local drafts, saved beats and studio material from one room.'],['PICK UP WHERE YOU LEFT OFF','Your ideas stay close.','Browse your saved Studio work and continue shaping a track.'],['A HOME FOR YOUR DRAFTS','Make space for work in progress.','Keep the pieces you create in Music Studio easy to find.']],
+    audio:[['AUDIO ENGINE','Build and keep your sound in RIZORA.','Create beats, record voiceovers, mix tracks and manage your audio library.'],['YOUR SOUND, YOUR ROOM','Program every step.','Set tempo and swing, shape your pattern, then save the rendered audio and stems.'],['FROM IDEA TO LIBRARY','Record, render and play.','Use the local audio tools, queue, waveform player and offline saves in one place.']]
   };
   var promoTimer=null,promoFeature='',promoIndex=0;
   function setPromoText(promo,selector,value){var node=promo.querySelector(selector);if(node&&node.textContent!==value)node.textContent=value;}
@@ -83,24 +84,21 @@
         featurePage('releases','Releases','PREPARE YOUR MUSIC','<div class="rzs-feature-action-card"><p>Manage release artwork, audio previews, visibility and destination preferences in your RIZORA release catalog.</p><button type="button" class="rzs-btn rzs-btn-primary" data-rzs-open-releases>Open release catalog →</button><p class="rzs-feature-note">RIZORA can save a release draft. Delivery to external streaming services requires an authorized distributor connection.</p></div><div id="rzsPublishMount" class="rzs-feature-mount"></div>')+
         featurePage('collaboration','Collaboration','BUILD WITH OTHER CREATORS','<div class="rzs-feature-action-card"><p>Open the Deal Room to review creator briefs, offers and collaboration workflows. Your Manual Production sessions stay on this device.</p><button type="button" class="rzs-btn rzs-btn-primary" data-rzs-open-deals>Open Deal Room →</button><button type="button" class="rzs-btn" data-rzs-open-hub>Open Creator Hub</button></div>')+
         featurePage('library','Studio library','YOUR SAVED WORK','<div id="rzsLibraryMount" class="rzs-feature-mount"><p class="rzs-feature-empty">Your Studio library is loading…</p></div>')+
+        featurePage('audio','Audio Engine','BEATS / VOICEOVER / MIXING','<div id="rzaAudioEngineMount" data-rizora-view="audio-studio">'+(window.RIZORA_AUDIO_STUDIO&&window.RIZORA_AUDIO_STUDIO.html?window.RIZORA_AUDIO_STUDIO.html():'<p class="rzs-feature-empty">Audio tools are loading…</p>')+'</div>')+
       '</div>'+
     '</section>';
   };
   function routeFeature(){var match=location.pathname.match(/^\/studio(?:\/([^/]+))?\/?$/);return match&&match[1]&&features.some(function(item){return item[0]===match[1];})?match[1]:'beats';}
   function ensureStudioScrollHost(root){
     var host=root&&root.nodeType===1?root:document.getElementById('content');
-    if(!host)return null;
-    host.classList.add('rz-studio-scroll-host');
-    host.setAttribute('data-rz-studio-scroll-host','true');
+    if(host){host.classList.add('rz-studio-scroll-host');host.setAttribute('data-rz-studio-scroll-host','true');}
     return host;
   }
-  function focusStudioFeature(root,pageRoot,id){
-    var host=ensureStudioScrollHost(root),panel=pageRoot&&pageRoot.querySelector('[data-rzs-panel="'+id+'"]');
-    if(!host||!panel)return;
-    var hostRect=host.getBoundingClientRect(),panelRect=panel.getBoundingClientRect();
-    var nav=pageRoot.querySelector('.rzs-feature-nav'),navHeight=nav?nav.getBoundingClientRect().height:0;
-    var target=host.scrollTop+panelRect.top-hostRect.top-navHeight-12;
-    host.scrollTo({top:Math.max(0,target),left:0,behavior:'smooth'});
+  function resetStudioScroll(root,id){
+    var pageRoot=root&&root.querySelector?root.querySelector('.rzs-page'):document.querySelector('.rzs-page');
+    if(!pageRoot)return;
+    var activeId=id||routeFeature(),panel=pageRoot.querySelector('[data-rzs-panel="'+activeId+'"]');
+    if(panel)panel.scrollTop=0;
   }
   function showFeature(root,id){var pageRoot=root&&root.querySelector?root.querySelector('.rzs-page'):document.querySelector('.rzs-page');if(!pageRoot)return;id=features.some(function(item){return item[0]===id;})?id:'beats';var selected=pageRoot.querySelector('[data-rzs-feature="'+id+'"]');if(!selected)return;pageRoot.querySelectorAll('[data-rzs-feature]').forEach(function(button){var active=button===selected;button.classList.toggle('active',active);button.setAttribute('aria-pressed',active?'true':'false');});pageRoot.querySelectorAll('[data-rzs-panel]').forEach(function(panel){panel.hidden=panel.getAttribute('data-rzs-panel')!==id;});setFeaturePromo(pageRoot,id);}
   function organizeFeaturePages(root){var pageRoot=root&&root.querySelector?root.querySelector('.rzs-page'):document.querySelector('.rzs-page');if(!pageRoot)return;var production=pageRoot.querySelector('#rzsProductionMount'),voice=pageRoot.querySelector('#rzsVoiceToolsMount'),beats=pageRoot.querySelector('#rzsBeatsToolsMount'),library=pageRoot.querySelector('#rzsLibraryMount'),publish=pageRoot.querySelector('#rzsPublishMount');
@@ -109,9 +107,9 @@
     [[voice,'#rzs-feature-empty-voice'],[library,'#rzs-feature-empty-library'],[publish,'#rzs-feature-empty-publish']].forEach(function(entry){if(entry[0]){var placeholder=entry[0].querySelector('.rzs-feature-empty');if(placeholder)placeholder.remove();}});
     var active=pageRoot.querySelector('[data-rzs-feature].active');showFeature(pageRoot,routeFeature()||active&&active.getAttribute('data-rzs-feature')||'beats');
   }
-  function wireStudioFeatures(root){var pageRoot=root&&root.querySelector?root.querySelector('.rzs-page'):null;if(!pageRoot)return;organizeFeaturePages(root);if(window.RIZORA_PLAYER&&window.RIZORA_PLAYER.wire)window.RIZORA_PLAYER.wire(root);if(!pageRoot.__rzStudioFeaturesWired){pageRoot.__rzStudioFeaturesWired=true;pageRoot.addEventListener('click',function(event){var promoStep=event.target.closest('[data-rzs-promo-step]');if(promoStep){stepFeaturePromo(root,Number(promoStep.getAttribute('data-rzs-promo-step'))||1);return;}var promoDot=event.target.closest('[data-rzs-promo-dot]');if(promoDot){var activePromo=pageRoot.querySelector('[data-rzs-feature].active'),promoId=activePromo&&activePromo.getAttribute('data-rzs-feature');if(promoId){promoFeature=promoId;promoIndex=Number(promoDot.getAttribute('data-rzs-promo-dot'))||0;paintFeaturePromo(pageRoot,promoId);}return;}var tab=event.target.closest('[data-rzs-feature]');if(tab){var feature=tab.getAttribute('data-rzs-feature'),next=feature==='player'?'/studio':'/studio/'+feature;if(location.pathname!==next)history.pushState({rizoraStudio:true,feature:feature},'',next);showFeature(root,feature);focusStudioFeature(root,pageRoot,feature);return;}if(event.target.closest('[data-rzs-open-manual-production]')){var manualNext="/studio/production";if(location.pathname!==manualNext)history.pushState({rizoraStudio:true,feature:"production"},"",manualNext);showFeature(root,"production");focusStudioFeature(root,pageRoot,"production");return;}if(event.target.closest('[data-rzs-open-releases]')||event.target.closest('[data-rzs-open-music-catalog]')){if(window.RIZORA_MUSIC&&window.RIZORA_MUSIC.open)window.RIZORA_MUSIC.open();else status(pageRoot,'Music catalog is loading.','error');return;}if(event.target.closest('[data-rzs-open-deals]')){if(window.RIZORA_LABS&&window.RIZORA_LABS.deals)window.RIZORA_LABS.deals();else status(pageRoot,'Deal Room is loading.','error');return;}if(event.target.closest('[data-rzs-open-hub]')){if(window.RIZORA_HUB&&window.RIZORA_HUB.open)window.RIZORA_HUB.open();else status(pageRoot,'Creator Hub is loading.','error');}});}
-    if(!window.__rzStudioRouteListener){window.__rzStudioRouteListener=true;window.addEventListener('popstate',function(){if(/^\/studio(?:\/|$)/.test(location.pathname)){window.setTimeout(function(){var feature=routeFeature(),pageRoot=document.querySelector('.rzs-page');showFeature(null,feature);focusStudioFeature(null,pageRoot,feature);},100);}});}
-    if(!pageRoot.__rzStudioPanelObserver){pageRoot.__rzStudioPanelObserver=new MutationObserver(function(){organizeFeaturePages(root);});pageRoot.__rzStudioPanelObserver.observe(pageRoot,{childList:true,subtree:true});}
+  function wireStudioFeatures(root){var pageRoot=root&&root.querySelector?root.querySelector('.rzs-page'):null;if(!pageRoot)return;organizeFeaturePages(root);if(window.RIZORA_PLAYER&&window.RIZORA_PLAYER.wire)window.RIZORA_PLAYER.wire(root);if(!pageRoot.__rzStudioFeaturesWired){pageRoot.__rzStudioFeaturesWired=true;pageRoot.addEventListener('click',function(event){var promoStep=event.target.closest('[data-rzs-promo-step]');if(promoStep){stepFeaturePromo(root,Number(promoStep.getAttribute('data-rzs-promo-step'))||1);return;}var promoDot=event.target.closest('[data-rzs-promo-dot]');if(promoDot){var activePromo=pageRoot.querySelector('[data-rzs-feature].active'),promoId=activePromo&&activePromo.getAttribute('data-rzs-feature');if(promoId){promoFeature=promoId;promoIndex=Number(promoDot.getAttribute('data-rzs-promo-dot'))||0;paintFeaturePromo(pageRoot,promoId);}return;}var tab=event.target.closest('[data-rzs-feature]');if(tab){var feature=tab.getAttribute('data-rzs-feature'),next=feature==='player'?'/studio':'/studio/'+feature;if(location.pathname!==next)history.pushState({rizoraStudio:true,feature:feature},'',next);showFeature(root,feature);resetStudioScroll(root,feature);return;}if(event.target.closest('[data-rzs-open-manual-production]')){var manualNext="/studio/production";if(location.pathname!==manualNext)history.pushState({rizoraStudio:true,feature:"production"},"",manualNext);showFeature(root,"production");resetStudioScroll(root,"production");return;}if(event.target.closest('[data-rzs-open-releases]')||event.target.closest('[data-rzs-open-music-catalog]')){if(window.RIZORA_MUSIC&&window.RIZORA_MUSIC.open)window.RIZORA_MUSIC.open();else status(pageRoot,'Music catalog is loading.','error');return;}if(event.target.closest('[data-rzs-open-deals]')){if(window.RIZORA_LABS&&window.RIZORA_LABS.deals)window.RIZORA_LABS.deals();else status(pageRoot,'Deal Room is loading.','error');return;}if(event.target.closest('[data-rzs-open-hub]')){if(window.RIZORA_HUB&&window.RIZORA_HUB.open)window.RIZORA_HUB.open();else status(pageRoot,'Creator Hub is loading.','error');}});}
+    if(!window.__rzStudioRouteListener){window.__rzStudioRouteListener=true;window.addEventListener('popstate',function(){if(/^\/studio(?:\/|$)/.test(location.pathname)){window.setTimeout(function(){var feature=routeFeature(),pageRoot=document.querySelector('.rzs-page');showFeature(null,feature);resetStudioScroll(null,feature);},100);}});}
+
   }
   function stopTone(){}
   async function playQuickSketch(root){
@@ -169,34 +167,46 @@
   async function generateAi(root,prompt,settings){
     settings=settings||{};
     var track=tracks.ai,node=root.querySelector('[data-player-status="ai"]'),title=root.querySelector('[data-track-title="ai"]'),meta=track.meta||parsePrompt(prompt);
-    var instrumental=settings.instrumental===true,modelId=settings.modelId||(instrumental?"noir-fast":"noir-song-pro"),durationMs=Number(settings.durationMs)||60000,lyrics=cleanPrompt(settings.lyrics||""),kindLabel=instrumental?"instrumental":"full song";
-    node.textContent="NOIR ® is preparing your "+kindLabel+"…";title.textContent="Starting "+kindLabel+" generation…";root.querySelector('[data-meter="ai"]').classList.add("is-loading");
+    var instrumental=settings.instrumental===true,modelId=settings.modelId||(instrumental?"noir-fast":"noir-song-pro"),durationMs=Number(settings.durationMs)||60000;
+    var lyrics=cleanPrompt(settings.lyrics||""),kindLabel=instrumental?"instrumental":"music arrangement";
+    node.textContent="RIZORA is preparing your "+kindLabel+"…";title.textContent="Starting "+kindLabel+"…";root.querySelector('[data-meter="ai"]').classList.add("is-loading");
     try{
-      var response=await window.RIZORA_API_CALL("/api/music/generate-audio",{method:"POST",timeoutMs:45000,body:JSON.stringify({prompt:prompt,lyrics:lyrics,genre:meta.genre,mood:meta.vibe,durationMs:durationMs,forceInstrumental:instrumental,format:instrumental?"Instrumental":"Full song with vocals",modelId:modelId})});
-      if(response&&response.pending&&response.job&&response.job.id){
-        var jobId=String(response.job.id),completed=null;
-        for(var attempt=0;attempt<180;attempt++){
-          await new Promise(function(resolve){window.setTimeout(resolve,2000);});
-          var progress=await window.RIZORA_API_CALL("/api/music/generate-audio-status?jobId="+encodeURIComponent(jobId),{method:"GET",timeoutMs:30000});
-          if(progress&&progress.done){if(progress.failed)throw new Error(progress.error||"NOIR could not finish this generation.");completed=progress;break;}
-          var queue=progress&&progress.status==="IN_QUEUE"?"Queued for generation…":progress&&progress.status==="FINALIZING"?"Finishing and saving your audio…":"Generating your "+kindLabel+"…";
-          if(progress&&progress.queuePosition!=null)queue+=" Queue position "+progress.queuePosition+".";node.textContent=queue;
-          title.textContent="NOIR ® "+(modelId==="noir-song-pro"?"Song Pro":modelId==="noir-lyrics"?"Lyrics Engine":"Fast")+" is working…";
-        }
-        if(!completed)throw new Error("This generation is taking longer than expected. Your job is still saved; reopen Music Studio and try again.");
-        response=completed;
+      var keyMatch=String(prompt||"").match(/\\bkey\\s*(?:of\\s*)?([A-G](?:#|b)?\\s*(?:minor|major))\\b/i);
+      var submitted=await window.RIZORA_API_CALL("/api/audio/jobs",{method:"POST",timeoutMs:45000,body:JSON.stringify({
+        kind:"music",title:"RIZORA "+(instrumental?"instrumental":"music")+" · "+meta.genre,
+        prompt:prompt,lyrics:lyrics,modelId:modelId,genre:meta.genre,mood:meta.vibe,
+        bpm:meta.bpm,musicalKey:keyMatch?keyMatch[1]:"C minor",swing:0,
+        durationSeconds:Math.min(60,Math.max(8,Math.round(durationMs/1000))),
+        includeStems:true,tags:["rizora","noir",meta.genre.toLowerCase()]
+      })});
+      if(!submitted||!submitted.job||!submitted.job.id)throw new Error("RIZORA could not add this music request to its render queue.");
+      var jobId=String(submitted.job.id),completed=null;
+      for(var attempt=0;attempt<180;attempt++){
+        await new Promise(function(resolve){window.setTimeout(resolve,1500);});
+        var progress=await window.RIZORA_API_CALL("/api/audio/jobs/"+encodeURIComponent(jobId),{method:"GET",timeoutMs:30000});
+        var job=progress&&progress.job||{};
+        if(job.status==="ready"&&job.trackId){completed=job;break;}
+        if(job.status==="failed"||job.status==="cancelled")throw new Error(job.error||job.message||"RIZORA could not render this music request.");
+        node.textContent=(job.message||"RIZORA is rendering your audio")+" · "+Math.max(0,Math.min(99,Number(job.progress)||0))+"%";
+        title.textContent="RIZORA audio engine · "+(job.status==="queued"?"Queued":job.status==="processing"?"Rendering":"Preparing");
       }
-      if(response&&response.failed)throw new Error(response.error||"NOIR could not finish this generation.");
-      var output=response&&response.output||{},media=response&&response.media||{},audioUrl=String(output.audioUrl||media.url||"");
-      if(!audioUrl)throw new Error("The music service finished without returning a playable saved track.");
-      track.audioUrl=/^https?:\/\//i.test(audioUrl)?audioUrl:API+audioUrl;track.ready=true;track.output=output;track.media=media;track.lyrics=output.lyrics||lyrics;track.modelId=output.modelId||modelId;
+      if(!completed)throw new Error("Your music render is still queued. Reopen Music Studio to check the saved job.");
+      var saved=await window.RIZORA_API_CALL("/api/audio/tracks/"+encodeURIComponent(completed.trackId),{method:"GET",timeoutMs:30000});
+      var savedTrack=saved&&saved.track||{},audioUrl=String(savedTrack.streamUrl||"");
+      if(!audioUrl)throw new Error("The audio render completed but no playable RIZORA library track was returned.");
+      track.audioUrl=/^https?:\\/\\//i.test(audioUrl)?audioUrl:API+audioUrl;
+      track.ready=true;track.output={id:savedTrack.id,audioUrl:audioUrl,engineLabel:"RIZORA self-hosted audio engine",bpm:savedTrack.bpm,musicalKey:savedTrack.musicalKey,stems:savedTrack.stems||[]};
+      track.media={url:track.audioUrl,mimeType:savedTrack.mimeType};track.lyrics=lyrics;track.modelId="self-hosted";
       var audio=root.querySelector("#rzsAudio-ai");audio.src=track.audioUrl;audio.load();
-      title.textContent=instrumental?"Instrumental ready":"Song ready";
-      node.textContent=(output.engineLabel||"NOIR generation")+" · "+(instrumental?"instrumental":"vocals and music")+" · saved to your RIZORA media";
-      root.querySelector('[data-meter="ai"]').classList.remove("is-loading");root.querySelector('[data-meter="ai"]').classList.add("is-live");return output;
+      title.textContent=instrumental?"Instrumental ready":"Music arrangement ready";
+      node.textContent="RIZORA self-hosted engine · "+(instrumental?"instrumental":"instrumental backing")+" saved to your library. "+(instrumental?"":"Record vocals in Voice Tools to complete the song.");
+      root.querySelector('[data-meter="ai"]').classList.remove("is-loading");root.querySelector('[data-meter="ai"]').classList.add("is-live");
+      status(root,node.textContent,"success");
+      return track.output;
     }catch(error){
       root.querySelector('[data-meter="ai"]').classList.remove("is-loading");title.textContent="Generation failed";
-      node.textContent=error&&error.message?error.message:"NOIR could not complete generation. Try again.";status(root,node.textContent,"error");return null;
+      node.textContent=error&&error.message?error.message:"RIZORA could not complete generation. Try again.";
+      status(root,node.textContent,"error");return null;
     }
   }
   async function generateCover(root,kind,prompt){var node=root.querySelector('[data-cover-status="'+kind+'"]');node.textContent="NOIR ® is creating cover art…";try{var imagePrompt="Square album cover: "+prompt+", polished amapiano and Afrobeats cover design, cinematic light, rich color, no letters or watermarks",blob=await apiBlob("/api/ai/image",{prompt:imagePrompt});setCover(root,kind,URL.createObjectURL(blob),"AI");}catch(error){node.textContent=error.message||"AI image generation failed. Import artwork or try again.";}}
@@ -248,11 +258,12 @@
     root.querySelector("#rzsSave").onclick=function(){saveLibrary(root);};
     root.querySelector("#rzsDownloadAll").onclick=async function(){if(tracks.organic.ready)downloadTrack(root,"organic");if(tracks.organic.coverUrl)await downloadJpg(tracks.organic.coverUrl,"rizora-quick-sketch-cover.jpg");if(tracks.ai.ready)downloadTrack(root,"ai");if(tracks.ai.coverUrl)await downloadJpg(tracks.ai.coverUrl,"rizora-song-cover.jpg");if(!tracks.organic.ready&&!tracks.ai.ready&&!tracks.organic.coverUrl&&!tracks.ai.coverUrl)status(root,"Generate audio or add cover art before downloading.","warning");};
     wireStudioFeatures(root);
+    if(window.RIZORA_AUDIO_STUDIO&&typeof window.RIZORA_AUDIO_STUDIO.mount==='function')window.RIZORA_AUDIO_STUDIO.mount();
   }
   page.wire=wire;
   page.organize=organizeFeaturePages;
   page.showFeature=function(id){showFeature(null,id);};
-  page.open=function(feature){feature=features.some(function(item){return item[0]===feature;})?feature:'beats';var next=feature==='player'?'/studio':'/studio/'+feature;if(location.pathname!==next)history.pushState({rizoraStudio:true,feature:feature},'',next);if(window.RIZORA_GOTO)window.RIZORA_GOTO("studio");if(feature)window.setTimeout(function(){var pageRoot=document.querySelector('.rzs-page');showFeature(null,feature);focusStudioFeature(null,pageRoot,feature);},250);};
+  page.open=function(feature){feature=features.some(function(item){return item[0]===feature;})?feature:'beats';var next=feature==='player'?'/studio':'/studio/'+feature;if(location.pathname!==next)history.pushState({rizoraStudio:true,feature:feature},'',next);if(window.RIZORA_GOTO)window.RIZORA_GOTO("studio");if(feature)window.setTimeout(function(){var pageRoot=document.querySelector('.rzs-page');showFeature(null,feature);resetStudioScroll(null,feature);},250);};
   window.RIZORA_STUDIO_PAGE=page;
 })();
 

@@ -1,0 +1,13 @@
+{
+  "appId": "com.rizora.noir",
+  "appName": "NOIR",
+  "webDir": "www",
+  "server": {
+    "url": "https://rizora.com.ng/?open=noir",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
