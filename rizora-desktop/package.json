@@ -31,7 +31,9 @@
       "category": "public.app-category.music",
       "target": ["dmg", "zip"],
       "extendInfo": {
-        "CFBundleURLTypes": [{ "CFBundleURLName": "RIZORA", "CFBundleURLSchemes": ["rizora"] }]
+        "CFBundleURLTypes": [{ "CFBundleURLName": "RIZORA", "CFBundleURLSchemes": ["rizora"] }],
+        "NSMicrophoneUsageDescription": "RIZORA uses your microphone to record private voice notes and take part in Live Spaces.",
+        "NSCameraUsageDescription": "RIZORA uses your camera when you choose to join or host a Live Space."
       }
     },
     "win": { "target": ["nsis"] },
