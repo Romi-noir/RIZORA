@@ -42,7 +42,8 @@ function resolveDeepLink(value) {
     if (incoming.protocol !== "rizora:") return ORIGIN + "/";
     const host = incoming.hostname.toLowerCase();
     const path = incoming.pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
-    const routeKey = host === "app" ? (path.split("/")[0] || "") : host;
+    let routeKey = host === "app" ? (path.split("/")[0] || "") : host;
+    if (routeKey === "studio" && path.split("/")[1] === "audio") routeKey = "audio";
     const route = ROUTES[routeKey];
     if (!route) return ORIGIN + "/";
     const destination = new URL(route, ORIGIN);
