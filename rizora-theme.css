@@ -1496,3 +1496,14 @@ html[data-rizora-theme] body .rz-auth-main .rz-input {
   .rz-auth-showcase *,
   .rz-auth-main * { animation: none !important; transition: none !important; }
 }
+
+
+/* Higher-specificity theme surface override for the redesigned auth card. */
+html[data-rizora-theme] body .rz-auth-main .rz-auth-card {
+  background: var(--rzt-card) !important;
+  border-color: var(--rzt-border) !important;
+  box-shadow: 0 24px 70px rgb(0 0 0 / .08) !important;
+}
+html.dark:root[data-rizora-theme] body .rz-auth-main .rz-auth-card {
+  box-shadow: 0 24px 70px rgb(0 0 0 / .28) !important;
+}
