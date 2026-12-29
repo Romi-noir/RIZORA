@@ -97,7 +97,7 @@
   </main>
 
   <script>
-    const API = "https://rizora-guse.onrender.com";
+    const API = window.RIZORA_API_BASE || window.location.origin;
     const statusEl = document.getElementById("status");
     const loginGate = document.getElementById("loginGate");
     const form = document.getElementById("verifyForm");
