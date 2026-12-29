@@ -25,7 +25,7 @@ assert.ok(packageJson.scripts.test.includes("rizora-chat-transparent-surfaces-te
 assert.ok(theme.includes(".rz-public-feature:hover"), "Landing feature cards must have a transparent hover state.");
 assert.ok(theme.includes(".rz-public-feature > b"), "Landing feature actions must have a transparent background.");
 assert.ok(theme.includes("background-color: transparent !important"), "Landing feature panels must not retain a fill.");
-assert.ok(index.includes("rizora-theme.css?v=20261229-auth-experience-v2"), "Landing theme stylesheet must be cache-busted.");
+assert.ok(index.includes("rizora-theme.css?v=20261229-social-stories-trial-topics-v1"), "Landing theme stylesheet must be cache-busted.");
 
 const core = fs.readFileSync("rizora-v2.js", "utf8");
 const base = fs.readFileSync("rizora-v2.css", "utf8");
