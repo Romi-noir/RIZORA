@@ -187,22 +187,34 @@
             '<button type="button" class="rz-btn" data-rz-group-leave>Leave</button></header>' +
           '<div class="rz-chat-history" role="log" aria-live="polite" aria-relevant="additions text">' +
             (messages.map(message => renderGroupMessage(message, group)).join("") || '<div class="rz-chat-empty">This group is ready. Send the first message.</div>') +
-          '</div><form class="rz-chat-composer rz-group-chat-composer"><textarea class="rz-input" rows="1" maxlength="2000" placeholder="Message the group" aria-label="Message the group"></textarea>' +
+          '</div><form class="rz-chat-composer rz-group-chat-composer"><div class="rz-chat-attachment-row"><label class="rz-chat-attach" for="rzGroupChatAttachment"><input id="rzGroupChatAttachment" type="file" accept="image/*,video/mp4,video/webm,audio/*,application/pdf" aria-label="Attach a file from this device"><span aria-hidden="true">＋</span><strong>Attach</strong></label><small class="rz-chat-attachment-status" role="status" aria-live="polite">Photos, videos, audio or files</small></div><textarea class="rz-input" rows="1" maxlength="2000" placeholder="Message the group" aria-label="Message the group"></textarea>' +
           '<button type="submit" class="rz-btn primary">Send</button></form></section>';
       const form = box.querySelector(".rz-group-chat-composer");
       form.addEventListener("submit", async function (event) {
         event.preventDefault();
         const field = form.querySelector("textarea");
         const text = String(field.value || "").trim();
-        if (!text) return;
-        const button = form.querySelector("button");
+        const fileInput = form.querySelector("#rzGroupChatAttachment");
+        const file = fileInput && fileInput.files && fileInput.files[0];
+        const status = form.querySelector(".rz-chat-attachment-status");
+        if (!text && !file) return;
+        const button = form.querySelector("button[type=submit]");
         button.disabled = true;
         try {
+          let media = null;
+          if (file) {
+            if (typeof window.RIZORA_UPLOAD_FILE !== "function") throw new Error("RIZORA device uploads are not ready. Refresh and try again.");
+            if (status) status.textContent = "Uploading attachment securely…";
+            media = await window.RIZORA_UPLOAD_FILE(file, status, { purpose: "private" });
+          }
+          const payload = { text };
+          if (media) payload.mediaId = media.id;
           await api("/api/v2/groups/" + encodeURIComponent(groupChatId) + "/messages", {
             method: "POST",
-            body: JSON.stringify({ text })
+            body: JSON.stringify(payload)
           });
           field.value = "";
+          if (fileInput) fileInput.value = "";
           await loadGroupThread(groupChatId, false);
           await refreshGroups(true);
         } catch (error) {
@@ -510,14 +522,14 @@
     const thread = document.querySelector(".rz-chat-thread");
     const form = thread && thread.querySelector("#messageForm[data-chat-target]");
     const header = thread && thread.querySelector(".rz-chat-title");
-    if (!form || !header || header.querySelector(".rz-chat-call-actions")) return;
+    if (!form || !header || thread.classList.contains("rz-group-chat-thread") || header.querySelector(".rz-chat-call-actions")) return;
     const target = String(form.getAttribute("data-chat-target") || "");
     const name = String(header.querySelector("h3") && header.querySelector("h3").textContent || "Creator");
     const actions = document.createElement("div");
     actions.className = "rz-chat-call-actions";
     actions.innerHTML =
-      '<button type="button" class="rz-btn" data-rz-call-type="audio" aria-label="Start audio call" title="Audio call">☎</button>' +
-      '<button type="button" class="rz-btn" data-rz-call-type="video" aria-label="Start video call" title="Video call">▣</button>';
+      '<button type="button" class="rz-btn rz-call-action" data-rz-call-type="audio" aria-label="Start audio call" title="Audio call"><span aria-hidden="true">☎</span><span>Audio</span></button>' +
+      '<button type="button" class="rz-btn rz-call-action" data-rz-call-type="video" aria-label="Start video call" title="Video call"><span aria-hidden="true">▣</span><span>Video</span></button>';
     header.appendChild(actions);
     actions.querySelectorAll("[data-rz-call-type]").forEach(button => {
       button.addEventListener("click", function () { startCall(target, button.getAttribute("data-rz-call-type"), name); });
