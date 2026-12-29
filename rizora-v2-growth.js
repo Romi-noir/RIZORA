@@ -1008,7 +1008,7 @@ async function handleRizoraGrowth(ctx) {
 
   if(path==="/api/v2/analytics/content"&&method==="GET"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
-    var ownPosts=(db.rzV2.posts||[]).filter(function(p){return p.userId===user.id;}).map(function(post){
+    var ownPosts=(db.rzV2.posts||[]).filter(function(p){return p.userId===user.id&&p.deleted!==true&&p.visibility!=="private";}).map(function(post){
       var metrics=postMetrics(db,post);
       return{id:post.id,createdAt:post.createdAt,text:post.text,mediaUrl:post.mediaUrl,poll:!!post.poll,metrics:metrics,engagementScore:metrics.likes+metrics.comments*2+metrics.saves*2+metrics.reposts*3+metrics.pollVotes};
     }).sort(function(a,b){return b.engagementScore-a.engagementScore;}).slice(0,100);
@@ -1017,7 +1017,7 @@ async function handleRizoraGrowth(ctx) {
 
   if(path==="/api/v2/analytics/export"&&method==="GET"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
-    var exportPosts=(db.rzV2.posts||[]).filter(function(p){return p.userId===user.id;}),rows=[["post_id","created_at","text","likes","comments","saves","reposts","poll_votes"]];
+    var exportPosts=(db.rzV2.posts||[]).filter(function(p){return p.userId===user.id&&p.deleted!==true&&p.visibility!=="private";}),rows=[["post_id","created_at","text","likes","comments","saves","reposts","poll_votes"]];
     exportPosts.forEach(function(post){var metrics=postMetrics(db,post);rows.push([post.id,post.createdAt,post.text,metrics.likes,metrics.comments,metrics.saves,metrics.reposts,metrics.pollVotes]);});
     var csv=rows.map(function(row){return row.map(csvCell).join(",");}).join("\n");
     res.writeHead(200,{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":'attachment; filename="rizora-content-analytics.csv"',"Cache-Control":"no-store"});res.end(csv);return true;
