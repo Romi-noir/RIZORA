@@ -26,7 +26,7 @@
     "asar": true,
     "directories": { "output": "dist" },
     "files": ["src/**", "README.md", "package.json"],
-    "extraResources": [{ "from": "../assets/rizora-icon-128.png", "to": "rizora-icon-128.png" }],
+    "extraResources": [{ "from": "../rizora-icon-128.png", "to": "rizora-icon-128.png" }],
     "mac": {
       "category": "public.app-category.music",
       "target": ["dmg", "zip"],
