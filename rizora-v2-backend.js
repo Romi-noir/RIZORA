@@ -12,6 +12,7 @@ const { handleRizoraModern } = require("./rizora-v2-modern");
 function ensure(db){
   db.rzV2=db.rzV2||{};
   db.rzV2.posts=db.rzV2.posts||[];
+  db.rzV2.stories=Array.isArray(db.rzV2.stories)?db.rzV2.stories:[];
   db.rzV2.updates=db.rzV2.updates||[];
   db.rzV2.ads=Array.isArray(db.rzV2.ads)?db.rzV2.ads:[];
   db.rzV2.comments=db.rzV2.comments||[];
@@ -34,7 +35,7 @@ function profileFor(db,user){
   return db.creatorProfiles[user.id];
 }
 function profileStats(db,userId){
-  var rz=db.rzV2||{},posts=(rz.posts||[]).filter(function(post){return post.userId===userId&&post.visibility!=="private"&&post.deleted!==true;}),postIds=new Set(posts.map(function(post){return post.id;})),follows=rz.follows||[];
+  var rz=db.rzV2||{},posts=(rz.posts||[]).filter(function(post){return post.userId===userId&&post.visibility!=="private"&&post.visibility!=="trial"&&post.deleted!==true;}),postIds=new Set(posts.map(function(post){return post.id;})),follows=rz.follows||[];
   return {
     posts:posts.length,
     followers:follows.filter(function(row){return row.followingId===userId;}).length,
@@ -122,6 +123,9 @@ function decorate(db,post){
     aiAssisted:post.aiAssisted===true,
     hashtags:post.hashtags||[],
     mentions:post.mentions||[],
+    visibility:post.visibility==="trial"?"trial":(post.visibility==="private"?"private":"public"),
+    trialStatus:post.visibility==="trial"?(Date.parse(post.trialExpiresAt||"")>Date.now()?"testing":"expired"):null,
+    trialExpiresAt:post.trialExpiresAt||null,
     collaborators:collaborators,
     poll:poll,
     createdAt:post.createdAt,
@@ -259,10 +263,76 @@ async function handleRizoraV2(ctx){
     ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,update:update});return true;
   }
 
+  if(method==="GET"&&path==="/api/v2/stories"){
+    if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
+    var storyNow=Date.now();
+    db.rzV2.stories=db.rzV2.stories.filter(function(story){
+      var expiry=Date.parse(story.expiresAt||"");
+      return story&&story.deleted!==true&&Number.isFinite(expiry)&&expiry>storyNow;
+    });
+    var storyGroups=new Map();
+    db.rzV2.stories.slice().sort(function(a,b){return Date.parse(a.createdAt||"")-Date.parse(b.createdAt||"");}).forEach(function(story){
+      var author=db.users.find(function(item){return item.id===story.userId&&item.status==="active";});
+      if(!author)return;
+      if(!storyGroups.has(author.id))storyGroups.set(author.id,{user:publicProfile(db,author),stories:[]});
+      storyGroups.get(author.id).stories.push({
+        id:story.id,userId:story.userId,text:story.text||"",mediaUrl:story.mediaUrl||"",
+        mediaId:story.mediaId||"",mimeType:story.mimeType||"",
+        createdAt:story.createdAt,expiresAt:story.expiresAt
+      });
+    });
+    ctx.sendJSON(res,200,{success:true,stories:Array.from(storyGroups.values()).sort(function(a,b){
+      var left=a.stories[a.stories.length-1],right=b.stories[b.stories.length-1];
+      return Date.parse(right.createdAt||"")-Date.parse(left.createdAt||"");
+    })});
+    return true;
+  }
+  if(method==="POST"&&path==="/api/v2/stories"){
+    if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
+    if(!active(user)){ctx.sendError(res,403,"Your account is restricted from publishing Stories.");return true;}
+    var storyBody=await body(req),storyText=ctx.cleanString(storyBody.text||storyBody.caption,1400),storyMedia=ctx.cleanString(storyBody.mediaUrl,1200);
+    if(!storyText&&!storyMedia){ctx.sendError(res,400,"Add text or media before publishing your Story.");return true;}
+    var storyModeration=moderate(db,user,ctx,[storyText,storyMedia],"story:"+user.id);
+    if(!storyModeration.allowed){ctx.sendJSON(res,422,Object.assign({success:false,code:"CONTENT_POLICY_VIOLATION"},storyModeration));return true;}
+    var storyMediaRecord=storyMedia?mediaRecordForUrl(db,storyMedia,user.id):null;
+    if(storyMedia&&/\/api\/v2\/media\//i.test(storyMedia)&&!storyMediaRecord){
+      ctx.sendError(res,403,"This uploaded media does not belong to your account. Upload it again before publishing.");
+      return true;
+    }
+    var storyCreatedAt=new Date(),story={
+      id:ctx.uid("story_"),userId:user.id,text:storyText,mediaUrl:storyMedia,
+      mediaId:storyMediaRecord&&storyMediaRecord.id||"",mimeType:storyMediaRecord&&storyMediaRecord.mimeType||"",
+      createdAt:storyCreatedAt.toISOString(),expiresAt:new Date(storyCreatedAt.getTime()+24*60*60*1000).toISOString()
+    };
+    db.rzV2.stories.unshift(story);
+    db.rzV2.stories=db.rzV2.stories.slice(0,5000);
+    var storyFollowers=(db.rzV2.follows||[]).filter(function(row){return row.followingId===user.id&&row.followerId!==user.id;}).slice(-100);
+    storyFollowers.forEach(function(row){notify(db,row.followerId,"New Story from @"+user.username,"@"+user.username+" shared a Story that is available for 24 hours.","story");});
+    notify(db,user.id,"Story published","Your Story is live for 24 hours.","activity");
+    ctx.saveDB(db);
+    ctx.sendJSON(res,201,{success:true,story:{id:story.id,text:story.text,mediaUrl:story.mediaUrl,createdAt:story.createdAt,expiresAt:story.expiresAt}});
+    return true;
+  }
+  var storyRoute=path.match(/^\/api\/v2\/stories\/([^/]+)$/);
+  if(method==="DELETE"&&storyRoute){
+    if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
+    var deleteStoryId=decodeURIComponent(storyRoute[1]),deleteStory=db.rzV2.stories.find(function(item){return item.id===deleteStoryId;});
+    if(!deleteStory){ctx.sendError(res,404,"Story not found.");return true;}
+    if(deleteStory.userId!==user.id){ctx.sendError(res,403,"You can only delete your own Story.");return true;}
+    db.rzV2.stories=db.rzV2.stories.filter(function(item){return item.id!==deleteStoryId;});
+    ctx.saveDB(db);ctx.sendJSON(res,200,{success:true,deleted:true});return true;
+  }
+
   if(method==="GET"&&path==="/api/v2/profile/posts"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
-    var profileTab=String(url.searchParams.get("tab")||"posts").toLowerCase(),eligiblePosts=(db.rzV2.posts||[]).filter(function(post){return post.visibility!=="private"&&post.deleted!==true;});
-    if(profileTab==="tagged"){
+    var profileTab=String(url.searchParams.get("tab")||"posts").toLowerCase(),eligiblePosts=(db.rzV2.posts||[]).filter(function(post){
+      if(post.visibility==="private"||post.deleted===true)return false;
+      if(post.visibility==="trial"&&!(profileTab==="trial"&&post.userId===user.id)&&post.userId===user.id)return false;
+      return true;
+    });
+    if(profileTab==="trial"){
+      eligiblePosts=eligiblePosts.filter(function(post){return post.userId===user.id&&post.visibility==="trial";});
+    }else if(profileTab==="tagged"){
       eligiblePosts=eligiblePosts.filter(function(post){return (post.peopleTags||[]).some(function(tag){return tag.userId===user.id&&decoratePeopleTags(db,post.userId,[tag]).length>0;});});
     }else if(profileTab==="saved"){
       var savedIds=new Set((db.rzV2.saves||[]).filter(function(row){return row.userId===user.id;}).map(function(row){return row.postId;}));
@@ -272,6 +342,7 @@ async function handleRizoraV2(ctx){
       eligiblePosts=eligiblePosts.filter(function(post){return likedIds.has(post.id);});
     }else{
       eligiblePosts=eligiblePosts.filter(function(post){return post.userId===user.id;});
+      eligiblePosts=eligiblePosts.filter(function(post){return post.visibility!=="trial";});
       if(profileTab==="media")eligiblePosts=eligiblePosts.filter(function(post){return Boolean(post.mediaUrl);});
     }
     var ownPosts=eligiblePosts.sort(function(a,b){return Date.parse(b.createdAt||"")-Date.parse(a.createdAt||"");}).slice(0,100).map(function(post){return decorate(db,post);}).filter(Boolean);
@@ -307,8 +378,17 @@ async function handleRizoraV2(ctx){
     var offset=Math.max(0,Math.min(10000,Number(url.searchParams.get("offset")||0)||0));
     var limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit")||20)||20));
     var blockedUsers=new Set((db.rzV2.blocks||[]).filter(function(block){return block.userId===user.id||block.targetUserId===user.id;}).map(function(block){return block.userId===user.id?block.targetUserId:block.userId;}));
-    var posts=db.rzV2.posts.filter(function(post){return post.deleted!==true&&(post.visibility!=="private"||post.userId===user.id)&&!blockedUsers.has(post.userId);});
-    if(tab==="following"){var ids=new Set(db.rzV2.follows.filter(function(x){return x.followerId===user.id;}).map(function(x){return x.followingId;}));posts=posts.filter(function(p){return p.userId===user.id||ids.has(p.userId);});}
+    var followedIds=new Set((db.rzV2.follows||[]).filter(function(row){return row.followerId===user.id;}).map(function(row){return row.followingId;}));
+    var posts=db.rzV2.posts.filter(function(post){
+      if(post.deleted===true||blockedUsers.has(post.userId))return false;
+      if(post.visibility==="private")return post.userId===user.id;
+      if(post.visibility==="trial"){
+        var expiry=Date.parse(post.trialExpiresAt||"");
+        return post.userId!==user.id&&!followedIds.has(post.userId)&&Number.isFinite(expiry)&&expiry>Date.now();
+      }
+      return true;
+    });
+    if(tab==="following"){posts=posts.filter(function(post){return post.userId===user.id||followedIds.has(post.userId);});}
     else if(tab==="saved"){var saves=new Set(db.rzV2.saves.filter(function(x){return x.userId===user.id;}).map(function(x){return x.postId;}));posts=posts.filter(function(p){return saves.has(p.id);});}
     else if(tab==="trending"){posts.sort(function(a,b){var A=decorate(db,a).metrics,B=decorate(db,b).metrics;return B.likes+B.comments*2+B.reposts*3+B.saves*2-(A.likes+A.comments*2+A.reposts*3+A.saves*2);});}
     else posts.sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt);});
@@ -328,15 +408,38 @@ async function handleRizoraV2(ctx){
     if(!mm.allowed){ctx.sendJSON(res,422,Object.assign({success:false,code:"CONTENT_POLICY_VIOLATION"},mm));return true;}
     var attachedMedia=mediaRecordForUrl(db,media,user.id),internalMedia=/\/api\/v2\/media\//i.test(media);
     if(internalMedia&&!attachedMedia){ctx.sendError(res,403,"This uploaded media does not belong to your account. Upload it again before publishing.");return true;}
-    var hs=tags(text),ms=mentions(text),messageType=mediaTypeFromUrl(media,mediaMessageType(attachedMedia)),post={id:ctx.uid("post_"),userId:user.id,text:text,mediaUrl:media,mediaId:attachedMedia&&attachedMedia.id||"",mimeType:attachedMedia&&attachedMedia.mimeType||"",messageType:messageType,mediaStyle:normalizePostMediaStyle(pb.mediaStyle),peopleTags:(messageType==="image"||messageType==="video")?normalizePeopleTags(db,user.id,pb.peopleTags):[],aiAssisted:pb.aiAssisted===true,hashtags:hs,mentions:ms,createdAt:new Date().toISOString()};
-    db.rzV2.posts.push(post);recordSuccessfulPublish(db,user,post,ctx);hs.forEach(function(tag){db.rzV2.hashtags[tag]=Number(db.rzV2.hashtags[tag]||0)+1;});
+    var trialPost=pb.trial===true,postCreatedAt=new Date(),hs=tags(text),ms=mentions(text),messageType=mediaTypeFromUrl(media,mediaMessageType(attachedMedia)),post={id:ctx.uid("post_"),userId:user.id,text:text,mediaUrl:media,mediaId:attachedMedia&&attachedMedia.id||"",mimeType:attachedMedia&&attachedMedia.mimeType||"",messageType:messageType,mediaStyle:normalizePostMediaStyle(pb.mediaStyle),peopleTags:(messageType==="image"||messageType==="video")?normalizePeopleTags(db,user.id,pb.peopleTags):[],aiAssisted:pb.aiAssisted===true,hashtags:hs,mentions:ms,visibility:trialPost?"trial":"public",trialExpiresAt:trialPost?new Date(postCreatedAt.getTime()+24*60*60*1000).toISOString():null,trialStatus:trialPost?"testing":null,createdAt:postCreatedAt.toISOString()};
+    db.rzV2.posts.push(post);if(!trialPost)recordSuccessfulPublish(db,user,post,ctx);hs.forEach(function(tag){db.rzV2.hashtags[tag]=Number(db.rzV2.hashtags[tag]||0)+1;});
     notifyNewPeopleTags(db,user,post,[]);
     // Keep followers informed when a creator publishes. Cap the fan-out so a
     // large account cannot make a publish request slow or flood the database.
-    var followers=(db.rzV2.follows||[]).filter(function(f){return f.followingId===user.id&&f.followerId!==user.id;}).slice(-100);
+    var followers=(db.rzV2.follows||[]).filter(function(f){return !trialPost&&f.followingId===user.id&&f.followerId!==user.id;}).slice(-100);
     followers.forEach(function(f){notify(db,f.followerId,"New post from @"+user.username,"@"+user.username+" just published on RIZORA.","publish");});
-    ms.forEach(function(handle){var target=db.users.find(function(u){return String(u.username||"").toLowerCase()===handle||String(u.publicUsername||"").toLowerCase()===handle;});if(target&&target.id!==user.id)notify(db,target.id,"You were mentioned","@"+user.username+" mentioned you.","mention");});notify(db,user.id,"Post published","Your post is now live on RIZORA.","activity");
+    ms.forEach(function(handle){var target=db.users.find(function(u){return String(u.username||"").toLowerCase()===handle||String(u.publicUsername||"").toLowerCase()===handle;});if(target&&target.id!==user.id)notify(db,target.id,"You were mentioned","@"+user.username+" mentioned you.","mention");});notify(db,user.id,trialPost?"Trial Post started":"Post published",trialPost?"Your post is being tested with creators who do not follow you. It will not appear on your profile until you publish it.":"Your post is now live on RIZORA.","activity");
     ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,post:decorate(db,post)});return true;
+  }
+
+  if(method==="GET"&&path==="/api/v2/trial-posts"){
+    if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
+    var ownedTrials=(db.rzV2.posts||[]).filter(function(post){return post.userId===user.id&&post.visibility==="trial"&&post.deleted!==true;})
+      .sort(function(a,b){return Date.parse(b.createdAt||"")-Date.parse(a.createdAt||"");})
+      .slice(0,100).map(function(post){return decorate(db,post);}).filter(Boolean);
+    ctx.sendJSON(res,200,{success:true,posts:ownedTrials});return true;
+  }
+  var publishTrialRoute=path.match(/^\/api\/v2\/posts\/([^/]+)\/trial\/publish$/);
+  if(method==="POST"&&publishTrialRoute){
+    if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
+    if(!active(user)){ctx.sendError(res,403,"Your account is restricted from publishing posts.");return true;}
+    var trialPostId=decodeURIComponent(publishTrialRoute[1]),trialTarget=(db.rzV2.posts||[]).find(function(item){return item.id===trialPostId&&item.deleted!==true;});
+    if(!trialTarget){ctx.sendError(res,404,"Trial Post not found.");return true;}
+    if(trialTarget.userId!==user.id){ctx.sendError(res,403,"You can only publish your own Trial Posts.");return true;}
+    if(trialTarget.visibility!=="trial"){ctx.sendError(res,409,"This post is already published to your profile.");return true;}
+    trialTarget.visibility="public";trialTarget.trialStatus="published";trialTarget.trialPublishedAt=new Date().toISOString();trialTarget.updatedAt=trialTarget.trialPublishedAt;
+    recordSuccessfulPublish(db,user,trialTarget,ctx);
+    var trialFollowers=(db.rzV2.follows||[]).filter(function(row){return row.followingId===user.id&&row.followerId!==user.id;}).slice(-100);
+    trialFollowers.forEach(function(row){notify(db,row.followerId,"New post from @"+user.username,"@"+user.username+" published a post on RIZORA.","publish");});
+    notify(db,user.id,"Trial Post published","Your post has been added to your profile.","activity");
+    ctx.saveDB(db);ctx.sendJSON(res,200,{success:true,post:decorate(db,trialTarget)});return true;
   }
 
   var editPostRoute=path.match(/^\/api\/v2\/posts\/([^/]+)$/);
