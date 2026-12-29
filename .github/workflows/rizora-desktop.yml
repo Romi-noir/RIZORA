@@ -1,0 +1,21 @@
+name: RIZORA Desktop
+on:
+  pull_request:
+    paths:
+      - "rizora-desktop/**"
+      - ".github/workflows/rizora-desktop.yml"
+  workflow_dispatch:
+jobs:
+  desktop-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rizora-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm test
+      - run: node --check src/main.cjs && node --check src/preload.cjs && node --check src/mini-player-preload.cjs && node --check src/link-resolver.cjs
