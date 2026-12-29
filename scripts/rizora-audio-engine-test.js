@@ -41,6 +41,7 @@ assert.ok(shell.includes("/rizora-audio-studio.js")&&shell.includes("/rizora-aud
 assert.ok(sw.includes("RIZORA_AUDIO_CACHE")&&sw.includes("Content-Range")&&sw.includes("RIZORA_CACHE_AUDIO"),"The service worker must cache audio and serve byte-range playback offline.");
 assert.ok(audioUi.includes("RIZORA_CACHE_AUDIO")&&audioUi.includes("MessageChannel"),"Offline save actions must wait for the service-worker cache confirmation.");
 assert.ok(audioUi.includes("rzaTeleprompter")&&audioUi.includes("requestAnimationFrame")&&audioUi.includes("rzaTeleprompterRecord"),"The voiceover teleprompter must support adjustable scrolling and recording.");
+assert.ok(audioUi.includes('if(!document.getElementById("rzaTeleprompter")){stopTeleprompter();document.body.classList.remove("rza-teleprompter-open");}'),"Removing the Studio view must release the teleprompter scroll lock.");
 assert.ok(audioUi.includes("/api/audio/brand-kits")&&audioUi.includes("RIZORA_ACTIVE_BRAND_KIT"),"Saved Brand Kits must load from the account API and be exposed to creator tools.");
 assert.ok(engine.includes("/api/audio/brand-kits")&&engine.includes("rizora_audio_brand_kits"),"Brand Kits must persist per creator in the audio database.");
 assert.ok(core.includes("rzNoirAudioTools")&&core.includes("mountNoirTools"),"NOIR chat must include direct audio generation controls.");
