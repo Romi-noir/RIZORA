@@ -94,8 +94,8 @@ assert.ok(settingsUi.includes('data-rz-settings-theme="system"')&&settingsUi.inc
 assert.ok(!settingsUi.includes('data-rz-settings-theme="light"')&&!communityFixes.includes('data-rz-profile-theme="light"'),"Appearance controls use the White label rather than a legacy light label.");
 assert.ok(glassSelectCss.includes('html[data-rizora-theme="dark"] body select')&&glassSelectCss.includes('backdrop-filter: blur(18px)')&&glassSelectCss.includes('background-color: #211d29'),"Dark theme dropdowns and their option lists must use the frosted-glass palette.");
 assert.ok(indexHtml.includes('rizora-theme.js?v=20261228-system-theme-v2')&&indexHtml.includes('rizora-v2-modern-ui.js?v=20261228-graphite-violet-settings')&&indexHtml.includes('rizora-v2-community-fixes.js?v=20261228-noir-private-media-copy-v3')&&indexHtml.includes('rizora-v2-landing-mobile.css?v=20261218-system-white-glass-select'),"Theme and selector asset cache versions must be refreshed.");
-assert.match(serviceWorker,/const RIZORA_CACHE="rizora-v2-shell-v127-studio-creator-tools";/,"Offline shell cache must be refreshed for the public experience and Studio creator tools.");
-assert.ok(serviceWorker.includes("/rizora-info-refresh.css?v=20261228-info-refresh")&&serviceWorker.includes("/rizora-v2.js?v=20261229-auth-experience-v1")&&serviceWorker.includes("/rizora-audio-studio.js?v=20261229-creator-tools-v1"),"Offline cache must include refreshed public, authentication and creator audio assets.");
+assert.match(serviceWorker,/const RIZORA_CACHE="rizora-v2-shell-v128-social-publishing-controls";/,"Offline shell cache must be refreshed for the public experience and Studio creator tools.");
+assert.ok(serviceWorker.includes("/rizora-info-refresh.css?v=20261228-info-refresh")&&serviceWorker.includes("/rizora-v2.js?v=20261229-social-publishing-v1")&&serviceWorker.includes("/rizora-audio-studio.js?v=20261229-creator-tools-v1"),"Offline cache must include refreshed public, authentication and creator audio assets.");
 
 const favHtml=fs.readFileSync(path.join(__dirname,'../favour-studio.html'),'utf8');
 const favCss=fs.readFileSync(path.join(__dirname,'../favour-studio.css'),'utf8');
