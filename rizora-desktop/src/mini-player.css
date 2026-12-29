@@ -5,8 +5,8 @@ body{margin:0;background:transparent}
 .top,.brand,.track,.controls{display:flex;align-items:center}
 .top{justify-content:space-between;margin-bottom:12px}
 .brand{gap:9px;font-size:10px;font-weight:850;letter-spacing:.17em}
+.brand img{display:block;width:28px;height:28px;object-fit:contain;background:transparent}
 .brand small{display:block;margin-top:3px;color:#a49aaf;font-size:8px;letter-spacing:.16em}
-.mark{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#302b36;color:#e3d2f8;font-size:12px;letter-spacing:0}
 button{font:inherit;border:0;cursor:pointer;color:inherit}
 .close{width:28px;height:28px;border-radius:8px;background:transparent;color:#a9a1b0;font-size:21px}
 .close:hover,.controls button:hover{background:#ffffff12;color:#fff}
