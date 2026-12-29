@@ -15,16 +15,16 @@ assert.ok(backend.includes('db.rzV2.stories=Array.isArray(db.rzV2.stories)?db.rz
 assert.ok(backend.includes('if(method==="GET"&&path==="/api/v2/stories")'),"Stories must be readable through the authenticated API.");
 assert.ok(backend.includes('if(method==="POST"&&path==="/api/v2/stories")'),"Creators must be able to publish Stories.");
 assert.ok(backend.includes("storyCreatedAt.getTime()+24*60*60*1000"),"Stories must expire after 24 hours.");
-assert.ok(backend.includes('var storyRoute=path.match(/^\\/api\\/v2\\/stories\\/([^/]+)$/)'),"Stories must have an owner-delete endpoint.");
+assert.ok(backend.includes("var storyRoute=path.match(/^\\/api\\/v2\\/stories\\/([^/]+)$/)"),"Stories must have an owner-delete endpoint.");
 assert.ok(backend.includes("deleteStory.userId!==user.id"),"Creators must not be able to delete another creator's Story.");
 assert.ok(backend.includes('moderate(db,user,ctx,[storyText,storyMedia],"story:"+user.id)'),"Stories must use server-side content moderation.");
-assert.ok(backend.includes('storyMedia&&/\\/api\\/v2\\/media\\//i.test(storyMedia)&&!storyMediaRecord'),"Stories must reject private media that is not owned by the publishing account.");
+assert.ok(backend.includes("storyMedia&&/\\/api\\/v2\\/media\\//i.test(storyMedia)&&!storyMediaRecord"),"Stories must reject private media that is not owned by the publishing account.");
 
 assert.ok(backend.includes('visibility:trialPost?"trial":"public"'),"Trial Posts must be stored separately from published posts.");
 assert.ok(backend.includes("post.userId!==user.id&&!followedIds.has(post.userId)"),"Trial Posts must only reach non-followers.");
 assert.ok(backend.includes("Number.isFinite(expiry)&&expiry>Date.now()"),"Expired Trial Posts must not be distributed.");
 assert.ok(backend.includes('if(method==="GET"&&path==="/api/v2/trial-posts")'),"Creators must be able to manage their Trial Posts.");
-assert.ok(backend.includes('var publishTrialRoute=path.match(/^\\/api\\/v2\\/posts\\/([^/]+)\\/trial\\/publish$/)'),"Creators must be able to promote a Trial Post to their profile.");
+assert.ok(backend.includes("var publishTrialRoute=path.match(/^\\/api\\/v2\\/posts\\/([^/]+)\\/trial\\/publish$/)"),"Creators must be able to promote a Trial Post to their profile.");
 assert.ok(backend.includes("trialTarget.userId!==user.id"),"Only the author may promote a Trial Post.");
 assert.ok(backend.includes('post.visibility!=="trial"&&post.deleted!==true'),"Trial Posts must not count as normal profile posts.");
 assert.ok(backend.includes("!profileFollowedIds.has(post.userId)"),"A followed creator's Trial Post must not leak through saved/liked profile views.");
@@ -45,8 +45,8 @@ assert.ok(core.includes("data-publish-trial"),"Trial Post promotion controls mus
 
 assert.ok(theme.includes(".rz-auth-showcase-logo")&&!theme.includes(".rz-auth-showcase-mark"),"The RIZORA logo must render without its frame.");
 assert.ok(theme.includes(".rz-trial-manager")&&theme.includes(".rz-trial-option")&&theme.includes(".rz-story-meta"),"Stories and Trial Post controls must have responsive styling.");
-assert.ok(index.includes("rizora-v2.js?v=20261229-social-stories-trial-v1"),"The current social UI asset must be cache-versioned.");
-assert.ok(index.includes("rizora-theme.css?v=20261229-social-stories-trial-v1"),"The current theme asset must be cache-versioned.");
+assert.ok(index.includes("rizora-v2.js?v=20261229-social-stories-trial-topics-v1"),"The current social UI asset must be cache-versioned.");
+assert.ok(index.includes("rizora-theme.css?v=20261229-social-stories-trial-topics-v1"),"The current theme asset must be cache-versioned.");
 assert.ok(backend.includes('if(method==="GET"&&path==="/api/v2/feed/preferences")'),"Creators must be able to read feed topic preferences.");
 assert.ok(backend.includes('if(method==="PATCH"&&path==="/api/v2/feed/preferences")'),"Creators must be able to update feed topic preferences.");
 assert.ok(backend.includes('if(tab==="for-you"){')&&backend.includes("preferredTopics.some"),"For You must apply the saved topic preferences.");
