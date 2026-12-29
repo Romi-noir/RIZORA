@@ -1,0 +1,49 @@
+{
+  "name": "rizora-desktop",
+  "productName": "RIZORA",
+  "version": "1.0.0",
+  "description": "RIZORA Creator OS for Windows, macOS and Linux",
+  "private": true,
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win nsis --mac dmg zip --linux AppImage deb",
+    "dist:win": "electron-builder --win nsis",
+    "dist:mac": "electron-builder --mac dmg zip",
+    "dist:linux": "electron-builder --linux AppImage deb"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.12"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.rizora.desktop",
+    "productName": "RIZORA",
+    "asar": true,
+    "directories": { "output": "dist" },
+    "files": ["src/**", "README.md", "package.json"],
+    "extraResources": [{ "from": "../rizora-icon-128.png", "to": "rizora-icon-128.png" }],
+    "mac": {
+      "category": "public.app-category.music",
+      "target": ["dmg", "zip"],
+      "extendInfo": {
+        "CFBundleURLTypes": [{ "CFBundleURLName": "RIZORA", "CFBundleURLSchemes": ["rizora"] }],
+        "NSMicrophoneUsageDescription": "RIZORA uses your microphone to record private voice notes and take part in Live Spaces.",
+        "NSCameraUsageDescription": "RIZORA uses your camera when you choose to join or host a Live Space."
+      }
+    },
+    "win": { "target": ["nsis"] },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "linux": { "category": "AudioVideo;Audio;Music;", "target": ["AppImage", "deb"] },
+    "publish": [{ "provider": "github", "owner": "Romi-noir", "repo": "RIZORA", "releaseType": "release" }]
+  }
+}
