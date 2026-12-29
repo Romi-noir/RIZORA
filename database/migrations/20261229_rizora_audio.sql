@@ -141,3 +141,19 @@ CREATE TABLE IF NOT EXISTS rizora_audio_storage_objects (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE(bucket, object_path)
 );
+
+
+CREATE TABLE IF NOT EXISTS rizora_audio_brand_kits (
+  id UUID PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  primary_color CHAR(7) NOT NULL DEFAULT '#251D30',
+  secondary_color CHAR(7) NOT NULL DEFAULT '#756487',
+  accent_color CHAR(7) NOT NULL DEFAULT '#C6B4DE',
+  font_family TEXT NOT NULL DEFAULT 'Inter',
+  caption_style TEXT NOT NULL DEFAULT 'clean',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS rizora_audio_brand_kits_user_updated_idx
+  ON rizora_audio_brand_kits(user_id, updated_at DESC);
