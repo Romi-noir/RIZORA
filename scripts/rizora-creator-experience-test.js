@@ -35,7 +35,7 @@ assert.ok(media.includes("X-RIZORA-CSRF-Token") && media.includes("retryHeaders"
 assert.ok(media.includes("async function generateImage") && media.includes("async function generateAiVideo") && media.includes("function generateVideo"), "AI image, AI video and local visualizer actions must be wired.");
 assert.ok(media.includes("canvas.captureStream(30)") && media.includes("recorder.ondataavailable") && media.includes("recorder.onstop"), "The visualizer must record its canvas stream.");
 assert.ok(media.includes("drawArtwork(prompt,frame,canvas)") && !media.includes("var next=drawArtwork(prompt,frame)"), "The visualizer must reuse a single canvas per frame.");
-assert.ok(media.includes("function videoFilename(blob)") && media.includes("videoFilename(mediaState.videoBlob)"), "Downloaded video extensions must match their actual media container.");
+assert.ok(media.includes("function videoFilename(blob,base)") && media.includes('videoFilename(mediaState.videoBlob,"rizora-ai-video")') && media.includes('videoFilename(mediaState.videoBlob,"rizora-visualizer")'), "Downloaded video extensions and filenames must match their actual media container.");
 
 assert.ok(core.includes("function chatMessageMediaMarkup(message)"), "Messages must have a type-aware attachment renderer.");
 for (const marker of ['type==="image"','type==="video"','type==="voice"','type==="audio"']) assert.ok(core.includes(marker), "Missing message media type: " + marker);
@@ -49,6 +49,9 @@ assert.ok(chatUi.includes("/api/v2/groups") && chatUi.includes("/api/v2/calls"),
 assert.ok(core.includes("imagePreviewDataUrl") && core.includes("delete copy.imagePreviewDataUrl") && core.includes("rz-ai-attachment-preview"), "NOIR image previews must not persist base64 data in recent chat history.");
 
 assert.ok(growth.includes("async function handleInboxMessageRoutes") && growth.includes('path === "/api/v2/messages"') && growth.includes('path === "/api/v2/messages/groups"'), "Authenticated direct inbox and group creation endpoints must exist.");
+assert.ok(server.includes('const { handleRizoraGrowth, publishDueSchedules } = require("./rizora-v2-growth");') && server.includes("if (await handleRizoraGrowth({ req, res, db, saveDB, getCurrentUser, sendJSON, sendError, cleanString, uid })) return;"), "The main backend dispatcher must invoke authenticated inbox and growth routes.");
+const inboxDispatchOrder=server.indexOf("if (await handleRizoraGrowth("), genericV2DispatchOrder=server.indexOf("if (await handleRizoraV2(");
+assert.ok(inboxDispatchOrder>=0 && genericV2DispatchOrder>inboxDispatchOrder, "Inbox routes must be dispatched before the generic V2 router.");
 assert.ok(growth.includes("inboxBlocked") && growth.includes("replyTo") && growth.includes("readBy"), "Inbox threads must enforce privacy and track replies/read state.");
 assert.ok(chatExtensions.includes("handleRizoraChatExtensions") && chatExtensions.includes("/api/v2/groups") && chatExtensions.includes("/api/v2/calls"), "Group and call backend handlers must be present.");
 
@@ -67,11 +70,14 @@ assert.ok(experience.includes("backdrop-filter:blur(20px) saturate(145%)") && ex
 assert.ok(!read("rizora-v2.css").includes(".rz-avatar-wrap:has(.rz-live-badge)"), "The retired red LIVE avatar halo must remain removed.");
 assert.ok(index.includes("rizora-v2-creator-experience.css?v=20261228-create-messages-studio"), "The Creator Experience stylesheet must load.");
 assert.ok(index.indexOf("rizora-v2-creator-experience.css") > index.indexOf("rizora-theme.css"), "Creator Experience styles must load after the shared theme.");
-assert.ok(index.includes("rizora-v2.js?v=20261228-graphite-violet-chat"), "The current app script must use its release asset version.");
+assert.ok(index.includes("rizora-v2.js?v=20261229-noir-audio-tools-v1"), "The current app script must use its release asset version.");
 assert.ok(index.includes("rizora-v2-studio-tools.js?v=20261228-studio-observer-v2"), "Studio tools must use the observer repair version.");
-assert.ok(worker.includes("rizora-v2-shell-v123-graphite-violet-chat") && worker.includes("rizora-v2-creator-experience.css?v=20261228-create-messages-studio"), "Offline shell must cache the new Creator Experience stylesheet.");
+assert.ok(worker.includes("rizora-v2-shell-v124-self-hosted-audio") && worker.includes("rizora-v2-creator-experience.css?v=20261228-create-messages-studio"), "Offline shell must cache the new Creator Experience stylesheet.");
 assert.ok(server.includes('"rizora-v2-creator-experience.css"'), "The server static allowlist must serve the new stylesheet.");
 assert.ok(theme.includes('return "system"') && themeCss.includes("#100d17"), "System appearance must remain the default while Black remains an option.");
+const communityTheme = read("rizora-v2-community-fixes.js");
+const settingsTheme = read("rizora-v2-modern-ui.js");
+assert.ok(communityTheme.includes('||"system"') && communityTheme.includes('data-rz-profile-theme="system"') && !communityTheme.includes("Black is the default") && settingsTheme.includes('||"system"') && settingsTheme.includes('indexOf(currentTheme)<0)currentTheme="system"') && !settingsTheme.includes("Black is the default"), "Profile and Settings must preserve System as the first-launch appearance.");
 
 
 const workPage = read("work-with-rizora.html");
@@ -84,10 +90,13 @@ const manifest = read("manifest.json");
 const renderConfig = read("render.yaml");
 const envExample = read(".env.example");
 assert.ok(workPage.includes("mailto:rizora.hq@gmail.com?subject=Work%20with%20RIZORA") && workPage.includes('id="copyEmail"'), "Work with RIZORA must provide a working email and copy action.");
+assert.ok(workPage.includes(">rizora.hq@gmail.com</a>") && workPage.includes('email="rizora.hq@gmail.com"') && !workPage.includes("official@rizora.com.ng"), "Visible, copy and mailto contact details must all use the verified RIZORA HQ address.");
 assert.ok(workPage.includes("/rizora-mark.webp") && !workPage.includes("rizora-r-emblem.svg"), "Work with RIZORA must use the official logo.");
 assert.ok(vercel.includes('"/work-with-rizora"') && vercel.includes('"/work-with-rizora.html"') && server.includes('"/work-with-rizora.html"'), "Work with RIZORA route must resolve through Vercel and the backend.");
 assert.ok(sitemap.includes("https://rizora.com.ng/work-with-rizora"), "Work with RIZORA must be discoverable in the sitemap.");
 assert.ok(verification.includes("getVerificationCsrfToken") && verification.includes("X-CSRF-Token") && verification.includes("X-RIZORA-CSRF-Token") && verification.includes("requestCard.replaceChildren()"), "Verification must use safe status rendering and retry once with a fresh CSRF token.");
+assert.ok(verification.includes("window.RIZORA_API_BASE || window.location.origin") && !verification.includes(".onrender.com") && verificationFallback.includes("window.RIZORA_API_BASE || window.location.origin") && !verificationFallback.includes(".onrender.com"), "Public verification pages must use same-origin API routing and hide infrastructure hostnames.");
+assert.ok(index.includes("window.RIZORA_API_BASE=window.location.origin") && !index.includes(".onrender.com"), "The public homepage must use same-origin API routing without disclosing infrastructure hostnames.");
 assert.ok(verificationFallback.includes("getVerificationCsrfToken") && verificationFallback.includes("X-CSRF-Token"), "The fallback verification page must preserve secure form submission.");
 assert.ok(index.includes('class="rz-boot-animation" src="/rizora-mark.webp"') && !index.includes("/assets/rizora-r-emblem.svg"), "The boot experience must use the official RIZORA mark.");
 assert.ok(notifications.includes('DEFAULT_AVATAR="/rizora-mark.webp"') && notifications.includes('badge:"/rizora-mark.webp"'), "System notification avatars and badges must use the official mark.");

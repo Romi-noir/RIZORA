@@ -1,0 +1,69 @@
+/* One scroll owner for Music Studio on desktop, tablet and mobile. */
+body.rz-app-open:has(.rzs-page)>.rz-social-main{
+  min-height:0!important;
+  overflow:hidden!important;
+}
+body.rz-app-open:has(.rzs-page)>.rz-social-main>#content.rz-studio-scroll-host{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  scrollbar-gutter:stable;
+  padding:12px 14px calc(28px + env(safe-area-inset-bottom))!important;
+}
+#content.rz-studio-scroll-host>.rzs-page{
+  display:grid!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  grid-template-rows:auto auto auto auto!important;
+  align-content:start!important;
+  overflow:visible!important;
+  padding-bottom:18px!important;
+}
+#content.rz-studio-scroll-host .rzs-feature-pages{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+#content.rz-studio-scroll-host .rzs-feature-page{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  overflow-y:visible!important;
+  align-content:start!important;
+  padding-bottom:22px!important;
+}
+#content.rz-studio-scroll-host .rzs-feature-page[hidden]{display:none!important}
+#content.rz-studio-scroll-host .rzs-feature-nav{
+  position:sticky!important;
+  top:0!important;
+  z-index:20!important;
+  max-width:100%!important;
+  touch-action:pan-x!important;
+}
+#content.rz-studio-scroll-host .rzs-feature-mount,
+#content.rz-studio-scroll-host .rzaudio,
+#content.rz-studio-scroll-host .rzda-studio{min-width:0!important;max-width:100%!important}
+@media(max-width:900px){
+  body.rz-app-open:has(.rzs-page)>.rz-social-main>#content.rz-studio-scroll-host{
+    height:100%!important;
+    padding:8px 10px calc(112px + env(safe-area-inset-bottom))!important;
+    overscroll-behavior-y:contain!important;
+  }
+  #content.rz-studio-scroll-host>.rzs-page{gap:10px!important}
+  #content.rz-studio-scroll-host .rzs-feature-nav{top:0!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #content.rz-studio-scroll-host{scroll-behavior:auto!important}
+  #content.rz-studio-scroll-host *{scroll-behavior:auto!important;transition-duration:0.01ms!important;animation-duration:0.01ms!important}
+}

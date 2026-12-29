@@ -4,7 +4,9 @@ This is the working release procedure for the Android package. It is not a decla
 
 ## App build facts
 
-- Application ID: `com.rizora.app`
+- RIZORA Application ID: `com.rizora.app`
+- NOIR Application ID: `com.rizora.noir`
+- Both Android variants share the same web-first RIZORA service; NOIR opens the assistant workspace.
 - Current Android target/compile API: 36
 - Current default versionCode: 1
 - Current default versionName: 1.0
@@ -41,8 +43,8 @@ The signed workflow accepts explicit `version_code` and `version_name` inputs an
 2. Select **RIZORA branch validation**.
 3. Choose **Run workflow** on the `main` branch.
 4. Enter the next versionCode and versionName.
-5. The **Signed Android App Bundle for Play** job checks the four secrets, creates the keystore only in the temporary GitHub runner directory, builds and verifies the signed AAB, uploads the artifact named `rizora-android-release-signed`, and removes the temporary keystore file.
-6. Download that signed artifact and upload it to the Play Console internal testing track first.
+5. The **Signed Android App Bundle for Play** job checks the four secrets, creates the keystore only in the temporary GitHub runner directory, builds and verifies both the RIZORA and NOIR AABs, uploads the artifact named `rizora-noir-android-release-signed`, and removes the temporary keystore file.
+6. Download that artifact and upload each AAB to its matching Play Console app (RIZORA and NOIR) on the internal testing track first.
 
 The ordinary Android validation job deliberately remains unsigned. A successful unsigned build proves packaging only; it is not a Play upload artifact.
 

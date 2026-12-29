@@ -22,6 +22,11 @@ android {
             }
         }
     }
+    flavorDimensions "brand"
+    productFlavors {
+        rizora { dimension "brand"; applicationId "com.rizora.app" }
+        noir { dimension "brand"; applicationId "com.rizora.noir" }
+    }
     defaultConfig {
         applicationId "com.rizora.app"
         minSdkVersion rootProject.ext.minSdkVersion

@@ -28,7 +28,7 @@
     if (document.body && document.body.getAttribute("data-rizora-theme") !== effective) document.body.setAttribute("data-rizora-theme", effective);
     root.style.colorScheme = effective;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", effective === "dark" ? "#0f0f0f" : "#ffffff");
+    if (meta) meta.setAttribute("content", effective === "dark" ? "#100d17" : "#f7f5f8");
   }
   window.RIZORA_SYNC_THEME = sync;
   sync();

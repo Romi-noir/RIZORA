@@ -19,7 +19,7 @@ assert.ok(studioPage.includes("Manual Production"), "Manual Production should be
 assert.ok(studioPage.includes("data-rzs-open-manual-production"), "Song creation screen should open the Manual Production desk.");
 assert.ok(studioPage.includes("noir-song-pro") && studioPage.includes("noir-lyrics") && studioPage.includes("noir-fast"), "The song creator should expose all supported NOIR engines.");
 assert.ok(studioPage.includes("Generate full song"), "Full song generation should be the default creator action.");
-assert.ok(studioPage.includes("generate-audio-status?jobId="), "NOIR UI must poll queue jobs before reporting generated audio.");
+assert.ok(studioPage.includes('window.RIZORA_API_CALL("/api/audio/jobs"') && studioPage.includes('"/api/audio/jobs/"+encodeURIComponent(jobId)') && studioPage.includes('"/api/audio/tracks/"+encodeURIComponent(completed.trackId)'), "NOIR UI must create, poll and load audio jobs from the self-hosted RIZORA library.");
 assert.ok(studioPage.includes("rzsLyricsInput"), "Creators should be able to provide their own lyrics.");
 assert.ok(!studioPage.includes("AI beat unavailable"), "The queue-start response must not be treated as an unavailable AI beat.");
 assert.doesNotMatch(studioPage, /RIZORA ORGANIC|Organic beat|Organic alignment|Organic still works/i, "The Studio page should not label manual creation as Organic.");
@@ -64,4 +64,11 @@ assert.ok(noirAudioUi.includes('RIZORA_UPLOAD_FILE(uploadFile,status,{purpose:"p
 assert.ok(core.includes('title="Attach file from device"') && core.includes("ATTACH FILE FROM DEVICE") && core.includes('data-ai-attach="video"'), "The composer + menu must clearly attach files from the device.");
 assert.ok(core.includes("function armRizoraHistory") && core.includes("history.replaceState") && core.includes("state.user)armRizoraHistory()"), "Browser Back must remain anchored inside the signed-in RIZORA app.");
 assert.ok(mediaUi.includes('providerName=isVideo?"NOIR video generation":"NOIR image generation"') && mediaUi.includes("RIZORA could not connect to media generation") && !mediaUi.includes("AIAPI-Pro") && !mediaUi.includes("Pollinations"), "Image/video progress and network errors must be provider-neutral.");
+const visionStart=server.indexOf('pathname === "/api/ai/vision"');
+const visionEnd=server.indexOf('pathname === "/api/ai/chat"',visionStart);
+const visionRoute=visionStart>=0&&visionEnd>visionStart?server.slice(visionStart,visionEnd):"";
+assert.ok(visionRoute.includes("GROQ_API_KEY") && visionRoute.includes("qwen/qwen3.8-27b") && visionRoute.includes("image_url"), "NOIR vision must have a multimodal fallback.");
+assert.ok(visionRoute.includes("sendJSON(res, 200, { success: true, reply: reply })") && !visionRoute.includes("{ success: true, provider:") && !visionRoute.includes("{ success: true, model:"), "NOIR vision responses must remain provider-neutral.");
+assert.ok(core.includes("rz-ai-image-attachment") && core.includes("imagePreviewDataUrl") && core.includes("delete copy.imagePreviewDataUrl"), "NOIR image previews must not persist base64 in recent history.");
+assert.ok(core.includes("rz-ai-attachment-preview") && core.includes("Selected image preview for NOIR"), "NOIR must preview an image before sending.");
 console.log("RIZORA NOIR songs, manual production and cover fallback tests: PASS");
