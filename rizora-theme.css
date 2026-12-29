@@ -1157,17 +1157,6 @@ body:has(.rz-auth) {
   min-width: 0;
 }
 .rz-auth-showcase-brand { justify-content: flex-start; gap: 12px; }
-.rz-auth-showcase-mark {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border: 1px solid rgb(255 255 255 / .13);
-  border-radius: 14px;
-  background: rgb(255 255 255 / .07);
-}
-.rz-auth-showcase-mark img { width: 30px; height: 30px; object-fit: contain; }
 .rz-auth-showcase-brand strong {
   display: block;
   color: #fff;
@@ -1509,20 +1498,14 @@ html.dark:root[data-rizora-theme] body .rz-auth-main .rz-auth-card {
 }
 
 
-/* Keep the RIZORA mark itself visible without a badge, tile, border or frame. */
-.rz-auth-showcase-mark {
-  width: 44px !important;
-  height: 44px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-.rz-auth-showcase-mark img {
+/* The RIZORA brand mark is a free-standing image, never a framed tile. */
+.rz-auth-showcase-logo {
   display: block;
-  width: 40px !important;
-  height: 40px !important;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  object-fit: contain;
+  padding: 0;
   border: 0 !important;
   border-radius: 0 !important;
   outline: 0 !important;
