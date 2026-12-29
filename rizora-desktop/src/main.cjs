@@ -209,7 +209,7 @@ function checkForUpdates() {
 }
 function registerIpc() {
   ipcMain.handle("desktop:version", () => app.getVersion());
-  ipcMain.handle("desktop:logo-data", () => appIcon && !appIcon.isEmpty() ? appIcon.toDataURL() : "");
+  ipcMain.handle("desktop:logo-data", event => event.sender === (miniWindow && miniWindow.webContents) && appIcon && !appIcon.isEmpty() ? appIcon.toDataURL() : "");
   ipcMain.handle("desktop:pick-audio", async event => {
     if (!ensureSender(event)) throw new Error("Untrusted desktop page.");
     return selectAudio();
