@@ -475,6 +475,7 @@ function observeApp(){
  var content=document.getElementById("content");
  if(content&&window.MutationObserver){
   state.contentObserver=new MutationObserver(function(){
+   if(!document.getElementById("rzaTeleprompter")){stopTeleprompter();document.body.classList.remove("rza-teleprompter-open");}
    var dock=document.getElementById("rzNoirAudioTools");if(dock)mountNoirTools();
    var root=currentRoot();if(root&&root.dataset.rzaMounted!=="true"&&root.querySelector(".rzaudio"))mount();
   });
