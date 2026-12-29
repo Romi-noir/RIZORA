@@ -56,4 +56,4 @@ assert.ok(theme.includes(".rz-feed-topic-controls")&&theme.includes(".rz-feed-to
 assert.ok(worker.includes("rizora-v2-shell-v130-social-stories-trial-topics"),"The PWA shell cache must include the topic controls.");
 assert.ok(index.includes("rizora-v2.js?v=20261229-social-stories-trial-topics-v1"),"The Discover controls must use a fresh app script.");
 assert.ok(index.includes("rizora-theme.css?v=20261229-social-stories-trial-topics-v1"),"The Discover controls must use a fresh theme stylesheet.");
-console.log("RIZORA Stories, 24-hour expiry, Trial Post audience/privacy, promotion, and logo-frame checks: PASS");
+console.log("RIZORA Stories, Trial Post privacy, feed topic preferences, and frameless logo checks: PASS");
