@@ -167,6 +167,16 @@ function validateViewOnceMediaToken(db,user,record,token,now){
   var expiry=Date.parse(String(state.expiresAt||""));
   return Number.isFinite(expiry)&&Number(now||Date.now())<=expiry;
 }
+function trialPostVisibleToViewer(db,post,viewer){
+  if(!post||!viewer)return false;
+  if(post.visibility!=="trial"||post.userId===viewer.id)return true;
+  var expires=Date.parse(post.trialExpiresAt||"");
+  if(!Number.isFinite(expires)||expires<=Date.now())return false;
+  if((db.rzV2.blocks||[]).some(function(row){
+    return (row.userId===viewer.id&&row.targetUserId===post.userId)||(row.userId===post.userId&&row.targetUserId===viewer.id);
+  }))return false;
+  return !(db.rzV2.follows||[]).some(function(row){return row.followerId===viewer.id&&row.followingId===post.userId;});
+}
 function mediaIsAccessible(db, user, record){
   if(!user||!record)return false;
   if(record.ownerId===user.id)return true;
@@ -193,14 +203,14 @@ function mediaIsAccessible(db, user, record){
     return !!group&&Array.isArray(group.members)&&group.members.includes(user.id);
   }))return true;
   const posts=db.rzV2.posts||[];
-  if(posts.some(function(p){return sameMedia(p.mediaUrl)&&p.userId===record.ownerId&&p.deleted!==true&&(p.userId===user.id||p.visibility!=="private"&&activeUserId(p.userId));}))return true;
+  if(posts.some(function(p){return sameMedia(p.mediaUrl)&&p.userId===record.ownerId&&p.deleted!==true&&(p.userId===user.id||p.visibility!=="private"&&trialPostVisibleToViewer(db,p,user)&&activeUserId(p.userId));}))return true;
   const stories=db.rzV2.stories||[];
   if(stories.some(function(s){return sameMedia(s.mediaUrl)&&s.userId===record.ownerId&&activeUserId(s.userId)&&(!s.expiresAt||new Date(s.expiresAt).getTime()>Date.now());}))return true;
   const comments=db.rzV2.comments||[];
   if(comments.some(function(comment){
     if(!sameMedia(comment.mediaUrl)||comment.hidden===true)return false;
     const post=posts.find(function(p){return p.id===comment.postId;});
-    return !!post&&comment.userId===record.ownerId&&post.deleted!==true&&(post.userId===user.id||post.visibility!=="private"&&activeUserId(post.userId));
+    return !!post&&comment.userId===record.ownerId&&post.deleted!==true&&(post.userId===user.id||post.visibility!=="private"&&trialPostVisibleToViewer(db,post,user)&&activeUserId(post.userId));
   }))return true;
   if(users.some(function(target){
     const profile=(db.creatorProfiles&&db.creatorProfiles[target.id])||{};
@@ -232,7 +242,7 @@ function mediaIsPublic(db, record){
     return [item.artwork,item.audioUrl,item.videoUrl,item.visualUrl].filter(Boolean).some(sameMedia);
   }) || (db.rzV2.posts||[]).some(function(post){
     const author=(db.users||[]).find(function(u){return u.id===post.userId;});
-    return sameMedia(post.mediaUrl)&&post.userId===record.ownerId&&post.visibility!=="private"&&post.deleted!==true&&author&&author.status==="active";
+    return sameMedia(post.mediaUrl)&&post.userId===record.ownerId&&post.visibility!=="private"&&post.visibility!=="trial"&&post.deleted!==true&&author&&author.status==="active";
   }) || (db.users||[]).some(function(user){
     const profile=(db.creatorProfiles&&db.creatorProfiles[user.id])||{};
     return user.id===record.ownerId&&user.status==="active"&&(sameMedia(profile.avatarUrl)||sameMedia(user.avatarUrl));
@@ -243,7 +253,7 @@ function mediaIsPublic(db, record){
     if(!sameMedia(comment.mediaUrl)||comment.hidden===true)return false;
     const post=(db.rzV2.posts||[]).find(function(item){return item.id===comment.postId;});
     const author=post&&(db.users||[]).find(function(u){return u.id===post.userId;});
-    return !!post&&comment.userId===record.ownerId&&post.visibility!=="private"&&post.deleted!==true&&author&&author.status==="active";
+    return !!post&&comment.userId===record.ownerId&&post.visibility!=="private"&&post.visibility!=="trial"&&post.deleted!==true&&author&&author.status==="active";
   });
 }
 

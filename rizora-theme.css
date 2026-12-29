@@ -1157,17 +1157,6 @@ body:has(.rz-auth) {
   min-width: 0;
 }
 .rz-auth-showcase-brand { justify-content: flex-start; gap: 12px; }
-.rz-auth-showcase-mark {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border: 1px solid rgb(255 255 255 / .13);
-  border-radius: 14px;
-  background: rgb(255 255 255 / .07);
-}
-.rz-auth-showcase-mark img { width: 30px; height: 30px; object-fit: contain; }
 .rz-auth-showcase-brand strong {
   display: block;
   color: #fff;
@@ -1509,23 +1498,137 @@ html.dark:root[data-rizora-theme] body .rz-auth-main .rz-auth-card {
 }
 
 
-/* Keep the RIZORA mark itself visible without a badge, tile, border or frame. */
-.rz-auth-showcase-mark {
-  width: 44px !important;
-  height: 44px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-.rz-auth-showcase-mark img {
+/* The RIZORA brand mark is a free-standing image, never a framed tile. */
+.rz-auth-showcase-logo {
   display: block;
-  width: 40px !important;
-  height: 40px !important;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  object-fit: contain;
+  padding: 0;
   border: 0 !important;
   border-radius: 0 !important;
   outline: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+}
+
+
+/* Creator social additions: Trial Posts and Stories. */
+.rz-trial-manager {
+  margin: 18px 0 14px;
+  padding: 18px;
+  border: 1px solid var(--rzt-border);
+  border-radius: 18px;
+  background: var(--rzt-card);
+}
+.rz-trial-manager-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.rz-trial-manager-heading h3 { margin: 4px 0 0; font-size: 17px; }
+.rz-trial-post-list { display: grid; gap: 8px; margin-top: 12px; }
+.rz-trial-post-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--rzt-border);
+  border-radius: 14px;
+  background: var(--rzt-bg);
+}
+.rz-trial-post-copy { display: grid; min-width: 0; gap: 4px; }
+.rz-trial-post-copy strong { overflow-wrap: anywhere; }
+.rz-trial-post-row > .rz-btn { flex: 0 0 auto; min-height: 42px; }
+.rz-trial-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 10px 0 14px;
+  padding: 14px;
+  border: 1px solid var(--rzt-border);
+  border-radius: 14px;
+  background: var(--rzt-card);
+  cursor: pointer;
+}
+.rz-trial-option input { width: 18px; height: 18px; flex: 0 0 18px; margin: 2px 0 0; accent-color: var(--rzt-text); }
+.rz-trial-option span { display: grid; gap: 4px; min-width: 0; }
+.rz-trial-option strong { color: var(--rzt-text); font-size: 13px; }
+.rz-trial-option small { color: var(--rzt-muted); font-size: 12px; line-height: 1.5; }
+.rz-story-item { min-width: 0; }
+.rz-story-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rz-story-meta .rz-btn { min-height: 38px; }
+@media (max-width: 560px) {
+  .rz-trial-manager { padding: 14px; }
+  .rz-trial-post-row { align-items: stretch; flex-direction: column; }
+  .rz-trial-post-row > .rz-btn { width: 100%; justify-content: center; }
+}
+
+
+/* Personalised For You topic controls. */
+.rz-feed-topic-controls {
+  margin: 12px 0 16px;
+  padding: 13px 15px;
+  border: 1px solid var(--rzt-border);
+  border-radius: 16px;
+  background: var(--rzt-card);
+}
+.rz-feed-topic-controls > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  cursor: pointer;
+  list-style: none;
+}
+.rz-feed-topic-controls > summary::-webkit-details-marker { display: none; }
+.rz-feed-topic-controls > summary > span:first-child { display: grid; gap: 3px; min-width: 0; }
+.rz-feed-topic-controls > summary strong { color: var(--rzt-text); font-size: 13px; }
+.rz-feed-topic-controls > summary small { color: var(--rzt-muted); font-size: 11px; }
+.rz-feed-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.rz-feed-topic-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--rzt-border);
+  border-radius: 11px;
+  background: var(--rzt-bg);
+  color: var(--rzt-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.rz-feed-topic-option input {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  margin: 0;
+  accent-color: var(--rzt-text);
+}
+.rz-feed-topic-option span { min-width: 0; overflow-wrap: anywhere; }
+.rz-feed-topic-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+@media(max-width:900px) { .rz-feed-topic-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media(max-width:560px) {
+  .rz-feed-topic-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  .rz-feed-topic-option { padding: 9px 8px; font-size: 11px; }
+  .rz-feed-topic-footer { align-items: flex-start; }
 }
