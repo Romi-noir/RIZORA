@@ -28,7 +28,7 @@ function deliverAudioImport(payload) {
   if (!input) {
     pendingAudioImport = file;
     watchForImportTargets();
-    if (location.origin === "https://rizora.com.ng" && !/^\\/studio(?:\\/|$)/.test(location.pathname)) location.assign("https://rizora.com.ng/studio");
+    if (location.origin === "https://rizora.com.ng" && !location.pathname.startsWith("/studio")) location.assign("https://rizora.com.ng/studio");
     return true;
   }
   return attachFile(input, file);
