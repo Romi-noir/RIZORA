@@ -103,7 +103,7 @@ assert.ok(favHtml.includes('rizora-theme.js?v=20261228-system-theme-v2')&&favHtm
 assert.ok(favCss.includes('html[data-rizora-theme="light"]')&&favCss.includes("var(--rzt-bg")&&favCss.includes("var(--rzt-card"),"Your Studio must replace legacy dark panels in White mode.");
 
 const styleOrder=[...indexHtml.matchAll(/<link rel="stylesheet" href="([^"]+\.css(?:\?[^"]*)?)">/g)].map(match=>match[1]);
-assert.equal(styleOrder[styleOrder.length-2],"/rizora-theme.css?v=20261229-auth-experience-v2","The shared theme must load after every legacy root stylesheet.");
+assert.equal(styleOrder[styleOrder.length-2],"/rizora-theme.css?v=20261229-social-publishing-v1","The shared theme must load after every legacy root stylesheet.");
 assert.equal(styleOrder[styleOrder.length-1],"/rizora-v2-creator-experience.css?v=20261228-create-messages-studio","The Creator Experience layer must be the final stylesheet.");
 const infoHtml=fs.readFileSync(path.join(__dirname,"../info.html"),"utf8");
 const infoRefresh=fs.readFileSync(path.join(__dirname,"../rizora-info-refresh.css"),"utf8");
