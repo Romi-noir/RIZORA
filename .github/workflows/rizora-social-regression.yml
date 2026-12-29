@@ -1,0 +1,37 @@
+name: RIZORA social regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "rizora-v2.js"
+      - "rizora-v2-backend.js"
+      - "rizora-v2-media-backend.js"
+      - "rizora-theme.css"
+      - "index.html"
+      - "service-worker.js"
+      - "scripts/rizora-social-stories-trial-test.js"
+      - ".github/workflows/rizora-social-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  social-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out RIZORA
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check JavaScript syntax
+        run: |
+          node --check rizora-v2.js
+          node --check rizora-v2-backend.js
+          node --check rizora-v2-media-backend.js
+          node --check scripts/rizora-social-stories-trial-test.js
+      - name: Run Stories, Trial Posts and feed-preference regression tests
+        run: node scripts/rizora-social-stories-trial-test.js
