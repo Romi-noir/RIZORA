@@ -1507,3 +1507,25 @@ html[data-rizora-theme] body .rz-auth-main .rz-auth-card {
 html.dark:root[data-rizora-theme] body .rz-auth-main .rz-auth-card {
   box-shadow: 0 24px 70px rgb(0 0 0 / .28) !important;
 }
+
+
+/* Keep the RIZORA mark itself visible without a badge, tile, border or frame. */
+.rz-auth-showcase-mark {
+  width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.rz-auth-showcase-mark img {
+  display: block;
+  width: 40px !important;
+  height: 40px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
