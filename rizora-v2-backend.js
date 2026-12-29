@@ -120,6 +120,11 @@ function decorate(db,post){
     mediaStyle:normalizePostMediaStyle(post.mediaStyle),
     peopleTags:decoratePeopleTags(db,post.userId,post.peopleTags),
     aiAssisted:post.aiAssisted===true,
+    distributionMode:post.distributionMode==="trial"?"trial":"public",
+    allowDuet:post.allowDuet===true,
+    allowStitch:post.allowStitch===true,
+    allowStickers:post.allowStickers!==false,
+    gridOrder:Number.isInteger(post.gridOrder)?post.gridOrder:null,
     hashtags:post.hashtags||[],
     mentions:post.mentions||[],
     collaborators:collaborators,
@@ -259,6 +264,19 @@ async function handleRizoraV2(ctx){
     ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,update:update});return true;
   }
 
+
+  if(method==="POST"&&path==="/api/v2/profile/posts/order"){
+    if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
+    if(!active(user)){ctx.sendError(res,403,"Your account cannot reorder profile posts right now.");return true;}
+    var orderBody=await body(req),postIds=Array.isArray(orderBody.postIds)?orderBody.postIds.slice(0,100).map(function(id){return String(id||"").slice(0,160);}):[];
+    if(!postIds.length||new Set(postIds).size!==postIds.length){ctx.sendError(res,400,"Choose a unique ordered list of your posts.");return true;}
+    var ownedPosts=(db.rzV2.posts||[]).filter(function(post){return post.userId===user.id&&post.deleted!==true&&post.distributionMode!=="trial";});
+    var ownedIds=new Set(ownedPosts.map(function(post){return post.id;}));
+    if(postIds.some(function(id){return !ownedIds.has(id);})){ctx.sendError(res,403,"You can only reorder your own public profile posts.");return true;}
+    postIds.forEach(function(id,index){var item=ownedPosts.find(function(post){return post.id===id;});if(item)item.gridOrder=index;});
+    ctx.saveDB(db);ctx.sendJSON(res,200,{success:true,ordered:postIds.length});return true;
+  }
+
   if(method==="GET"&&path==="/api/v2/profile/posts"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
     var profileTab=String(url.searchParams.get("tab")||"posts").toLowerCase(),eligiblePosts=(db.rzV2.posts||[]).filter(function(post){return post.visibility!=="private"&&post.deleted!==true;});
@@ -272,9 +290,16 @@ async function handleRizoraV2(ctx){
       eligiblePosts=eligiblePosts.filter(function(post){return likedIds.has(post.id);});
     }else{
       eligiblePosts=eligiblePosts.filter(function(post){return post.userId===user.id;});
+      if(profileTab==="trials")eligiblePosts=eligiblePosts.filter(function(post){return post.distributionMode==="trial";});
+      else eligiblePosts=eligiblePosts.filter(function(post){return post.distributionMode!=="trial";});
       if(profileTab==="media")eligiblePosts=eligiblePosts.filter(function(post){return Boolean(post.mediaUrl);});
     }
-    var ownPosts=eligiblePosts.sort(function(a,b){return Date.parse(b.createdAt||"")-Date.parse(a.createdAt||"");}).slice(0,100).map(function(post){return decorate(db,post);}).filter(Boolean);
+    var ownPosts=eligiblePosts.sort(function(a,b){
+      var ao=Number.isInteger(a.gridOrder),bo=Number.isInteger(b.gridOrder);
+      if(ao&&bo&&a.gridOrder!==b.gridOrder)return a.gridOrder-b.gridOrder;
+      if(ao!==bo)return ao?-1:1;
+      return Date.parse(b.createdAt||"")-Date.parse(a.createdAt||"");
+    }).slice(0,100).map(function(post){return decorate(db,post);}).filter(Boolean);
     ctx.sendJSON(res,200,{success:true,tab:profileTab,posts:ownPosts});return true;
   }
 
@@ -307,8 +332,13 @@ async function handleRizoraV2(ctx){
     var offset=Math.max(0,Math.min(10000,Number(url.searchParams.get("offset")||0)||0));
     var limit=Math.max(1,Math.min(50,Number(url.searchParams.get("limit")||20)||20));
     var blockedUsers=new Set((db.rzV2.blocks||[]).filter(function(block){return block.userId===user.id||block.targetUserId===user.id;}).map(function(block){return block.userId===user.id?block.targetUserId:block.userId;}));
-    var posts=db.rzV2.posts.filter(function(post){return post.deleted!==true&&(post.visibility!=="private"||post.userId===user.id)&&!blockedUsers.has(post.userId);});
-    if(tab==="following"){var ids=new Set(db.rzV2.follows.filter(function(x){return x.followerId===user.id;}).map(function(x){return x.followingId;}));posts=posts.filter(function(p){return p.userId===user.id||ids.has(p.userId);});}
+    var followedIds=new Set((db.rzV2.follows||[]).filter(function(x){return x.followerId===user.id;}).map(function(x){return x.followingId;}));
+    var posts=db.rzV2.posts.filter(function(post){
+      if(post.deleted===true||(post.visibility==="private"&&post.userId!==user.id)||blockedUsers.has(post.userId))return false;
+      if(post.distributionMode==="trial"&&post.userId!==user.id&&followedIds.has(post.userId))return false;
+      return true;
+    });
+    if(tab==="following"){posts=posts.filter(function(p){return p.userId===user.id||(p.distributionMode!=="trial"&&followedIds.has(p.userId));});}
     else if(tab==="saved"){var saves=new Set(db.rzV2.saves.filter(function(x){return x.userId===user.id;}).map(function(x){return x.postId;}));posts=posts.filter(function(p){return saves.has(p.id);});}
     else if(tab==="trending"){posts.sort(function(a,b){var A=decorate(db,a).metrics,B=decorate(db,b).metrics;return B.likes+B.comments*2+B.reposts*3+B.saves*2-(A.likes+A.comments*2+A.reposts*3+A.saves*2);});}
     else posts.sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt);});
@@ -328,12 +358,13 @@ async function handleRizoraV2(ctx){
     if(!mm.allowed){ctx.sendJSON(res,422,Object.assign({success:false,code:"CONTENT_POLICY_VIOLATION"},mm));return true;}
     var attachedMedia=mediaRecordForUrl(db,media,user.id),internalMedia=/\/api\/v2\/media\//i.test(media);
     if(internalMedia&&!attachedMedia){ctx.sendError(res,403,"This uploaded media does not belong to your account. Upload it again before publishing.");return true;}
-    var hs=tags(text),ms=mentions(text),messageType=mediaTypeFromUrl(media,mediaMessageType(attachedMedia)),post={id:ctx.uid("post_"),userId:user.id,text:text,mediaUrl:media,mediaId:attachedMedia&&attachedMedia.id||"",mimeType:attachedMedia&&attachedMedia.mimeType||"",messageType:messageType,mediaStyle:normalizePostMediaStyle(pb.mediaStyle),peopleTags:(messageType==="image"||messageType==="video")?normalizePeopleTags(db,user.id,pb.peopleTags):[],aiAssisted:pb.aiAssisted===true,hashtags:hs,mentions:ms,createdAt:new Date().toISOString()};
+    var distributionMode=String(pb.distributionMode||"public").toLowerCase();if(distributionMode!=="trial")distributionMode="public";
+    var hs=tags(text),ms=mentions(text),messageType=mediaTypeFromUrl(media,mediaMessageType(attachedMedia)),post={id:ctx.uid("post_"),userId:user.id,text:text,mediaUrl:media,mediaId:attachedMedia&&attachedMedia.id||"",mimeType:attachedMedia&&attachedMedia.mimeType||"",messageType:messageType,mediaStyle:normalizePostMediaStyle(pb.mediaStyle),peopleTags:(messageType==="image"||messageType==="video")?normalizePeopleTags(db,user.id,pb.peopleTags):[],aiAssisted:pb.aiAssisted===true,distributionMode:distributionMode,allowDuet:pb.allowDuet===true,allowStitch:pb.allowStitch===true,allowStickers:pb.allowStickers!==false,hashtags:hs,mentions:ms,createdAt:new Date().toISOString()};
     db.rzV2.posts.push(post);recordSuccessfulPublish(db,user,post,ctx);hs.forEach(function(tag){db.rzV2.hashtags[tag]=Number(db.rzV2.hashtags[tag]||0)+1;});
     notifyNewPeopleTags(db,user,post,[]);
     // Keep followers informed when a creator publishes. Cap the fan-out so a
     // large account cannot make a publish request slow or flood the database.
-    var followers=(db.rzV2.follows||[]).filter(function(f){return f.followingId===user.id&&f.followerId!==user.id;}).slice(-100);
+    var followers=distributionMode==="trial"?[]:(db.rzV2.follows||[]).filter(function(f){return f.followingId===user.id&&f.followerId!==user.id;}).slice(-100);
     followers.forEach(function(f){notify(db,f.followerId,"New post from @"+user.username,"@"+user.username+" just published on RIZORA.","publish");});
     ms.forEach(function(handle){var target=db.users.find(function(u){return String(u.username||"").toLowerCase()===handle||String(u.publicUsername||"").toLowerCase()===handle;});if(target&&target.id!==user.id)notify(db,target.id,"You were mentioned","@"+user.username+" mentioned you.","mention");});notify(db,user.id,"Post published","Your post is now live on RIZORA.","activity");
     ctx.saveDB(db);ctx.sendJSON(res,201,{success:true,post:decorate(db,post)});return true;
@@ -365,6 +396,15 @@ async function handleRizoraV2(ctx){
     editTarget.mediaId=nextMediaRecord&&nextMediaRecord.id||"";
     editTarget.mimeType=nextMediaRecord&&nextMediaRecord.mimeType||"";
     if(Object.prototype.hasOwnProperty.call(editBody,"mediaStyle"))editTarget.mediaStyle=normalizePostMediaStyle(editBody.mediaStyle);
+    if(Object.prototype.hasOwnProperty.call(editBody,"allowDuet"))editTarget.allowDuet=editBody.allowDuet===true;
+    if(Object.prototype.hasOwnProperty.call(editBody,"allowStitch"))editTarget.allowStitch=editBody.allowStitch===true;
+    if(Object.prototype.hasOwnProperty.call(editBody,"allowStickers"))editTarget.allowStickers=editBody.allowStickers===true;
+    if(Object.prototype.hasOwnProperty.call(editBody,"distributionMode")){
+      var nextDistribution=String(editBody.distributionMode||"public").toLowerCase();
+      if(!["public","trial"].includes(nextDistribution)){ctx.sendError(res,400,"Choose Public or Trial distribution.");return true;}
+      editTarget.distributionMode=nextDistribution;
+      if(nextDistribution==="trial")delete editTarget.gridOrder;
+    }
     var mediaPath=nextMedia.toLowerCase().split("?")[0],detectedType=/\.(jpg|jpeg|png|webp|gif)$/.test(mediaPath)?"image":/\.(mp4|webm|mov)$/.test(mediaPath)?"video":/\.(mp3|m4a|wav|ogg)$/.test(mediaPath)?"audio":"file";
     editTarget.messageType=nextMediaRecord?mediaMessageType(nextMediaRecord):nextMedia?(nextMedia===priorMediaUrl?priorMessageType:detectedType):"text";
     editTarget.peopleTags=(editTarget.messageType==="image"||editTarget.messageType==="video")?normalizePeopleTags(db,user.id,Object.prototype.hasOwnProperty.call(editBody,"peopleTags")?editBody.peopleTags:priorPeopleTags):[];

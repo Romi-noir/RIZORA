@@ -70,9 +70,9 @@ assert.ok(experience.includes("backdrop-filter:blur(20px) saturate(145%)") && ex
 assert.ok(!read("rizora-v2.css").includes(".rz-avatar-wrap:has(.rz-live-badge)"), "The retired red LIVE avatar halo must remain removed.");
 assert.ok(index.includes("rizora-v2-creator-experience.css?v=20261228-create-messages-studio"), "The Creator Experience stylesheet must load.");
 assert.ok(index.indexOf("rizora-v2-creator-experience.css") > index.indexOf("rizora-theme.css"), "Creator Experience styles must load after the shared theme.");
-assert.ok(index.includes("rizora-v2.js?v=20261229-auth-experience-v1"), "The current app script must use its release asset version.");
+assert.ok(index.includes("rizora-v2.js?v=20261229-social-publishing-v1"), "The current app script must use its release asset version.");
 assert.ok(index.includes("rizora-v2-studio-tools.js?v=20261228-studio-observer-v2"), "Studio tools must use the observer repair version.");
-assert.ok(worker.includes("rizora-v2-shell-v127-studio-creator-tools") && worker.includes("rizora-v2-creator-experience.css?v=20261228-create-messages-studio"), "Offline shell must cache the new Creator Experience stylesheet.");
+assert.ok(worker.includes("rizora-v2-shell-v128-social-publishing-controls") && worker.includes("rizora-v2-creator-experience.css?v=20261228-create-messages-studio"), "Offline shell must cache the new Creator Experience stylesheet.");
 assert.ok(server.includes('"rizora-v2-creator-experience.css"'), "The server static allowlist must serve the new stylesheet.");
 assert.ok(theme.includes('return "system"') && themeCss.includes("#100d17"), "System appearance must remain the default while Black remains an option.");
 const communityTheme = read("rizora-v2-community-fixes.js");
