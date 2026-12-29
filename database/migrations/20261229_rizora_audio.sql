@@ -22,6 +22,11 @@ CREATE TABLE IF NOT EXISTS rizora_audio_tracks (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE rizora_audio_tracks ADD COLUMN IF NOT EXISTS cover_bucket TEXT;
+ALTER TABLE rizora_audio_tracks ADD COLUMN IF NOT EXISTS cover_path TEXT;
+ALTER TABLE rizora_audio_tracks ADD COLUMN IF NOT EXISTS waveform_bucket TEXT;
+ALTER TABLE rizora_audio_tracks ADD COLUMN IF NOT EXISTS waveform_path TEXT;
+
 CREATE INDEX IF NOT EXISTS rizora_audio_tracks_user_created_idx ON rizora_audio_tracks(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS rizora_audio_tracks_public_created_idx ON rizora_audio_tracks(is_public, created_at DESC);
 CREATE INDEX IF NOT EXISTS rizora_audio_tracks_kind_idx ON rizora_audio_tracks(kind, created_at DESC);
