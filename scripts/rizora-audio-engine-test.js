@@ -24,6 +24,7 @@ assert.ok(server.includes('require("./rizora-audio-engine")')&&server.includes("
 assert.ok(server.includes("startAudioWorker();")&&server.includes("stopAudioWorker();"),"The Render process must start and stop the audio worker.");
 assert.ok(engine.includes("LIMIT 1 FOR UPDATE SKIP LOCKED"),"The worker queue must use valid PostgreSQL row-lock ordering.");
 assert.ok(engine.includes("speech.renderSpeech")&&!engine.includes('runProgram("espeak-ng"'),"Voiceovers must render locally without depending on an OS speech binary.");
+fs.mkdirSync(temp,{recursive:true});
 const speechFile=path.join(temp,"voiceover.wav");
 const voice=Speech.renderSpeech("Hello world. RIZORA helps creators make music.",speechFile,{voice:"male",speed:155});
 const speechWav=fs.readFileSync(speechFile);
