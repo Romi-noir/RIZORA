@@ -27,7 +27,7 @@
     const text=await res.text();
     let data={};
     try{data=text?JSON.parse(text):{};}catch(_){data={error:text};}
-    if(!res.ok)throw new Error(data.message||data.error||"Media upload failed.");
+    if(!res.ok){var apiError=new Error(data.message||data.error||"Media upload failed.");apiError.code=data.code||"";apiError.status=res.status;throw apiError;}
     return data;
   }
 
@@ -42,7 +42,7 @@
       var xhr=new XMLHttpRequest();xhr.open(method,url,true);xhr.timeout=120000;
       Object.keys(headers||{}).forEach(function(key){xhr.setRequestHeader(key,headers[key]);});
       xhr.upload.onprogress=function(event){if(event.lengthComputable)setStatus(statusEl,"Uploading "+Math.min(99,Math.round(event.loaded/event.total*100))+"%…");};
-      xhr.onerror=function(){reject(new Error("The media provider could not be reached. Check your connection and try again."));};
+      xhr.onerror=function(){reject(new Error("RIZORA could not reach secure media storage. Your file is still on this device; retry when storage is available."));};
       xhr.ontimeout=function(){reject(new Error("Upload took too long. Try again on a stronger connection."));};
       xhr.onload=function(){var result={};try{result=xhr.responseText?JSON.parse(xhr.responseText):{};}catch(_){}
         if(xhr.status<200||xhr.status>=300){reject(new Error(result.message||result.error||"The media provider could not save this file."));return;}
@@ -116,6 +116,8 @@
     const status=document.getElementById(statusId);
     const url=document.getElementById(urlId);
     if(!file)return;
+    file.classList.add("rz-modern-native-file");
+    if(!file.getAttribute("aria-label"))file.setAttribute("aria-label","Choose a file from this device");
     file.addEventListener("change",async function(){
       if(!file.files||!file.files[0])return;
       try{
@@ -156,42 +158,59 @@
     return {accept:accept,label:videoOnly?"Upload a video from this device":imageOnly?"Upload an image from this device":"Upload an image or video from this device"};
   }
 
+  function formatFileSize(bytes){
+    var size=Number(bytes)||0;
+    if(size<1024)return size+" B";
+    if(size<1024*1024)return (size/1024).toFixed(1)+" KB";
+    return (size/(1024*1024)).toFixed(1)+" MB";
+  }
+
   function enhanceUploadField(field){
     var rule=uploadRuleForField(field);
     if(!rule||!field.parentNode)return;
-    field.setAttribute("data-rz-file-first","1");
-    field.type="hidden";
-    field.removeAttribute("placeholder");
-    field.value="";
-    var file=document.createElement("input");
-    file.type="file";
-    file.accept=rule.accept;
-    file.className=field.className||"rz-input";
-    file.id="rzUploadField"+(++uploadFieldIndex);
-    file.setAttribute("aria-label",rule.label);
-    var status=document.createElement("small");
-    status.className="rz-muted";
-    status.setAttribute("role","status");
-    status.setAttribute("aria-live","polite");
-    status.textContent="Choose a file from this device. No URL needed.";
-    field.parentNode.insertBefore(file,field);
-    field.parentNode.insertBefore(status,field);
-    file.addEventListener("change",function(){
-      if(!file.files||!file.files[0])return;
-      var version=(file._rzUploadVersion||0)+1;
-      file._rzUploadVersion=version;
-      field.value="";
-      var form=field.form;
-      var buttons=form?Array.prototype.slice.call(form.querySelectorAll('button[type="submit"],button:not([type])')):[];
-      buttons.forEach(function(button){button.disabled=true;});
-      upload(file.files[0],status).then(function(media){
-        if(version===file._rzUploadVersion)field.value=API+media.url;
+    field.setAttribute("data-rz-file-first","1");field.type="hidden";field.removeAttribute("placeholder");field.value="";
+    var picker=document.createElement("section");picker.className="rz-device-picker";picker.setAttribute("aria-label",rule.label);
+    var input=document.createElement("input");input.type="file";input.accept=rule.accept;input.id="rzUploadField"+(++uploadFieldIndex);
+    input.className="rz-device-picker-input";input.setAttribute("aria-label",rule.label);
+    var drop=document.createElement("label");drop.className="rz-device-picker-drop";drop.setAttribute("for",input.id);
+    drop.innerHTML='<span class="rz-device-picker-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15.5v3A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="rz-device-picker-copy"><strong>Select from this device</strong><span>Or drag and drop a file here</span><small>'+String(rule.label).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</small></span><span class="rz-device-picker-cta">Browse files</span>';drop.prepend(input);
+    var details=document.createElement("div");details.className="rz-device-picker-details";
+    details.innerHTML='<span class="rz-device-picker-file" aria-live="polite">No file selected</span><span class="rz-device-picker-actions"><button type="button" class="rz-device-picker-retry" hidden>Retry upload</button><button type="button" class="rz-device-picker-remove" hidden>Remove</button></span>';
+    var status=document.createElement("div");status.className="rz-device-picker-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+    status.textContent="Files stay on this device until you choose to upload.";
+    var preview=document.createElement("div");preview.className="rz-device-picker-preview";
+    picker.appendChild(drop);picker.appendChild(details);picker.appendChild(status);picker.appendChild(preview);field.parentNode.insertBefore(picker,field);
+    var fileLabel=details.querySelector(".rz-device-picker-file"),retry=details.querySelector(".rz-device-picker-retry"),remove=details.querySelector(".rz-device-picker-remove");
+    var selectedFile=null,objectUrl="",version=0,busy=false;
+    function clearPreview(){if(objectUrl){try{URL.revokeObjectURL(objectUrl);}catch(_){}objectUrl="";}preview.replaceChildren();}
+    function setMessage(message,kind){status.textContent=message||"";status.className="rz-device-picker-status"+(kind?" is-"+kind:"");status.hidden=!message;}
+    function showPreview(file){
+      clearPreview();if(!file||(!/^image\//i.test(file.type||"")&&!/^video\//i.test(file.type||"")))return;
+      try{objectUrl=URL.createObjectURL(file);}catch(_){return;}
+      var visual=document.createElement(/^video\//i.test(file.type)?"video":"img");visual.className="rz-device-picker-preview-media";visual.src=objectUrl;
+      if(visual.tagName==="VIDEO"){visual.controls=true;visual.muted=true;visual.playsInline=true;visual.preload="metadata";}else visual.alt="Selected media preview";
+      preview.appendChild(visual);
+    }
+    function processFile(file){
+      if(!file||busy)return;selectedFile=file;version+=1;var current=version;field.value="";
+      picker.classList.remove("is-complete","has-error");picker.classList.add("has-file");fileLabel.textContent=file.name+" · "+formatFileSize(file.size);
+      retry.hidden=true;remove.hidden=false;showPreview(file);setMessage("Preparing secure upload…","working");
+      var form=field.form,buttons=form?Array.prototype.slice.call(form.querySelectorAll('button[type="submit"],button:not([type])')):[];
+      busy=true;input.disabled=true;buttons.forEach(function(button){button.disabled=true;});
+      upload(file,status).then(function(media){
+        if(current!==version)return;field.value=API+media.url;field.dispatchEvent(new Event("change",{bubbles:true}));
+        picker.classList.add("is-complete");picker.classList.remove("has-error");setMessage("Upload complete · ready to use.","success");
       }).catch(function(error){
-        if(version===file._rzUploadVersion)status.textContent=error.message||"Media upload failed.";
-      }).finally(function(){
-        if(version===file._rzUploadVersion)buttons.forEach(function(button){button.disabled=false;});
-      });
-    });
+        if(current!==version)return;field.value="";picker.classList.add("has-error");picker.classList.remove("is-complete");
+        retry.hidden=false;setMessage(error&&error.message||"Upload failed. Your selected file is still available here.","error");
+      }).finally(function(){if(current!==version)return;busy=false;input.disabled=false;buttons.forEach(function(button){button.disabled=false;});});
+    }
+    input.addEventListener("change",function(){if(input.files&&input.files[0])processFile(input.files[0]);});
+    retry.addEventListener("click",function(){if(selectedFile)processFile(selectedFile);});
+    remove.addEventListener("click",function(){version+=1;selectedFile=null;input.value="";field.value="";picker.classList.remove("has-file","has-error","is-complete");fileLabel.textContent="No file selected";retry.hidden=true;remove.hidden=true;clearPreview();setMessage("Choose a file when you are ready","");});
+    ["dragenter","dragover"].forEach(function(name){drop.addEventListener(name,function(event){event.preventDefault();if(!busy)picker.classList.add("is-dragging");});});
+    ["dragleave","dragend"].forEach(function(name){drop.addEventListener(name,function(event){event.preventDefault();picker.classList.remove("is-dragging");});});
+    drop.addEventListener("drop",function(event){event.preventDefault();picker.classList.remove("is-dragging");var file=event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0];if(!file)return;try{var transfer=new DataTransfer();transfer.items.add(file);input.files=transfer.files;}catch(_){}processFile(file);});
   }
 
   function enhanceFileFirstUploads(root){
