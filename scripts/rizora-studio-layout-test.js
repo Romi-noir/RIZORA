@@ -36,7 +36,7 @@ assert.ok(navigation.includes("renderView()") && !navigation.includes("shell();"
 assert.ok(navigation.includes("load({refreshAccount:false})"), "Workspace navigation must reuse the authenticated user instead of refetching account state on every click.");
 assert.ok(core.includes("var refreshAccount=options.refreshAccount!==false"), "Workspace refresh must support a fast path for the selected view.");
 assert.ok(layoutRepair.includes("RIZORA Music Studio — design system refresh") && layoutRepair.includes(".rzs-feature-symbol") && layoutRepair.includes(".rzp-playlist-art"), "Music Studio must use the refreshed themed controls and non-black icon/artwork surfaces.");
-assert.ok(index.includes("20261229-noir-audio-tools-v1") && index.includes("20261224-studio-scroll-owner-v1"), "The current workspace shell and Studio visual assets must be cache-busted.");
+assert.ok(index.includes("20261229-auth-experience-v1") && index.includes("20261224-studio-scroll-owner-v1"), "The current workspace shell and Studio visual assets must be cache-busted.");
 assert.ok(!pageJs.includes("Audius tracks"), "Music Studio catalog copy must stay provider-neutral.");
 
 assert.ok(pageJs.includes("data-rzs-open-releases") && pageJs.includes("data-rzs-open-deals") && pageJs.includes("data-rzs-open-hub"), "Studio shortcuts must expose their connected app actions.");
@@ -113,7 +113,7 @@ for (const unsupportedClaim of ["zero downtime", "full copyright ownership", "lo
   assert.ok(!info.toLowerCase().includes(unsupportedClaim.toLowerCase()), "Public Info Hub must not make unsupported guarantees: " + unsupportedClaim);
 }
 assert.ok(seo.includes("${base}/info") && seo.includes("${base}/romi-noir"), "The generated sitemap must include the public Info Hub and founder profile.");
-assert.ok(worker.includes("rizora-v2-shell-v124-self-hosted-audio") && worker.includes("20261224-studio-scroll-owner-v1") && worker.includes("20261229-self-hosted-audio-v1"), "The service worker must refresh the Studio and Audio Engine assets.");
+assert.ok(worker.includes("rizora-v2-shell-v127-studio-creator-tools") && worker.includes("20261224-studio-scroll-owner-v1") && worker.includes("20261229-creator-tools-v1"), "The service worker must refresh the Studio and Audio Engine assets.");
 assert.ok(index.includes("rizora-studio-scroll-fix.css?v=20261229-scroll-owner-v2") && pageJs.includes("host.classList.add('rz-studio-scroll-host')"), "Music Studio must activate the outer scroll host and load the current repair layer.");
 assert.ok(scrollFix.includes("#content.rz-studio-scroll-host>.rzs-page") && scrollFix.includes("height:auto!important") && scrollFix.includes("overflow:visible!important"), "The page and feature rooms must grow naturally while #content owns scrolling.");
 
