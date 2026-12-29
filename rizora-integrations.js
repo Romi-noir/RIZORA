@@ -335,11 +335,20 @@ async function createPrivateUploadIntent({ objectPath }) {
   const config = requireSupabaseAdmin();
   const bucket = config.supabasePrivateBucket;
   const url = config.supabaseUrl + "/storage/v1/object/upload/sign/" + encodeURIComponent(bucket) + "/" + encodeObjectPath(objectPath);
-  const result = await providerJson(url, {
-    method: "POST",
-    headers: Object.assign(supabaseHeaders(config, { admin: true }), { "x-upsert": "false" }),
-    body: JSON.stringify({ upsert: false })
-  });
+  let result;
+  try {
+    result = await providerJson(url, {
+      method: "POST",
+      headers: Object.assign(supabaseHeaders(config, { admin: true }), { "x-upsert": "false" }),
+      body: JSON.stringify({ upsert: false })
+    });
+  } catch (error) {
+    const networkCode = String(error && (error.code || error.cause && error.cause.code) || "").toUpperCase();
+    if (["ENOTFOUND","EAI_AGAIN","ECONNRESET","ECONNREFUSED","ETIMEDOUT","UND_ERR_CONNECT_TIMEOUT"].includes(networkCode) || /fetch failed|network error/i.test(String(error && error.message || ""))) {
+      throw integrationError("RIZORA device storage is temporarily unreachable. Your file is still on this device; please retry after storage reconnects.", 503, "STORAGE_UNAVAILABLE");
+    }
+    throw error;
+  }
   const signed = String(result.signedURL || result.signedUrl || result.url || "");
   const token = String(result.token || "");
   if (!signed && !token) throw integrationError("Supabase Storage did not return a signed upload.", 502, "STORAGE_SIGN_FAILED");
