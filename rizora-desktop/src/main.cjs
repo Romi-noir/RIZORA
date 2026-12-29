@@ -120,7 +120,7 @@ async function selectAudio() {
     ".mp3":"audio/mpeg", ".wav":"audio/wav", ".flac":"audio/flac", ".aac":"audio/aac",
     ".m4a":"audio/mp4", ".ogg":"audio/ogg", ".opus":"audio/ogg", ".webm":"audio/webm"
   }[extension];
-  return { name: path.basename(filePath), type: mime, bytes: Array.from(await fs.readFile(filePath)) };
+  return { name: path.basename(filePath), type: mime, bytes: new Uint8Array(await fs.readFile(filePath)) };
 }
 async function importAudioFile() {
   const payload = await selectAudio();
