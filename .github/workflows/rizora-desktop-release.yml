@@ -1,6 +1,5 @@
 name: RIZORA Desktop Release
 on:
-  workflow_dispatch:
   push:
     tags:
       - "desktop-v*"
