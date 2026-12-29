@@ -1,6 +1,7 @@
 "use strict";
 const { contextBridge, ipcRenderer } = require("electron");
 let pendingAudioImport = null;
+let pendingVoiceNote = null;
 let recorder = null;
 let recorderStream = null;
 let recorderChunks = [];
@@ -26,7 +27,8 @@ function deliverAudioImport(payload) {
   const input = document.getElementById("rzaAudioFile");
   if (!input) {
     pendingAudioImport = file;
-    if (location.origin === "https://rizora.com.ng") location.assign("https://rizora.com.ng/studio");
+    watchForImportTargets();
+    if (location.origin === "https://rizora.com.ng" && !/^\\/studio(?:\\/|$)/.test(location.pathname)) location.assign("https://rizora.com.ng/studio");
     return true;
   }
   return attachFile(input, file);
@@ -38,6 +40,36 @@ function deliverPendingAudioImport() {
   const file = pendingAudioImport;
   pendingAudioImport = null;
   attachFile(input, file);
+}
+function deliverPendingAudioImport() {
+  if (!pendingAudioImport) return;
+  const input = document.getElementById("rzaAudioFile");
+  if (!input) return;
+  const file = pendingAudioImport;
+  if (attachFile(input, file)) pendingAudioImport = null;
+}
+function deliverPendingVoiceNote() {
+  if (!pendingVoiceNote) return;
+  const input = document.querySelector('#aiForm input[type="file"][accept="audio/*"]');
+  if (!input) return;
+  const file = pendingVoiceNote;
+  if (attachFile(input, file)) {
+    pendingVoiceNote = null;
+    setVoiceStatus("Voice note attached. NOIR will listen and respond to what you said.");
+  }
+}
+function watchForImportTargets() {
+  const root = document.documentElement;
+  if (!root || root.__rizoraDesktopImportWatcher) return;
+  root.__rizoraDesktopImportWatcher = new MutationObserver(() => {
+    deliverPendingAudioImport();
+    deliverPendingVoiceNote();
+    if (!pendingAudioImport && !pendingVoiceNote) {
+      root.__rizoraDesktopImportWatcher.disconnect();
+      root.__rizoraDesktopImportWatcher = null;
+    }
+  });
+  root.__rizoraDesktopImportWatcher.observe(root, { childList: true, subtree: true });
 }
 function playerState() {
   const player = window.RIZORA_PLAYER;
@@ -94,8 +126,12 @@ async function startDictation() {
       }
       const file = new File([blob], "rizora-desktop-voice-note." + ext, { type: mime });
       const input = document.querySelector('#aiForm input[type="file"][accept="audio/*"]');
-      if (!input || !attachFile(input, file)) setVoiceStatus("Open NOIR and try the dictation shortcut again.");
-      else setVoiceStatus("Voice note attached. NOIR will listen and respond to what you said.");
+      if (!input || !attachFile(input, file)) {
+        pendingVoiceNote = file;
+        watchForImportTargets();
+        if (location.origin === "https://rizora.com.ng" && !location.search.includes("open=ai")) location.assign("https://rizora.com.ng/?open=ai");
+        setVoiceStatus("Opening NOIR to attach your voice note…");
+      } else setVoiceStatus("Voice note attached. NOIR will listen and respond to what you said.");
       recordingState = "idle";
       ipcRenderer.send("desktop:dictation-state", "idle");
     };
@@ -129,14 +165,25 @@ function toggleDictation() {
 contextBridge.exposeInMainWorld("rizoraDesktop", Object.freeze({
   platform: process.platform,
   version: () => ipcRenderer.invoke("desktop:version"),
-  importAudio: () => ipcRenderer.invoke("desktop:pick-audio"),
+  importAudio: async () => {
+    const payload = await ipcRenderer.invoke("desktop:pick-audio");
+    return payload ? deliverAudioImport(payload) : false;
+  },
   showMiniPlayer: () => ipcRenderer.send("desktop:show-mini-player")
 }));
 ipcRenderer.on("desktop:media-command", (_event, command) => {
-  const ids = { playPause: "rzpPlayPause", next: "rzpNext", previous: "rzpPrevious" };
-  const button = document.getElementById(ids[String(command)]);
-  if (button && !button.disabled) button.click();
-  playerState();
+  const player = window.RIZORA_PLAYER;
+  const media = player && player.audio;
+  if (command === "playPause") {
+    if (media) {
+      if (media.paused) {
+        if (player.current) media.play().catch(() => {});
+        else { const button = document.getElementById("rzpPlayPause"); if (button && !button.disabled) button.click(); }
+      } else media.pause();
+    } else { const button = document.getElementById("rzpPlayPause"); if (button && !button.disabled) button.click(); }
+  } else if (command === "next" && player && typeof player.nextTrack === "function") player.nextTrack();
+  else if (command === "previous" && player && typeof player.previousTrack === "function") player.previousTrack();
+  setTimeout(playerState, 100);
 });
 ipcRenderer.on("desktop:dictation-toggle", toggleDictation);
 ipcRenderer.on("desktop:audio-import", (_event, payload) => {
@@ -144,8 +191,10 @@ ipcRenderer.on("desktop:audio-import", (_event, payload) => {
 });
 window.addEventListener("DOMContentLoaded", () => {
   deliverPendingAudioImport();
+  deliverPendingVoiceNote();
+  watchForImportTargets();
   wirePlayerState();
-  setTimeout(deliverPendingAudioImport, 400);
+  setTimeout(() => { deliverPendingAudioImport(); deliverPendingVoiceNote(); }, 400);
 });
 window.addEventListener("pagehide", () => {
   if (recorder && recorder.state !== "inactive") recorder.stop();
