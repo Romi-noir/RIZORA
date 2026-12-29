@@ -224,16 +224,16 @@ async function updateJob(jobId,progress,message){
   await pool.query("UPDATE rizora_audio_jobs SET progress=$2,status_message=$3,updated_at=NOW() WHERE id=$1 AND status='processing'",[jobId,clamp(progress,0,99),String(message).slice(0,180)]);
 }
 async function generateVoiceover(job,dir){
-  const text=String(job.payload.text||"").trim().slice(0,5000);
-  if(!text)throw new Error("Write a voiceover script before generating.");
+  const script=String(job.payload.text||"").trim().slice(0,5000);
+  if(!script)throw new Error("Write a voiceover script before generating.");
   const output=path.join(dir,"voiceover.wav");
-  const voice=String(job.payload.voice||"en-us").replace(/[^a-z0-9+_-]/gi,"").slice(0,32)||"en-us";
-  const rate=String(Math.round(clamp(job.payload.speed||155,105,225)));
-  await updateJob(job.id,18,"Preparing the self-hosted voice engine");
-  await runProgram("espeak-ng",["-v",voice,"-s",rate,"-w",output,text],120000);
+  const voice=String(job.payload.voice||"male").toLowerCase().replace(/[^a-z0-9+_-]/g,"").slice(0,32)||"male";
+  const speed=clamp(job.payload.speed||155,105,225);
+  await updateJob(job.id,18,"Preparing RIZORA's local voice engine");
+  const speech=require("./audio-engine/tts");
+  const rendered=speech.renderSpeech(script,output,{voice,speed});
   await updateJob(job.id,72,"Rendering your voiceover");
-  const stats=await inspectAudio(output);
-  return {output,metadata:{title:job.payload.title||"NOIR voiceover",kind:"voiceover",extension:"wav",mimeType:"audio/wav",durationSeconds:stats.durationSeconds,tags:["voiceover","noir"],metadata:{voice,script:text}}};
+  return {output,metadata:{title:job.payload.title||"NOIR voiceover",kind:"voiceover",extension:"wav",mimeType:"audio/wav",durationSeconds:rendered.durationSeconds,tags:["voiceover","noir"],metadata:{voice,speed,speechEngine:rendered.engine,script}}};
 }
 async function inspectAudio(file){
   try{

@@ -6,6 +6,7 @@ const path=require("node:path");
 const vm=require("node:vm");
 const read=name=>fs.readFileSync(path.join(__dirname,"..",name),"utf8");
 const Synth=require("../audio-engine/synth");
+const Speech=require("../audio-engine/tts");
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),"rizora-audio-test-"));
 try{
   const first=Synth.renderPattern({bpm:112,musicalKey:"C minor",durationSeconds:8},path.join(temp,"first"));
@@ -22,6 +23,13 @@ const engine=read("rizora-audio-engine.js"),server=read("server.js"),page=read("
 assert.ok(server.includes('require("./rizora-audio-engine")')&&server.includes("handleRizoraAudio({ req, res, db, getCurrentUser, sendJSON, sendError })"),"The Render API must register the self-hosted audio endpoints.");
 assert.ok(server.includes("startAudioWorker();")&&server.includes("stopAudioWorker();"),"The Render process must start and stop the audio worker.");
 assert.ok(engine.includes("LIMIT 1 FOR UPDATE SKIP LOCKED"),"The worker queue must use valid PostgreSQL row-lock ordering.");
+assert.ok(engine.includes("speech.renderSpeech")&&!engine.includes('runProgram("espeak-ng"'),"Voiceovers must render locally without depending on an OS speech binary.");
+const speechFile=path.join(temp,"voiceover.wav");
+const voice=Speech.renderSpeech("Hello world. RIZORA helps creators make music.",speechFile,{voice:"male",speed:155});
+const speechWav=fs.readFileSync(speechFile);
+assert.equal(voice.engine,"RIZORA built-in formant voice");
+assert.equal(speechWav.toString("ascii",0,4),"RIFF");
+assert.ok(voice.durationSeconds>1&&speechWav.length>voice.durationSeconds*Speech.SAMPLE_RATE,"Local voiceover must contain rendered PCM audio.");
 assert.ok(engine.includes('bucket===BUCKETS.waveforms?["application/json"]'),"Waveform objects must be accepted by their private storage bucket.");
 assert.ok(page.includes("host.classList.add('rz-studio-scroll-host')"),"Music Studio must explicitly activate its one scroll owner.");
 assert.ok(page.includes("RIZORA_API_CALL(\"/api/audio/jobs\"")&&page.includes("/api/audio/jobs/"),"Music generation must create and poll self-hosted Render audio jobs.");
