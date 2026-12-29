@@ -141,6 +141,21 @@ function decorate(db,post){
 }
 async function body(req){var raw="";for await(var c of req){raw+=c.toString();if(raw.length>1100000)throw new Error("Request body too large.");}return raw?JSON.parse(raw):{};}
 function active(user){return !!user&&user.status==="active"&&user.postingRestricted!==true;}
+function canViewPost(db,post,viewer){
+  if(!post||!viewer||post.deleted===true||post.removed===true)return false;
+  if(post.visibility==="private")return post.userId===viewer.id;
+  var author=(db.users||[]).find(function(item){return item.id===post.userId;});
+  if(post.userId!==viewer.id&&(!author||author.status!=="active"))return false;
+  if((db.rzV2.blocks||[]).some(function(row){
+    return (row.userId===viewer.id&&row.targetUserId===post.userId)||(row.userId===post.userId&&row.targetUserId===viewer.id);
+  }))return false;
+  if(post.visibility==="trial"&&post.userId!==viewer.id){
+    var expires=Date.parse(post.trialExpiresAt||"");
+    if(!Number.isFinite(expires)||expires<=Date.now())return false;
+    return !(db.rzV2.follows||[]).some(function(row){return row.followerId===viewer.id&&row.followingId===post.userId;});
+  }
+  return true;
+}
 
 async function handleRizoraV2(ctx){
   ensure(ctx.db);
@@ -500,7 +515,7 @@ async function handleRizoraV2(ctx){
   if(method==="GET"&&commentsRoute){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
     var commentsPost=db.rzV2.posts.find(function(p){return p.id===commentsRoute[1];});
-    if(!commentsPost){ctx.sendError(res,404,"Post not found.");return true;}
+    if(!commentsPost||!canViewPost(db,commentsPost,user)){ctx.sendError(res,404,"Post not found.");return true;}
     var commentSort=String(url.searchParams.get("sort")||"newest").toLowerCase()==="top"?"top":"newest";
     var rawComments=(db.rzV2.comments||[]).filter(function(c){return c.postId===commentsPost.id&&c.moderationRemoved!==true&&((c.hidden!==true)||commentsPost.userId===user.id);}).slice();
     var commentLikes=db.rzV2.commentLikes||[];
@@ -527,7 +542,7 @@ async function handleRizoraV2(ctx){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
     if(!active(user)){ctx.sendError(res,403,"Your account is restricted.");return true;}
     var postId=match[1],action=match[2],postTarget=db.rzV2.posts.find(function(p){return p.id===postId;});
-    if(!postTarget){ctx.sendError(res,404,"Post not found.");return true;}
+    if(!postTarget||!canViewPost(db,postTarget,user)){ctx.sendError(res,404,"Post not found.");return true;}
     if(action==="comment"){
       var cb=await body(req),ct=ctx.cleanString(cb.text,1000),parentId=ctx.cleanString(cb.parentId,120)||null,mediaId=ctx.cleanString(cb.mediaId,160),voiceMedia=null;
       if(mediaId){
