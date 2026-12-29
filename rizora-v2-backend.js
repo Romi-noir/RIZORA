@@ -386,7 +386,8 @@ async function handleRizoraV2(ctx){
     (deleteTarget.hashtags||tags(deleteTarget.text||"")).forEach(function(tag){var normalized=String(tag).toLowerCase(),count=Number(db.rzV2.hashtags[normalized]||0)-1;if(count>0)db.rzV2.hashtags[normalized]=count;else delete db.rzV2.hashtags[normalized];});
     deleteTarget.deleted=true;deleteTarget.deletedAt=new Date().toISOString();deleteTarget.deletedBy=user.id;
     ["likes","comments","reposts","saves","pollVotes"].forEach(function(key){if(Array.isArray(db.rzV2[key]))db.rzV2[key]=db.rzV2[key].filter(function(item){return item.postId!==deletePostId;});});
-    ctx.saveDB(db);ctx.sendJSON(res,200,{success:true,deleted:true});return true;
+    var updatedStats=profileStats(db,user.id);
+    ctx.saveDB(db);ctx.sendJSON(res,200,{success:true,deleted:true,stats:updatedStats});return true;
   }
 
   var commentsRoute=path.match(/^\/api\/v2\/posts\/([^/]+)\/comments$/);
