@@ -5,6 +5,7 @@ const path=require("node:path");
 const read=name=>fs.readFileSync(path.join(__dirname,"..",name),"utf8");
 
 const backend=read("rizora-v2-backend.js");
+const media=read("rizora-v2-media-backend.js");
 const core=read("rizora-v2.js");
 const theme=read("rizora-theme.css");
 const index=read("index.html");
@@ -27,6 +28,12 @@ assert.ok(backend.includes('var publishTrialRoute=path.match(/^\\/api\\/v2\\/pos
 assert.ok(backend.includes("trialTarget.userId!==user.id"),"Only the author may promote a Trial Post.");
 assert.ok(backend.includes('post.visibility!=="trial"&&post.deleted!==true'),"Trial Posts must not count as normal profile posts.");
 assert.ok(backend.includes("!profileFollowedIds.has(post.userId)"),"A followed creator's Trial Post must not leak through saved/liked profile views.");
+assert.ok(backend.includes("function canViewPost(db,post,viewer)"),"Post-level access checks must be shared by comments and reactions.");
+assert.ok(backend.includes("!canViewPost(db,commentsPost,user)"),"Followers must not open comments on a Trial Post they cannot view.");
+assert.ok(backend.includes("!canViewPost(db,postTarget,user)"),"Followers must not like, save, repost or comment on hidden Trial Posts.");
+assert.ok(media.includes("function trialPostVisibleToViewer(db,post,viewer)"),"Media streaming must apply Trial Post audience rules.");
+assert.ok(media.includes("trialPostVisibleToViewer(db,p,user)"),"A follower must not fetch a Trial Post's protected media.");
+assert.ok(media.includes('post.visibility!=="private"&&post.visibility!=="trial"'),"Trial Post media must not be served through the anonymous public-media route.");
 
 assert.ok(core.includes("id='postTrial'"),"The Create composer must expose the Trial Post option.");
 assert.ok(core.includes("YOUR TEST POSTS"),"Creators must have a Trial Post management section.");
