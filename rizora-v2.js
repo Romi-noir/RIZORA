@@ -11,7 +11,7 @@ try{
 var API=String(window.RIZORA_API_BASE||location.origin).replace(/\/+$/,"");
 function normalizeMediaUrl(value){var raw=String(value||"").trim();try{var parsed=new URL(raw,API);if(parsed.hostname==="rizora-guse.onrender.com"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)&&/^\/api\/v2\/media\//i.test(parsed.pathname))return location.origin+parsed.pathname+parsed.search;}catch(_){}return raw;}
 window.RIZORA_CURRENT_USER=null;
-var state={user:null,profile:null,activation:null,firstPublish:null,composerDraftId:"",composerDraftTimer:null,composerDraftSync:Promise.resolve(),view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",aiImagePreviewUrl:"",aiVoiceNoteName:"",aiVoiceNoteUrl:"",aiVoiceNoteId:"",aiVoiceTranscript:"",aiVideoAttachmentName:"",aiVideoAttachmentUrl:"",aiVideoAttachmentId:"",stories:[],trialPosts:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null,aiPrefill:"",studioPrefill:"",chatCaptureFile:null,chatCapturePreviewUrl:""};
+var state={user:null,profile:null,activation:null,firstPublish:null,composerDraftId:"",composerDraftTimer:null,composerDraftSync:Promise.resolve(),view:(/^\/studio(?:\/|$)/.test(location.pathname))?"studio":"home",authMode:"login",feedTab:"for-you",feed:[],feedOffset:0,feedHasMore:false,discoverCategory:"for-you",discover:{posts:[],creators:[],trendingHashtags:[]},focusedPostId:"",focusedPost:null,activeHashtag:"",hashtagDetail:null,searchSequence:0,discoverBannerIndex:0,discoverSearchTimer:null,discoverBannerTimer:null,tasks:[],socialTasks:[],notifications:[],unreadNotificationCount:0,snapNotificationBaseline:false,snapSeenNotificationIds:[],verification:null,safety:null,points:0,query:"",search:null,aiMessages:[],aiBusy:false,aiRequestId:0,aiAttachmentName:"",aiAttachmentContent:"",aiImageData:"",aiImageMime:"",aiImageName:"",aiImagePreviewUrl:"",aiVoiceNoteName:"",aiVoiceNoteUrl:"",aiVoiceNoteId:"",aiVoiceTranscript:"",aiVideoAttachmentName:"",aiVideoAttachmentUrl:"",aiVideoAttachmentId:"",stories:[],trialPosts:[],feedPreferences:[],communities:[],conversations:[],opportunities:[],analytics:null,boosts:[],official:[],admin:null,adminVerification:[],adminSocialReviews:[],onboarding:[],live:[],liveError:"",composerPeopleTags:[],pendingPeopleTag:null,aiPrefill:"",studioPrefill:"",chatCaptureFile:null,chatCapturePreviewUrl:""};
 state.updates=[];state.referralLink="";
 window.state=state;
 
@@ -1345,7 +1345,10 @@ function discoverView(){
   var trendingMarkup=trendingPosts.length?'<section class="rz-discover-trending"><div class="rz-discover-section-head"><h3>Trending now</h3></div><div class="rz-discover-trend-rail">'+trendCards+'</div></section>':'';
   var discoverySpacesMarkup='<section class="rz-discover-extensions" aria-label="More ways to discover"><div class="rz-discover-section-head"><div><span class="rz-kicker">RIZORA COMMUNITY</span><h3>Find your people and your next opportunity</h3></div></div><div class="rz-discover-extension-grid"><button type="button" data-discover-route="communities"><span aria-hidden="true">◈</span><strong>Creator Circles</strong><small>Join communities and build together</small></button><button type="button" data-discover-route="channels"><span aria-hidden="true">#</span><strong>Topic Channels</strong><small>Follow hashtag conversations</small></button><button type="button" data-discover-route="creators"><span aria-hidden="true">◎</span><strong>Creators to Know</strong><small>Meet creators worth following</small></button><button type="button" data-discover-route="opportunities"><span aria-hidden="true">↗</span><strong>Events &amp; Opportunities</strong><small>Find ways to participate and grow</small></button></div></section>';
   var firstWinMarkup=state.firstPublish&&state.firstPublish.isFirst?'<section class="rz-card rz-first-post-win" role="status"><div class="rz-kicker">FIRST WIN UNLOCKED</div><h3>Your first post is live on RIZORA.</h3><p class="rz-muted">You have published your first creator post. Share it with your community, then discover creators and ideas to help you keep moving.</p><div class="rz-command-actions"><button class="rz-btn primary" type="button" data-open-post="'+esc(state.firstPublish.post&&state.firstPublish.post.id||"")+'">View your first post</button><button class="rz-btn" type="button" data-dismiss-first-win>Continue exploring</button></div></section>':'';
-  return firstWinMarkup+card("DISCOVER","<h2>Discover</h2><div class='rz-discover-search-row'><input id='q' class='rz-input' value='"+esc(state.query||"") +"' placeholder='Search songs, users, posts or hashtags' aria-label='Search RIZORA'><button id='doSearch' class='rz-btn primary' type='button'>Search</button><button id='clearDiscoverSearch' class='rz-text-action' type='button' "+(query?'':'hidden')+">Clear</button></div>"+
+  var feedTopicOptions=[["music","Music"],["comedy","Comedy"],["education","Education"],["business","Business"],["fashion","Fashion"],["gaming","Gaming"],["sports","Sports"],["faith","Faith"],["technology","Technology"],["design","Design & Art"],["lifestyle","Lifestyle"],["food","Food"],["travel","Travel"],["beauty","Beauty"],["dance","Dance"]];
+  var selectedTopics=Array.isArray(state.feedPreferences)?state.feedPreferences:[];
+  var feedTopicMarkup='<details class="rz-feed-topic-controls"><summary><span><strong>Personalise your feed</strong><small>Choose topics for your For You feed</small></span><span class="rz-badge">'+selectedTopics.length+' selected</span></summary><div class="rz-feed-topic-grid">'+feedTopicOptions.map(function(item){return '<label class="rz-feed-topic-option"><input type="checkbox" data-feed-topic="'+item[0]+'" '+(selectedTopics.indexOf(item[0])>=0?'checked':'')+'><span>'+item[1]+'</span></label>';}).join('')+'</div><div class="rz-feed-topic-footer"><span class="rz-mini">No selections means all topics stay in your feed. Your Following and Trending tabs are unchanged.</span><button type="button" class="rz-text-action" id="clearFeedTopics">Clear topics</button></div></details>';
+  return firstWinMarkup+card("DISCOVER","<h2>Discover</h2>"+feedTopicMarkup+"<div class='rz-discover-search-row'><input id='q' class='rz-input' value='"+esc(state.query||"") +"' placeholder='Search songs, users, posts or hashtags' aria-label='Search RIZORA'><button id='doSearch' class='rz-btn primary' type='button'>Search</button><button id='clearDiscoverSearch' class='rz-text-action' type='button' "+(query?'':'hidden')+">Clear</button></div>"+
     (query?"<div class='rz-discover-search-results'>"+resultParts.join("")+"</div>":recentMarkup+bannerMarkup+discoverySpacesMarkup+tagRail+trendingMarkup)+categoryTabs+categoryContent);
 }
 
@@ -1899,6 +1902,28 @@ function wire(){
     };bindMediaPicker("postMediaFile","postMediaStatus","postMedia");initializeComposerDraft();wirePostMediaEditor("postMediaEditor","postMedia");wirePeopleTagComposer();$("saveDraft").onclick=function(){persistComposerDraft(true);};$("clearPostOptions").onclick=function(){$("postPollQuestion").value="";["1","2","3","4"].forEach(function(n){$("postPollOption"+n).value="";});$("postSchedule").value="";$("postCollab").value="";if($("postTrial"))$("postTrial").checked=false;queueComposerDraftSave();};
   }
   if(state.view==="discover"){
+    document.querySelectorAll("[data-feed-topic]").forEach(function(input){input.onchange=async function(){
+      var selected=Array.from(document.querySelectorAll("[data-feed-topic]:checked")).map(function(item){return item.getAttribute("data-feed-topic");});
+      var previous=Array.isArray(state.feedPreferences)?state.feedPreferences.slice():[];
+      state.feedPreferences=selected;
+      document.querySelectorAll("[data-feed-topic]").forEach(function(item){item.disabled=true;});
+      try{
+        var saved=await api("/api/v2/feed/preferences",{method:"PATCH",body:JSON.stringify({topics:selected})});
+        state.feedPreferences=Array.isArray(saved.topics)?saved.topics:selected;
+        state.feedOffset=0;state.feed=[];
+        toast("Your For You feed topics were updated.");
+        load();
+      }catch(error){
+        state.feedPreferences=previous;
+        toast(error.message||"Feed preferences could not be saved.");
+        renderView();wire();
+      }
+    };});
+    var clearFeedTopics=$("clearFeedTopics");if(clearFeedTopics)clearFeedTopics.onclick=async function(){
+      clearFeedTopics.disabled=true;
+      try{await api("/api/v2/feed/preferences",{method:"PATCH",body:JSON.stringify({topics:[]})});state.feedPreferences=[];state.feedOffset=0;state.feed=[];toast("Your feed is showing all topics again.");load();}
+      catch(error){clearFeedTopics.disabled=false;toast(error.message||"Feed topics could not be cleared.");}
+    };
     document.querySelectorAll("[data-discover-category]").forEach(function(b){b.onclick=function(){state.discoverCategory=b.getAttribute("data-discover-category");state.focusedPostId="";state.focusedPost=null;state.activeHashtag="";state.hashtagDetail=null;state.feedTab="for-you";state.feedOffset=0;state.feed=[];load();};});
     document.querySelectorAll("[data-discover-route]").forEach(function(button){button.onclick=function(){var destination=button.getAttribute("data-discover-route");if(destination==="channels"||destination==="creators"){state.discoverCategory=destination==="channels"?"hashtags":"creators";state.query="";state.search=null;state.focusedPostId="";state.focusedPost=null;state.activeHashtag="";state.hashtagDetail=null;load();return;}if(destination==="communities"||destination==="opportunities")navigateView(destination);};});
     document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){state.feedTab=b.getAttribute("data-tab");state.feedOffset=0;state.feed=[];load();};});
@@ -2156,6 +2181,9 @@ async function load(options){
       state.feedOffset=0;
       state.feedHasMore=false;
     }
+  }
+  if(viewForLoad==="discover"){
+    request("/api/v2/feed/preferences",function(result){state.feedPreferences=Array.isArray(result.topics)?result.topics:[];},function(){state.feedPreferences=[];});
   }
   if(viewForLoad==="grow"){
     request("/api/tasks",function(result){state.tasks=Array.isArray(result.tasks)?result.tasks:[];},function(){state.tasks=[];});
