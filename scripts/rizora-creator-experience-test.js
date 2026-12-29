@@ -90,6 +90,7 @@ const manifest = read("manifest.json");
 const renderConfig = read("render.yaml");
 const envExample = read(".env.example");
 assert.ok(workPage.includes("mailto:rizora.hq@gmail.com?subject=Work%20with%20RIZORA") && workPage.includes('id="copyEmail"'), "Work with RIZORA must provide a working email and copy action.");
+assert.ok(workPage.includes(">rizora.hq@gmail.com</a>") && workPage.includes('email="rizora.hq@gmail.com"') && !workPage.includes("official@rizora.com.ng"), "Visible, copy and mailto contact details must all use the verified RIZORA HQ address.");
 assert.ok(workPage.includes("/rizora-mark.webp") && !workPage.includes("rizora-r-emblem.svg"), "Work with RIZORA must use the official logo.");
 assert.ok(vercel.includes('"/work-with-rizora"') && vercel.includes('"/work-with-rizora.html"') && server.includes('"/work-with-rizora.html"'), "Work with RIZORA route must resolve through Vercel and the backend.");
 assert.ok(sitemap.includes("https://rizora.com.ng/work-with-rizora"), "Work with RIZORA must be discoverable in the sitemap.");
