@@ -2,7 +2,8 @@
   "use strict";
   var ORIGIN="https://rizora.com.ng";
   var routes=Object.freeze({
-    home:"/",login:"/login",signup:"/signup",auth:"/login",account:"/?open=profile",
+    home:"/",login:"/login",signup:"/signup",register:"/signup",auth:"/login",account:"/?open=profile",
+    messages:"/?open=messages",calls:"/?open=messages",live:"/?open=live",profile:"/?open=profile",settings:"/?open=profile",
     upgrade:"/premium",studio:"/studio",audio:"/studio/audio",noir:"/?open=ai",
     privacy:"/privacy",terms:"/terms",support:"/info#contact",help:"/info",
     share:"/share",fallback:"/"
