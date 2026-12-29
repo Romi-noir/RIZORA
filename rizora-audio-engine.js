@@ -31,6 +31,8 @@ let workerTimer=null;
 let workerLastRun=null;
 let workerActiveJob=null;
 let workerError="";
+let workerFailureCount=0;
+let workerRetryDelayMs=1400;
 
 function uid(){return crypto.randomUUID();}
 function clamp(value,min,max){const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):min;}
@@ -49,13 +51,24 @@ function safeLicense(value){
 }
 function bucketPath(bucket,objectPath){return String(bucket)+"/"+String(objectPath).split("/").map(encodeURIComponent).join("/");}
 function storageReady(){
-  if(!SUPABASE_URL||!SUPABASE_SERVICE_ROLE_KEY)throw new Error("RIZORA audio storage is not connected. Contact RIZORA support.");
+  if(!SUPABASE_URL||!SUPABASE_SERVICE_ROLE_KEY)throw new Error("RIZORA private audio storage is not configured. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to the Render service.");
+  let parsed;
+  try{parsed=new URL(SUPABASE_URL);}catch(_){throw new Error("SUPABASE_URL is not a valid absolute URL. Use the Supabase project URL from Project Settings → API.");}
+  if(parsed.protocol!=="https:"&&parsed.hostname!=="localhost")throw new Error("SUPABASE_URL must use HTTPS.");
+}
+function storageHost(){
+  try{return new URL(SUPABASE_URL).host;}catch(_){return "the configured Supabase host";}
 }
 async function storageRequest(endpoint,options){
   storageReady();
   const settings=Object.assign({},options||{});
   settings.headers=Object.assign({apikey:SUPABASE_SERVICE_ROLE_KEY,Authorization:"Bearer "+SUPABASE_SERVICE_ROLE_KEY},options&&options.headers||{});
-  return fetch(SUPABASE_URL+endpoint,settings);
+  try{return await fetch(SUPABASE_URL+endpoint,settings);}
+  catch(error){
+    const cause=error&&error.cause||error||{};
+    const code=String(cause.code||cause.name||"network error").replace(/[^A-Za-z0-9_-]/g,"").slice(0,48);
+    throw new Error("RIZORA could not reach private storage at "+storageHost()+" ("+(code||"network error")+"). Check the Supabase project URL and Render outbound connectivity.");
+  }
 }
 async function ensureStorageBuckets(){
   if(storagePromise)return storagePromise;
@@ -64,11 +77,13 @@ async function ensureStorageBuckets(){
       const response=await storageRequest("/storage/v1/bucket/"+encodeURIComponent(bucket));
       if(response.ok){await response.body?.cancel();continue;}
       await response.body?.cancel();
+      if(response.status===401||response.status===403)throw new Error("Supabase rejected RIZORA's private-storage credentials (HTTP "+response.status+"). Verify that SUPABASE_SERVICE_ROLE_KEY is the service_role secret from this same Supabase project.");
       const allowedMimeTypes=bucket===BUCKETS.artwork?Array.from(IMAGE_TYPES):bucket===BUCKETS.waveforms?["application/json"]:Array.from(AUDIO_TYPES);
       const created=await storageRequest("/storage/v1/bucket",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:bucket,public:false,file_size_limit:MAX_UPLOAD_BYTES,allowed_mime_types:allowedMimeTypes})});
       if(!created.ok&&created.status!==409){
+        if(created.status===401||created.status===403)throw new Error("Supabase rejected RIZORA's private-storage credentials (HTTP "+created.status+"). Verify SUPABASE_SERVICE_ROLE_KEY in Render.");
         const message=await created.text().catch(()=>"");
-        if(!/already exists|duplicate/i.test(message))throw new Error("RIZORA could not prepare its private audio storage.");
+        if(!/already exists|duplicate/i.test(message))throw new Error("RIZORA could not prepare its private audio storage (HTTP "+created.status+"). Check the Supabase Storage API and bucket permissions.");
       }
       await created.body?.cancel();
     }
@@ -340,9 +355,20 @@ async function runWorkerCycle(){
 }
 async function workerLoop(){
   if(workerStopping)return;
-  try{await ensureAudioSchema();await ensureStorageBuckets();await runWorkerCycle();workerError="";}
-  catch(error){workerError=String(error&&error.message||error);console.error("RIZORA audio worker:",workerError);}
-  if(!workerStopping)workerTimer=setTimeout(workerLoop,workerActiveJob?1000:1400);
+  try{
+    await ensureAudioSchema();
+    await ensureStorageBuckets();
+    await runWorkerCycle();
+    workerError="";
+    workerFailureCount=0;
+    workerRetryDelayMs=workerActiveJob?1000:2000;
+  }catch(error){
+    workerError=String(error&&error.message||error);
+    workerFailureCount=Math.min(workerFailureCount+1,8);
+    workerRetryDelayMs=Math.min(60000,1400*Math.pow(2,workerFailureCount-1));
+    console.error("RIZORA audio worker:",workerError,"Retrying in",workerRetryDelayMs,"ms");
+  }
+  if(!workerStopping)workerTimer=setTimeout(workerLoop,workerError?workerRetryDelayMs:(workerActiveJob?1000:2000));
 }
 function startAudioWorker(){
   if(workerStarted)return {started:true};
@@ -357,7 +383,7 @@ function stopAudioWorker(){
   workerStarted=false;
 }
 function audioWorkerStatus(){
-  return {running:workerStarted&&!workerStopping,activeJob:workerActiveJob,lastRunAt:workerLastRun,error:workerError||null};
+  return {running:workerStarted&&!workerStopping,activeJob:workerActiveJob,lastRunAt:workerLastRun,error:workerError||null,retryAfterMs:workerError?workerRetryDelayMs:0};
 }
 async function handleRizoraAudio(context){
   const {req,res,db,getCurrentUser,sendJSON,sendError}=context;

@@ -23,6 +23,8 @@ const engine=read("rizora-audio-engine.js"),server=read("server.js"),page=read("
 assert.ok(server.includes('require("./rizora-audio-engine")')&&server.includes("handleRizoraAudio({ req, res, db, getCurrentUser, sendJSON, sendError })"),"The Render API must register the self-hosted audio endpoints.");
 assert.ok(server.includes("startAudioWorker();")&&server.includes("stopAudioWorker();"),"The Render process must start and stop the audio worker.");
 assert.ok(engine.includes("LIMIT 1 FOR UPDATE SKIP LOCKED"),"The worker queue must use valid PostgreSQL row-lock ordering.");
+assert.ok(engine.includes("SUPABASE_SERVICE_ROLE_KEY is the service_role secret")&&engine.includes("storageHost()"),"Supabase credential and endpoint failures must be reported with safe, actionable diagnostics.");
+assert.ok(engine.includes("workerFailureCount")&&engine.includes("Math.min(60000,1400*Math.pow(2,workerFailureCount-1))"),"The audio worker must back off rather than spam retries when private storage is unreachable.");
 assert.ok(engine.includes("speech.renderSpeech")&&!engine.includes('runProgram("espeak-ng"'),"Voiceovers must render locally without depending on an OS speech binary.");
 fs.mkdirSync(temp,{recursive:true});
 const speechFile=path.join(temp,"voiceover.wav");
