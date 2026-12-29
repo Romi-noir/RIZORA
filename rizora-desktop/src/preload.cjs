@@ -76,6 +76,10 @@ function playerState() {
   const title = document.getElementById("rzpNowTitle") || document.getElementById("rzpDockTitle");
   const artist = document.getElementById("rzpNowArtist") || document.getElementById("rzpDockArtist");
   const audio = player && player.audio;
+  if (audio && !audio.__rizoraDesktopEvents) {
+    audio.__rizoraDesktopEvents = true;
+    ["play", "pause", "ended", "loadedmetadata", "timeupdate"].forEach(name => audio.addEventListener(name, playerState));
+  }
   ipcRenderer.send("desktop:player-state", {
     title: title ? String(title.textContent || "").trim() : "RIZORA",
     artist: artist ? String(artist.textContent || "").trim() : "Creator OS",
@@ -86,10 +90,19 @@ function playerState() {
 }
 function wirePlayerState() {
   const observer = new MutationObserver(playerState);
-  ["rzpNowTitle", "rzpNowArtist", "rzpDockTitle", "rzpDockArtist", "rzpPlayPause"].forEach(id => {
-    const node = document.getElementById(id);
-    if (node) observer.observe(node, { childList: true, subtree: true, characterData: true, attributes: true });
-  });
+  const observed = new WeakSet();
+  const observePlayerNodes = () => {
+    ["rzpNowTitle", "rzpNowArtist", "rzpDockTitle", "rzpDockArtist", "rzpPlayPause"].forEach(id => {
+      const node = document.getElementById(id);
+      if (node && !observed.has(node)) {
+        observed.add(node);
+        observer.observe(node, { childList: true, subtree: true, characterData: true, attributes: true });
+      }
+    });
+  };
+  observePlayerNodes();
+  const documentObserver = new MutationObserver(observePlayerNodes);
+  documentObserver.observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener("click", event => {
     if (event.target.closest("#rzpPlayPause,#rzpNext,#rzpPrevious")) setTimeout(playerState, 80);
   }, true);
