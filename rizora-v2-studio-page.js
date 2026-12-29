@@ -194,7 +194,7 @@
       var saved=await window.RIZORA_API_CALL("/api/audio/tracks/"+encodeURIComponent(completed.trackId),{method:"GET",timeoutMs:30000});
       var savedTrack=saved&&saved.track||{},audioUrl=String(savedTrack.streamUrl||"");
       if(!audioUrl)throw new Error("The audio render completed but no playable RIZORA library track was returned.");
-      track.audioUrl=/^https?:\\/\\//i.test(audioUrl)?audioUrl:API+audioUrl;
+      track.audioUrl=(audioUrl.indexOf("https://")===0||audioUrl.indexOf("http://")===0)?audioUrl:API+audioUrl;
       track.ready=true;track.output={id:savedTrack.id,audioUrl:audioUrl,engineLabel:"RIZORA self-hosted audio engine",bpm:savedTrack.bpm,musicalKey:savedTrack.musicalKey,stems:savedTrack.stems||[]};
       track.media={url:track.audioUrl,mimeType:savedTrack.mimeType};track.lyrics=lyrics;track.modelId="self-hosted";
       var audio=root.querySelector("#rzsAudio-ai");audio.src=track.audioUrl;audio.load();
