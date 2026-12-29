@@ -325,9 +325,13 @@ async function handleRizoraV2(ctx){
 
   if(method==="GET"&&path==="/api/v2/profile/posts"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
-    var profileTab=String(url.searchParams.get("tab")||"posts").toLowerCase(),eligiblePosts=(db.rzV2.posts||[]).filter(function(post){
+    var profileTab=String(url.searchParams.get("tab")||"posts").toLowerCase(),profileFollowedIds=new Set((db.rzV2.follows||[]).filter(function(row){return row.followerId===user.id;}).map(function(row){return row.followingId;})),eligiblePosts=(db.rzV2.posts||[]).filter(function(post){
       if(post.visibility==="private"||post.deleted===true)return false;
-      if(post.visibility==="trial"&&!(profileTab==="trial"&&post.userId===user.id)&&post.userId===user.id)return false;
+      if(post.visibility==="trial"){
+        if(post.userId===user.id)return profileTab==="trial";
+        var expires=Date.parse(post.trialExpiresAt||"");
+        return Number.isFinite(expires)&&expires>Date.now()&&!profileFollowedIds.has(post.userId);
+      }
       return true;
     });
     if(profileTab==="trial"){
