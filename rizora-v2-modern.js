@@ -148,7 +148,7 @@ function scorePost(db,post,user,following) {
 function safeSettingsExport(db,user) {
   const p=prefs(db,user.id);
   const creatorProfile=(db.creatorProfiles&&db.creatorProfiles[user.id])||{};
-  const ownPosts=db.rzV2.posts.filter(x=>x.userId===user.id).map(x=>({
+  const ownPosts=db.rzV2.posts.filter(x=>x.userId===user.id&&x.deleted!==true).map(x=>({
     id:x.id,text:x.text||"",mediaUrl:x.mediaUrl||"",hashtags:x.hashtags||[],mentions:x.mentions||[],
     createdAt:x.createdAt,metrics:metrics(db,x.id)
   }));
