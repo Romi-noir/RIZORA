@@ -19,7 +19,11 @@ const BUCKETS={
   artwork:String(process.env.RIZORA_AUDIO_ARTWORK_BUCKET||"rizora-artwork"),
   waveforms:String(process.env.RIZORA_AUDIO_WAVEFORMS_BUCKET||"rizora-waveforms")
 };
-const MAX_UPLOAD_BYTES=120*1024*1024;
+const DEFAULT_MAX_UPLOAD_BYTES=50*1024*1024;
+const configuredMaxUploadBytes=Number(process.env.RIZORA_AUDIO_MAX_UPLOAD_BYTES||DEFAULT_MAX_UPLOAD_BYTES);
+const MAX_UPLOAD_BYTES=Number.isSafeInteger(configuredMaxUploadBytes)&&configuredMaxUploadBytes>0
+  ?Math.min(configuredMaxUploadBytes,120*1024*1024)
+  :DEFAULT_MAX_UPLOAD_BYTES;
 const AUDIO_TYPES=new Set(["audio/mpeg","audio/mp3","audio/wav","audio/x-wav","audio/flac","audio/ogg","audio/aac","audio/mp4","audio/x-m4a","audio/webm"]);
 const IMAGE_TYPES=new Set(["image/jpeg","image/png","image/webp"]);
 const pool=DATABASE_URL?new Pool({connectionString:DATABASE_URL,max:5,idleTimeoutMillis:30000,connectionTimeoutMillis:10000,ssl:/neon\.tech|render\.com/i.test(DATABASE_URL)?{rejectUnauthorized:false}:undefined}):null;
