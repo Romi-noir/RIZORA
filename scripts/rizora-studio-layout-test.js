@@ -113,7 +113,7 @@ for (const unsupportedClaim of ["zero downtime", "full copyright ownership", "lo
   assert.ok(!info.toLowerCase().includes(unsupportedClaim.toLowerCase()), "Public Info Hub must not make unsupported guarantees: " + unsupportedClaim);
 }
 assert.ok(seo.includes("${base}/info") && seo.includes("${base}/romi-noir"), "The generated sitemap must include the public Info Hub and founder profile.");
-assert.ok(worker.includes("rizora-v2-shell-v130-social-stories-trial-topics") && worker.includes("20261224-studio-scroll-owner-v1") && worker.includes("20261229-creator-tools-v1"), "The service worker must refresh the Studio and Audio Engine assets.");
+assert.ok(worker.includes("rizora-v2-shell-v131-device-picker-chat-repairs") && worker.includes("20261224-studio-scroll-owner-v1") && worker.includes("20261229-creator-tools-v1"), "The service worker must refresh the Studio and Audio Engine assets.");
 assert.ok(index.includes("rizora-studio-scroll-fix.css?v=20261229-scroll-owner-v2") && pageJs.includes("host.classList.add('rz-studio-scroll-host')"), "Music Studio must activate the outer scroll host and load the current repair layer.");
 assert.ok(scrollFix.includes("#content.rz-studio-scroll-host>.rzs-page") && scrollFix.includes("height:auto!important") && scrollFix.includes("overflow:visible!important"), "The page and feature rooms must grow naturally while #content owns scrolling.");
 
