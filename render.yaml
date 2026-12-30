@@ -17,6 +17,15 @@ services:
         value: qwen/qwen3.8-27b
       - key: GEMINI_API_KEY
         sync: false
+      # Meta Model API powers Muse image/video generation. Keep the key private in Render.
+      - key: MODEL_API_KEY
+        sync: false
+      - key: MODEL_API_BASE_URL
+        value: https://api.meta.ai/v1
+      - key: MUSE_IMAGE_MODEL
+        value: muse-image-2.0
+      - key: MUSE_VIDEO_MODEL
+        value: muse-video-2.0
       - key: FAL_KEY
         sync: false
       - key: REPLICATE_API_TOKEN
