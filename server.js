@@ -32,6 +32,7 @@ const { handleRizoraMessaging } = require("./rizora-v2-messaging");
 const { handleRizoraAccountDeletion } = require("./rizora-account-deletion");
 const { buildCreatorSitemap, creatorPublicSlug, renderCreatorProfilePage } = require("./rizora-seo");
 const { calculateCreatorSocialStats } = require("./rizora-creator-stats");
+const { generateRizoraImage, createMuseVideoJob, getMuseVideoJob, downloadMuseVideo } = require("./rizora-ai-media");
 const {
   integrationStatus,
   integrationsConfig,
@@ -8354,10 +8355,13 @@ await rizoraGroqCompletion({
     if (!user) return sendError(res, 401, "Authentication required.");
     const kind = aiMediaRoute[1];
     const jobId = aiMediaRoute[2] ? decodeURIComponent(aiMediaRoute[2]) : "";
+    const modelApiKey = String(process.env.MODEL_API_KEY || "").trim();
     const pollinationsKey = String(process.env.POLLINATIONS_API_KEY || "").trim();
     const falImageKey = String(process.env.FAL_KEY || "").trim();
-    const providerKey = String(kind === "image" ? (falImageKey || pollinationsKey) : process.env.NOVAI_API_KEY || "").trim();
-    const imageProvider = kind === "image" ? (falImageKey ? "fal" : (pollinationsKey ? "pollinations" : "")) : "aiapi-pro";
+    const novaiKey = String(process.env.NOVAI_API_KEY || "").trim();
+    const imageProviderKey = modelApiKey || pollinationsKey || falImageKey;
+    let videoProvider = modelApiKey ? "muse" : (novaiKey ? "aiapi-pro" : "");
+    let providerKey = kind === "image" ? imageProviderKey : (modelApiKey || novaiKey);
     if (!providerKey) return sendError(res, 503, "NOIR ® " + kind + " generation is not configured on RIZORA.");
     db.rzV2 = db.rzV2 || {};
     db.rzV2.aiMediaGenerations = Array.isArray(db.rzV2.aiMediaGenerations) ? db.rzV2.aiMediaGenerations : [];
@@ -8369,97 +8373,64 @@ await rizoraGroqCompletion({
       try { body = await readLargeJSONBody(req, 32 * 1024); } catch (error) { return sendError(res, 400, error.message); }
       const prompt = String(body.prompt || "").trim().replace(/\s+/g, " ").slice(0, 1000);
       if (prompt.length < 4) return sendError(res, 400, "Describe the image or video first.");
-      const modelId = String(kind === "image" ? (imageProvider === "pollinations" ? process.env.POLLINATIONS_IMAGE_MODEL || "black-forest-labs/flux.1-schnell" : "fal-ai/flux-2/klein/9b") : process.env.NOVAI_VIDEO_MODEL || "cogvideox-flash").trim();
+      let modelId = String(kind === "image" ? (modelApiKey ? process.env.MUSE_IMAGE_MODEL || "muse-image-2.0" : (pollinationsKey ? process.env.POLLINATIONS_IMAGE_MODEL || "black-forest-labs/flux.1-schnell" : "fal-ai/flux-2/klein/9b")) : (videoProvider === "muse" ? process.env.MUSE_VIDEO_MODEL || "muse-video-2.0" : process.env.NOVAI_VIDEO_MODEL || "cogvideox-flash")).trim();
 
       if (kind === "image") {
-        if (imageProvider === "fal") {
-          try {
-            const providerResponse = await fetch("https://queue.fal.run/fal-ai/flux-2/klein/9b", {
-              method:"POST",
-              headers:{Authorization:"Key " + providerKey,"Content-Type":"application/json",Accept:"application/json"},
-              body:JSON.stringify({prompt:prompt,image_size:"square_hd",num_images:1,sync_mode:true,output_format:"jpeg",enable_safety_checker:true,seed:crypto.randomInt(0,2147483647)}),
-              signal:AbortSignal.timeout(120000)
-            });
-            const providerData = await providerResponse.json().catch(() => ({}));
-            if (!providerResponse.ok) {
-              console.error("NOIR ® FAL IMAGE ERROR", {status:providerResponse.status,model:modelId});
-              if (providerResponse.status===429) return sendError(res,429,"NOIR ® image generation is busy. Try again shortly.");
-              if (providerResponse.status===402) return sendError(res,503,"NOIR ® image generation has no available balance.");
-              if (providerResponse.status===401||providerResponse.status===403) return sendError(res,503,"RIZORA's image-generation credentials were rejected.");
-              return sendError(res,providerResponse.status===422?422:502,"NOIR ® could not create that cover. Try adjusting the prompt.");
-            }
-            const imageFile = Array.isArray(providerData.images) ? providerData.images[0] : null;
-            const imageLocation = String(imageFile&&imageFile.url||"");
-            let output,contentType;
-            const dataUri = imageLocation.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);
-            if (dataUri) {
-              contentType=dataUri[1].toLowerCase();
-              output=Buffer.from(dataUri[2],"base64");
-            } else {
-              let imageUrl;
-              try { imageUrl = new URL(imageLocation); } catch (_) { return sendError(res,502,"NOIR ® image engine returned no usable cover file."); }
-              const host=imageUrl.hostname.toLowerCase();
-              if(imageUrl.protocol!=="https:"||!(host==="fal.media"||host.endsWith(".fal.media")||host==="storage.googleapis.com"))return sendError(res,502,"NOIR ® image engine returned an unsupported cover location.");
-              const imageResponse=await fetch(imageUrl.href,{redirect:"error",headers:{Accept:"image/jpeg,image/png,image/webp"},signal:AbortSignal.timeout(30000)});
-              if(!imageResponse.ok)return sendError(res,502,"The generated cover could not be downloaded.");
-              contentType=String(imageResponse.headers.get("content-type")||imageFile&&imageFile.content_type||"").split(";")[0].toLowerCase();
-              if(!/^image\/(jpeg|png|webp)$/.test(contentType))return sendError(res,502,"The image engine returned an unsupported cover format.");
-              const advertised=Number(imageResponse.headers.get("content-length")||0);
-              if(advertised>16*1024*1024)return sendError(res,413,"The generated cover exceeded RIZORA's 16 MB limit.");
-              output=Buffer.from(await imageResponse.arrayBuffer());
-            }
-            if(!output||!output.length)return sendError(res,502,"NOIR ® image engine returned an empty cover.");
-            if(output.length>16*1024*1024)return sendError(res,413,"The generated cover exceeded RIZORA's 16 MB limit.");
-            setRizoraCorsHeaders(req,res);
-            res.writeHead(200,{"Content-Type":contentType,"Content-Length":String(output.length),"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-RIZORA-Generated-By":"NOIR"});
-            return res.end(output);
-          } catch(error) {
-            const timedOut=error&&(error.name==="AbortError"||error.name==="TimeoutError");
-            console.error("NOIR ® FAL IMAGE NETWORK ERROR",{model:modelId,timedOut:!!timedOut});
-            return sendError(res,timedOut?504:502,timedOut?"NOIR ® cover generation took too long. Try again.":"NOIR ® could not reach the image service.");
-          }
-        }
-        const imageUrl = new URL("https://gen.pollinations.ai/image/" + encodeURIComponent(prompt));
-        imageUrl.searchParams.set("model", modelId);
-        imageUrl.searchParams.set("width", "1024");
-        imageUrl.searchParams.set("height", "1024");
-        imageUrl.searchParams.set("seed", String(crypto.randomInt(0, 2147483647)));
-        imageUrl.searchParams.set("nologo", "true");
-        imageUrl.searchParams.set("private", "true");
         try {
-          const providerResponse = await fetch(imageUrl.href, {
-            headers:{Authorization:"Bearer " + providerKey,Accept:"image/jpeg,image/png,image/webp"},
-            signal:AbortSignal.timeout(120000)
-          });
-          if (!providerResponse.ok) {
-            console.error("NOIR ® POLLINATIONS IMAGE ERROR", {status:providerResponse.status,model:modelId});
-            if (providerResponse.status === 429) return sendError(res,429,"NOIR image generation is busy. Try again shortly.");
-            if (providerResponse.status === 402) return sendError(res,503,"NOIR image generation is temporarily unavailable.");
-            if (providerResponse.status === 401 || providerResponse.status === 403) return sendError(res,503,"NOIR could not access image generation right now.");
-            if (providerResponse.status === 422) return sendError(res,422,"NOIR could not use that image prompt. Try changing it.");
-            return sendError(res,502,"NOIR ® could not create that image.");
-          }
-          const contentType = String(providerResponse.headers.get("content-type") || "").split(";")[0].toLowerCase();
-          if (!/^image\/(png|jpe?g|webp)$/.test(contentType)) return sendError(res,502,"NOIR returned an unsupported image format.");
-          const maxBytes = 16 * 1024 * 1024;
-          const advertisedBytes = Number(providerResponse.headers.get("content-length") || 0);
-          if (advertisedBytes > maxBytes) return sendError(res,413,"The generated image exceeded RIZORA's 16 MB limit.");
-          const chunks=[];let total=0;
-          if (providerResponse.body && typeof providerResponse.body.getReader === "function") {
-            const reader=providerResponse.body.getReader();
-            while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>maxBytes){await reader.cancel().catch(()=>{});return sendError(res,413,"The generated image exceeded RIZORA's 16 MB limit.");}chunks.push(Buffer.from(part.value));}
-          } else {
-            const part=Buffer.from(await providerResponse.arrayBuffer());total=part.length;if(total>maxBytes)return sendError(res,413,"The generated image exceeded RIZORA's 16 MB limit.");chunks.push(part);
-          }
-          if (!total) return sendError(res,502,"NOIR returned an empty image.");
-          const output=Buffer.concat(chunks,total);
+          const generated = await generateRizoraImage({prompt:prompt,userId:user.id,env:process.env});
           setRizoraCorsHeaders(req,res);
-          res.writeHead(200,{"Content-Type":contentType,"Content-Length":String(output.length),"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-RIZORA-Generated-By":"NOIR"});
-          return res.end(output);
+          res.writeHead(200,{
+            "Content-Type":generated.mimeType,
+            "Content-Length":String(generated.buffer.length),
+            "Cache-Control":"no-store",
+            "X-Content-Type-Options":"nosniff",
+            "X-RIZORA-Generated-By":"NOIR"
+          });
+          return res.end(generated.buffer);
         } catch (error) {
-          const timedOut = error && (error.name === "AbortError" || error.name === "TimeoutError");
-          console.error("NOIR ® POLLINATIONS IMAGE NETWORK ERROR", {model:modelId,timedOut:!!timedOut});
-          return sendError(res,timedOut?504:502,timedOut?"NOIR image generation took too long. Try again.":"NOIR image generation could not be reached. Try again.");
+          const status = Number(error && error.status || 0);
+          console.error("NOIR image generation failed after provider fallback.", {status:status||0,attempts:Array.isArray(error&&error.attempts)?error.attempts.length:0});
+          return sendError(res,status===413?413:status===429?429:status===422?422:status===503?503:502,
+            error&&error.message||"NOIR could not create that image. Try again shortly.");
+        }
+      }
+
+      if (videoProvider === "muse") {
+        try {
+          const submitted = await createMuseVideoJob({
+            prompt:prompt,
+            userId:user.id,
+            duration:body.duration,
+            ratio:body.ratio,
+            env:process.env
+          });
+          const now = new Date().toISOString();
+          const job = {
+            id:uid("aimedia_"),
+            ownerId:user.id,
+            kind:"video",
+            provider:"muse",
+            providerGenerationId:submitted.id,
+            modelId:submitted.model,
+            status:submitted.status||"queued",
+            createdAt:now,
+            expiresAt:new Date(Date.now()+24*60*60*1000).toISOString()
+          };
+          db.rzV2.aiMediaGenerations = db.rzV2.aiMediaGenerations.filter(item => Date.parse(item.expiresAt || "") > Date.now()).concat(job).slice(-400);
+          saveDB(db);
+          setRizoraCorsHeaders(req,res);
+          return sendJSON(res,202,{success:true,jobId:job.id,status:job.status,kind:"video"});
+        } catch (error) {
+          const status = Number(error && error.status || 0);
+          if (!novaiKey) {
+            console.error("NOIR video generation request failed.", {status:status||0,model:modelId});
+            return sendError(res,status===429?429:status===400||status===422?422:status===503?503:502,
+              status===401||status===403?"NOIR could not access video generation right now.":"NOIR could not start your video. Try again shortly.");
+          }
+          console.warn("NOIR primary video route unavailable; trying the configured fallback.", {status:status||0});
+          videoProvider = "aiapi-pro";
+          providerKey = novaiKey;
+          modelId = String(process.env.NOVAI_VIDEO_MODEL || "cogvideox-flash").trim();
         }
       }
 
@@ -8500,12 +8471,53 @@ await rizoraGroqCompletion({
       if (!checkRateLimit(aiRateLimits,user.id+":novai-media-poll",60*1000,4)) return sendError(res,429,"NOIR ® is checking this video too quickly. Wait a moment and try again.");
       const job = db.rzV2.aiMediaGenerations.find(item => item.id === jobId && item.ownerId === user.id && item.kind === kind);
       if (!job || Date.parse(job.expiresAt || "") <= Date.now()) return sendError(res,404,"Media generation not found or expired.");
+      if (job.provider === "muse") {
+        let museStatus;
+        try {
+          museStatus = await getMuseVideoJob(job.providerGenerationId,{env:process.env});
+        } catch (error) {
+          const status = Number(error && error.status || 0);
+          return sendError(res,status===429?429:502,"NOIR could not check your video yet. Try again shortly.");
+        }
+        job.status = String(museStatus.status || "queued").toLowerCase();
+        if (job.status === "failed" || job.status === "cancelled") {
+          const reason = museStatus.error && (museStatus.error.code || museStatus.error.message) || "generation_failed";
+          job.failureReason = String(reason).slice(0,80);
+          job.failedAt = new Date().toISOString();
+          saveDB(db);
+          return sendJSON(res,422,{success:false,status:"failed",error:"NOIR could not complete this video. Try another prompt."});
+        }
+        if (job.status !== "completed" && job.status !== "succeeded") {
+          if (job.status !== job.lastSavedStatus) { job.lastSavedStatus = job.status; saveDB(db); }
+          setRizoraCorsHeaders(req,res);
+          return sendJSON(res,202,{success:true,status:job.status,kind:"video"});
+        }
+        try {
+          const completed = await downloadMuseVideo(job.providerGenerationId,{env:process.env});
+          job.completedAt = job.completedAt || new Date().toISOString();
+          job.mimeType = completed.mimeType;
+          saveDB(db);
+          setRizoraCorsHeaders(req,res);
+          res.writeHead(200,{
+            "Content-Type":completed.mimeType,
+            "Content-Length":String(completed.buffer.length),
+            "Cache-Control":"no-store",
+            "X-Content-Type-Options":"nosniff",
+            "X-RIZORA-Generated-By":"NOIR"
+          });
+          return res.end(completed.buffer);
+        } catch (error) {
+          const status = Number(error && error.status || 0);
+          console.error("NOIR finished video could not be retrieved.", {status:status||0});
+          return sendError(res,status===413?413:502,"NOIR could not retrieve the finished video yet. Try again.");
+        }
+      }
       const pollUrl = new URL("https://aiapi-pro.com/v1/video/generations/" + encodeURIComponent(job.providerGenerationId));
       pollUrl.searchParams.set("model",job.modelId);
       let providerResponse;
       try {
         providerResponse = await fetch(pollUrl.href, {
-          headers:{Authorization:"Bearer " + providerKey,Accept:"application/json"},
+          headers:{Authorization:"Bearer " + novaiKey,Accept:"application/json"},
           signal:AbortSignal.timeout(15000)
         });
       } catch (_) { return sendError(res,502,"NOIR could not check the video generation yet. Try again shortly."); }
@@ -8689,8 +8701,8 @@ await rizoraGroqCompletion({
         privateMediaStorageConfigured:Boolean(integrationStatus().privateStorage),
         publicMediaStorageConfigured:Boolean(integrationStatus().publicStorage),
         textFallbackConfigured:Boolean(String(process.env.GEMINI_API_KEY||"").trim()),
-        imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim()),
-        videoConfigured:Boolean(String(process.env.NOVAI_API_KEY||"").trim()),
+        imageConfigured:Boolean(String(process.env.MODEL_API_KEY||process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim()),
+        videoConfigured:Boolean(String(process.env.MODEL_API_KEY||process.env.NOVAI_API_KEY||"").trim()),
         voiceIsolationConfigured:Boolean(String(process.env.ELEVENLABS_API_KEY||"").trim()),
         voiceAndMusicConfigured:Boolean(String(process.env.ELEVENLABS_API_KEY||"").trim()),
       }
