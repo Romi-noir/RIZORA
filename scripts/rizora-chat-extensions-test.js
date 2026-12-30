@@ -200,7 +200,7 @@ async function main() {
   const client = read("rizora-v2-chat-ui.js");
   const shell = read("service-worker.js");
   assert.ok(html.includes("rizora-v2-chat-ui.js?v=20261229-chat-attachments-v2"));
-  assert.ok(html.includes("rizora-v2-chat-ui.css?v=20261229-chat-attachments-v2"));
+  assert.ok(html.includes("rizora-v2-chat-ui.css?v=20261230-conversation-layout-v1"));
   assert.ok(server.includes("handleRizoraChatExtensions"));
   assert.ok(server.includes('"rizora-v2-chat-ui.js"'));
   assert.ok(client.includes("/api/v2/groups"));
