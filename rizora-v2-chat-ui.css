@@ -39,3 +39,13 @@
 
 .rz-group-logo{width:30px;height:30px;display:block;object-fit:contain;border-radius:8px}
 .rz-call-incoming-logo{width:52px;height:52px;display:block;object-fit:contain}
+
+/* RIZORA inbox and call controls */
+.rz-group-create-toolbar{background:rgb(var(--rzt-fg-rgb) / .025);border-color:rgb(var(--rzt-fg-rgb) / .12)}.rz-group-avatar{background:rgb(var(--rzt-fg-rgb) / .06);border-color:rgb(var(--rzt-fg-rgb) / .12)}
+.rz-group-message-sender{color:var(--rzt-accent,var(--rz-accent,inherit))}.rz-chat-call-actions{flex-wrap:wrap;min-width:0}
+.rz-chat-call-actions .rz-call-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:76px;min-height:42px;padding:7px 11px;border:1px solid var(--rz-border,rgba(120,120,130,.22));border-radius:12px;background:rgb(var(--rzt-fg-rgb) / .045);color:inherit;font-size:12px;font-weight:750}
+.rz-chat-call-actions .rz-call-action:focus-visible,.rz-chat-call-actions .rz-call-action:hover{outline-offset:2px;border-color:var(--rzt-accent,var(--rz-accent,inherit))}
+.rz-call-window,.rz-call-incoming-card{border-color:rgb(var(--rzt-fg-rgb) / .16);background:var(--rzt-surface,var(--rz-surface,#17191d));color:var(--rzt-fg,var(--rz-text,#fff))}
+.rz-call-stage{background:rgb(var(--rzt-fg-rgb) / .045)}.rz-call-tile{background:rgb(var(--rzt-fg-rgb) / .045);border-color:rgb(var(--rzt-fg-rgb) / .12)}.rz-call-incoming-avatar{background:rgb(var(--rzt-fg-rgb) / .07);border:1px solid rgb(var(--rzt-fg-rgb) / .12)}
+.rz-group-chat-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.rz-group-chat-composer textarea{grid-column:1;min-width:0;width:100%;box-sizing:border-box}.rz-group-chat-composer>button[type=submit]{grid-column:2;grid-row:2}.rz-group-chat-composer .rz-chat-attachment-row{grid-column:1/-1}.rz-group-chat-composer .rz-chat-attach{min-height:40px}
+@media(max-width:640px){.rz-chat-call-actions{margin-left:0}.rz-chat-call-actions .rz-call-action{min-height:44px;min-width:70px}.rz-group-chat-composer{grid-template-columns:minmax(0,1fr) auto;gap:7px}}
