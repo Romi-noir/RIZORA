@@ -53,7 +53,7 @@ assert.ok(backend.includes('if(tab==="for-you"){')&&backend.includes("preferredT
 assert.ok(core.includes("Personalise your feed")&&core.includes("data-feed-topic=")&&core.includes("clearFeedTopics"),"Discover must expose editable topic controls.");
 assert.ok(core.includes('/api/v2/feed/preferences'),"Feed topic controls must persist through the API.");
 assert.ok(theme.includes(".rz-feed-topic-controls")&&theme.includes(".rz-feed-topic-grid"),"Feed topic controls must be responsive.");
-assert.ok(worker.includes("rizora-v2-shell-v130-social-stories-trial-topics"),"The PWA shell cache must include the topic controls.");
+assert.ok(worker.includes("rizora-v2-shell-v131-device-picker-chat-repairs"),"The PWA shell cache must include the topic controls.");
 assert.ok(index.includes("rizora-v2.js?v=20261229-social-stories-trial-topics-v1"),"The Discover controls must use a fresh app script.");
 assert.ok(index.includes("rizora-theme.css?v=20261229-social-stories-trial-topics-v1"),"The Discover controls must use a fresh theme stylesheet.");
 console.log("RIZORA Stories, Trial Post privacy, feed topic preferences, and frameless logo checks: PASS");
