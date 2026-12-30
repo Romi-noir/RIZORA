@@ -54,7 +54,7 @@ const aiStatusStart=server.indexOf('pathname === "/api/ai/status"');
 const aiStatusEnd=server.indexOf('pathname === "/robots.txt"',aiStatusStart);
 const aiStatusRoute=aiStatusStart>=0&&aiStatusEnd>aiStatusStart?server.slice(aiStatusStart,aiStatusEnd):"";
 assert.ok(aiStatusRoute && !aiStatusRoute.includes("provider:") && !aiStatusRoute.includes("imageModel") && !aiStatusRoute.includes("videoModel") && !aiStatusRoute.includes("GROQ_MODEL"), "Public AI readiness should expose capability booleans, not provider or model names.");
-assert.ok(server.includes("NOIR image generation is busy") && server.includes("NOIR video generation is busy") && !server.includes("Pollinations is busy") && !server.includes("AIAPI-Pro is busy"), "Image and video generation errors must use RIZORA/NOIR wording.");
+assert.ok(aiMedia.includes("NOIR image generation is busy") && server.includes("NOIR video generation is busy") && !/Pollinations is busy|AIAPI-Pro is busy/i.test(server+aiMedia+mediaUi), "Image and video generation errors must use RIZORA/NOIR wording.");
 
 assert.ok(server.includes('imageConfigured:Boolean(String(process.env.MODEL_API_KEY||process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim())') && server.includes('videoConfigured:Boolean(String(process.env.MODEL_API_KEY||process.env.NOVAI_API_KEY||"").trim())'), "AI media readiness must report configured Muse, Pollinations, FAL and legacy video capabilities.");
 
