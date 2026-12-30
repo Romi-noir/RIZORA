@@ -39,7 +39,8 @@ assert.ok(musicBackend.includes("/api/music/generate-audio-status"), "The backen
 assert.ok(musicBackend.includes("modelId:submitted.modelId"), "Queued generations must remember the selected engine.");
 assert.ok(musicEngine.includes("fal-ai/minimax-music/v2.6"), "The complete song engine must route to the verified full-song model.");
 assert.ok(musicEngine.includes("lyrics_optimizer"), "The full-song model should draft lyrics when none are supplied.");
-assert.ok(server.includes("fal-ai/flux-2/klein/9b"), "NOIR cover art must have a FAL_KEY-backed image fallback.");
+const aiMedia = read("rizora-ai-media.js");
+assert.ok(aiMedia.includes("fal-ai/flux-2/klein/9b") && aiMedia.includes("generateRizoraImage") && aiMedia.includes("generateMuseImage") && aiMedia.includes("generatePollinationsImage"), "NOIR image generation must use tested Muse, Pollinations and FAL fallback providers.");
 assert.ok(server.includes("function groqTranscriptionFallback") && server.includes("Voice note transcript (respond to the spoken meaning") && server.includes("NOIR could not understand that voice note"), "NOIR must understand voice notes and must not silently answer from text alone when audio understanding fails.");
 const chatStart=server.indexOf('pathname === "/api/ai/chat"');
 const chatEnd=server.indexOf("const aiMediaRoute",chatStart);
@@ -55,7 +56,7 @@ const aiStatusRoute=aiStatusStart>=0&&aiStatusEnd>aiStatusStart?server.slice(aiS
 assert.ok(aiStatusRoute && !aiStatusRoute.includes("provider:") && !aiStatusRoute.includes("imageModel") && !aiStatusRoute.includes("videoModel") && !aiStatusRoute.includes("GROQ_MODEL"), "Public AI readiness should expose capability booleans, not provider or model names.");
 assert.ok(server.includes("NOIR image generation is busy") && server.includes("NOIR video generation is busy") && !server.includes("Pollinations is busy") && !server.includes("AIAPI-Pro is busy"), "Image and video generation errors must use RIZORA/NOIR wording.");
 
-assert.ok(server.includes('imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim())'), "AI media status should recognize the FAL image fallback key.");
+assert.ok(server.includes('imageConfigured:Boolean(String(process.env.MODEL_API_KEY||process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim())') && server.includes('videoConfigured:Boolean(String(process.env.MODEL_API_KEY||process.env.NOVAI_API_KEY||"").trim())'), "AI media readiness must report configured Muse, Pollinations, FAL and legacy video capabilities.");
 
 const noirAudioStart=core.indexOf("audioInput.onchange=async function(){");
 const noirAudioEnd=core.indexOf("function creatorWorkflowMarkup",noirAudioStart);
