@@ -44,6 +44,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check server.js
+          node --check rizora-ai-media.js
+          node --check scripts/rizora-ai-media-test.js
           node --check rizora-theme.js
           node --check rizora-v2-live.js
           node --check rizora-livekit.js
