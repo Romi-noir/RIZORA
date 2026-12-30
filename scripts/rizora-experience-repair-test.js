@@ -84,7 +84,7 @@ assert.ok(favour.includes("@media(max-width:560px)"));
 assert.ok(index.includes("rizora-mark.webp?v=20261223-rizora-mark-v4"));
 assert.ok(index.includes("rizora-manifest-v4"));
 assert.ok(index.includes("20261224-studio-scroll-owner-v1"));
-assert.ok(index.includes("20261229-auth-experience-v1"));
+assert.ok(index.includes("20261229-social-stories-trial-topics-v1"));
 assert.ok(index.includes("audio-readiness-v2"));
 assert.ok(index.includes("livekit-fallback-v1"));
 assert.ok(index.includes("project-import-word-wrap-v2"));
@@ -92,8 +92,8 @@ assert.equal(manifest.icons.length, 1);
 assert.ok(manifest.icons[0].src.includes("rizora-mark-v4"));
 assert.ok(worker.includes("rizora-v2-shell-v131-device-picker-chat-repairs"));
 for (const key of [
-  "20261229-auth-experience-v1",
-  "network-errors-v1",
+  "20261229-social-stories-trial-topics-v1",
+  "20261229-device-picker-v2",
   "audio-readiness-v2",
   "livekit-fallback-v1",
   "20261224-studio-scroll-owner-v1",
