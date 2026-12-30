@@ -39,7 +39,8 @@ assert.ok(musicBackend.includes("/api/music/generate-audio-status"), "The backen
 assert.ok(musicBackend.includes("modelId:submitted.modelId"), "Queued generations must remember the selected engine.");
 assert.ok(musicEngine.includes("fal-ai/minimax-music/v2.6"), "The complete song engine must route to the verified full-song model.");
 assert.ok(musicEngine.includes("lyrics_optimizer"), "The full-song model should draft lyrics when none are supplied.");
-assert.ok(server.includes("fal-ai/flux-2/klein/9b"), "NOIR cover art must have a FAL_KEY-backed image fallback.");
+const aiMedia = read("rizora-ai-media.js");
+assert.ok(aiMedia.includes("fal-ai/flux-2/klein/9b") && aiMedia.includes("generateRizoraImage") && aiMedia.includes("generateMuseImage") && aiMedia.includes("generatePollinationsImage"), "NOIR image generation must use tested Muse, Pollinations and FAL fallback providers.");
 assert.ok(server.includes("function groqTranscriptionFallback") && server.includes("Voice note transcript (respond to the spoken meaning") && server.includes("NOIR could not understand that voice note"), "NOIR must understand voice notes and must not silently answer from text alone when audio understanding fails.");
 const chatStart=server.indexOf('pathname === "/api/ai/chat"');
 const chatEnd=server.indexOf("const aiMediaRoute",chatStart);
@@ -53,9 +54,9 @@ const aiStatusStart=server.indexOf('pathname === "/api/ai/status"');
 const aiStatusEnd=server.indexOf('pathname === "/robots.txt"',aiStatusStart);
 const aiStatusRoute=aiStatusStart>=0&&aiStatusEnd>aiStatusStart?server.slice(aiStatusStart,aiStatusEnd):"";
 assert.ok(aiStatusRoute && !aiStatusRoute.includes("provider:") && !aiStatusRoute.includes("imageModel") && !aiStatusRoute.includes("videoModel") && !aiStatusRoute.includes("GROQ_MODEL"), "Public AI readiness should expose capability booleans, not provider or model names.");
-assert.ok(server.includes("NOIR image generation is busy") && server.includes("NOIR video generation is busy") && !server.includes("Pollinations is busy") && !server.includes("AIAPI-Pro is busy"), "Image and video generation errors must use RIZORA/NOIR wording.");
+assert.ok(aiMedia.includes("NOIR image generation is busy") && server.includes("NOIR video generation is busy") && !/Pollinations is busy|AIAPI-Pro is busy/i.test(server+aiMedia+mediaUi), "Image and video generation errors must use RIZORA/NOIR wording.");
 
-assert.ok(server.includes('imageConfigured:Boolean(String(process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim())'), "AI media status should recognize the FAL image fallback key.");
+assert.ok(server.includes('imageConfigured:Boolean(String(process.env.MODEL_API_KEY||process.env.POLLINATIONS_API_KEY||process.env.FAL_KEY||"").trim())') && server.includes('videoConfigured:Boolean(String(process.env.MODEL_API_KEY||process.env.NOVAI_API_KEY||"").trim())'), "AI media readiness must report configured Muse, Pollinations, FAL and legacy video capabilities.");
 
 const noirAudioStart=core.indexOf("audioInput.onchange=async function(){");
 const noirAudioEnd=core.indexOf("function creatorWorkflowMarkup",noirAudioStart);
@@ -71,4 +72,10 @@ assert.ok(visionRoute.includes("GROQ_API_KEY") && visionRoute.includes("qwen/qwe
 assert.ok(visionRoute.includes("sendJSON(res, 200, { success: true, reply: reply })") && !visionRoute.includes("{ success: true, provider:") && !visionRoute.includes("{ success: true, model:"), "NOIR vision responses must remain provider-neutral.");
 assert.ok(core.includes("rz-ai-image-attachment") && core.includes("imagePreviewDataUrl") && core.includes("delete copy.imagePreviewDataUrl"), "NOIR image previews must not persist base64 in recent history.");
 assert.ok(core.includes("rz-ai-attachment-preview") && core.includes("Selected image preview for NOIR"), "NOIR must preview an image before sending.");
+
+assert.ok(mediaUi.includes('id="rzVisualizerAudio"') && mediaUi.includes('id="rzVisualizerTitle"') && mediaUi.includes('id="rzVisualizerDuration"'), "Create visualizer must allow selecting a source track, naming the video and setting a recording duration.");
+assert.ok(mediaUi.includes("createMediaElementSource") && mediaUi.includes("getByteFrequencyData") && mediaUi.includes("getByteTimeDomainData") && mediaUi.includes("createMediaStreamDestination"), "Create visualizer must react to the actual selected audio and include its sound in the recorded video.");
+assert.ok(mediaUi.includes("videoBitsPerSecond:1600000") && mediaUi.includes("audioBitsPerSecond:96000") && mediaUi.includes('data-rz-post-video') && mediaUi.includes('RIZORA_UPLOAD_FILE(fileOut,status,{purpose:"public"})'), "Visualizer exports must be compressed for uploads and save through RIZORA's own media flow.");
+assert.ok(!mediaUi.includes("function drawArtwork(") && !mediaUi.includes("drawArtwork(prompt,frame,canvas)"), "The placeholder six-second static visualizer must stay removed.");
+
 console.log("RIZORA NOIR songs, manual production and cover fallback tests: PASS");

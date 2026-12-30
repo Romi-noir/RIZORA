@@ -91,11 +91,30 @@ async function main() {
     public_id: upload.publicId,
     version: "1731610000",
     bytes: 2048,
-    secure_url: "https://rizora-test.res.cloudinary.com/image/upload/v1731610000/rizora/test/media-test-1.png",
+    secure_url: "https://res.cloudinary.com/rizora-test/image/upload/v1731610000/rizora/user-test-1/media-test-1.png",
     signature: integrations.cloudinarySignature({ public_id: upload.publicId, version: "1731610000" }, process.env.CLOUDINARY_API_SECRET)
   };
-  assert.equal(integrations.verifyCloudinaryUpload({ intent: upload, response: cloudinaryResponse, expectedBytes: 2048 }), true);
+  assert.equal(integrations.verifyCloudinaryUpload({ intent: upload, response: cloudinaryResponse, expectedBytes: 2048 }), true,
+    "Cloudinary's documented standard delivery URL must be accepted.");
   assert.equal(integrations.verifyCloudinaryUpload({ intent: upload, response: cloudinaryResponse, expectedBytes: 2049 }), false);
+  const privateCdnResponse = {
+    ...cloudinaryResponse,
+    secure_url: "https://rizora-test-res.cloudinary.com/image/upload/v1731610000/rizora/user-test-1/media-test-1.png"
+  };
+  assert.equal(integrations.verifyCloudinaryUpload({ intent: upload, response: privateCdnResponse, expectedBytes: 2048 }), true,
+    "The Cloudinary private-CDN hostname must also be accepted.");
+  const wrongAccountResponse = {
+    ...cloudinaryResponse,
+    secure_url: "https://res.cloudinary.com/another-account/image/upload/v1731610000/rizora/user-test-1/media-test-1.png"
+  };
+  assert.equal(integrations.verifyCloudinaryUpload({ intent: upload, response: wrongAccountResponse, expectedBytes: 2048 }), false,
+    "A media URL belonging to another Cloudinary account must be rejected.");
+  const wrongResourceResponse = {
+    ...cloudinaryResponse,
+    secure_url: "https://res.cloudinary.com/rizora-test/video/upload/v1731610000/rizora/user-test-1/media-test-1.png"
+  };
+  assert.equal(integrations.verifyCloudinaryUpload({ intent: upload, response: wrongResourceResponse, expectedBytes: 2048 }), false,
+    "The delivery resource type must match the signed upload intent.");
 
   let supabaseRequest;
   global.fetch = async (url, options) => {

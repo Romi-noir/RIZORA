@@ -476,7 +476,7 @@ async function handleRizoraAudio(context){
       const mime=String(req.headers["content-type"]||"application/octet-stream").split(";")[0].toLowerCase();
       if(!AUDIO_TYPES.has(mime)){responseError(res,sendError,415,"Choose an MP3, WAV, FLAC, AAC, OGG or supported audio file.");return true;}
       const length=Number(req.headers["content-length"]||0);
-      if(length>MAX_UPLOAD_BYTES){responseError(res,sendError,413,"The audio upload exceeds the 120 MB limit.");return true;}
+      if(length>MAX_UPLOAD_BYTES){responseError(res,sendError,413,"The audio upload exceeds RIZORA\'s "+Math.ceil(MAX_UPLOAD_BYTES/(1024*1024))+" MB limit.");return true;}
       const buffer=await readRequestBuffer(req,MAX_UPLOAD_BYTES);
       if(!buffer.length){responseError(res,sendError,400,"Choose an audio file to upload.");return true;}
       await ensureStorageBuckets();

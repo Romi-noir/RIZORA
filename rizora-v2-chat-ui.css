@@ -49,3 +49,19 @@
 .rz-call-stage{background:rgb(var(--rzt-fg-rgb) / .045)}.rz-call-tile{background:rgb(var(--rzt-fg-rgb) / .045);border-color:rgb(var(--rzt-fg-rgb) / .12)}.rz-call-incoming-avatar{background:rgb(var(--rzt-fg-rgb) / .07);border:1px solid rgb(var(--rzt-fg-rgb) / .12)}
 .rz-group-chat-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.rz-group-chat-composer textarea{grid-column:1;min-width:0;width:100%;box-sizing:border-box}.rz-group-chat-composer>button[type=submit]{grid-column:2;grid-row:2}.rz-group-chat-composer .rz-chat-attachment-row{grid-column:1/-1}.rz-group-chat-composer .rz-chat-attach{min-height:40px}
 @media(max-width:640px){.rz-chat-call-actions{margin-left:0}.rz-chat-call-actions .rz-call-action{min-height:44px;min-width:70px}.rz-group-chat-composer{grid-template-columns:minmax(0,1fr) auto;gap:7px}}
+
+
+/* Conversation layout: keep history scrollable and the composer anchored, without large empty gaps. */
+.rz-chat-thread{display:grid;grid-template-rows:auto minmax(180px,1fr) auto;gap:10px;width:100%;min-width:0;max-width:1120px;min-height:min(760px,calc(100dvh - 180px));margin-inline:auto;overflow:hidden}
+.rz-chat-thread .rz-chat-title{min-width:0;flex-wrap:wrap}
+.rz-chat-history{min-height:180px;max-height:min(62dvh,680px);overflow:auto;overscroll-behavior:contain;padding:clamp(12px,2vw,22px);scrollbar-gutter:stable}
+.rz-chat-composer{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;width:100%;min-width:0;padding:12px;border:1px solid var(--rz-border,rgba(160,120,220,.18));border-radius:16px;background:rgb(var(--rzt-fg-rgb) / .035)}
+.rz-chat-composer textarea{grid-column:1;grid-row:1;min-width:0;width:100%;max-height:140px;resize:vertical}
+.rz-chat-composer>button[type=submit]{grid-column:2;grid-row:1;align-self:end;min-width:82px;min-height:44px}
+.rz-chat-composer .rz-chat-attachment-row,.rz-chat-composer .rz-chat-reply-preview,.rz-chat-composer .rz-chat-upload-status{grid-column:1/-1}
+.rz-group-create-toolbar{width:100%;max-width:none;gap:12px;padding:clamp(14px,2vw,20px);background:linear-gradient(145deg,rgb(var(--rzt-fg-rgb) / .045),rgb(var(--rzt-fg-rgb) / .015))}
+.rz-group-create-fields{grid-template-columns:minmax(180px,.9fr) minmax(260px,1.6fr) auto;gap:10px}
+.rz-group-create-fields .rz-btn{min-height:44px;white-space:nowrap}
+.rz-group-create-status{min-height:18px}
+@media(max-width:760px){.rz-chat-thread{min-height:calc(100dvh - 148px);gap:8px}.rz-chat-history{min-height:160px;max-height:58dvh;padding:10px}.rz-chat-composer{padding:8px;gap:7px}.rz-chat-composer>button[type=submit]{min-width:72px}.rz-group-create-fields{grid-template-columns:minmax(0,1fr) auto}.rz-group-create-fields .rz-input:first-child{grid-column:1/-1}.rz-group-create-fields .rz-input:nth-child(2){grid-column:1}.rz-group-create-fields .rz-btn{grid-column:2;grid-row:2}}
+@media(max-width:480px){.rz-chat-thread{min-height:calc(100dvh - 132px)}.rz-chat-history{max-height:55dvh}.rz-chat-composer{grid-template-columns:minmax(0,1fr) auto}.rz-group-create-fields{grid-template-columns:1fr}.rz-group-create-fields .rz-input:first-child,.rz-group-create-fields .rz-input:nth-child(2),.rz-group-create-fields .rz-btn{grid-column:1;grid-row:auto}.rz-group-create-fields .rz-btn{width:100%}}

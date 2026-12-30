@@ -60,19 +60,6 @@
   function imageFilename(blob){var type=String(blob&&blob.type||"").toLowerCase();return "rizora-ai-artwork."+(type==="image/jpeg"?"jpg":type==="image/webp"?"webp":"png");}
   function videoFilename(blob,base){var type=String(blob&&blob.type||"").toLowerCase();var extension=type.indexOf("video/webm")===0?"webm":type.indexOf("video/quicktime")===0?"mov":"mp4";return String(base||"rizora-video")+"."+extension;}
 
-  function drawArtwork(prompt,frame,existingCanvas){
-    var canvas=existingCanvas||document.createElement("canvas"),size=1024;if(canvas.width!==size)canvas.width=size;if(canvas.height!==size)canvas.height=size;
-    var ctx=canvas.getContext("2d"),seed=hash(prompt),hue=seed%360;
-    var gradient=ctx.createLinearGradient(0,0,size,size);gradient.addColorStop(0,"hsl("+hue+",75%,10%)");gradient.addColorStop(.52,"#10071d");gradient.addColorStop(1,"hsl("+((hue+90)%360)+",80%,18%)");ctx.fillStyle=gradient;ctx.fillRect(0,0,size,size);
-    var glow=ctx.createRadialGradient(size*.72,size*.25,10,size*.72,size*.25,size*.75);glow.addColorStop(0,"rgba(255,205,102,.45)"),glow.addColorStop(1,"rgba(255,80,210,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,size,size);
-    ctx.globalAlpha=.18;ctx.strokeStyle="#f5c76c";ctx.lineWidth=2;for(var i=0;i<18;i++){var y=90+i*54;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(size,y+Math.sin(i+seed)*70);ctx.stroke();}ctx.globalAlpha=1;
-    ctx.fillStyle="#f8d48c";ctx.textAlign="center";ctx.font="800 76px system-ui, sans-serif";ctx.fillText("RIZORA",size/2,180);
-    ctx.font="500 26px system-ui, sans-serif";ctx.fillStyle="#f4e7ca";ctx.fillText("AI CREATOR RELEASE",size/2,226);
-    ctx.font="700 34px system-ui, sans-serif";ctx.fillStyle="#fff";var words=String(prompt||"Your next release").trim().slice(0,54);var lines=[];for(var j=0;j<words.length;j+=26)lines.push(words.slice(j,j+26));lines.slice(0,2).forEach(function(line,index){ctx.fillText(line.toUpperCase(),size/2,760+index*48);});
-    ctx.font="500 22px system-ui, sans-serif";ctx.fillStyle="#e8bcff";ctx.fillText("CREATE · CONNECT · GROW",size/2,920);
-    if(frame){ctx.strokeStyle="rgba(255,211,111,.85)";ctx.lineWidth=5;ctx.beginPath();for(var x=0;x<=size;x+=8){var wave=Math.sin(x/30+frame)*22+Math.sin(x/9+frame*2)*8;var yy=550+wave; if(x===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);}ctx.stroke();}
-    return canvas;
-  }
   async function generateImage(root){
     var input=root.querySelector("#rzMediaPrompt"),status=root.querySelector("#rzMediaStatus"),preview=root.querySelector("#rzMediaPreview");
     var prompt=String(input&&input.value||"").trim();if(!prompt){if(status)status.textContent="Describe the release first.";return;}
@@ -80,45 +67,117 @@
     try{var blob=await mediaRequest("/api/ai/image",{prompt:prompt},function(message){if(status)status.textContent=message;});revoke("imageUrl");mediaState.imageBlob=blob;mediaState.imageUrl=URL.createObjectURL(blob);if(preview){preview.innerHTML='<img src="'+mediaState.imageUrl+'" alt="AI generated RIZORA artwork"><div class="rz-media-actions"><button type="button" class="rz-btn" data-rz-download-image>Download image</button><button type="button" class="rz-btn" data-rz-post-image>Use in a post</button></div><div class="rz-media-send"><label>Send to <input type="text" maxlength="30" data-rz-send-handle placeholder="creator username"></label><button type="button" class="rz-btn" data-rz-send-image>Send image</button></div>';preview.querySelector("[data-rz-download-image]").onclick=function(){download(mediaState.imageBlob,imageFilename(mediaState.imageBlob));};preview.querySelector("[data-rz-post-image]").onclick=async function(){try{if(!window.RIZORA_UPLOAD_FILE)throw new Error("Media upload is still loading. Try again.");var file=new File([mediaState.imageBlob],imageFilename(mediaState.imageBlob),{type:mediaState.imageBlob.type||"image/png"}),media=await window.RIZORA_UPLOAD_FILE(file,status);if(window.RIZORA_GOTO)window.RIZORA_GOTO("flow");setTimeout(function(){var field=document.getElementById("postMedia");if(field)field.value=media.url?(/^https?:\/\//i.test(media.url)?media.url:API+media.url):"";var postStatus=document.getElementById("postMediaStatus");if(postStatus)postStatus.textContent="AI image attached to your post.";},300);}catch(error){if(status)status.textContent=error.message||"Image could not be attached to a post.";}};preview.querySelector("[data-rz-send-image]").onclick=async function(){var handle=String(preview.querySelector("[data-rz-send-handle]").value||"").trim().replace(/^@/,"");if(!handle){if(status)status.textContent="Enter the creator's username first.";return;}try{if(!window.RIZORA_UPLOAD_FILE)throw new Error("Media upload is still loading. Try again.");var file=new File([mediaState.imageBlob],imageFilename(mediaState.imageBlob),{type:mediaState.imageBlob.type||"image/png"}),media=await window.RIZORA_UPLOAD_FILE(file,status);await call("/api/v2/messages/"+encodeURIComponent(handle),{method:"POST",body:JSON.stringify({mediaId:media.id,messageType:"image"})});if(status)status.textContent="AI image sent to @"+handle+".";}catch(error){if(status)status.textContent=error.message||"Image could not be sent.";}};}if(status)status.textContent="AI image ready. Download it, attach it to a post, or send it to a creator.";}catch(error){if(status)status.textContent=error.message||"AI image generation failed.";}
   }
   async function generateAiVideo(root){var input=root.querySelector("#rzMediaPrompt"),status=root.querySelector("#rzMediaStatus"),preview=root.querySelector("#rzMediaPreview"),prompt=String(input&&input.value||"").trim();if(!prompt){if(status)status.textContent="Describe the video first.";return;}if(status)status.textContent="NOIR is creating your video…";try{var blob=await mediaRequest("/api/ai/video",{prompt:prompt},function(message){if(status)status.textContent=message;});revoke("videoUrl");mediaState.videoBlob=blob;mediaState.videoUrl=URL.createObjectURL(blob);if(preview){preview.innerHTML='<video controls playsinline src="'+mediaState.videoUrl+'"></video><div class="rz-media-actions"><button type="button" class="rz-btn" data-rz-download-video>Download AI video</button><button type="button" class="rz-btn" data-rz-post-video>Use in a post</button></div>';preview.querySelector("[data-rz-download-video]").onclick=function(){download(mediaState.videoBlob,videoFilename(mediaState.videoBlob,"rizora-ai-video"));};preview.querySelector("[data-rz-post-video]").onclick=async function(){try{if(!window.RIZORA_UPLOAD_FILE)throw new Error("Media upload is still loading. Try again.");var file=new File([mediaState.videoBlob],videoFilename(mediaState.videoBlob,"rizora-ai-video"),{type:mediaState.videoBlob.type||"video/mp4"}),media=await window.RIZORA_UPLOAD_FILE(file,status);if(window.RIZORA_GOTO)window.RIZORA_GOTO("flow");setTimeout(function(){var field=document.getElementById("postMedia");if(field)field.value=media.url?(/^https?:\/\//i.test(media.url)?media.url:API+media.url):"";var postStatus=document.getElementById("postMediaStatus");if(postStatus)postStatus.textContent="AI video attached to your post.";},300);}catch(error){if(status)status.textContent=error.message||"Video could not be attached.";}};}if(status)status.textContent="AI video ready. Download it or attach it to a post.";}catch(error){if(status)status.textContent=error.message||"AI video generation failed.";}}
-  function generateVideo(root){
-    var input=root.querySelector("#rzMediaPrompt"),status=root.querySelector("#rzMediaStatus"),preview=root.querySelector("#rzMediaPreview"),prompt=String(input&&input.value||"").trim();
-    if(!prompt){if(status)status.textContent="Describe the visualizer first.";return;}
-    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){if(status)status.textContent="This browser cannot record a visualizer. Try a current version of Chrome or Edge.";return;}
-    if(status)status.textContent="Rendering your local visualizer…";
-    var canvas,stream,recorder,frame=0,timer=null,stopTimer=null,chunks=[],mimeCandidates=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
-    function cleanup(){if(timer)clearInterval(timer);if(stopTimer)clearTimeout(stopTimer);if(stream)stream.getTracks().forEach(function(track){try{track.stop();}catch(_){}});}
+  async function generateVideo(root){
+    var input=root.querySelector("#rzMediaPrompt");
+    var status=root.querySelector("#rzMediaStatus");
+    var preview=root.querySelector("#rzMediaPreview");
+    var audioInput=root.querySelector("#rzVisualizerAudio");
+    var titleInput=root.querySelector("#rzVisualizerTitle");
+    var durationInput=root.querySelector("#rzVisualizerDuration");
+    var file=audioInput&&audioInput.files&&audioInput.files[0];
+    var prompt=String(titleInput&&titleInput.value||input&&input.value||"RIZORA Visualizer").trim().slice(0,100);
+    if(!file){if(status)status.textContent="Choose a song or audio file first.";return;}
+    if(!/^audio\//i.test(file.type||"")){if(status)status.textContent="Choose a supported audio file (MP3, WAV, M4A, OGG or WebM).";return;}
+    if(file.size>80*1024*1024){if(status)status.textContent="Choose an audio file smaller than 80 MB.";return;}
+    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){if(status)status.textContent="Audio visualizer recording needs a current browser with MediaRecorder support.";return;}
+    var AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass||typeof window.MediaStream!=="function"){if(status)status.textContent="This browser cannot combine live audio with the visualizer. Try a current desktop browser.";return;}
+    var duration=Math.max(10,Math.min(60,Number(durationInput&&durationInput.value)||30));
+    var audioUrl=URL.createObjectURL(file),audio=new Audio(),audioContext=null,source=null,analyser=null,audioDestination=null;
+    var canvas=document.createElement("canvas"),canvasStream=null,combinedStream=null,recorder=null,animation=0,stopTimer=null,chunks=[],cleaned=false;
+    canvas.width=1280;canvas.height=720;
+    function cleanup(){
+      if(cleaned)return;cleaned=true;
+      if(animation)cancelAnimationFrame(animation);
+      if(stopTimer)clearTimeout(stopTimer);
+      if(audio){audio.pause();audio.removeAttribute("src");try{audio.load();}catch(_){}}
+      if(combinedStream)combinedStream.getTracks().forEach(function(track){try{track.stop();}catch(_){}});
+      else if(canvasStream)canvasStream.getTracks().forEach(function(track){try{track.stop();}catch(_){}});
+      if(audioContext&&audioContext.state!=="closed")audioContext.close().catch(function(){});
+      try{URL.revokeObjectURL(audioUrl);}catch(_){}
+    }
     function showResult(blob){
-      if(!blob||!blob.size){if(status)status.textContent="The visualizer did not produce a video. Try again.";return;}
+      if(!blob||!blob.size){if(status)status.textContent="The visualizer did not produce a video. Try a shorter track.";return;}
       revoke("videoUrl");mediaState.videoBlob=blob;mediaState.videoUrl=URL.createObjectURL(blob);
       if(preview){
-        preview.innerHTML='<video controls playsinline preload="metadata" src="'+mediaState.videoUrl+'"></video><div class="rz-media-actions"><button type="button" class="rz-btn" data-rz-download-video>Download visualizer</button><button type="button" class="rz-btn" data-rz-post-video>Use in a post</button></div>';
+        preview.innerHTML='<video controls playsinline preload="metadata" src="'+mediaState.videoUrl+'"></video><div class="rz-media-actions"><button type="button" class="rz-btn" data-rz-download-video>Download visualizer</button><button type="button" class="rz-btn primary" data-rz-post-video>Save visualizer to RIZORA</button></div>';
         preview.querySelector("[data-rz-download-video]").onclick=function(){download(mediaState.videoBlob,videoFilename(mediaState.videoBlob,"rizora-visualizer"));};
         preview.querySelector("[data-rz-post-video]").onclick=async function(){
+          var button=this;button.disabled=true;button.textContent="Saving…";
           try{
-            if(!window.RIZORA_UPLOAD_FILE)throw new Error("Media upload is still loading. Try again.");
-            var file=new File([mediaState.videoBlob],videoFilename(mediaState.videoBlob,"rizora-visualizer"),{type:mediaState.videoBlob.type||"video/webm"});
-            var media=await window.RIZORA_UPLOAD_FILE(file,status);
+            if(typeof window.RIZORA_UPLOAD_FILE!=="function")throw new Error("RIZORA media storage is still loading. Try again.");
+            var fileOut=new File([mediaState.videoBlob],videoFilename(mediaState.videoBlob,"rizora-visualizer"),{type:mediaState.videoBlob.type||"video/webm"});
+            var media=await window.RIZORA_UPLOAD_FILE(fileOut,status,{purpose:"public"});
             if(window.RIZORA_GOTO)window.RIZORA_GOTO("flow");
-            setTimeout(function(){var field=document.getElementById("postMedia");if(field)field.value=media.url?(/^https?:\/\//i.test(media.url)?media.url:API+media.url):"";var postStatus=document.getElementById("postMediaStatus");if(postStatus)postStatus.textContent="Visualizer attached to your post.";},300);
-          }catch(error){if(status)status.textContent=error.message||"Visualizer could not be attached.";}
+            setTimeout(function(){
+              var field=document.getElementById("postMedia");
+              if(field)field.value=media.url?(/^https?:\/\//i.test(media.url)?media.url:API+media.url):"";
+              var postStatus=document.getElementById("postMediaStatus");
+              if(postStatus)postStatus.textContent="Your audio-reactive visualizer is attached to your post.";
+            },300);
+            if(status)status.textContent="Visualizer saved to RIZORA. It is ready to publish.";
+            button.textContent="Saved to RIZORA";
+          }catch(error){
+            button.disabled=false;button.textContent="Save visualizer to RIZORA";
+            if(status)status.textContent=error.message||"The visualizer could not be saved.";
+          }
         };
       }
-      if(status)status.textContent="Visualizer ready. Download it or attach it to a post.";
+      if(status)status.textContent="Audio-reactive visualizer ready. Download it or save it to RIZORA.";
     }
     try{
-      canvas=drawArtwork(prompt,0);
-      stream=canvas.captureStream(30);
+      if(status)status.textContent="Preparing your audio-reactive visualizer…";
+      audioContext=new AudioContextClass();
+      await audioContext.resume();
+      audio.src=audioUrl;audio.preload="auto";audio.loop=false;
+      source=audioContext.createMediaElementSource(audio);
+      analyser=audioContext.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.82;
+      audioDestination=audioContext.createMediaStreamDestination();
+      source.connect(analyser);analyser.connect(audioContext.destination);source.connect(audioDestination);
+      var freq=new Uint8Array(analyser.frequencyBinCount),wave=new Uint8Array(analyser.fftSize);
+      var ctx=canvas.getContext("2d");if(!ctx)throw new Error("The visualizer canvas could not be prepared.");
+      var accent=getComputedStyle(document.documentElement).getPropertyValue("--rzt-accent").trim()||"#8b5cf6";
+      var softAccent=getComputedStyle(document.documentElement).getPropertyValue("--rzt-accent-soft").trim()||"#c4a6ff";
+      var phase=0;
+      function draw(){
+        var w=canvas.width,h=canvas.height;analyser.getByteFrequencyData(freq);analyser.getByteTimeDomainData(wave);
+        var bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,"#0b0911");bg.addColorStop(.48,"#171023");bg.addColorStop(1,"#08070c");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+        var glow=ctx.createRadialGradient(w*.55,h*.52,24,w*.55,h*.52,w*.55);glow.addColorStop(0,"rgba(134,88,214,.22)");glow.addColorStop(1,"rgba(134,88,214,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+        ctx.fillStyle="#f7f4fc";ctx.font="800 28px system-ui,sans-serif";ctx.textAlign="left";ctx.fillText("RIZORA",70,78);
+        ctx.fillStyle=softAccent;ctx.font="700 13px system-ui,sans-serif";ctx.fillText("AUDIO VISUALIZER",70,105);
+        ctx.fillStyle="#c9c2d3";ctx.font="500 19px system-ui,sans-serif";ctx.textAlign="right";ctx.fillText(prompt.toUpperCase(),w-70,h-70,w-140);
+        var bars=112,barGap=5,barWidth=(w-160)/bars,center=h*.53;
+        for(var i=0;i<bars;i++){
+          var index=Math.min(freq.length-1,Math.floor(i/bars*freq.length));
+          var value=freq[index]/255,sideFactor=.35+Math.sin(i*.07+phase)*.08;
+          var height=Math.max(5,(value*.78+sideFactor*.12)*260),x=80+i*barWidth;
+          var grad=ctx.createLinearGradient(0,center-height,0,center+height);grad.addColorStop(0,softAccent);grad.addColorStop(1,accent);
+          ctx.fillStyle=grad;ctx.globalAlpha=.82+value*.18;
+          ctx.beginPath();ctx.roundRect(x,center-height/2,Math.max(2,barWidth-barGap),height,4);ctx.fill();
+        }
+        ctx.globalAlpha=1;ctx.strokeStyle=softAccent;ctx.globalAlpha=.85;ctx.lineWidth=2.8;ctx.beginPath();
+        for(var x2=0;x2<w-160;x2+=4){var wi=Math.floor(x2/(w-160)*wave.length),y=center+((wave[wi]-128)/128)*100;if(x2===0)ctx.moveTo(80+x2,y);else ctx.lineTo(80+x2,y);}
+        ctx.stroke();ctx.globalAlpha=1;
+        ctx.strokeStyle="rgba(255,255,255,.16)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(70,h-112);ctx.lineTo(w-70,h-112);ctx.stroke();
+        ctx.fillStyle="#9c92aa";ctx.font="500 13px system-ui,sans-serif";ctx.textAlign="left";ctx.fillText("CREATE. CONNECT. GROW.",70,h-84);
+        phase+=.035;animation=requestAnimationFrame(draw);
+      }
+      draw();canvasStream=canvas.captureStream(30);
+      var tracks=canvasStream.getVideoTracks().concat(audioDestination.stream.getAudioTracks());
+      combinedStream=new MediaStream(tracks);
+      var mimeCandidates=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
       var mime=mimeCandidates.find(function(type){return !MediaRecorder.isTypeSupported||MediaRecorder.isTypeSupported(type);})||"";
-      recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+      recorder=mime?new MediaRecorder(combinedStream,{mimeType:mime,videoBitsPerSecond:1600000,audioBitsPerSecond:96000}):new MediaRecorder(combinedStream);
       recorder.ondataavailable=function(event){if(event.data&&event.data.size)chunks.push(event.data);};
-      recorder.onerror=function(){cleanup();if(status)status.textContent="The visualizer recorder stopped unexpectedly. Try again."};
-      recorder.onstop=function(){cleanup();var blob=new Blob(chunks,{type:recorder.mimeType||mime||"video/webm"});showResult(blob);};
-      recorder.start(250);
-      timer=setInterval(function(){frame+=.12;drawArtwork(prompt,frame,canvas);},33);
-      stopTimer=setTimeout(function(){if(recorder&&recorder.state!=="inactive")recorder.stop();},6000);
-    }catch(error){cleanup();if(status)status.textContent=error&&error.message?error.message:"The visualizer could not be rendered in this browser.";}
+      recorder.onerror=function(){cleanup();if(status)status.textContent="The visualizer recorder stopped unexpectedly. Try again.";};
+      recorder.onstop=function(){cleanup();showResult(new Blob(chunks,{type:recorder.mimeType||mime||"video/webm"}));};
+      audio.addEventListener("ended",function(){if(recorder&&recorder.state!=="inactive")recorder.stop();},{once:true});
+      await audio.play();recorder.start(250);
+      stopTimer=setTimeout(function(){if(recorder&&recorder.state!=="inactive")recorder.stop();},duration*1000);
+      if(status)status.textContent="Recording the waveform and spectrum from your track…";
+    }catch(error){cleanup();if(status)status.textContent=error&&error.message?error.message:"The audio visualizer could not be rendered.";}
   }
-  function mediaLab(){return '<details class="rz-ai-media-details"><summary>Image and video tools</summary><section class="rz-card rz-ai-media-lab" id="rzAiMediaLab"><div class="rz-section-title"><div><div class="rz-kicker">RIZORA VISUAL LAB</div><h3>Create an image or video with AI</h3><p class="rz-muted">Download your work, attach it to a post, or send an image directly to a creator. Make a local visualizer when you want motion graphics.</p></div><span class="rz-badge ok">NOIR ®</span></div><textarea id="rzMediaPrompt" class="rz-textarea" maxlength="500" placeholder="Describe the image or video: Amapiano artwork, warm gold light, Lagos night"></textarea><div class="rz-actions"><button type="button" class="rz-btn primary" data-rz-generate-image>Generate image</button><button type="button" class="rz-btn" data-rz-generate-ai-video>Generate AI video</button><button type="button" class="rz-btn" data-rz-generate-video>Create visualizer</button></div><div id="rzMediaStatus" class="rz-mini" role="status" aria-live="polite"></div><div id="rzMediaPreview" class="rz-media-lab-preview"><div class="rz-empty">Your generated media will appear here.</div></div></section></details>';}
+  function mediaLab(){return '<details class="rz-ai-media-details"><summary>Image and video tools</summary><section class="rz-card rz-ai-media-lab" id="rzAiMediaLab"><div class="rz-section-title"><div><div class="rz-kicker">RIZORA VISUAL LAB</div><h3>Create an image or video with AI</h3><p class="rz-muted">Generate artwork and video scenes, or turn your own track into an audio-reactive visualizer.</p></div><span class="rz-badge ok">NOIR ®</span></div><textarea id="rzMediaPrompt" class="rz-textarea" maxlength="500" placeholder="Describe the image or video: Amapiano artwork, violet night lights, Lagos skyline"></textarea><div class="rz-actions"><button type="button" class="rz-btn primary" data-rz-generate-image>Generate image</button><button type="button" class="rz-btn" data-rz-generate-ai-video>Generate AI video</button></div><div class="rz-visualizer-builder"><div class="rz-kicker">AUDIO-REACTIVE VIDEO</div><div class="rz-visualizer-fields"><label>Choose a track<input id="rzVisualizerAudio" type="file" accept="audio/*"></label><label>Visualizer title<input id="rzVisualizerTitle" type="text" maxlength="100" placeholder="Your track or release name"></label><label>Duration<select id="rzVisualizerDuration"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label></div><button type="button" class="rz-btn primary" data-rz-generate-video>Create visualizer</button></div><div id="rzMediaStatus" class="rz-mini" role="status" aria-live="polite"></div><div id="rzMediaPreview" class="rz-media-lab-preview"><div class="rz-empty">Your generated image, video or visualizer will appear here.</div></div></section></details>';}
   function mountMediaLab(){
     if(currentView()!=="ai")return;
     var content=document.getElementById("content");if(!content||document.getElementById("rzAiMediaLab"))return;

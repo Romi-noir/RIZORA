@@ -316,15 +316,47 @@ function createCloudinaryUploadIntent({ id, ownerId, mimeType }) {
 function verifyCloudinaryUpload({ intent, response, expectedBytes }) {
   const config = requireCloudinary();
   if (!intent || !response || response.public_id !== intent.publicId) return false;
-  const expectedHost = config.cloudinaryCloudName + ".res.cloudinary.com";
   let parsed;
   try { parsed = new URL(String(response.secure_url || "")); } catch (_) { return false; }
-  if (parsed.protocol !== "https:" || parsed.hostname !== expectedHost) return false;
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port) return false;
+
+  // Cloudinary's standard delivery URL is:
+  // res.cloudinary.com/<cloud_name>/<resource_type>/upload/...
+  // Its private-CDN host is <cloud_name>-res.cloudinary.com/<resource_type>/upload/...
+  const host = parsed.hostname.toLowerCase();
+  const cloudName = config.cloudinaryCloudName.toLowerCase();
+  const pathParts = parsed.pathname.split("/").filter(Boolean).map(part => {
+    try { return decodeURIComponent(part); } catch (_) { return part; }
+  });
+  let resourceTypeIndex = -1;
+  if (host === "res.cloudinary.com") {
+    if (pathParts[0] !== config.cloudinaryCloudName) return false;
+    resourceTypeIndex = 1;
+  } else if (host === cloudName + "-res.cloudinary.com" || host === cloudName + ".res.cloudinary.com") {
+    resourceTypeIndex = 0;
+  } else {
+    return false;
+  }
+
+  if (pathParts[resourceTypeIndex] !== intent.resourceType || pathParts[resourceTypeIndex + 1] !== "upload") return false;
+  const uploadParts = pathParts.slice(resourceTypeIndex + 2);
+  const publicIdParts = String(intent.publicId).split("/");
+  const publicIdIndex = uploadParts.findIndex((part, index) =>
+    publicIdParts.every((expected, offset) => {
+      const actual = uploadParts[index + offset] || "";
+      if (offset === publicIdParts.length - 1) return actual.startsWith(expected + ".") || actual === expected;
+      return actual === expected;
+    })
+  );
+  if (publicIdIndex < 0) return false;
+  if (!uploadParts.slice(0, publicIdIndex).includes("v" + String(response.version))) return false;
   if (Number(response.bytes) !== Number(expectedBytes)) return false;
-  if (!/^\d+$/.test(String(response.version || ""))) return false;
+  if (!Number.isSafeInteger(Number(response.version)) || Number(response.version) <= 0) return false;
+
   const expectedSignature = cloudinarySignature({ public_id: response.public_id, version: response.version }, config.cloudinaryApiSecret);
   const actual = String(response.signature || "").toLowerCase();
-  return actual.length === expectedSignature.length && crypto.timingSafeEqual(Buffer.from(actual), Buffer.from(expectedSignature));
+  return actual.length === expectedSignature.length && /^[a-f0-9]{40}$/.test(actual) &&
+    crypto.timingSafeEqual(Buffer.from(actual), Buffer.from(expectedSignature));
 }
 
 function encodeObjectPath(value) {

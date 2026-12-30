@@ -58,4 +58,28 @@ assert.ok(landingHtml.includes('20261229-social-stories-trial-topics-v1'),'Homep
 assert.ok(landingCore.includes('id="landingSignup" class="rz-btn primary">Create your account</button><button id="landingLogin" class="rz-btn">Log in</button><a class="rz-public-info-link" href="/info">RIZORA Info Hub</a>'),'Rendered homepage CTA order must be create account, login, then Info Hub.');
 assert.ok(!landingCore.includes('id="landingSignupHero" class="rz-btn primary"'),'Rendered homepage must not duplicate the primary create-account button in the hero.');
 
+
+const deploymentIgnore=new Set(read('.vercelignore').split(/\r?\n/).map(x=>x.trim()).filter(Boolean));
+for(const file of ['rizora-integrations.js','rizora-ai-media.js','rizora-audio-engine.js','rizora-ace-step.js','rizora-music-sources.js','rizora-v2-music-services.js','rizora-v2-live.js','rizora-v2-messaging.js','rizora-email.js','rizora-account-deletion.js','rizora-auth-identity.js','rizora-creator-stats.js','rizora-v2-before-avatar-badge.js','auth.js','index.tsx','script.js','v7.js','v8.js','v9.js','LIVEKIT_SETUP.md','render.yaml']){
+ assert.ok(deploymentIgnore.has(file),'Vercel must not publish internal or obsolete file: '+file);
+}
+for(const dir of ['.github/','scripts/','audio-engine/','docs/','rizora-desktop/']){
+ assert.ok(deploymentIgnore.has(dir),'Vercel must not publish internal directory: '+dir);
+}
+const precacheStart=worker.indexOf('c.addAll(['),precacheEnd=worker.indexOf(']);',precacheStart);
+assert.ok(precacheStart>=0&&precacheEnd>precacheStart,'PWA shell cache list must exist.');
+assert.ok(!worker.slice(precacheStart,precacheEnd).includes('rizora-v2-live.js'),'PWA shell must not precache the backend LiveKit route module.');
+assert.ok(worker.includes('cache.delete("/rizora-v2-live.js")'),'Existing PWA caches must purge the previously precached backend module.');
+const audioEngine=read('rizora-audio-engine.js');
+assert.ok(audioEngine.includes('DEFAULT_MAX_UPLOAD_BYTES=50*1024*1024'),'Audio engine must default to a Supabase Free-compatible 50 MiB limit.');
+assert.ok(audioEngine.includes('Math.ceil(MAX_UPLOAD_BYTES/(1024*1024))+" MB limit."'),'Audio upload error must report the configured limit rather than a stale fixed value.');
+assert.ok(read('.env.example').includes('RIZORA_AUDIO_MAX_UPLOAD_BYTES=52428800'),'Audio upload size override must be documented.');
+const romiProfile=read('creator/romi.noir/index.html');
+assert.ok(romiProfile.includes('RoMi Noir — Artist, Developer &amp; RIZORA Creator'),'RoMi Noir creator SEO title must match the current creator identity.');
+assert.ok(!romiProfile.includes('@romi.noir</div>')&&!romiProfile.includes('TikTok · @romi.noir')&&!romiProfile.includes('Instagram · @rominoir01'),'Creator social links must not print account handles.');
+const rizoraProfile=read('creator/rizora/index.html');
+assert.ok(rizoraProfile.includes('CREATE.</span><br><span class="gradient">CONNECT.</span><br><span class="gradient">GROW.</span>'),'Official RIZORA creator page must use the current CREATE. CONNECT. GROW. tagline.');
+assert.ok(!/Create\\. Grow only\\.|GROW ONLY/i.test(rizoraProfile),'Official RIZORA creator page must not retain the retired tagline.');
+assert.ok(rizoraProfile.includes('Your all-in-one Creator OS that helps creators grow, connect, create, and access opportunities.'),'Official RIZORA creator page must use the approved Creator OS positioning.');
+
 console.log('RIZORA approved homepage copy and CTA hierarchy: PASS');
