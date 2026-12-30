@@ -60,7 +60,7 @@ assert.ok(!landingCore.includes('id="landingSignupHero" class="rz-btn primary"')
 
 
 const deploymentIgnore=new Set(read('.vercelignore').split(/\r?\n/).map(x=>x.trim()).filter(Boolean));
-for(const file of ['rizora-integrations.js','rizora-audio-engine.js','rizora-ace-step.js','rizora-music-sources.js','rizora-v2-music-services.js','rizora-v2-live.js','rizora-v2-messaging.js','rizora-email.js','rizora-account-deletion.js','rizora-auth-identity.js','rizora-creator-stats.js','rizora-v2-before-avatar-badge.js','auth.js','index.tsx','script.js','v7.js','v8.js','v9.js','LIVEKIT_SETUP.md','render.yaml']){
+for(const file of ['rizora-integrations.js','rizora-ai-media.js','rizora-audio-engine.js','rizora-ace-step.js','rizora-music-sources.js','rizora-v2-music-services.js','rizora-v2-live.js','rizora-v2-messaging.js','rizora-email.js','rizora-account-deletion.js','rizora-auth-identity.js','rizora-creator-stats.js','rizora-v2-before-avatar-badge.js','auth.js','index.tsx','script.js','v7.js','v8.js','v9.js','LIVEKIT_SETUP.md','render.yaml']){
  assert.ok(deploymentIgnore.has(file),'Vercel must not publish internal or obsolete file: '+file);
 }
 for(const dir of ['.github/','scripts/','audio-engine/','docs/','rizora-desktop/']){
