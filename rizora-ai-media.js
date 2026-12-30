@@ -205,10 +205,11 @@ async function generateRizoraImage({ prompt, userId, env, fetch: fetchImpl }) {
     error.status = 400;
     throw error;
   }
+  const settings = { config: cfg, fetch: fetcher };
   const providers = [];
-  if (cfg.modelApiKey) providers.push(["muse", generateMuseImage]);
-  if (cfg.pollinationsKey) providers.push(["pollinations", generatePollinationsImage]);
-  if (cfg.falKey) providers.push(["fal", generateFalImage]);
+  if (cfg.modelApiKey) providers.push(["muse", () => generateMuseImage(cleanPrompt, userId, settings)]);
+  if (cfg.pollinationsKey) providers.push(["pollinations", () => generatePollinationsImage(cleanPrompt, settings)]);
+  if (cfg.falKey) providers.push(["fal", () => generateFalImage(cleanPrompt, settings)]);
   if (!providers.length) {
     const error = new Error("Image generation is not configured.");
     error.status = 503;
@@ -217,7 +218,7 @@ async function generateRizoraImage({ prompt, userId, env, fetch: fetchImpl }) {
   const failures = [];
   for (const [name, generate] of providers) {
     try {
-      const result = await generate(cleanPrompt, userId, { config: cfg, fetch: fetcher });
+      const result = await generate();
       return result;
     } catch (error) {
       const status = Number(error && error.status || 0);
