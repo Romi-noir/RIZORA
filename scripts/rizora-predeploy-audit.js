@@ -61,6 +61,7 @@ const creatorStats=read("rizora-creator-stats.js");
 const renderConfig=read("render.yaml");
 const envExample=read(".env.example");
 const integrations=read("rizora-integrations.js");
+const aiMedia=read("rizora-ai-media.js");
 const mediaBackend=read("rizora-v2-media-backend.js");
 const musicUi=read("rizora-v2-music-ui.js");
 const studioPage=read("rizora-v2-studio-page.js");
@@ -169,7 +170,7 @@ assert(studioPage.includes("timeoutMs:45000") && studioPage.includes('window.RIZ
 assert(communityFixes.includes("waitLimit=isVideo?8*60*1000:3*60*1000") && communityFixes.includes("queued.jobId"),"AIAPI-Pro async video polling is missing.");
 assert(communityFixes.includes("providerName=isVideo?") && communityFixes.includes("delayMs=isVideo?15000:2200") && !communityFixes.includes("AIAPI-Pro") && !communityFixes.includes("Pollinations"),"Media UI must poll jobs using NOIR-branded, provider-neutral progress text.");
 assert(studioPage.includes("var timeoutMs=130000"),"Studio cover-art generation deadline is missing.");
-assert(server.includes("https://gen.pollinations.ai/image/") && server.includes('Authorization:"Bearer " + providerKey') && server.includes("POLLINATIONS_API_KEY"),"Pollinations image generation is missing or not using server-side bearer auth.");
+assert(aiMedia.includes("https://gen.pollinations.ai/image/") && aiMedia.includes('Authorization: "Bearer " + cfg.pollinationsKey') && aiMedia.includes("POLLINATIONS_API_KEY"),"Pollinations image generation must use server-side bearer auth in the internal media adapter.");
 assert(server.includes('https://aiapi-pro.com/v1/video/generations') && server.includes('provider:"aiapi-pro"') && server.includes("aiMediaGenerations"),"AIAPI-Pro async video generation is missing.");
 const aiStatusStart=server.indexOf('pathname === "/api/ai/status"'); const aiStatusEnd=server.indexOf('pathname === "/robots.txt"',aiStatusStart); const publicAiStatus=aiStatusStart>=0&&aiStatusEnd>aiStatusStart?server.slice(aiStatusStart,aiStatusEnd):""; assert(publicAiStatus.includes("configured:") && publicAiStatus.includes("transcriptionConfigured:") && publicAiStatus.includes("musicConfigured:") && publicAiStatus.includes("imageConfigured:") && publicAiStatus.includes("videoConfigured:") && publicAiStatus.includes("voiceIsolationConfigured:") && !publicAiStatus.includes("provider:") && !publicAiStatus.includes("imageModel") && !publicAiStatus.includes("videoModel"),"Public AI readiness must report working capabilities without exposing provider or model identifiers.");
 assert(server.includes('voiceIsolationConfigured:Boolean(String(process.env.ELEVENLABS_API_KEY||"").trim())') && server.includes('voiceAndMusicConfigured:Boolean(String(process.env.ELEVENLABS_API_KEY||"").trim())'),"ElevenLabs voice and music status is missing.");
