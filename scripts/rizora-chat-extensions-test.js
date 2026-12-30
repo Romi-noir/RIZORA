@@ -23,7 +23,9 @@ function fixture() {
       conversations: [],
       messages: [],
       blocks: [],
-      media: []
+      media: [
+        { id: "image-a", ownerId: "user-a", filename: "studio-shot.png", mimeType: "image/png", bytes: 4096, provider: "supabase", url: "/api/v2/media/image-a.png" }
+      ]
     }
   };
 }
@@ -99,6 +101,18 @@ async function main() {
   });
   assert.equal(wrongReply.status, 404);
   assert.equal(db.rzV2.messages.length, 1);
+
+  const attached = await invoke(db, "user-a", "POST", "/api/v2/groups/" + group.id + "/messages", {
+    text: "Design preview",
+    mediaId: "image-a"
+  });
+  assert.equal(attached.status, 201);
+  assert.equal(attached.data.message.mediaId, "image-a");
+  assert.equal(attached.data.message.mediaUrl, "/api/v2/media/image-a.png");
+  assert.equal(attached.data.message.messageType, "image");
+  const attachmentForMember = await invoke(db, "user-b", "GET", "/api/v2/groups/" + group.id + "/messages");
+  assert.equal(attachmentForMember.status, 200);
+  assert.ok(attachmentForMember.data.messages.some(message => message.mediaId === "image-a" && message.messageType === "image"));
 
   const addMember = await invoke(db, "user-a", "POST", "/api/v2/groups/" + group.id + "/members", { members: ["delta"] });
   assert.equal(addMember.status, 200);
@@ -185,8 +199,8 @@ async function main() {
   const server = read("server.js");
   const client = read("rizora-v2-chat-ui.js");
   const shell = read("service-worker.js");
-  assert.ok(html.includes("rizora-v2-chat-ui.js?v=20261228-group-calls-v1"));
-  assert.ok(html.includes("rizora-v2-chat-ui.css?v=20261228-group-calls-v1"));
+  assert.ok(html.includes("rizora-v2-chat-ui.js?v=20261229-chat-attachments-v2"));
+  assert.ok(html.includes("rizora-v2-chat-ui.css?v=20261229-chat-attachments-v2"));
   assert.ok(server.includes("handleRizoraChatExtensions"));
   assert.ok(server.includes('"rizora-v2-chat-ui.js"'));
   assert.ok(client.includes("/api/v2/groups"));
