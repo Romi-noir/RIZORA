@@ -330,7 +330,7 @@ async function handleRizoraPlatform(ctx){
 
   if(path==="/api/v2/analytics/overview"&&method==="GET"){
     if(!user){ctx.sendError(res,401,"Authentication required.");return true;}
-    var own=db.rzV2.posts.filter(function(p){return p.userId===user.id;}),likes=0,comments=0,saves=0,reposts=0;
+    var own=db.rzV2.posts.filter(function(p){return p.userId===user.id&&p.deleted!==true&&p.visibility!=="private";}),likes=0,comments=0,saves=0,reposts=0;
     own.forEach(function(p){likes+=db.rzV2.likes.filter(function(x){return x.postId===p.id;}).length;comments+=db.rzV2.comments.filter(function(x){return x.postId===p.id;}).length;saves+=db.rzV2.saves.filter(function(x){return x.postId===p.id;}).length;reposts+=db.rzV2.reposts.filter(function(x){return x.postId===p.id;}).length;});
     var warning=db.rzV2.policy.warnings[user.id]||{count:0};
     ctx.sendJSON(res,200,{success:true,posts:own.length,followers:db.rzV2.follows.filter(function(f){return f.followingId===user.id;}).length,following:db.rzV2.follows.filter(function(f){return f.followerId===user.id;}).length,likes:likes,comments:comments,saves:saves,reposts:reposts,stories:db.rzV2.stories.filter(function(s){return s.userId===user.id;}).length,points:Number(user.points||0),warningCount:Number(warning.count||0)});return true;
