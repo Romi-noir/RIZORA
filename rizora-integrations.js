@@ -351,7 +351,7 @@ function verifyCloudinaryUpload({ intent, response, expectedBytes }) {
   if (publicIdIndex < 0) return false;
   if (!uploadParts.slice(0, publicIdIndex).includes("v" + String(response.version))) return false;
   if (Number(response.bytes) !== Number(expectedBytes)) return false;
-  if (!/^\\d+$/.test(String(response.version || ""))) return false;
+  if (!Number.isSafeInteger(Number(response.version)) || Number(response.version) <= 0) return false;
 
   const expectedSignature = cloudinarySignature({ public_id: response.public_id, version: response.version }, config.cloudinaryApiSecret);
   const actual = String(response.signature || "").toLowerCase();
